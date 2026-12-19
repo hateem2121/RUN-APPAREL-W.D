@@ -94,9 +94,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // meta description aligned with STANDARD_MINIMUM (#741), and WCAG 2.2 SC 3.1.2 language tagging
   // (#773). Measured Asia/Karachi time from `date`.
   // 18 Dec 2026: the plain line and four facts (theme I) and the accent typed as it shows (theme H).
+  // 18 Dec 2026, later: the hero lists every width and №03 asks for resized copies (theme F, markup).
   '/': page(
-    '2026-12-18T10:07:49+05:00',
-    'f99afaab7f44',
+    '2026-12-18T23:55:13+05:00',
+    '8e886a3bec16',
     '2026-12-18T01:41:11+05:00',
     '7c2b36aad74c',
   ),
@@ -182,34 +183,34 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/community': page('2026-12-16T10:27:16+05:00', 'b0965969760e', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
   '/press': page('2026-12-17T23:56:00+05:00', '3b3e4e316303', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
-  '/faq': page('2026-12-16T10:27:16+05:00', 'ba869aac0ffc', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
+  '/faq': page('2026-12-16T10:27:16+05:00', '95749f25ff25', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
   '/faq/orders-and-samples': page(
     '2026-12-16T10:27:16+05:00',
-    'b963a701600b',
+    '5e688874fb79',
     '2026-12-16T10:27:17+05:00',
     '57bc0bd02f65',
   ),
   '/faq/quality-and-certifications': page(
     '2026-12-16T10:27:16+05:00',
-    '97d3644c1dba',
+    'c5aa3bc4a9f0',
     '2026-12-16T10:27:17+05:00',
     'a45a2798aa64',
   ),
   '/faq/shipping-and-importing': page(
     '2026-12-16T10:27:16+05:00',
-    'a12c75397e39',
+    'e05f33cbf255',
     '2026-12-16T10:27:17+05:00',
     '42a16dc5570e',
   ),
   '/faq/fabrics-and-printing': page(
     '2026-12-16T10:27:16+05:00',
-    '1a862883f4f5',
+    '9e50d1f3602f',
     '2026-12-16T10:27:17+05:00',
     'bed963ebcd69',
   ),
   '/faq/working-with-us': page(
     '2026-12-16T10:27:16+05:00',
-    'e523ffa98779',
+    'a9476e3271da',
     '2026-12-16T10:27:17+05:00',
     '4e901a3da13a',
   ),
@@ -254,9 +255,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // centralized `FILE_FIELD_LABEL` / `FILE_FIELD_LABEL_RU`. Measured Asia/Karachi time from `date`.
   // 18 Dec 2026: the accent typed as it shows ("a sketch is enough.", theme H), and the home title in
   // pageDescriptions.ts, which this fingerprint reads whole (theme I).
+  // 18 Dec 2026, later: the hero lists every width, 1,440 and 1,600 among them (theme F, markup).
   '/contact': page(
-    '2026-12-18T02:00:09+05:00',
-    '5251fe3e475d',
+    '2026-12-18T23:55:13+05:00',
+    'df0511fc5b13',
     '2026-12-18T01:41:11+05:00',
     'c74807d9b7f3',
   ),

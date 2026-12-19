@@ -45,8 +45,8 @@ import {
 } from '../infra/apex-404/manifest.js'
 
 export const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
-export const DPI = 120
-export const WEBP_QUALITY = 80
+const DPI = 120
+const WEBP_QUALITY = 80
 
 /**
  * @param {string} date YYYYMMDD

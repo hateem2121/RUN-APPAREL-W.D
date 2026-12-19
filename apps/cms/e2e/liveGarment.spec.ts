@@ -81,10 +81,14 @@ async function serveModel(page: Page, found: boolean) {
   )
 }
 
-/** The still under the model (VA-28): faded out while the model is shown, back otherwise. */
+/**
+ * The still under the model (VA-28): faded out while the model is shown, back otherwise. The <img>
+ * itself, never its <picture>: a resized still (№03 since 18 Dec 2026) sits in a `display: contents`
+ * <picture>, whose computed opacity reads 0 while the photo it wraps is still drawn.
+ */
 const stillOpacity = (page: Page) =>
   page.evaluate(() => {
-    const still = document.querySelector('.proof__frame > img, .proof__frame > picture')
+    const still = document.querySelector('.proof__frame img')
     return still ? getComputedStyle(still).opacity : 'no still'
   })
 

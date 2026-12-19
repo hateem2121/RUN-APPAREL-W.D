@@ -21,7 +21,7 @@
  * to the list only as a deliberate, reviewed decision, not to make a red run go away.
  */
 
-export const WILL_CHANGE_ALLOW_LIST = ['[data-reveal]', '.stage__placeholder']
+const WILL_CHANGE_ALLOW_LIST = ['[data-reveal]', '.stage__placeholder']
 
 /** Layout properties — transitioning any of these forces reflow, not just paint/composite. */
 const LAYOUT_PROPERTY_RE =

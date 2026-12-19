@@ -179,7 +179,7 @@ export function apiCopyName(url, contentVersion) {
 }
 
 /** One Workers Logs line per garment-data copy decision (state, ms, bucket: the repo is public). */
-export function dataCopyLog(state, ms, from) {
+function dataCopyLog(state, ms, from) {
   return { dataCopy: state, ms: Math.round(ms), ...(from ? { from } : {}) }
 }
 
@@ -227,7 +227,7 @@ export function withViewerCors(headers, requestOrigin, allowed) {
  * requests for unknown or retired slugs stop hitting D1 (Sentry CMS-E) while newly published
  * garments still invalidate via Cache-Tag `garment-data` or expire within 30 seconds.
  */
-export const NOT_FOUND_CACHE_SECONDS = 30
+const NOT_FOUND_CACHE_SECONDS = 30
 export const KEPT_NOT_FOUND_CACHE_CONTROL = `public, max-age=${NOT_FOUND_CACHE_SECONDS}`
 
 /**
@@ -330,7 +330,7 @@ export async function keepApiAnswer(request, draw, copies) {
  * save still marks them stale at once (Cache-Tag, contentVersion.ts). The test recomputes the
  * fingerprint and fails until it is updated, so a changed answer can never meet an old copy.
  */
-export const VIEWER_DATA_SHAPE = 'shape-704f6deccae823e6'
+export const VIEWER_DATA_SHAPE = 'shape-03402390193741cb'
 
 /**
  * For the network panel and a `curl -D -`: did this answer come from a kept copy, and where did

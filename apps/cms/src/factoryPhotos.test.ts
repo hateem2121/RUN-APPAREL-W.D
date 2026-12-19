@@ -255,7 +255,7 @@ describe('the factory photos (OI-3)', () => {
     for (const shape of HERO_SHAPES) {
       const source = HERO_SOURCES.find((entry) => entry.shape === shape)
       expect(source, shape).toBeDefined()
-      expect(SHAPES[shape].widths).toEqual([...HERO_PHOTO.widths[shape]])
+      expect(source?.widths ?? SHAPES[shape].widths).toEqual([...HERO_PHOTO.widths[shape]])
       expect(SHAPES[shape].aspect).toBe(HERO_PHOTO.aspect[shape])
     }
   })
@@ -630,8 +630,9 @@ describe('wide heroes come in AVIF too', () => {
     ]),
   ]
 
+  // 12 since 18 Dec 2026: home and contact gained 1,440 and 1,600 (theme F, heroBytes.test.ts).
   it('every wide crop has an AVIF twin, lighter than its WebP', () => {
-    expect(pairs).toHaveLength(8)
+    expect(pairs).toHaveLength(12)
     for (const [avif, webp] of pairs) {
       const a = join(DIR, (avif ?? '').slice('/factory/'.length))
       const b = join(DIR, (webp ?? '').slice('/factory/'.length))
@@ -652,7 +653,11 @@ describe('wide heroes come in AVIF too', () => {
       ['src/components/site/AboutPage.tsx', 'aboutHeroSrc'],
     ] as const) {
       const tsx = readFileSync(join(import.meta.dirname, '..', page), 'utf8')
-      const wide = tsx.indexOf(`${src}('heroWide', wide1280, 'avif')`)
+      // Home and contact list every width through `wide('avif')` since 18 Dec 2026 (theme F).
+      const wide = Math.max(
+        tsx.indexOf(`${src}('heroWide', wide1280, 'avif')`),
+        tsx.indexOf("srcSet={wide('avif')}"),
+      )
       expect(wide, `${page} offers no wide AVIF`).toBeGreaterThan(-1)
       expect(wide, `${page}: a phone source must come first`).toBeGreaterThan(
         tsx.indexOf(`${src}('heroTall', tall640)`),

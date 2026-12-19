@@ -47,7 +47,11 @@ import { StageFilm } from './StageFilm'
 
 /** The home hero's crops (`HERO_PHOTO`), named for `factoryPhotos.test.ts`'s AVIF-first check. */
 const [tall640, tall1080] = HERO_PHOTO.widths.heroTall
-const [wide1280, wide1920, wide2560] = HERO_PHOTO.widths.heroWide
+const [wide1280] = HERO_PHOTO.widths.heroWide
+// Every wide width, read as a list (18 Dec 2026, theme F): the home hero gained 1,440 and 1,600, and
+// picking three by position handed a 1,920 px screen the 1,600 file (aboutFactory.spec.ts caught it).
+const wide = (format: 'webp' | 'avif') =>
+  HERO_PHOTO.widths.heroWide.map((w) => `${heroPhotoSrc('heroWide', w, format)} ${w}w`).join(', ')
 
 /** The photos the gallery shows, as the page's structured data names them (largest file). */
 function galleryJsonLdPhotos(gallery: typeof GALLERY): FactoryPagePhoto[] {
@@ -134,14 +138,14 @@ export function FactoryPage({
           },
           {
             type: 'image/avif',
-            srcSet: `${heroPhotoSrc('heroWide', wide1280, 'avif')} ${wide1280}w, ${heroPhotoSrc('heroWide', wide1920, 'avif')} ${wide1920}w, ${heroPhotoSrc('heroWide', wide2560, 'avif')} ${wide2560}w`,
+            srcSet: wide('avif'),
             width: wide1280,
             height: Math.round(wide1280 / HERO_PHOTO.aspect.heroWide),
           },
         ]}
         image={{
           src: heroPhotoSrc('heroWide', wide1280),
-          srcSet: `${heroPhotoSrc('heroWide', wide1280)} ${wide1280}w, ${heroPhotoSrc('heroWide', wide1920)} ${wide1920}w, ${heroPhotoSrc('heroWide', wide2560)} ${wide2560}w`,
+          srcSet: wide('webp'),
           width: wide1280,
           height: Math.round(wide1280 / HERO_PHOTO.aspect.heroWide),
           alt: ru ? HERO_PHOTO_ALT_RU : HERO_PHOTO.alt,

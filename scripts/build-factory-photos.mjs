@@ -64,6 +64,9 @@ export const HERO_SOURCES = [
     file: 'Apparel Stitching Department.png',
     original: [4875, 2403],
     shape: 'heroWide',
+    // 1,440 and 1,600 since 18 Dec 2026 (visual audit theme F): a laptop 1,281-1,600 px wide at 1x
+    // took the 1,920 file, 114 KB of AVIF, where the 1,440 one is 79 KB and the 1,600 one 90 KB.
+    widths: [1280, 1440, 1600, 1920, 2560],
     focus: [0.55, 0.5],
   },
   {
@@ -86,7 +89,8 @@ export const CONTACT_HERO_SOURCES = [
     file: "RUN's Showroom.png",
     original: [2000, 1400],
     shape: 'heroWide',
-    widths: [1280, 1920],
+    // 1,440 and 1,600 since 18 Dec 2026, as the home hero's: 78 KB of AVIF at 1,920, 51 at 1,440.
+    widths: [1280, 1440, 1600, 1920],
     // As high as the crop goes: any lower and the logo on the wall loses its top (looked at).
     focus: [0.5, 0.4],
   },
@@ -301,9 +305,9 @@ export const WHOLE_SOURCES = [
 ]
 
 /** How strongly a `blur` box is softened, in pixels of the original (5,482 px wide for the hall). */
-export const BLUR_SIGMA = 40
+const BLUR_SIGMA = 40
 /** How far a box's edge fades, in pixels of the original: a hard edge read as a pasted patch. */
-export const BLUR_FEATHER = 30
+const BLUR_FEATHER = 30
 
 /**
  * The original with each `blur` box softened, as one PNG in memory: the original file is never
