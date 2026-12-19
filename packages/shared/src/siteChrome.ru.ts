@@ -21,8 +21,11 @@ import {
 
 const RU_LINK_LABELS: Readonly<Record<string, string>> = {
   '/products': 'Продукция',
-  '/contact': 'Контакты',
   '/guides': 'Руководства',
+  '/about': 'О компании',
+  '/contact': 'Контакты',
+  '/case-studies': 'Кейсы',
+  '/inside-the-factory': 'Наше производство',
 }
 
 function ru(links: readonly { readonly href: string; readonly label: string }[]) {

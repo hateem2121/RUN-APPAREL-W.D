@@ -8,7 +8,7 @@ import { expect, test } from './offlineMedia'
  * PURPOSE: a change to one without the other fails.
  */
 const layoutAt = (width: number, rootPx: number) => ({
-  phone: width < 720 || width < 234 + 16 * rootPx,
+  phone: width < 720 || width < 260 + 28 * rootPx,
   twoRows: width < 114 + 12.5 * rootPx,
 })
 
@@ -322,7 +322,7 @@ test.describe('TY-11 — the footer keeps every word at 200% text on a phone', (
 })
 
 test.describe('FA-E-03 past 200% — the menu takes over before the inline row would cut the name', () => {
-  test('250% text: the button up to 872px, the words inline from 880px, the name whole at all', async ({
+  test('250% text: the button up to 1376px, the words inline from 1384px, the name whole at all', async ({
     page,
     context,
     browserName,
@@ -332,12 +332,12 @@ test.describe('FA-E-03 past 200% — the menu takes over before the inline row w
     await cdp.send('Page.setFontSizes', { fontSizes: { standard: 40, fixed: 40 } })
     await page.goto('/')
     await page.evaluate(() => document.fonts.ready)
-    // the inline row needs ~823px at a 40px root in English, ~848px in Russian (Chromium) and ~864px
-    // in Russian (Firefox) with both toggles; the clause switches below 874px (`234px + 16rem`, 2026-12-12)
+    // the expanded 4-link inline row needs ~1059px at a 40px root in English and ~1304px in Russian
+    // (Chromium) with both toggles; the clause switches below 1380px (`260px + 28rem`, 2026-12-19)
     for (const [width, phone] of [
       [768, true],
-      [872, true],
-      [880, false],
+      [1376, true],
+      [1384, false],
       [1440, false],
     ] as const) {
       await page.setViewportSize({ width, height: 900 })

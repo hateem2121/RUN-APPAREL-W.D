@@ -57,7 +57,7 @@ test.describe('one menu bar on both hosts — the viewer', () => {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     })
     const order: { className: string; left: number }[] = []
-    for (let index = 0; index < 6; index++) {
+    for (let index = 0; index < 8; index++) {
       await page.keyboard.press('Tab')
       order.push(
         await page.evaluate(() => {
@@ -72,6 +72,8 @@ test.describe('one menu bar on both hosts — the viewer', () => {
     expect(order.map((entry) => entry.className)).toEqual([
       'skip-link',
       'notch__wordmark',
+      'nav-link',
+      'nav-link',
       'nav-link',
       'nav-link notch__contact--desktop',
       'motion-toggle',
@@ -145,7 +147,10 @@ test.describe('the menu says where the visitor is — the viewer (VA-37)', () =>
       await products.evaluate((link) => getComputedStyle(link).textDecorationLine),
       'marked by colour alone',
     ).toBe('underline')
-    await expect(page.locator('.notch__nav a[href$="/guides"]')).toBeHidden()
+    await expect(page.locator('.notch__nav a[href$="/guides"]')).toBeVisible()
+    await expect(page.locator('.notch__nav a[href$="/about"]')).toBeVisible()
+    await expect(page.locator('.notch__nav a[href$="/case-studies"]')).toBeHidden()
+    await expect(page.locator('.notch__nav a[href$="/inside-the-factory"]')).toBeHidden()
   })
 
   test('header Contact and footer contact links carry the active garment and colour and follow colourway switches', async ({

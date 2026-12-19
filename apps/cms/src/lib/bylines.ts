@@ -150,11 +150,6 @@ const HELD_GUIDES_LIVE = '2026-11-08T19:05:18+05:00'
  */
 const NEW_FACTORY_MEDIA = '2026-12-09T19:05:17+05:00'
 /**
- * The timeline's last entry says the relationship sentence whole (owner's plan of 2026-12-06), and
- * "RUN APPAREL is built for" (his choice that day). The time of the change on its branch.
- */
-const RELATIONSHIP_SENTENCE = '2026-12-06T13:28:06+05:00'
-/**
  * Inline buyer-page links added across the 29 guides that had none (2026-12-12): existing approved
  * phrases linked to the 7 commercial buyer pages, with visible prose unchanged. The time from `date`.
  * Replaced the last uses of 15 earlier guide dates, kept here in history: PRICE_TERMS
@@ -194,13 +189,19 @@ const TOP_GUIDES_CONTENT_UPGRADE = '2026-12-15T19:04:07+05:00'
  * time from `date`.
  */
 const HERO_CALCULATOR_AND_YARN_GUIDE = '2026-12-15T18:49:38+05:00'
+/**
+ * Completed all 7 commercial category links in `whatWeMake` on `/about` and `/ru/about` (2026-12-19).
+ * Replaced `RELATIONSHIP_SENTENCE` (2026-12-06T13:28:06+05:00) and `RU_RELATIONSHIP`
+ * (2026-12-06T13:59:59+05:00), kept here in history.
+ */
+const ABOUT_ALL_CATEGORIES = '2026-12-19T03:37:06+00:00'
 /*
  * The words' fingerprints, as `bylines.test.ts` computes them. Filled from that test's failure
  * output the first time (the same way every date here is measured, never guessed); the test then
  * fails again if the words move without this moving.
  */
 const ABOUT_FACTORY_FINGERPRINTS = {
-  '/about': 'f3b9dd3b8763',
+  '/about': '3f0dbf93b46c',
   '/inside-the-factory': 'bffa7d396844',
 } as const
 
@@ -212,8 +213,6 @@ const ABOUT_FACTORY_FINGERPRINTS = {
 const RU_LAUNCH = '2026-11-15T20:54:09+05:00'
 /** Russian wording refinements on quality policy and careers (#402, commit cf445ea5). */
 const RU_WORDING_FIX = '2026-11-15T18:09:26+00:00'
-/** Russian relationship sentence on About (#585, commit 62b0ca9b). */
-const RU_RELATIONSHIP = '2026-12-06T13:59:59+05:00'
 /** Russian factory page new photos and embroidery film (#626, commit 772bfa8b). */
 const RU_FACTORY_MEDIA = '2026-12-09T20:53:21+05:00'
 /** Site-wide 250-piece minimum / 50-piece first-order test run in Russian copy (#673, commit 022894b4). */
@@ -544,10 +543,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/about': byline(
     AUTHORS.contentTeam,
     ABOUT_FACTORY_WORDS,
-    RELATIONSHIP_SENTENCE,
+    ABOUT_ALL_CATEGORIES,
     ABOUT_FACTORY_FINGERPRINTS['/about'],
-    RU_RELATIONSHIP,
-    '2e5752c1c5a8',
+    ABOUT_ALL_CATEGORIES,
+    '280bd7a4a722',
   ),
   '/inside-the-factory': byline(
     AUTHORS.contentTeam,

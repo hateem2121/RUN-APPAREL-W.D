@@ -23,15 +23,20 @@ import { type HoldablePage, holdPage } from './pageHold.ts'
 /** The bar's links, as paths on the site. The viewer prefixes the site's origin. */
 export const SITE_NAV_LINKS = [
   { href: '/products', label: 'Products' },
+  { href: '/guides', label: 'Guides' },
+  { href: '/about', label: 'About' },
   { href: '/contact#inquiry', label: 'Contact' },
 ] as const
 
 /**
- * Links the PHONE MENU adds after the bar's (visual audit VA-37, owner-approved 2026-10-01: Guides
- * in the phone menu). Not in the wide bar: its one-row fit is measured for the two links above
- * (docs/DESIGN.md, "The menu bar"), so notch.css shows these in the open phone menu only.
+ * Links the PHONE MENU adds after the bar's (secondary pages exposed in the open phone menu only).
+ * Not in the wide bar: its one-row fit is measured for the four links above (docs/DESIGN.md,
+ * "The menu bar"), so notch.css shows these in the open phone menu only.
  */
-export const SITE_MENU_LINKS = [{ href: '/guides', label: 'Guides' }] as const
+export const SITE_MENU_LINKS = [
+  { href: '/case-studies', label: 'Case studies' },
+  { href: '/inside-the-factory', label: 'Inside the factory' },
+] as const
 
 /**
  * The words for the same page in Russian, as an English page says them: the language note's

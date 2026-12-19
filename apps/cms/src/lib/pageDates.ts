@@ -108,8 +108,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`. Non-copy
   // `ProductsFilm` removed from the /products fingerprint without moving either date.
   '/products': page(
-    '2026-12-16T15:50:49+05:00',
-    'a11ecba4900f',
+    '2026-12-19T03:37:06+00:00',
+    '51cd02bc0b48',
     '2026-12-16T10:27:17+05:00',
     'e687846c09f7',
   ),
@@ -121,8 +121,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (2026-12-14T16:19:50+00:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00),
   // `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
   '/custom-teamwear-manufacturer': page(
-    '2026-12-16T15:07:39+05:00',
-    '56a4500b80d6',
+    '2026-12-19T03:37:06+00:00',
+    '94cf290dca00',
     '2026-12-16T15:07:40+05:00',
     '85dd02f02e29',
   ),
@@ -132,38 +132,38 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // Pakistan sourcing headings and duty/shipping FAQs (2026-12-14T19:35:16+05:00; RU updated in
   // #759 commit c915a173, then #779 commit 98f093a9).
   '/custom-activewear-manufacturer': page(
-    '2026-12-16T15:07:39+05:00',
-    '53a0ff3f9f4a',
+    '2026-12-19T03:37:06+00:00',
+    '38f022c2a831',
     '2026-12-16T15:07:40+05:00',
     '07989b550b82',
   ),
   '/custom-outerwear-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    '9b7ed9c42c4b',
+    '2026-12-19T03:37:06+00:00',
+    'a3ca3f8a35fd',
     '2026-12-16T10:27:17+05:00',
     'a4dda0b00477',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    '62a07c2ce5b4',
+    '2026-12-19T03:37:06+00:00',
+    '6d060e6be4f7',
     '2026-12-16T10:27:17+05:00',
     '02ee9251a4d1',
   ),
   '/custom-sports-accessories-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    '0c54c8873c99',
+    '2026-12-19T03:37:06+00:00',
+    '8189932a3017',
     '2026-12-16T10:27:17+05:00',
     '54b307c124bb',
   ),
   '/custom-soccer-ball-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    '89d0a93cd79d',
+    '2026-12-19T03:37:06+00:00',
+    'fd7f4e8d46cd',
     '2026-12-16T10:27:17+05:00',
     '892ad47d1ecb',
   ),
   '/custom-football-kit-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    'dfce678f8ef9',
+    '2026-12-19T03:37:06+00:00',
+    'd75e764a6a70',
     '2026-12-16T10:27:17+05:00',
     '87a1b4381dc7',
   ),

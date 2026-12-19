@@ -52,11 +52,14 @@ export const ABOUT_PAGE_RU: Widen<typeof ABOUT_PAGE> = {
     lead: 'Мы делаем не только спортивную одежду. Наши основные категории —',
     links: [
       { name: 'командная форма', href: '/custom-teamwear-manufacturer' },
+      { name: 'футбольная форма', href: '/custom-football-kit-manufacturer' },
       { name: 'одежда для фитнеса', href: '/custom-activewear-manufacturer' },
       { name: 'повседневная одежда', href: '/private-label-casual-wear-manufacturer' },
       { name: 'верхняя одежда', href: '/custom-outerwear-manufacturer' },
+      { name: 'футбольные мячи', href: '/custom-soccer-ball-manufacturer' },
+      { name: 'спортивные аксессуары', href: '/custom-sports-accessories-manufacturer' },
     ],
-    close: '— а также спортивные аксессуары, и всё это по единому стандарту.',
+    close: '— и всё это по единому стандарту.',
   },
   timeline: {
     label: '[ С 1889 ГОДА ДО НАШИХ ДНЕЙ ]',
