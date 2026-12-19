@@ -92,6 +92,12 @@ export const FAMILY_PAGE_SOURCES = [
   '/custom-soccer-ball-manufacturer',
   // The football kit page (owner's plan, approved 2026-12-06).
   '/custom-football-kit-manufacturer',
+  // Wave-1 commercial product-line and capability pages.
+  '/custom-american-football-uniform-manufacturer',
+  '/custom-leggings-and-sports-bra-manufacturer',
+  '/custom-hoodie-and-tracksuit-manufacturer',
+  '/custom-sublimation-sportswear-manufacturer',
+  '/low-moq-sportswear-manufacturer',
 ]
 
 /** The buyer guides and their index (2026-09-30). Held to `src/lib/guides.ts` by `guides.test.ts`. */

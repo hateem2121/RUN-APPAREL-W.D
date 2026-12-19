@@ -657,11 +657,12 @@ test.describe('the bar survives a phone', () => {
         .evaluateAll((elements) =>
           elements.map((element) => element.getBoundingClientRect().height),
         )
-      // Products, Guides, Contact (last, owner 18 Dec 2026) and the theme switch.
+      // Products, Guides, About, Case studies, Inside the factory, Contact (last, owner 18 Dec
+      // 2026) and the theme switch.
       expect(
         rows,
-        'the open menu holds Products, Guides, Contact and the theme switch',
-      ).toHaveLength(4)
+        'the open menu holds Products, Guides, About, Case studies, Inside the factory, Contact and the theme switch',
+      ).toHaveLength(7)
       for (const height of rows) expect(height).toBeGreaterThanOrEqual(43.95)
     })
   }

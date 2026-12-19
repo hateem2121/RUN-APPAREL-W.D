@@ -137,15 +137,10 @@ export function toCaseStudy(doc: unknown): CaseStudyView | null {
   if (validSlug(slug) !== true || !title || !publishedAt) return null
   const permission = row.clientPermission === true
   const quote = text(row.clientQuote)
-  const hasSpecDetail = CASE_STUDY_SPECS.some(
-    (spec) => spec.field !== 'quantity' && text(row[spec.field]) !== '',
-  )
-  const specs = hasSpecDetail
-    ? CASE_STUDY_SPECS.flatMap((spec) => {
-        const value = text(row[spec.field])
-        return value ? [{ label: spec.label, value }] : []
-      })
-    : []
+  const specs = CASE_STUDY_SPECS.flatMap((spec) => {
+    const value = text(row[spec.field])
+    return value ? [{ label: spec.label, value }] : []
+  })
   return {
     slug,
     path: caseStudyPath(slug),

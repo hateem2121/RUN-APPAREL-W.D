@@ -22,7 +22,21 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.run(sql`ALTER TABLE \`_case_studies_v\` ADD COLUMN \`version_lead_time\` text;`)
 }
 
-export async function down(_args: MigrateDownArgs): Promise<void> {
-  // Nullable text columns deliberately stay on rollback to avoid SQLite table rebuilds
-  // (`.claude/rules/d1-migrations.md`).
+/**
+ * ⚠️ Drops the ten specification columns from `case_studies` and `_case_studies_v`; every case
+ * study and version row stays. Without it, `up()` after a rollback failed on a duplicate column.
+ * `DROP COLUMN` alters in place (no table rebuild). Take a D1 backup first — docs/BACKUP-RESTORE.md.
+ */
+export async function down({ db }: MigrateDownArgs): Promise<void> {
+  await db.run(sql`ALTER TABLE \`_case_studies_v\` DROP COLUMN \`version_lead_time\`;`)
+  await db.run(sql`ALTER TABLE \`_case_studies_v\` DROP COLUMN \`version_aql_level\`;`)
+  await db.run(sql`ALTER TABLE \`_case_studies_v\` DROP COLUMN \`version_decoration_method\`;`)
+  await db.run(sql`ALTER TABLE \`_case_studies_v\` DROP COLUMN \`version_stitch_class\`;`)
+  await db.run(sql`ALTER TABLE \`_case_studies_v\` DROP COLUMN \`version_fabric_weight\`;`)
+
+  await db.run(sql`ALTER TABLE \`case_studies\` DROP COLUMN \`lead_time\`;`)
+  await db.run(sql`ALTER TABLE \`case_studies\` DROP COLUMN \`aql_level\`;`)
+  await db.run(sql`ALTER TABLE \`case_studies\` DROP COLUMN \`decoration_method\`;`)
+  await db.run(sql`ALTER TABLE \`case_studies\` DROP COLUMN \`stitch_class\`;`)
+  await db.run(sql`ALTER TABLE \`case_studies\` DROP COLUMN \`fabric_weight\`;`)
 }

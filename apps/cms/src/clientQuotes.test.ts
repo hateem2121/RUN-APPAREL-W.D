@@ -174,15 +174,20 @@ describe('the quote block on a Russian page', () => {
   })
 })
 
-describe('the seven buyer pages', () => {
-  it('there are seven, as the owner listed them', () => {
+describe('the commercial buyer pages', () => {
+  it('there are twelve, as the owner listed them', () => {
     expect(FAMILY_PAGES.map((page) => page.path).sort()).toEqual([
       '/custom-activewear-manufacturer',
+      '/custom-american-football-uniform-manufacturer',
       '/custom-football-kit-manufacturer',
+      '/custom-hoodie-and-tracksuit-manufacturer',
+      '/custom-leggings-and-sports-bra-manufacturer',
       '/custom-outerwear-manufacturer',
       '/custom-soccer-ball-manufacturer',
       '/custom-sports-accessories-manufacturer',
+      '/custom-sublimation-sportswear-manufacturer',
       '/custom-teamwear-manufacturer',
+      '/low-moq-sportswear-manufacturer',
       '/private-label-casual-wear-manufacturer',
     ])
   })

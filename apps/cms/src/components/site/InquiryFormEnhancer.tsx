@@ -10,6 +10,7 @@ import {
   allowlistedFieldKeys,
   announcedQuarter,
   familyFromHash,
+  familyProductCategoryFromHash,
   familyStarterFromHash,
   fieldError,
   inquiryNotice,
@@ -27,6 +28,7 @@ import {
   VERIFYING_STATUS,
 } from '../../lib/inquiryForm'
 import {
+  familyProductCategoryFromHashRu,
   familyStarterFromHashRu,
   fieldErrorRu,
   inquiryNoticeRu,
@@ -218,6 +220,14 @@ export function InquiryFormEnhancer({
           )
         : null
       if (message && starter) message.value = starter
+      const productCategory = form.querySelector<HTMLInputElement>('input[name="productCategory"]')
+      const category = productCategory
+        ? (ru ? familyProductCategoryFromHashRu : familyProductCategoryFromHash)(
+            window.location.hash,
+            productCategory.value,
+          )
+        : null
+      if (productCategory && category) productCategory.value = category
       if (familyFromHash(window.location.hash)) {
         document.getElementById('inquiry')?.scrollIntoView({ block: 'start' })
       }

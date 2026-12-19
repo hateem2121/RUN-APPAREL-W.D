@@ -969,6 +969,14 @@
     animation-delay: calc(var(--stagger) * 4);
   }
 
+  .notch__menu:popover-open > :nth-child(6) {
+    animation-delay: calc(var(--stagger) * 5);
+  }
+
+  .notch__menu:popover-open > :nth-child(7) {
+    animation-delay: calc(var(--stagger) * 6);
+  }
+
   /*
    * ⚠️ THE ONE PLACE A SECOND ROW SURVIVES. On a narrow phone at very large text even the
    * name and the 44px button do not fit one row: measured 2026-09-23 on the live site, they

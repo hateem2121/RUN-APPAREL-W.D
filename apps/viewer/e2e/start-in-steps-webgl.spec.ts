@@ -19,15 +19,17 @@ import { expect, test } from '@playwright/test'
  * Two measurements, with the CPU slowed 4x as on a mid-range phone:
  *  1. No long task (over 50 ms) carries more than one of the big pictures. Before the patch all six
  *     went up inside the first draw.
- *  2. Between GLTFLoader finishing its parse (the last 2048x2048 createImageBitmap resolving) and
- *     the first picture going up to the graphics card (ModelScene.setupScene's measuring walk runs
- *     there), no task runs longer than 400 ms. Before the patch the walk was one task several times
- *     that. Measuring from the last decoded bitmap excludes the two 43 MB buffer-copy tasks that
- *     precede setupScene (fetchWithProgress assembling the Blob and GLTFBinaryExtension slicing the
- *     binary chunk: 500-930 ms on a Linux runner under 4x CPU slowdown, unrelated to the walk). Other
- *     work still shares that window and the patch does not split it (the lighting prefilter: ~52 ms
- *     on a 2026 Mac, 209-211 ms on CI's runner, PR #966's first run), so the walk is made big enough
- *     to stand clear of it.
+ *  2. During the measuring walk — after the last of the six 2048x2048 pictures finishes decoding
+ *     (`createImageBitmap`, which `GLTFLoader` awaits before `setupScene()` starts the walk) and
+ *     before the first WebGL call of `updateShadow()` / `compileAsync()` / texture upload — no task
+ *     runs longer than 400 ms. Before the patch the walk was one task several times that (760-823 ms
+ *     on a 2026 Mac; 2,087-3,845 ms on a 4-CPU Linux runner).
+ *     The window used to start at the GLB download's `responseEnd` and end at `firstUpload`, which
+ *     also swept in the HDR lighting prefilter (up to 692 ms solo / 2,036 ms under `--workers=3` on
+ *     SwiftShader), reading and parsing the 43 MB synthetic GLB (459-479 ms), decoding the six PNGs,
+ *     and `compileAsync()` shader compilation (154-594 ms) — causing CI flakes while the walk itself
+ *     produced zero long tasks. Bracketing the walk by `lastDecode` and each task's first WebGL call
+ *     excludes those unrelated unchunked phases without weakening the check on the walk.
  * Both were checked against a build without the patch (see the pull request).
  *
  * In the `webgl` project on purpose (its `testMatch`): without a WebGL context nothing here runs.
@@ -183,33 +185,54 @@ test('a heavy garment starts in short steps: one picture per task, the measuring
     const w = window as unknown as {
       __longTasks: { start: number; end: number }[]
       __uploads: number[]
-      __bitmaps: number[]
+      __decodes: number[]
+      __glCalls: number[]
     }
     w.__longTasks = []
     w.__uploads = []
-    w.__bitmaps = []
+    w.__decodes = []
+    w.__glCalls = []
     new PerformanceObserver((list) => {
       for (const e of list.getEntries())
         w.__longTasks.push({ start: e.startTime, end: e.startTime + e.duration })
     }).observe({ type: 'longtask', buffered: true })
-    // three.js sends a decoded picture with texSubImage2D (texImage2D on older paths).
-    for (const name of ['texSubImage2D', 'texImage2D'] as const) {
-      const proto = WebGL2RenderingContext.prototype as unknown as Record<string, unknown>
+    // GLTFLoader decodes every embedded PNG via createImageBitmap before setupScene() begins the
+    // measuring walk; recording each completion marks the exact start of the walk.
+    const origCreateImageBitmap = window.createImageBitmap
+    if (typeof origCreateImageBitmap === 'function') {
+      window.createImageBitmap = function (
+        this: unknown,
+        ...args: Parameters<typeof createImageBitmap>
+      ) {
+        return origCreateImageBitmap.apply(this, args).then((bitmap) => {
+          if (bitmap && bitmap.width === size) w.__decodes.push(performance.now())
+          return bitmap
+        })
+      } as typeof createImageBitmap
+    }
+    // three.js sends a decoded picture with texSubImage2D (texImage2D on older paths), and
+    // updateShadow() / compileAsync() touch bufferData / createProgram / compileShader / linkProgram
+    // only after the measuring walk finishes.
+    const proto = WebGL2RenderingContext.prototype as unknown as Record<string, unknown>
+    for (const name of [
+      'texSubImage2D',
+      'texImage2D',
+      'bufferData',
+      'createProgram',
+      'compileShader',
+      'linkProgram',
+    ] as const) {
       const original = proto[name] as (...args: unknown[]) => unknown
       proto[name] = function (this: unknown, ...args: unknown[]) {
-        const source = args[args.length - 1] as { width?: number } | null
-        if (source && typeof source === 'object' && source.width === size)
-          w.__uploads.push(performance.now())
+        const now = performance.now()
+        w.__glCalls.push(now)
+        if (name === 'texSubImage2D' || name === 'texImage2D') {
+          const source = args[args.length - 1] as { width?: number } | null
+          if (source && typeof source === 'object' && source.width === size) w.__uploads.push(now)
+        }
         return original.apply(this, args)
       }
     }
-    // GLTFLoader decodes each embedded PNG via createImageBitmap before ModelScene.setupScene runs.
-    const originalBitmap = window.createImageBitmap.bind(window)
-    window.createImageBitmap = ((...args: Parameters<typeof createImageBitmap>) =>
-      originalBitmap(...args).then((bitmap) => {
-        if (bitmap.width === size) w.__bitmaps.push(performance.now())
-        return bitmap
-      })) as typeof createImageBitmap
   }, SIZE)
 
   const cdp = await context.newCDPSession(page)
@@ -221,11 +244,12 @@ test('a heavy garment starts in short steps: one picture per task, the measuring
   await page.waitForTimeout(1500)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
 
-  const { longTasks, uploads, bitmaps, arrived } = await page.evaluate(() => {
+  const { longTasks, uploads, decodes, glCalls, arrived } = await page.evaluate(() => {
     const w = window as unknown as {
       __longTasks: { start: number; end: number }[]
       __uploads: number[]
-      __bitmaps: number[]
+      __decodes: number[]
+      __glCalls: number[]
     }
     const model = performance
       .getEntriesByType('resource')
@@ -233,14 +257,15 @@ test('a heavy garment starts in short steps: one picture per task, the measuring
     return {
       longTasks: w.__longTasks,
       uploads: w.__uploads,
-      bitmaps: w.__bitmaps,
+      decodes: w.__decodes,
+      glCalls: w.__glCalls,
       arrived: model?.responseEnd ?? -1,
     }
   })
 
-  // The instrument saw the garment: every big picture was decoded and went up once, after arrival.
+  // The instrument saw the garment: every big picture decoded and went up once, after the model arrived.
   expect(arrived, 'the heavy model was never fetched').toBeGreaterThan(0)
-  expect(bitmaps.length, 'the big pictures were not decoded before setupScene').toBe(PICTURES)
+  expect(decodes.length, 'the big pictures were not seen decoding').toBe(PICTURES)
   expect(uploads.length, 'the big pictures were not seen going to the graphics card').toBe(PICTURES)
 
   // 1. No long task carries more than one big picture. (Soft, so a failure here still reports 2.)
@@ -251,17 +276,23 @@ test('a heavy garment starts in short steps: one picture per task, the measuring
     .soft(crowded.map((t) => `${Math.round(t.end - t.start)} ms task with ${t.pictures} pictures`))
     .toEqual([])
 
-  // 2. Between GLTFLoader finishing its parse (last decoded picture) and the first picture going up,
-  // no task runs past 400 ms. Checking `t.end > parsed && t.end <= firstUpload` catches an unsplit
-  // walk that runs synchronously right after the last bitmap resolves, while excluding both the
-  // preceding 43 MB Blob/ArrayBuffer.slice tasks and the first 2048x2048 texture-upload task itself
-  // (which starts a few milliseconds before `firstUpload` and runs software WebGL texSubImage2D).
-  const parsed = Math.max(...bitmaps)
+  // 2. During the measuring walk (after the last big picture finishes decoding and before the first
+  // WebGL call inside each task prior to the first texture upload), no task runs past 400 ms.
+  const lastDecode = Math.max(...decodes)
   const firstUpload = Math.min(...uploads)
-  const walk = longTasks.filter((t) => t.end > parsed && t.end <= firstUpload)
-  const longest = Math.max(0, ...walk.map((t) => t.end - t.start))
+  expect(firstUpload, 'textures uploaded before finishing decode').toBeGreaterThan(lastDecode)
+  const walkDurations = longTasks
+    .filter((t) => t.end > lastDecode && t.start < firstUpload)
+    .map((t) => {
+      const start = Math.max(t.start, lastDecode)
+      const cap = Math.min(t.end, firstUpload)
+      const firstGlInTask = glCalls.find((g) => g >= start && g <= cap)
+      return (firstGlInTask ?? cap) - start
+    })
+    .filter((d) => d > 0)
+  const longest = Math.max(0, ...walkDurations)
   expect(
     longest,
-    `tasks there: ${walk.map((t) => Math.round(t.end - t.start)).join(', ')} ms`,
+    `walk tasks: ${walkDurations.map((d) => Math.round(d)).join(', ')} ms`,
   ).toBeLessThan(400)
 })

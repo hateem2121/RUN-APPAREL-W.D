@@ -402,7 +402,8 @@ export interface TrackerWindow {
     },
   ): unknown
   localStorage?: Pick<ConsentStorage, 'getItem'>
-  sessionStorage?: Pick<ConsentStorage, 'getItem' | 'setItem' | 'removeItem'>
+  sessionStorage?: Pick<ConsentStorage, 'getItem' | 'setItem' | 'removeItem'> &
+    Partial<Pick<ConsentStorage, 'key' | 'length'>>
   crypto?: {
     randomUUID?(): string
     getRandomValues?(array: Uint8Array): Uint8Array
@@ -607,7 +608,16 @@ export function cancelTrackers(win: TrackerWindow): void {
   delete win.runPostHogFallbackId
   if (win.runPostHogQueue) win.runPostHogQueue.length = 0
   try {
-    win.sessionStorage?.removeItem(ATTRIBUTION_STORAGE_KEY)
+    const session = win.sessionStorage
+    session?.removeItem(ATTRIBUTION_STORAGE_KEY)
+    // PostHog's per-visit store (`register_for_session`) is sessionStorage `ph_<token>_posthog`
+    // (read in array.js, 19 Dec 2026), which `forgetTrackers` (localStorage, cookies) never reaches.
+    const doomed: string[] = []
+    for (let index = 0; index < (session?.length ?? 0); index += 1) {
+      const key = session?.key?.(index)
+      if (key && isPostHogName(key)) doomed.push(key)
+    }
+    for (const key of doomed) session?.removeItem(key)
   } catch {
     /* sessionStorage blocked or unavailable */
   }
@@ -725,9 +735,10 @@ function startPostHog(win: TrackerWindow): void {
   /*
    * PostHog's snippet, minus everything this site does not use. Its script reads
    * `window.posthog._i`, a list of `[token, config, name]`, and starts each one; the rest of
-   * the snippet only queues method calls made before the script arrives, and this site makes
-   * none (read in array.js 1.435.8, 2026-10-04: it needs `_i` to be an array and `init` NOT
-   * to be a function, or it takes the object for an already-running PostHog and stops).
+   * the snippet only queues method calls made before the script arrives; this site queues one,
+   * `register_for_session` with the visit's source (#971), and `flushPostHogQueue` calls it again
+   * once the script is up (read in array.js 1.435.8, 2026-10-04: it needs `_i` to be an array and
+   * `init` NOT to be a function, or it takes the object for an already-running PostHog and stops).
    */
   const queue = Object.assign([] as unknown[], {
     _i: [[POSTHOG_PROJECT_TOKEN, posthogConfig(win.location?.hostname), 'posthog']],
@@ -735,7 +746,8 @@ function startPostHog(win: TrackerWindow): void {
   })
   const attribution = readAttribution(win)
   if (Object.keys(attribution).length > 0) {
-    queue.push(['register', attribution])
+    // Visit-only (#971 review, 19 Dec 2026): `register` would keep this visit's source on every later visit.
+    queue.push(['register_for_session', attribution])
   }
   win.posthog = queue
   loadScript(win, POSTHOG_SCRIPT, () => flushPostHogQueue(win))
@@ -754,9 +766,9 @@ function startAhrefs(win: TrackerWindow): void {
  * How long one loading screen showed, for PostHog (12 Nov 2026, loader fix F3, owner's choice):
  * `loader_timing` with which loader, the whole milliseconds it covered the page and why it left.
  * ⚠️ ONLY AFTER ACCEPT, like everything in this file: with no Accept the trackers never start, so
- * nothing is sent, nothing waits and nothing is stored. PostHog's stand-in queue takes no calls
- * (`startPostHog`), so a screen that leaves before PostHog has started waits for it: every half second,
- * for up to twenty seconds, then the number is dropped.
+ * nothing is sent, nothing waits and nothing is stored. A screen that leaves before PostHog has
+ * started is held in `runPostHogQueue` and sent when PostHog's script loads (`posthogCapture`,
+ * `flushPostHogQueue`).
  */
 type LoaderName = 'curtain' | 'garment_opening' | 'model_3d'
 
@@ -883,6 +895,18 @@ function captureAttribution(win: TrackerWindow): Record<string, string> {
 }
 
 function readAttribution(win: TrackerWindow): Record<string, string> {
+  /*
+   * ⚠️ ONLY WHILE THE STORED ANSWER IS ACCEPT (#971 review, 19 Dec 2026). PostHog's script can
+   * finish loading after a Decline and before the reload; its onload ran this and wrote
+   * `run-attribution` again, which the next page's Decline clean-up did not know.
+   */
+  let accepted = false
+  try {
+    accepted = parseConsent(win.localStorage?.getItem(CONSENT_STORAGE_KEY)) === 'accepted'
+  } catch {
+    /* storage blocked: treat as not accepted */
+  }
+  if (!accepted) return {}
   if (win.runAttribution && Object.keys(win.runAttribution).length > 0) {
     return win.runAttribution
   }
@@ -972,13 +996,13 @@ function posthogCaptureFn(win: TrackerWindow): PostHogCaptureFn | null {
 /** Flush queued PostHog events once `array.js` has initialized `posthog.capture`. */
 function flushPostHogQueue(win: TrackerWindow): void {
   const posthog = win.posthog as
-    | { capture?: unknown; register?: (props: Record<string, unknown>) => void }
+    | { capture?: unknown; register_for_session?: (props: Record<string, unknown>) => void }
     | undefined
   const attribution = readAttribution(win)
   const hasAttribution = Object.keys(attribution).length > 0
-  if (hasAttribution && typeof posthog?.register === 'function') {
+  if (hasAttribution && typeof posthog?.register_for_session === 'function') {
     try {
-      posthog.register(attribution)
+      posthog.register_for_session(attribution)
     } catch {
       /* never let a third-party tracker failure break queue flushing */
     }
@@ -1000,8 +1024,8 @@ function flushPostHogQueue(win: TrackerWindow): void {
 
 /**
  * Read PostHog's existing anonymous `distinct_id` and `$sesid` session ID from storage or cookie
- * when present. Never invents an ephemeral ID or writes anything to storage: unload beacons only
- * fire when a real PostHog session has already persisted both values.
+ * when present. Writes nothing to storage; when PostHog has not persisted them yet (a first-time
+ * accepter), the beacon makes in-memory ids instead (`generateBeaconUuid`, #971).
  */
 function posthogIdentity(win: TrackerWindow): {
   distinctId: string | undefined

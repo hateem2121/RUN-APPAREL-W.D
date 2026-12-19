@@ -32,6 +32,7 @@ const settings: PublicSiteSettings = {
 vi.mock('../../lib/content', () => ({
   getSiteSettings: async () => settings,
   getProductCards: async () => [],
+  getClientQuotes: async () => [],
 }))
 
 /**
@@ -93,15 +94,20 @@ describe('the contact form can be opened on an answer by its id', () => {
   })
 })
 
-describe('the seven buyer pages offer "Request a sample" in their closing block', () => {
-  it('are the seven the owner named', () => {
+describe('the commercial buyer pages offer "Request a sample" in their closing block', () => {
+  it('are the twelve commercial buyer pages', () => {
     expect(FAMILY_PAGES.map((page) => page.path).sort()).toEqual([
       '/custom-activewear-manufacturer',
+      '/custom-american-football-uniform-manufacturer',
       '/custom-football-kit-manufacturer',
+      '/custom-hoodie-and-tracksuit-manufacturer',
+      '/custom-leggings-and-sports-bra-manufacturer',
       '/custom-outerwear-manufacturer',
       '/custom-soccer-ball-manufacturer',
       '/custom-sports-accessories-manufacturer',
+      '/custom-sublimation-sportswear-manufacturer',
       '/custom-teamwear-manufacturer',
+      '/low-moq-sportswear-manufacturer',
       '/private-label-casual-wear-manufacturer',
     ])
     expect(FAMILY_PAGES_RU.map((page) => page.path).sort()).toEqual(

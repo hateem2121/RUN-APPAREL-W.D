@@ -4,6 +4,7 @@ import {
   type FamilyInquirySlug,
   type FieldValidity,
   familyFromHash,
+  familyProductCategoryFromHash,
   type Notice,
   type ProductCategory,
   type QuantityTier,
@@ -119,6 +120,15 @@ export function familyStarterFromHashRu(hash: string, currentMessage: string): s
   return slug ? FAMILY_INQUIRY_STARTERS_RU[slug] : null
 }
 
+/** Russian product category label for an untouched category box from an allowlisted family hash. */
+export function familyProductCategoryFromHashRu(
+  hash: string,
+  currentCategory: string,
+): string | null {
+  const category = familyProductCategoryFromHash(hash, currentCategory)
+  return category ? PRODUCT_CATEGORY_LABELS_RU[category] : null
+}
+
 export const SUMMARY_HEADING_RU = 'Проверьте перед отправкой:'
 export const SENDING_LABEL_RU = 'Отправляем…'
 export const VERIFYING_STATUS_RU = 'Завершаем быструю проверку перед отправкой…'
@@ -177,6 +187,11 @@ export function pickProblemRu(files: readonly { size: number }[]): string | null
 
 export const ACCEPTED_KINDS_RU =
   'фотографии (JPG, PNG, WebP, HEIC), PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), Keynote, файлы Illustrator и Photoshop'
+
+export const PHONE_FIELD_NOTE_RU = 'Только для расчёта стоимости и связи в WhatsApp.'
+
+export const MESSAGE_FIELD_NOTE_RU =
+  'Укажите тип изделий, примерный тираж и желаемые сроки, если они уже известны.'
 
 export const FILE_FIELD_LABEL_RU = 'Файлы'
 

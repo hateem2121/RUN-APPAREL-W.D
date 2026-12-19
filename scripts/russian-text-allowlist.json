@@ -2596,13 +2596,63 @@
   },
   {
     "tool": "speller",
+    "word": "Core Align",
+    "reason": "Product name kept in Latin letters («Core Align», compression yoga tights in the catalog); read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "speller",
+    "word": "легинсов",
+    "reason": "Genitive plural of «легинсы» (single «г» matches modern Russian orthographic norm and garmentTypes.ru.ts); read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "grammar",
+    "word": "легинсов",
+    "reason": "Genitive plural of «легинсы» (single «г» matches modern Russian orthographic norm and garmentTypes.ru.ts; «леггинсов» is also listed); read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "grammar",
+    "word": "велокомбинезоны",
+    "reason": "Plural of «велокомбинезон» (already listed since 2026-11-15); read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "grammar",
+    "word": "велокомбинезонах",
+    "reason": "Prepositional plural of «велокомбинезон» (already listed since 2026-11-15); read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "grammar",
+    "word": "Велоформа",
+    "reason": "Nominative capitalised form of «велоформу» (already listed since 2026-11-15); read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "speller",
     "word": "стритвира",
     "reason": "Genitive of «стритвир», a sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-18 in familyPages.ru.ts."
   },
   {
     "tool": "grammar",
     "word": "стритвира",
-    "reason": "Genitive of «стритвир», a sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-18 in familyPages.ru.ts."
+    "reason": "Genitive of «стритвир» (already listed since 2026-12-06); read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "grammar",
+    "word": "тайтсов",
+    "reason": "Genitive plural of «тайтсы» (already listed); read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "grammar",
+    "word": "спорт-бра",
+    "reason": "Hyphenated sportswear compound in everyday Russian retail use (like «кроп-топ» and «топа-бра»); read in its sentence 2026-12-18 in familyPages.ru.ts and shareImages.ts."
+  },
+  {
+    "tool": "grammar",
+    "word": "фитнес-брендов",
+    "reason": "Hyphenated sportswear compound in everyday Russian B2B use that the checker's dictionary lacks; read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "grammar",
+    "word": "оверсайз-футболки",
+    "reason": "Lowercase form of «Оверсайз-футболки» (already listed since 2026-12-04); read in its sentence 2026-12-18 in familyPages.ru.ts."
   },
   {
     "tool": "speller",
