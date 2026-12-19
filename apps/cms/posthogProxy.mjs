@@ -87,13 +87,19 @@ const REFUSED_HEADERS = Object.freeze({
 const DATA_POLICY = "default-src 'none'; sandbox"
 const SITE_ORIGIN = `https://${SITE_HOST}`
 /**
- * Known headless/scripted User-Agent patterns blocked on `POST /rw/capture/`.
+ * Known headless/scripted User-Agent patterns blocked on every ingestion POST (`INGESTION_PATH`).
  * Kept strict so ordinary desktop/mobile browsers (Chrome, Safari, Firefox, Edge) never match.
  */
 const CAPTURE_AUTOMATION_UA =
   /HeadlessChrome|Chrome-Lighthouse|Playwright|Puppeteer|Selenium|PhantomJS|WebDriver|curl\/|wget\/|python-requests|python-urllib|Go-http-client|node-fetch|undici|axios\/|libwww-perl|Scrapy|\bbot\b|crawler|spider/i
 
-/** Per-isolate edge rate guard for `POST /rw/capture/` (per colo, resets on isolate recycle). */
+/**
+ * Per-isolate edge rate guard for `POST /rw/capture/` ONLY (per colo, resets on isolate recycle).
+ * ⚠️ NOT ON `/e`, `/i/v0/e` OR `/batch` (#971 review, 19 Dec 2026): those carry PostHog's own
+ * batches, and real visitors sent up to 125 events in one minute (p95 19, 30 days to 19 Dec,
+ * project 559300), so 30 a minute per IP and 300 per isolate would drop real visits. `/capture/`
+ * carries only this site's exit beacon, one or two a page.
+ */
 export const CAPTURE_RATE_MAX_PER_IP = 30
 const CAPTURE_RATE_MAX_PER_ISOLATE = 300
 const CAPTURE_RATE_WINDOW_MS = 60 * 1000
@@ -126,11 +132,14 @@ export function __resetCaptureRate() {
 }
 
 /**
- * Allow-listed PostHog ingestion endpoints guarded by origin, sec-fetch-site, automation UA,
- * rate-limit, and payload validation. Covers `/capture`, `/e`, `/i/v0/e`, and `/batch` with
- * optional trailing slashes so synthetic bursts cannot bypass `/capture/` via alternate paths.
+ * Allow-listed PostHog ingestion endpoints guarded by origin, sec-fetch-site, automation UA and
+ * payload validation, with optional trailing slashes, so a post to `/e`, `/i/v0/e` or `/batch` meets
+ * the same origin, browser and payload checks as `/capture`. The rate guard is `/capture` only (see
+ * above). These checks stop a careless bot, not a determined one: a client that sets these headers,
+ * a browser User-Agent and the public token itself passes them.
  */
 const INGESTION_PATH = /^\/(?:capture|e|i\/v0\/e|batch)\/?$/
+const BEACON_PATH = /^\/capture\/?$/
 /** Cap decompressed gzip payload size to prevent gzip bombs from exhausting Worker memory. */
 const MAX_DECOMPRESSED_BYTES = 1024 * 1024
 
@@ -342,7 +351,9 @@ export async function answerPosthog(request, send = fetch) {
     const ua = request.headers.get('user-agent') ?? ''
     if (ua && CAPTURE_AUTOMATION_UA.test(ua)) return refused(403, 'Forbidden\n')
     const ip = request.headers.get('cf-connecting-ip')?.trim() || 'unknown'
-    if (!checkCaptureRate(ip, Date.now())) return refused(429, 'Too many requests\n')
+    if (BEACON_PATH.test(rest) && !checkCaptureRate(ip, Date.now())) {
+      return refused(429, 'Too many requests\n')
+    }
     bodyBytes = await request.arrayBuffer()
     if (!(await isValidCapturePayload(bodyBytes, url, request.headers))) {
       return refused(400, 'Bad request\n')

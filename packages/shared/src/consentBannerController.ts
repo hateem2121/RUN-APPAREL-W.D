@@ -1,5 +1,6 @@
 import { liftClearOfBottomOverlay } from './bottomOverlayClearance.ts'
 import {
+  cancelTrackers,
   acceptTrackers,
   CONSENT_OPEN_EVENT,
   type ConsentStorage,
@@ -287,7 +288,11 @@ export function createConsentBannerController(
      * loads Google once the answer is Decline, so clearing here catches that late write and
      * any other, and costs one read of `document.cookie` when there is nothing to clear.
      */
-    if (choice === 'declined') forgetTrackers(storage(), cookieJar())
+    if (choice === 'declined') {
+      // Also drops `run-attribution` (sessionStorage), which `forgetTrackers` cannot reach (#971 review).
+      cancelTrackers(trackerWin())
+      forgetTrackers(storage(), cookieJar())
+    }
 
     // Cancelled so the footer's link knows a question opened and does not navigate away. Under GPC
     // without an Accept there is nothing to answer: left uncancelled, the link goes to
