@@ -766,9 +766,9 @@ function startAhrefs(win: TrackerWindow): void {
  * How long one loading screen showed, for PostHog (12 Nov 2026, loader fix F3, owner's choice):
  * `loader_timing` with which loader, the whole milliseconds it covered the page and why it left.
  * ⚠️ ONLY AFTER ACCEPT, like everything in this file: with no Accept the trackers never start, so
- * nothing is sent, nothing waits and nothing is stored. PostHog's stand-in queue takes no calls
- * (`startPostHog`), so a screen that leaves before PostHog has started waits for it: every half second,
- * for up to twenty seconds, then the number is dropped.
+ * nothing is sent, nothing waits and nothing is stored. A screen that leaves before PostHog has
+ * started is held in `runPostHogQueue` and sent when PostHog's script loads (`posthogCapture`,
+ * `flushPostHogQueue`).
  */
 type LoaderName = 'curtain' | 'garment_opening' | 'model_3d'
 

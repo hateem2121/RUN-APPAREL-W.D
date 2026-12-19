@@ -133,8 +133,9 @@ export function __resetCaptureRate() {
 
 /**
  * Allow-listed PostHog ingestion endpoints guarded by origin, sec-fetch-site, automation UA and
- * payload validation (the rate guard is `/capture` only, see above). Covers `/capture`, `/e`, `/i/v0/e`, and `/batch` with
- * optional trailing slashes so synthetic bursts cannot bypass `/capture/` via alternate paths.
+ * payload validation, with optional trailing slashes, so a post to `/e`, `/i/v0/e` or `/batch` meets
+ * the same origin, browser and payload checks as `/capture`. The rate guard is `/capture` only (see
+ * above): a burst on the other paths passes it by design, and those checks are what stop it.
  */
 const INGESTION_PATH = /^\/(?:capture|e|i\/v0\/e|batch)\/?$/
 const BEACON_PATH = /^\/capture\/?$/
