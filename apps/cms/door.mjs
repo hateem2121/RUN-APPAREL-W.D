@@ -194,7 +194,7 @@ export async function siteOnlyOn(env) {
  * cost. Only br and gzip are re-chosen, the two the runtime writes; anything else, a plain
  * response, and a request with no `cf` (vitest, a local preview) pass through as they are.
  */
-export function inVisitorsEncoding(request, response) {
+function inVisitorsEncoding(request, response) {
   const sent = response.headers.get('content-encoding')
   if (sent !== 'br' && sent !== 'gzip') return response
   const cf = /** @type {{ cf?: { clientAcceptEncoding?: unknown } }} */ (request).cf
@@ -431,7 +431,7 @@ export const doorClock = { now: () => performance.now() }
  * @param {Request} request
  * @param {{ SITE_CACHE?: any, SITE_PAGES?: any }} env
  */
-export function startSettingsReads(request, env) {
+function startSettingsReads(request, env) {
   if (!env.SITE_CACHE || !env.SITE_PAGES) return
   if (request.method !== 'GET' && request.method !== 'HEAD') return
   const keys = [DOOR_SWITCH_KEY, STORE_BUILD_KEY, CONTENT_VERSION_KEY, STORE_MODE_KEY]
@@ -490,7 +490,7 @@ function startBuildRead(env) {
 export const DOOR_WAIT_LOGGED_MS = 100
 
 /** @param {{ switchMs: number, flagsMs: number, buildMs: number }} spans */
-export function doorTiming(spans) {
+function doorTiming(spans) {
   const ms = (value) => Math.round(value * 10) / 10
   return `door-switch;dur=${ms(spans.switchMs)}, door-flags;dur=${ms(spans.flagsMs)}, door-build;dur=${ms(spans.buildMs)}`
 }
@@ -582,7 +582,7 @@ export function doorVersionResponse(url, metadata) {
  * Unlike buildFromSite, nothing is remembered and a 404 is NOT "no build": the clean-up deletes
  * nothing unless both Workers answered (copyCleanup.mjs liveNames).
  */
-export async function buildFileText(env, split) {
+async function buildFileText(env, split) {
   try {
     const answer = await readBuildFile(env, split)
     return answer.ok ? (await answer.text()).trim() : null

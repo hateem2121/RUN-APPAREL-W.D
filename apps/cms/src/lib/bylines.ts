@@ -64,7 +64,7 @@ export const AUTHORS = {
   contentTeam: { kind: 'role', role: 'Content Team, RUN APPAREL' },
 } as const satisfies Record<string, Author>
 
-export type BylineChange = {
+type BylineChange = {
   readonly on: string
   readonly words: string
 }

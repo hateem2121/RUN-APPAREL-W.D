@@ -105,7 +105,7 @@ export const SITE_BAR_WORDMARK = {
   letterSpacing: '-0.32px',
 } as const
 
-export type SiteBarState = 'wide' | 'phone-closed' | 'phone-open'
+type SiteBarState = 'wide' | 'phone-closed' | 'phone-open'
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 
@@ -226,14 +226,14 @@ type MenuEventListener = (event: {
 }) => void
 
 /** As much of the menu's button as `closeMenuOnLeave` touches. A plain HTMLElement satisfies it. */
-export interface MenuButtonLike {
+interface MenuButtonLike {
   contains(node: unknown): boolean
   addEventListener(type: 'focusout', listener: MenuEventListener): void
   removeEventListener(type: 'focusout', listener: MenuEventListener): void
 }
 
 /** As much of the phone menu as `closeMenuOnLeave` touches. A plain HTMLElement satisfies it. */
-export interface LeavableMenu {
+interface LeavableMenu {
   contains(node: unknown): boolean
   matches(selector: string): boolean
   hidePopover(): void

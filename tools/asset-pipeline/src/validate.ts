@@ -46,7 +46,7 @@ export function readGlbGeneratorFromBytes(bytes: Uint8Array): string {
  * Read `asset.generator` straight from the GLB's JSON chunk. Returns '' for a
  * non-GLB, malformed, or generator-less file.
  */
-export async function readGlbGenerator(file: string): Promise<string> {
+async function readGlbGenerator(file: string): Promise<string> {
   try {
     const buf = await readFile(file)
     return readGlbGeneratorFromBytes(new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength))
