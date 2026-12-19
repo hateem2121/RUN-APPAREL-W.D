@@ -14,12 +14,6 @@
  * ⚠️ READ-ONLY. It never writes: a plain visit must leave nothing on the device
  * (e2e/headers.spec.ts), which is why this site needs no consent banner.
  */
-import {
-  MOTION_ATTRIBUTE,
-  MOTION_FULL_VALUE,
-  MOTION_REDUCED_VALUE,
-  MOTION_STORAGE_KEY,
-} from '@run-apparel/shared'
 
 export const THEME_STORAGE_KEY = 'run-theme'
 
@@ -28,9 +22,3 @@ export const THEME_STORAGE_KEY = 'run-theme'
 // JSON.stringify until 2026-10-01, which GitHub's code scan flags as an unsafe escape for
 // script code (js/bad-code-sanitization).
 export const THEME_BOOT_SCRIPT = `(()=>{try{var t=localStorage.getItem('${THEME_STORAGE_KEY}');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}})()`
-
-/**
- * Applies a returning visitor's reduced-motion or full-motion choice before first paint
- * (WCAG 2.2 SC 2.2.2 / 4.1.2). Read-only: plain visits never write to storage.
- */
-export const MOTION_BOOT_SCRIPT = `(()=>{try{var m=localStorage.getItem('${MOTION_STORAGE_KEY}');if(m==='${MOTION_REDUCED_VALUE}'||m==='${MOTION_FULL_VALUE}')document.documentElement.setAttribute('${MOTION_ATTRIBUTE}',m)}catch(e){}})()`

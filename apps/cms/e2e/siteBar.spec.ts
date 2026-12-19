@@ -13,20 +13,21 @@ import {
  * same checks against the same constants, so a bar that drifts on either host fails on THAT host.
  */
 test.describe('one menu bar on both hosts — the site', () => {
-  test('renders the shared accessibility tree: wide, and on a phone closed and open', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/')
-    const wordmark = (await page.locator('.notch__wordmark').innerText()).trim()
-    const bar = page.locator('header.notch-shell')
-    await expect(bar).toMatchAriaSnapshot(siteBarAriaSnapshot('wide', wordmark))
-    await page.setViewportSize({ width: 390, height: 800 })
-    await expect(bar).toMatchAriaSnapshot(siteBarAriaSnapshot('phone-closed', wordmark))
-    await page.getByRole('button', { name: SITE_MENU_NAME, exact: true }).click()
-    await expect(page.locator(`#${SITE_MENU_ID}:popover-open`)).toHaveCount(1)
-    await expect(bar).toMatchAriaSnapshot(siteBarAriaSnapshot('phone-open', wordmark))
-  })
+  for (const width of [390, 1440]) {
+    test(`renders the shared accessibility tree at ${width}px, closed and open`, async ({
+      page,
+    }) => {
+      // The same bar at every width since 18 Dec 2026 (owner: "Everything goes in").
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto('/')
+      const wordmark = (await page.locator('.notch__wordmark').innerText()).trim()
+      const bar = page.locator('header.notch-shell')
+      await expect(bar).toMatchAriaSnapshot(siteBarAriaSnapshot('closed', wordmark))
+      await page.getByRole('button', { name: SITE_MENU_NAME, exact: true }).click()
+      await expect(page.locator(`#${SITE_MENU_ID}:popover-open`)).toHaveCount(1)
+      await expect(bar).toMatchAriaSnapshot(siteBarAriaSnapshot('open', wordmark))
+    })
+  }
 
   for (const scheme of ['light', 'dark'] as const) {
     test(`${scheme}: sets the name exactly as the contract says (TY-08, XS-01)`, async ({

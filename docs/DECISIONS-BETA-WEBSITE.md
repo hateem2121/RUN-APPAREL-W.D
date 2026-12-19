@@ -2029,3 +2029,45 @@ others) ends the first screen's description at the app's full stop and adds its 
 equal). Measured on the fixture, four engines at 100, 125 and 150%: the garment, the Ask button and
 "Read more" move 0 px at the hand-over (the phone's garment −1 px at 125%), against 12–13 px before.
 A "Read more" pressed before the app arrives opens the text; the app then shows it shut again.
+
+## 2026-12-18 — everything goes in the menu
+
+### D60 · The bar is the name and the menu button on every screen; no pause button — amends 2026-09-11, 2026-09-17, VA-37 and polish D5
+
+**Decision (owner, 18 Dec 2026, asked with the question tool):**
+
+1. **On every screen** — phone, tablet and computer — the top bar shows only the RUN wordmark and
+   the ☰ button, on the website and the 3D garment pages alike. Every link opens from ☰
+   ("Everything goes in"). On a computer the open menu is the phone's: the bar widens into a panel
+   under it, here capped at `--notch-menu-w` (24rem, 384px at the default text size) and centred
+   under the name (`packages/ui/src/notch.css`).
+2. **Contact is the last link in the open menu**, with the same look as the others: Products,
+   Guides, Contact, then the light/dark switch. The second Contact beside the button on phones
+   (#732, 14 Dec, back on 16 Dec after a revert) and the two-slot mechanism are gone.
+3. **The Pause / Resume motion button is removed completely** from both apps (it came with #728,
+   12 Dec). Its stored choice (`run-motion` on the visitor's device) is ignored and no longer read
+   or written, so a visitor who once pressed it is not stuck without motion: only the system's
+   Reduce motion setting counts, exactly as before #728. #728's other change stays: the "Ask"
+   button's glow pulses 3 times, not for ever.
+
+**What it changes.** 2026-09-11 gave phones a menu button and kept the links in the bar on wider
+screens; now every screen has the button. 2026-09-17 put the theme switch "inside the bar"; it is
+inside the menu on every screen now, as it already was on phones (2026-09-23). VA-37 (2026-10-01)
+kept Guides to the phone menu; it is in every menu now. The Speed Lines icon (2026-09-23), the
+popover that works with scripts off, Escape and a tap outside, and the Tab order (the list right
+after its button) are unchanged.
+
+**Known and accepted (owner, 18 Dec 2026).** The pause button was the only pause for the looping
+film on `/products`, the embroidery film on the factory page and the 3D garments that turn until
+touched: their own pause buttons went with polish D5 (4 Oct; `ProductsFilm.tsx`). So the site fails
+WCAG 2.2 SC 2.2.2 Pause, Stop, Hide (level A) for those again, as it did from 4 Oct to 12 Dec. He was
+told this with the evidence before choosing, and chose removal. Visitors whose system asks for
+reduced motion still get none of that motion.
+
+**Guard:** `packages/shared/src/siteBar.test.ts` (the bar's one accessibility tree, closed and open)
+held by `apps/cms/e2e/siteBar.spec.ts` and `apps/viewer/e2e/siteBar.spec.ts` at 390 and 1440px;
+`apps/cms/e2e/navbar.spec.ts` (scripts off at 320, 390 and 1440px, Tab order, the 44px floor and
+the open menu's shape at every width); `apps/cms/src/auditGuards.test.ts` (neither header may bring
+back `motion-toggle` or `notch__contact`); `packages/shared/src/motion.test.ts`,
+`apps/cms/src/lib/themeBoot.test.ts` and the two `themeSwitch`/`siteBar` suites' "motion follows
+the system setting only" (an old stored choice changes nothing, either way).

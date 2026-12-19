@@ -88,21 +88,11 @@ export {
   SITE_MENU_NAME,
   THEME_SWITCH_NAMES,
   THEME_SWITCH_WORDS,
-  MOTION_SWITCH_NAMES,
-  MOTION_SWITCH_WORDS,
   markMenuClosing,
   holdPageWhileOpen,
   closeMenuOnLeave,
 } from './siteBar.ts'
-export {
-  MOTION_STORAGE_KEY,
-  MOTION_ATTRIBUTE,
-  MOTION_REDUCED_VALUE,
-  MOTION_FULL_VALUE,
-  isMotionReduced,
-  toggleMotion,
-  subscribeMotion,
-} from './motion.ts'
+export { isMotionReduced, subscribeMotion } from './motion.ts'
 export { pageHeld } from './pageHold.ts'
 export {
   calibratedThrottleRate,
@@ -161,15 +151,7 @@ export { watchFooterInView } from './footerInView.ts'
 export { watchFooterGlow } from './footerGlow.ts'
 export { watchWordmarkFit } from './wordmarkFit.ts'
 export { publishCursor, resetCursorBus } from './cursorBus.ts'
-export {
-  FRAME_MS,
-  trail,
-  ringTransform,
-  CURSOR_INTERACTIVE,
-  cursorGrows,
-  cursorOverThreeD,
-  keepAboveTopLayer,
-} from './cursorRules.ts'
+export { CURSOR_RING_INFLATED_SCALE, mountSharedCursor } from './cursorController.ts'
 export {
   STANDARDS_LOGOS,
   logosFor,
@@ -225,8 +207,6 @@ export {
   RU_MENU_LINKS,
   RU_THEME_NAMES,
   RU_THEME_WORDS,
-  RU_MOTION_NAMES,
-  RU_MOTION_WORDS,
   FAMILY_RU,
   PRODUCT_LINE_LABELS_RU,
   CHROME_RU,
