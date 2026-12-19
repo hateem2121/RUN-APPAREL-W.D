@@ -567,8 +567,20 @@
 }
 
 .about-family__when,
-.about-family__line {
+.about-family__line,
+.about-family__bio,
+.about-family__scope {
   margin: 0;
+}
+
+.about-family__step[id] {
+  scroll-margin-top: 96px;
+}
+
+.about-family__bio,
+.about-family__scope {
+  font-size: var(--text-sm);
+  color: var(--muted);
 }
 
 .about-family__when {
@@ -870,6 +882,98 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 24px;
     align-items: start;
+  }
+}
+
+/* Self-service verification and redacted sample AQL inspection summary on /inside-the-factory. */
+.factory-verify {
+  display: grid;
+  gap: 20px;
+}
+
+.factory-verify .label {
+  justify-self: start;
+}
+
+.factory-verify__checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+}
+
+.factory-verify__check {
+  max-width: none;
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 16px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+:root .factory-verify__check p,
+.factory-verify__check-title,
+.factory-verify__aql-heading,
+.factory-verify__aql-note {
+  margin: 0;
+}
+
+.factory-verify__check-title,
+.factory-verify__aql-heading {
+  font-size: var(--text-lead);
+  color: var(--heading);
+}
+
+.factory-verify__aql {
+  display: grid;
+  gap: 10px;
+  margin-block-start: 8px;
+}
+
+.factory-verify__aql-note {
+  color: var(--muted);
+  max-width: var(--site-measure);
+}
+
+.factory-verify__table-wrap {
+  overflow-x: auto;
+  border-block: 1px solid var(--line);
+}
+
+.factory-verify__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--text-sm);
+}
+
+.factory-verify__table th,
+.factory-verify__table td {
+  padding: 12px 14px;
+  vertical-align: top;
+  border-block-start: 1px solid var(--line);
+}
+
+.factory-verify__table thead th {
+  border-block-start: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.factory-verify__table tbody th {
+  color: var(--heading);
+  font-weight: 500;
+}
+
+@media (width >= 900px) {
+  .factory-verify__checks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
   }
 }
 

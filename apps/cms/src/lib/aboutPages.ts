@@ -37,6 +37,8 @@ export type TimelineEntry = {
 
 /** One step of the family line on /about (owner, 2026-11-28). */
 export type Generation = {
+  /** Optional anchor fragment for named leadership profiles linked from article bylines. */
+  readonly id?: string
   /** Which generation, in words. */
   readonly generation: string
   /** The year or years the timeline gives this step. */
@@ -44,6 +46,10 @@ export type Generation = {
   readonly name: string
   /** A few words: the craft, the companies or the job, never a new claim. */
   readonly line: string
+  /** Concise verified biography for named leadership profiles. */
+  readonly bio?: string
+  /** Verified editorial and operational scope for named leadership profiles. */
+  readonly scope?: string
 }
 
 export type Stage = {
@@ -160,11 +166,15 @@ export const ABOUT_PAGE = {
         line: 'Loyal Sports',
       },
       {
+        id: 'm-hateem-jamshaid',
         generation: 'Fourth generation',
         when: 'Today',
         // The guides' author, by the same name and title (owner, 2026-10-26, site check S-04).
         name: AUTHORS.hateem.name,
         line: `${AUTHORS.hateem.jobTitle}, RUN APPAREL`,
+        bio: 'Leads buyer partnerships, OEM/ODM costing, pre-production 3D references, and private label program onboarding from Sialkot.',
+        scope:
+          'Author of RUN APPAREL buyer guides on manufacturing cost, country sourcing, and 3D pre-production review.',
       },
     ] as const satisfies readonly Generation[],
   },
@@ -301,6 +311,68 @@ export const FACTORY_PAGE = {
     // (owner, 2026-10-26). The policy page keeps all four.
     lines: ENVIRONMENTAL_LINES.filter((line) => !line.startsWith('Solar panels on the roof')),
     link: { name: 'Our environmental policy', href: '/policies/environmental' },
+  },
+  verification: {
+    label: '[ VERIFICATION & QC RECORDS ]',
+    heading: 'How to verify our records',
+    lead: 'Buyers can verify company registration, audit records, and quality documentation directly before placing an order.',
+    checks: [
+      {
+        title: 'SECP company registration',
+        body: 'Search RUN APPAREL (PVT) LTD on the Securities and Exchange Commission of Pakistan (SECP) eServices company name search to confirm active private limited registration in Pakistan.',
+      },
+      {
+        title: 'Sedex & SMETA site reference',
+        body: 'Our sister company DURUS INDUSTRIES holds the Sedex membership and SMETA audit on the shared Sialkot campus. Request the Sedex site reference and current SMETA report through your inquiry or connect via Sedex Advance.',
+      },
+      {
+        title: 'Supplier certificates on request',
+        body: 'RUN APPAREL holds no certificates or audits in its own name. Mill and supplier ISO 9001, OEKO-TEX, and GRS certificates, along with amfori BSCI audits, are shared alongside your fabric selection.',
+      },
+    ] as const,
+    sampleAql: {
+      heading: 'Sample final AQL inspection summary (redacted)',
+      note: 'Illustrative structure of the final inspection sheet shared before shipment release; client identifiers and order references are redacted.',
+      columns: {
+        checkpoint: 'Checkpoint',
+        standard: 'Standard checked',
+        outcome: 'Release requirement',
+      },
+      rows: [
+        {
+          checkpoint: 'Sampling standard',
+          standard: 'ISO 2859-1 / ANSI Z1.4 General Inspection Level II',
+          outcome: 'Lot sampled across sizes and colors',
+        },
+        {
+          checkpoint: 'Defect thresholds',
+          standard: 'Critical 0 · Major AQL 2.5 · Minor AQL 4.0',
+          outcome: 'Within accept limit before packing release',
+        },
+        {
+          checkpoint: 'Measurements & construction',
+          standard: 'Approved tech pack graded spec and seam check',
+          outcome: 'Overlock, cover-stitch, and flatlock verified',
+        },
+        {
+          checkpoint: 'Wash & fabric checks',
+          standard: 'Shrinkage, colorfastness to washing, appearance after washing',
+          outcome: 'Passed lab check against approved standard',
+        },
+        {
+          checkpoint: 'Labeling, packing & traceability',
+          standard: 'Care labels, size tags, carton count, batch traceability',
+          outcome: 'Batch accepted, shipment authorized',
+        },
+      ] as const,
+    },
+    links: [
+      {
+        name: 'Verification & certification FAQ',
+        href: '/faq/quality-and-certifications#verify-records',
+      },
+      { name: 'Read the AQL inspection guide', href: '/guides/aql-inspection' },
+    ] as const,
   },
   crossLink: { name: 'Our story since 1889', href: '/about' },
 } as const
