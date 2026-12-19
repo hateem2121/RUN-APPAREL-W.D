@@ -141,6 +141,9 @@ const animationFrames = (page: Page, count: number) =>
     count,
   )
 
+/** A reset commits 5 times (measured 19 Dec 2026, every run, Mac and CI); one spare for jitter. */
+const RESET_COMMIT_CEILING = 6
+
 test.describe('№03 — the live 3D garment', () => {
   test('a real Meshopt-compressed model loads and is shown', async ({ page }) => {
     const errors: string[] = []
@@ -1067,10 +1070,16 @@ test.describe('№03 — the live 3D garment', () => {
       afterReset.commits,
       'resetting to max FOV should commit the boundary change',
     ).toBeGreaterThanOrEqual(1)
+    // ⚠️ A FIXED CEILING, NOT "FEWER COMMITS THAN FRAMES" (19 Dec 2026). A reset commits 5 times
+    // on any machine (measured on main before and after #953/#955/#956/#961: 5 of 5 every run), but
+    // CI's GPU-less Chromium finishes the reset in only 4-5 camera-change frames (18-20 on a Mac),
+    // so "5 < 5" blocked every deploy from 18 Dec 17:14 UTC while nothing had changed. The defect
+    // this guards, a commit on every frame, still lands far above the ceiling wherever the reset
+    // takes more frames than that (a Mac: 18+).
     expect(
       afterReset.commits,
       `reset should not commit on every camera-change frame (${afterReset.commits} commits / ${afterReset.cameraChanges} frames)`,
-    ).toBeLessThan(afterReset.cameraChanges)
+    ).toBeLessThanOrEqual(RESET_COMMIT_CEILING)
   })
 })
 

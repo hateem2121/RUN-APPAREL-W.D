@@ -318,6 +318,9 @@ function applyPreview(response: Response, preview: Preview, payloadScript: strin
             (preview.breadcrumbJsonLd
               ? `<script type="application/ld+json">${preview.breadcrumbJsonLd}</script>`
               : '') +
+            (preview.webPageJsonLd
+              ? `<script type="application/ld+json">${preview.webPageJsonLd}</script>`
+              : '') +
             // The payload itself, so Google's renderer draws the garment without a second
             // request that its fetcher sometimes drops (embeddedPayload.ts, 2026-10-21).
             payloadScript +
