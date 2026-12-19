@@ -24,6 +24,8 @@ export declare const HERO_SOURCES: {
   file: string
   original: [number, number]
   shape: 'heroWide' | 'heroTall'
+  /** Its own widths, where they differ from the shape's (the wide crop since 18 Dec 2026). */
+  widths?: number[]
   focus: [number, number]
 }[]
 
