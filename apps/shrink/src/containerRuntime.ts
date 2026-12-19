@@ -76,7 +76,7 @@ export const INACTIVITY_TIMEOUT_MS = 3 * 60 * 1000
 export const READY_TIMEOUT_MS = 60_000
 
 /** One `/health` probe; the old class used the same 5 s (`PING_TIMEOUT_MS`). */
-export const PROBE_TIMEOUT_MS = 5_000
+const PROBE_TIMEOUT_MS = 5_000
 
 /** Pause between probes; the old class's `INSTANCE_POLL_INTERVAL_MS`. */
 export const PROBE_INTERVAL_MS = 300

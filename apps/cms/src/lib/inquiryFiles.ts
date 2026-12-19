@@ -29,7 +29,7 @@ const MAX_NAME_LENGTH = 120
  * while it stores it.
  */
 export type CheckedFile = { name: string; type: string; size: number; file: File }
-export type FileRefusal = 'too-many' | 'too-big' | 'type' | 'empty'
+type FileRefusal = 'too-many' | 'too-big' | 'type' | 'empty'
 export type FileCheck =
   | { ok: true; files: CheckedFile[] }
   | { ok: false; reason: FileRefusal; name?: string }
@@ -164,7 +164,7 @@ export type FileRules = {
   namelessByContents?: boolean
 }
 
-export const INQUIRY_FILE_RULES: FileRules = {
+const INQUIRY_FILE_RULES: FileRules = {
   maxFiles: MAX_FILES,
   maxTotalBytes: MAX_TOTAL_BYTES,
   kinds: INQUIRY_FILE_KINDS,

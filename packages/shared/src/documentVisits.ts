@@ -21,7 +21,7 @@ export const DOCUMENT_IDS = ['catalogue', 'profile'] as const
 export type DocumentId = (typeof DOCUMENT_IDS)[number]
 
 export const VISIT_KINDS = ['person', 'private', 'link-preview', 'robot', 'old-link'] as const
-export type VisitKind = (typeof VISIT_KINDS)[number]
+type VisitKind = (typeof VISIT_KINDS)[number]
 
 export const VISIT_TIME_ZONE = 'Asia/Karachi'
 
@@ -111,14 +111,14 @@ export interface VisitRow {
   device: string
 }
 
-export interface PlaceCount {
+interface PlaceCount {
   country: string
   people: number
   topCity: string
   topCityPeople: number
 }
 
-export interface DeviceCounts {
+interface DeviceCounts {
   phone: number
   tablet: number
   computer: number

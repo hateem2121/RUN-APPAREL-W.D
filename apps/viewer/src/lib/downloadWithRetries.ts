@@ -18,7 +18,7 @@ export const STALL_MS = 12_000
 export const MAX_ATTEMPTS = 3
 
 /** Temporary failures share one attempt budget; permanent responses and cancellation never retry. */
-export function retryableDownload(error: unknown): boolean {
+function retryableDownload(error: unknown): boolean {
   return (
     error instanceof DownloadStalledError ||
     error instanceof TypeError ||

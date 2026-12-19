@@ -75,7 +75,7 @@ export {
   productionEnvironmentPath,
 } from './viewer-page'
 
-export interface ReviewGarment {
+interface ReviewGarment {
   dirIndex: number
   fileIndex: number
   name: string
