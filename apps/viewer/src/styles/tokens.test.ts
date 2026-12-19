@@ -756,17 +756,7 @@ describe('raw values in component stylesheets', () => {
       value: 'min(var(--text-card-title), 9.5cqi)',
     },
     {
-      file: 'contact.css',
-      selector: '.inquiry-form__answer',
-      value: 'min(var(--text-mono-lg), 7.5cqi)',
-    },
-    {
-      file: 'company.css',
-      selector: '.inquiry-form__answer',
-      value: 'min(var(--text-mono-lg), 7.5cqi)',
-    },
-    {
-      file: 'editorial.css',
+      file: 'shared-inquiry-form.css',
       selector: '.inquiry-form__answer',
       value: 'min(var(--text-mono-lg), 7.5cqi)',
     },

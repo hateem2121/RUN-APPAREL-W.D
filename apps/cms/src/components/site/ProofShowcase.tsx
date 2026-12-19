@@ -12,6 +12,7 @@ import {
   useState,
 } from 'react'
 import { type DyeRun, playDye, readDyeTiming } from '@run-apparel/shared'
+import { proofImage } from '../../lib/cardImage'
 import type { CardColour, LiveModel } from '../../lib/projectPublic'
 import { pillPaint } from '../../lib/proofShowcase'
 import { LiveGarment, type PickedFrom, pointIn } from './LiveGarment'
@@ -179,7 +180,7 @@ export function ProofShowcase({
     if (warmed.current) return
     warmed.current = true
     for (const each of colours) {
-      if (each.image?.url) new Image().src = each.image.url
+      if (each.image?.url) loadStill(each.image.url)
     }
   }
 
@@ -194,10 +195,10 @@ export function ProofShowcase({
                   remounted, Firefox drew no picture at all for a frame (measured 2026-10-17, and
                   again 2026-10-26 when this hand-off was first dropped). */}
               {leaving?.src ? (
-                <ProductPoster key={leaving.key} src={leaving.src} alt="" leaving />
+                <ProductPoster key={leaving.key} {...proofImage(leaving.src)} alt="" leaving />
               ) : null}
               {shown.src ? (
-                <ProductPoster key={shown.key} src={shown.src} alt={shown.alt} />
+                <ProductPoster key={shown.key} {...proofImage(shown.src)} alt={shown.alt} />
               ) : (
                 <span className="product-card__placeholder">
                   {ru ? RU_PROOF_WORDS.placeholder : '[ 3D reference ]'}
@@ -280,6 +281,22 @@ type Still = { key: string; src: string | null; alt: string }
  * blank for a frame in Firefox. A picture that fails to load still arrives, and ProductPoster draws
  * its placeholder.
  */
+/**
+ * A still fetched ahead of its <img>, with the same choices and size hint (`proofImage`), so the
+ * browser picks the same copy and the <img> finds it in its cache instead of fetching a second file.
+ * `sizes` and `srcset` before `src`: set the other way round, the browser starts on `src` first.
+ */
+export function loadStill(url: string): HTMLImageElement {
+  const { src, srcSet, sizes } = proofImage(url)
+  const image = new Image()
+  if (srcSet && sizes) {
+    image.sizes = sizes
+    image.srcset = srcSet
+  }
+  image.src = src
+  return image
+}
+
 function useArrivingStill(
   still: Still,
   beforeArrive: () => void,
@@ -305,8 +322,7 @@ function useArrivingStill(
     if (!still.src) {
       arrive()
     } else {
-      const image = new Image()
-      image.src = still.src
+      const image = loadStill(still.src)
       // `Promise.resolve`: a stand-in `decode` can return nothing (Sentry VIEWER-N, 20 Nov 2026).
       Promise.resolve(image.decode()).then(arrive, arrive)
     }

@@ -25,6 +25,9 @@ const SHEETS = [
   'apps/cms/src/app/(frontend)/site.css',
   // The about-factory and section sheets (D35/D36): site.css by another name.
   'apps/cms/src/app/(frontend)/about-factory.css',
+  'apps/cms/src/app/(frontend)/shared-inquiry-form.css',
+  'apps/cms/src/app/(frontend)/shared-contact-blocks.css',
+  'apps/cms/src/app/(frontend)/shared-section-nav.css',
   'apps/cms/src/app/(frontend)/contact.css',
   'apps/cms/src/app/(frontend)/editorial.css',
   'apps/cms/src/app/(frontend)/company.css',

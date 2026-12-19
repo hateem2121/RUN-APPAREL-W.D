@@ -21,7 +21,7 @@ const RU_PLURAL = new Intl.PluralRules('ru')
 export { FAMILY_SIZES }
 
 /** How many of a family's list a card shows before "+ N more" (D44, owner, 2026-10-15). */
-export const LIST_SHOWN = 6
+const LIST_SHOWN = 6
 
 /**
  * One of the five family cards on the home page (polish D3, the owner's version 2 of 3 October 2026;

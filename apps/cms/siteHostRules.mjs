@@ -63,7 +63,7 @@ export const OLD_SITE_HOSTS = ['wear-run.help', 'www.wear-run.help']
  * forward below, and handing them back cannot loop. `scripts/apex-probe.mjs` checks both
  * ends.
  */
-export const HANDED_BACK_TO_HELP = [
+const HANDED_BACK_TO_HELP = [
   '/map',
   '/meeting',
   '/catalogue',

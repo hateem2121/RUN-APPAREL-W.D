@@ -66,7 +66,7 @@ export const REWRITTEN_META = [
   'twitter:image',
 ] as const
 
-export interface PreviewImage {
+interface PreviewImage {
   url: string
   /** MIME type, so `og:image:type` describes the bytes rather than index.html's guess. */
   type: string

@@ -11,7 +11,7 @@
  */
 
 /** Where a dye starts in its picture's box (px from its top-left), and how far it must travel. */
-export type DyeOrigin = { x: number; y: number; reach: number }
+type DyeOrigin = { x: number; y: number; reach: number }
 
 /** The three duration tokens, in ms (`--dye-min`, `--dye-max`, `--dye-short` in tokens.css). */
 export type DyeTiming = { min: number; max: number; short: number }

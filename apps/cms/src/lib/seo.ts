@@ -38,7 +38,7 @@ export const GARMENT_PAGES = `${SITE_ORIGIN}${GARMENT_PATH_PREFIX}`
  * 2026-11-16): the same Latin slugs, drawn by the viewer Worker like the English ones. A Russian
  * page's cards and links go here, so a buyer who reads Russian stays in Russian.
  */
-export const GARMENT_PAGES_RU = `${SITE_ORIGIN}${RU_GARMENT_PATH_PREFIX}`
+const GARMENT_PAGES_RU = `${SITE_ORIGIN}${RU_GARMENT_PATH_PREFIX}`
 
 /** The garment folder for a page's language (absolute, no trailing slash). */
 export function garmentPagesFor(locale: Locale = 'en'): string {

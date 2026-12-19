@@ -50,7 +50,7 @@ const DAY_RU: Readonly<Record<string, string>> = {
   Sun: 'вс',
 }
 
-export function russianOpens(english: string): string {
+function russianOpens(english: string): string {
   const match = /^Opens (?:([A-Z][a-z]{2}) )?(\S+)(.*)$/.exec(english)
   if (!match) return english
   const [, day, time, rest] = match

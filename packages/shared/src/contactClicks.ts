@@ -15,12 +15,12 @@ import { type TrackerWindow, trackerEvent } from './consent.ts'
  * Analytics, so a tap can be laid beside the visit's channel, on every page, once the visitor
  * accepted.
  */
-export const CONTACT_CLICK_EVENT = 'contact_click'
+const CONTACT_CLICK_EVENT = 'contact_click'
 
 /** HTML attribute naming which button or section a contact link sits in (`hero`, `footer`, …). */
 export const CONTACT_PLACE_ATTR = 'data-contact-place'
 
-export type ContactMethod = 'whatsapp' | 'phone' | 'email' | 'booking'
+type ContactMethod = 'whatsapp' | 'phone' | 'email' | 'booking'
 
 /**
  * The owner's booking page, linked through the site's `/meeting` forward so the calendar can move
@@ -29,7 +29,7 @@ export type ContactMethod = 'whatsapp' | 'phone' | 'email' | 'booking'
  */
 export const BOOKING_URL = 'https://wear-run.com/meeting'
 
-export const CONTACT_PLACES = [
+const CONTACT_PLACES = [
   'hero',
   'form',
   'details',
@@ -143,11 +143,16 @@ export interface ClickWindow extends TrackerWindow {
  * ⚠️ THE EVENT CARRIES ONLY THE METHOD AND (WHEN MARKED) THE PLACE SLUG. Never the number or the
  * address: Analytics already records the page, and a contact detail is not something to send to a
  * third party.
+ *
+ * `earlier`: what was tapped on the garment page's first screen before this code arrived (index.html
+ * notes a tap there only after a stored Accept; owner, 18 Dec 2026, "Yes, count them"), counted now
+ * by the same rules, so it reaches PostHog as the same `contact_click` a later tap sends.
  */
 export function watchContactClicks(
   win: ClickWindow,
   inquiryEmail: string,
   beforeTrack?: () => void,
+  earlier: readonly unknown[] = [],
 ): () => void {
   const onClick = (event: { target: unknown }) => {
     const target = event.target as {
@@ -173,5 +178,6 @@ export function watchContactClicks(
     trackerEvent(win, CONTACT_CLICK_EVENT, place ? { method, place } : { method })
   }
   win.document.addEventListener('click', onClick, true)
+  for (const target of earlier) onClick({ target })
   return () => win.document.removeEventListener('click', onClick, true)
 }

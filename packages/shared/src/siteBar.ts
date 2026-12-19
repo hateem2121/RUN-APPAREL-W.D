@@ -90,7 +90,7 @@ export const SITE_BAR_WORDMARK = {
 } as const
 
 /** The bar is the same at every width since 18 Dec 2026 (owner, D60): closed, or its menu open. */
-export type SiteBarState = 'closed' | 'open'
+type SiteBarState = 'closed' | 'open'
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 
@@ -204,14 +204,14 @@ type MenuEventListener = (event: {
 }) => void
 
 /** As much of the menu's button as `closeMenuOnLeave` touches. A plain HTMLElement satisfies it. */
-export interface MenuButtonLike {
+interface MenuButtonLike {
   contains(node: unknown): boolean
   addEventListener(type: 'focusout', listener: MenuEventListener): void
   removeEventListener(type: 'focusout', listener: MenuEventListener): void
 }
 
 /** As much of the phone menu as `closeMenuOnLeave` touches. A plain HTMLElement satisfies it. */
-export interface LeavableMenu {
+interface LeavableMenu {
   contains(node: unknown): boolean
   matches(selector: string): boolean
   hidePopover(): void

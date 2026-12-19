@@ -1,0 +1,53 @@
+/*
+ * Shared section navigation ("On this page" table of contents) partial imported by
+ * company.css and editorial.css (excluded from contact.css and site.css).
+ * Placed before .policy-groups a in company.css and .guide-toc in editorial.css via top-level @import
+ * so page-specific overrides keep winning by source order.
+ */
+
+/* "On this page" is read, so 12px, not `.mono`'s 11px (VA-11; e2e/readText.spec.ts found it).
+   Two classes, so it beats base.css's `.mono` in whichever order the stylesheets arrive. */
+.legal__toc .legal__toc-label {
+  font-size: var(--text-mono-lg);
+}
+
+.legal__toc ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legal__toc a {
+  display: flex;
+  align-items: center;
+  min-height: var(--target-min);
+  font-size: var(--text-sm);
+  color: var(--text);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .legal__toc a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (min-width: 900px) {
+  .legal__toc {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: var(--notch-clearance);
+    padding-inline-start: 24px;
+    border-inline-start: 1px solid var(--line);
+  }
+
+  .legal__toc ol {
+    display: grid;
+    gap: 0;
+  }
+}

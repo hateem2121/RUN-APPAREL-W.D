@@ -11,7 +11,8 @@
  *      `--max-diagnostics=none`) against staged index blobs (excluding
  *      `admin/importMap.js`) so partial-stage hunks are never mutated and
  *      unstaged working-tree edits never mask or break a commit.
- *   4. Run `node scripts/doc-citations.mjs --staged` whenever any `.md` file is staged.
+ *   4. Run `node scripts/doc-citations.mjs --staged` whenever any `.md` file is staged
+ *      or any file is deleted or renamed.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
@@ -33,6 +34,8 @@ import { formatMainBranchBlock } from '../../.claude/hooks/guard-main-branch.mjs
 const BIOME_EXTENSIONS = new Set([
   '.ts',
   '.tsx',
+  '.mts',
+  '.cts',
   '.js',
   '.jsx',
   '.mjs',
@@ -263,13 +266,14 @@ function checkBiome(files, cwd) {
   }
 }
 
-function checkDocCitations(files, cwd) {
-  if (!files.some((filePath) => filePath.endsWith('.md'))) return true
+function checkDocCitations(files, deletedOrRenamed, cwd) {
+  const hasMarkdown = files.some((filePath) => filePath.endsWith('.md'))
+  if (!hasMarkdown && deletedOrRenamed.length === 0) return true
   const checker = join(cwd, DOC_CITATIONS_SCRIPT)
   if (!existsSync(checker)) {
     process.stderr.write(
       `Blocked: ${DOC_CITATIONS_SCRIPT} not found; cannot run documentation citation pre-commit check.\n` +
-        `Restore ${DOC_CITATIONS_SCRIPT} before committing Markdown changes.\n`,
+        `Restore ${DOC_CITATIONS_SCRIPT} before committing Markdown changes, deletions, or renames.\n`,
     )
     return false
   }
@@ -293,9 +297,11 @@ function runPreCommit(cwd = process.cwd()) {
 
   let allStaged
   let presentStaged
+  let deletedOrRenamedStaged
   try {
     allStaged = stagedFiles(root, 'ACMRD')
     presentStaged = stagedFiles(root, 'ACMR')
+    deletedOrRenamedStaged = stagedFiles(root, 'DR')
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err)
     process.stderr.write(
@@ -307,7 +313,7 @@ function runPreCommit(cwd = process.cwd()) {
 
   if (!checkCoverageFloors(allStaged, root)) return 1
   if (!checkBiome(presentStaged, root)) return 1
-  if (!checkDocCitations(presentStaged, root)) return 1
+  if (!checkDocCitations(allStaged, deletedOrRenamedStaged, root)) return 1
 
   return 0
 }
