@@ -3,7 +3,8 @@
  * sanitization and channel derivation).
  *
  * Captures the visitor's initial landing path, external referrer host, and UTM parameters in
- * ephemeral `sessionStorage` without setting persistent cookies or touching `localStorage`.
+ * ephemeral `sessionStorage`. It sets no cookies and writes nothing to `localStorage`; it only reads
+ * the cookie answer there.
  *
  * ⚠️ ONLY AFTER ACCEPT (owner, 19 Dec 2026). The cookie question promises "Nothing is stored until
  * you choose", and this note was stored on the first page, before any answer, and kept after

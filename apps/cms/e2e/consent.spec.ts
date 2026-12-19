@@ -269,6 +269,34 @@ test.describe('the cookie choice', () => {
     expect(await page.evaluate(() => sessionStorage.getItem('run:attribution'))).toBeNull()
   })
 
+  test('a Decline in another tab empties the inquiry form’s source here too', async ({
+    page,
+    context,
+  }) => {
+    // Owner, 19 Dec 2026: a Decline anywhere removes the source; the open form hears it through
+    // `storage` (another tab) as well as its own question.
+    await liftAutomationGate(context)
+    await watch(page)
+    await page.goto('/contact?utm_source=check')
+    await afterCurtain(page)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    const utm = () => page.locator('input[type="hidden"][name="utmSource"]').first()
+    await expect(utm()).toHaveValue('check')
+
+    const other = await context.newPage()
+    await other.goto('/privacy')
+    await afterCurtain(other)
+    await other
+      .getByRole('link', { name: /^cookies$/i })
+      .first()
+      .click()
+    await banner(other).getByRole('button', { name: 'Decline' }).click()
+
+    // This tab reloads if its trackers had started, or empties in place if not: either way, empty.
+    await expect(utm()).toHaveValue('', { timeout: 10_000 })
+    expect(await page.evaluate(() => sessionStorage.getItem('run:attribution'))).toBeNull()
+  })
+
   test('only the four named companies are contacted after Accept', async ({ page, context }) => {
     await liftAutomationGate(context)
     const outside = await watch(page)

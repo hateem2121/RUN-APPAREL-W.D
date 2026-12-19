@@ -46,10 +46,17 @@ export function InquiryAttributionFields({ locale }: { locale: Locale }) {
       })
     }
     fill()
-    // Filled again when the cookie question is answered on this page (owner, 19 Dec 2026): an
-    // Accept here brings the source in, a Decline here empties the fields before they are sent.
+    // Filled again whenever the answer may have changed (owner, 19 Dec 2026): on this page
+    // (CONSENT_ANSWERED_EVENT), in another tab (`storage`), or on a page Back brought back
+    // (`pageshow`). An Accept brings the source in; a Decline empties the fields before they are sent.
     document.addEventListener(CONSENT_ANSWERED_EVENT, fill)
-    return () => document.removeEventListener(CONSENT_ANSWERED_EVENT, fill)
+    window.addEventListener('storage', fill)
+    window.addEventListener('pageshow', fill)
+    return () => {
+      document.removeEventListener(CONSENT_ANSWERED_EVENT, fill)
+      window.removeEventListener('storage', fill)
+      window.removeEventListener('pageshow', fill)
+    }
   }, [defaultSourcePage])
 
   return (

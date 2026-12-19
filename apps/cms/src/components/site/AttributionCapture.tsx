@@ -9,7 +9,7 @@ import { captureEntryAttribution } from '../../lib/inquiryAttribution'
  * tab-scoped `sessionStorage`, only once the visitor has accepted the cookie question
  * (owner, 19 Dec 2026). Tried on load (an earlier Accept) and again when the question is
  * answered, so an Accept on the first page still keeps that page's own referrer.
- * Uses no cookies or `localStorage` and renders nothing.
+ * Sets no cookies, only reads the cookie answer from `localStorage`, and renders nothing.
  */
 export function AttributionCapture() {
   useEffect(() => {
