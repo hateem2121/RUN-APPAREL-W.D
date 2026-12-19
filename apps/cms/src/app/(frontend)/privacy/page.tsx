@@ -179,10 +179,12 @@ export default async function PrivacyPage() {
             Nothing is stored on your device, and no tracker runs, unless you choose it. We ask
             once, on this site and on our 3D reference pages alike. If you accept, Google Analytics,
             Apollo, PostHog, Ahrefs and Meta count your visit; if you decline, or do not answer,
-            none of them ever loads. Your browser also keeps the light or dark setting, and only
-            after you press that switch. It keeps one more thing: that you closed the language note
-            under the menu, or chose a language. While the note is only shown, nothing is kept.
-            Clearing this site’s data in your browser removes both.
+            none of them ever loads. If you accept, your browser also keeps, for this visit only,
+            the page&nbsp;you arrived on and the website or campaign that sent you, so an inquiry
+            you send tells us how you found us. Your browser also keeps the light or dark setting,
+            and only after you press that switch. It keeps one more thing: that you closed the
+            language note under the menu, or chose a language. While the note is only shown, nothing
+            is kept. Clearing this site’s data in your browser removes both.
           </p>
         </div>
       </section>
@@ -297,11 +299,12 @@ export default async function PrivacyPage() {
               an inquiry through this site, we keep what you send — your name, company, contact
               details and the inquiry itself — so that we can reply, and so that we can fulfill your
               order if we go on to work together. An inquiry sent through this site can also include
-              your job title, country, phone number, a subject and any files you attach. Attached
-              files are stored privately with Cloudflare, never at a public address, and only our
-              team can open them. If you book a call through our booking page, what you enter there
-              is collected by Apollo, a service based in the United States, which passes it to us so
-              that we can hold the call.
+              your job title, country, phone number, a subject, any files you attach, the page you
+              sent it from and, if you accepted the cookie question, the page you arrived on and the
+              website or campaign that sent you. Attached files are stored privately with
+              Cloudflare, never at a public address, and only our team can open them. If you book a
+              call through our booking page, what you enter there is collected by Apollo, a service
+              based in the United States, which passes it to us so that we can hold the call.
             </p>
 
             {/*

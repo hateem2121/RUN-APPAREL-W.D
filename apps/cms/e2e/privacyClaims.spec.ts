@@ -303,8 +303,10 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
     const body = await (await request.get('/privacy')).text()
     expect(body).toContain(
       'An inquiry sent through this site can also include your job title, country, phone ' +
-        'number, a subject and any files you attach. Attached files are stored privately with ' +
-        'Cloudflare, never at a public address, and only our team can open them.',
+        'number, a subject, any files you attach, the page you sent it from and, if you ' +
+        'accepted the cookie question, the page you arrived on and the website or campaign ' +
+        'that sent you. Attached files are stored privately with Cloudflare, never at a ' +
+        'public address, and only our team can open them.',
     )
     expect(body).toContain(
       'Inquiry correspondence, including any files you attached, for as long as our business ' +

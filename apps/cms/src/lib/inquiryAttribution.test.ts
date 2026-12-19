@@ -1,3 +1,4 @@
+import { CONSENT_STORAGE_KEY } from '@run-apparel/shared'
 import { describe, expect, it } from 'vitest'
 import {
   AI_SEARCH_DOMAINS,
@@ -163,6 +164,7 @@ describe('extractInquiryAttribution', () => {
   it('clamps UTM fields and falls back to fallbackSourcePage when sourcePage is missing', () => {
     const attr = extractInquiryAttribution(
       {
+        landingPage: '/ru',
         utmSource: 's'.repeat(300),
         utmMedium: 'm'.repeat(300),
         utmCampaign: 'c'.repeat(300),
@@ -176,9 +178,76 @@ describe('extractInquiryAttribution', () => {
     expect(attr.locale).toBe('ru')
     expect(attr.acquisitionChannel).toBe('Referral')
   })
+
+  it('records no channel when no source was recorded, and Direct only for an accepted direct visit (owner, 19 Dec 2026)', () => {
+    const options = { locale: 'en' as const, fallbackSourcePage: '/contact' }
+    // A visitor who declined: the form sends empty source fields.
+    expect(extractInquiryAttribution({}, options).acquisitionChannel).toBeUndefined()
+    // An accepted visitor who typed the address: a landing page, nothing else.
+    expect(extractInquiryAttribution({ landingPage: '/' }, options).acquisitionChannel).toBe(
+      'Direct',
+    )
+  })
 })
 
+/** localStorage holding the visitor's answer to the cookie question, as the site writes it. */
+function answered(choice: 'accepted' | 'declined') {
+  const store = new Map<string, string>()
+  const storage = {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => void store.set(key, value),
+    removeItem: (key: string) => void store.delete(key),
+    key: (index: number) => [...store.keys()][index] ?? null,
+    get length() {
+      return store.size
+    },
+  }
+  storage.setItem(CONSENT_STORAGE_KEY, choice)
+  return storage
+}
+
 describe('captureEntryAttribution & readEntryAttribution', () => {
+  it('reads and stores nothing until the cookie question is answered Accept (owner, 19 Dec 2026)', () => {
+    const landing = (extra: Partial<AttributionWindowLike>): AttributionWindowLike => ({
+      location: {
+        pathname: '/custom-outerwear-manufacturer',
+        search: '?utm_source=google',
+        hostname: 'wear-run.com',
+      },
+      document: { referrer: 'https://www.google.com/' },
+      ...extra,
+    })
+    const empty = {
+      landingPage: '',
+      referrerDomain: '',
+      utmSource: '',
+      utmMedium: '',
+      utmCampaign: '',
+    }
+    // No answer yet, a Decline, and Global Privacy Control with no stored Accept.
+    for (const extra of [
+      {},
+      { localStorage: answered('declined') },
+      { navigator: { globalPrivacyControl: true } },
+    ]) {
+      const storage = makeMemoryStorage()
+      const win = landing({ ...extra, sessionStorage: storage })
+      expect(captureEntryAttribution(win)).toEqual(empty)
+      expect([...storage.store.keys()]).toEqual([])
+      storage.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify({ landingPage: '/x' }))
+      expect(readEntryAttribution(win)).toBeNull()
+    }
+    // A stored Accept wins over Global Privacy Control.
+    const storage = makeMemoryStorage()
+    const accepted = landing({
+      localStorage: answered('accepted'),
+      navigator: { globalPrivacyControl: true },
+      sessionStorage: storage,
+    })
+    expect(captureEntryAttribution(accepted).utmSource).toBe('google')
+    expect([...storage.store.keys()]).toEqual([ATTRIBUTION_STORAGE_KEY])
+  })
+
   it('captures first-touch entry metadata into sessionStorage and preserves it across pages', () => {
     const storage = makeMemoryStorage()
     const landingWin: AttributionWindowLike = {
@@ -189,6 +258,7 @@ describe('captureEntryAttribution & readEntryAttribution', () => {
       },
       document: { referrer: 'https://chatgpt.com/c/thread-1' },
       sessionStorage: storage,
+      localStorage: answered('accepted'),
     }
 
     const first = captureEntryAttribution(landingWin)
@@ -206,6 +276,7 @@ describe('captureEntryAttribution & readEntryAttribution', () => {
       location: { pathname: '/contact', search: '', hostname: 'wear-run.com' },
       document: { referrer: 'https://wear-run.com/custom-outerwear-manufacturer' },
       sessionStorage: storage,
+      localStorage: answered('accepted'),
     }
     const second = captureEntryAttribution(contactWin)
     expect(second).toEqual(first)
@@ -229,6 +300,7 @@ describe('captureEntryAttribution & readEntryAttribution', () => {
       },
       document: { referrer: '' },
       sessionStorage: brokenStorage,
+      localStorage: answered('accepted'),
     }
     expect(captureEntryAttribution(win)).toEqual({
       landingPage: '/custom-outerwear-manufacturer',
@@ -241,6 +313,8 @@ describe('captureEntryAttribution & readEntryAttribution', () => {
 
     const corruptStorage = makeMemoryStorage()
     corruptStorage.setItem(ATTRIBUTION_STORAGE_KEY, '{not-json')
-    expect(readEntryAttribution({ sessionStorage: corruptStorage })).toBeNull()
+    expect(
+      readEntryAttribution({ sessionStorage: corruptStorage, localStorage: answered('accepted') }),
+    ).toBeNull()
   })
 })

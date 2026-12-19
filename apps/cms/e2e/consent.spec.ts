@@ -81,10 +81,21 @@ async function watch(page: Page, { live = false } = {}) {
 const stored = (page: Page) =>
   page.evaluate(() => ({
     local: Object.fromEntries(Object.entries(localStorage)),
-    session: Object.keys(sessionStorage).filter((k) => k !== 'run:attribution'),
+    session: Object.keys(sessionStorage),
   }))
 
 const banner = (page: Page) => page.getByRole('region', { name: 'Cookie choice' })
+
+/** Marks this document; `expectSamePage` fails if a reload replaced it (the check would prove nothing). */
+const markSamePage = (page: Page) =>
+  page.evaluate(() => {
+    ;(window as unknown as { samePage: boolean }).samePage = true
+  })
+const expectSamePage = async (page: Page) =>
+  expect(
+    await page.evaluate(() => (window as unknown as { samePage?: boolean }).samePage),
+    'the page reloaded, so the form was refilled by the reload, not by its listener',
+  ).toBe(true)
 
 /** The rendered lines of the card's sentence, its link included, counted from Range rects. */
 const sentenceLines = (page: Page) =>
@@ -235,6 +246,98 @@ test.describe('the cookie choice', () => {
     await expect.poll(() => outside).toContain(APOLLO_SCRIPT)
     await expect.poll(() => outside).toContain(POSTHOG_SCRIPT)
     await expect.poll(() => outside).toContain(AHREFS_SCRIPT)
+  })
+
+  test('the inquiry form carries the visitor’s source only after Accept, and loses it on Decline', async ({
+    page,
+    context,
+  }) => {
+    // Owner, 19 Dec 2026: the inquiry-source note waits for Accept, and an answer given on the
+    // contact page itself refills the form's hidden fields (an Accept brings the source in, a
+    // Decline empties them before they could be sent).
+    await liftAutomationGate(context)
+    await page.clock.install()
+    await watch(page)
+    await page.goto('/contact?utm_source=check')
+    await afterCurtain(page)
+    const utm = page.locator('input[type="hidden"][name="utmSource"]').first()
+    const landing = page.locator('input[type="hidden"][name="landingPage"]').first()
+    await expect(utm).toHaveValue('')
+    await expect(landing).toHaveValue('')
+    expect(await page.evaluate(() => sessionStorage.getItem('run:attribution'))).toBeNull()
+    // The clock stops before Accept, so the trackers (3 s later) never start and a Decline cannot
+    // reload the page: the fields must empty in place. The marker proves no reload happened.
+    await markSamePage(page)
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 60_000)
+
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await expect(utm).toHaveValue('check')
+    await expect(landing).toHaveValue('/contact')
+
+    await page.locator('.footer-legal').getByRole('link', { name: 'Cookies' }).click()
+    await banner(page).getByRole('button', { name: 'Decline' }).click()
+    await expect(utm).toHaveValue('')
+    expect(await page.evaluate(() => sessionStorage.getItem('run:attribution'))).toBeNull()
+    await expectSamePage(page)
+  })
+
+  test('a Decline in another tab empties the inquiry form’s source here too', async ({
+    page,
+    context,
+  }) => {
+    // Owner, 19 Dec 2026: a Decline anywhere removes the source; the open form hears it through
+    // `storage` (another tab) as well as its own question.
+    await liftAutomationGate(context)
+    await page.clock.install()
+    await watch(page)
+    await page.goto('/contact?utm_source=check')
+    await afterCurtain(page)
+    await markSamePage(page)
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 60_000)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    const utm = page.locator('input[type="hidden"][name="utmSource"]').first()
+    await expect(utm).toHaveValue('check')
+
+    const other = await context.newPage()
+    // What reaches this tab from another tab's Decline is that tab writing the answer: the
+    // browser sends `storage` only to the OTHER tabs. Written directly, because Playwright's
+    // paused clock is shared by both tabs and would hold the other tab's curtain (its Decline
+    // button is covered by the tests above).
+    await other.goto('/privacy')
+    await other.evaluate(() => localStorage.setItem('run-consent', 'declined'))
+
+    // This tab's trackers never started (its clock is paused), so nothing reloads it: only the
+    // form's `storage` listener can empty the field.
+    await expect(utm).toHaveValue('')
+    expect(await page.evaluate(() => sessionStorage.getItem('run:attribution'))).toBeNull()
+    await expectSamePage(page)
+  })
+
+  test('a page brought back by Back after a Decline elsewhere sends no source', async ({
+    page,
+    context,
+  }) => {
+    // Owner, 19 Dec 2026. A real Back restore is not reliable in headless browsers, so this sets
+    // what the other page wrote (Decline) and sends the same `pageshow` (persisted) a restore
+    // sends; the form must empty in place, without a reload.
+    await liftAutomationGate(context)
+    await page.clock.install()
+    await watch(page)
+    await page.goto('/contact?utm_source=check')
+    await afterCurtain(page)
+    await markSamePage(page)
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 60_000)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    const utm = page.locator('input[type="hidden"][name="utmSource"]').first()
+    await expect(utm).toHaveValue('check')
+
+    await page.evaluate(() => {
+      localStorage.setItem('run-consent', 'declined')
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    })
+    await expect(utm).toHaveValue('')
+    expect(await page.evaluate(() => sessionStorage.getItem('run:attribution'))).toBeNull()
+    await expectSamePage(page)
   })
 
   test('only the four named companies are contacted after Accept', async ({ page, context }) => {

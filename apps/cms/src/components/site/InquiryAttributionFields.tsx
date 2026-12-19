@@ -1,5 +1,6 @@
 'use client'
 
+import { CONSENT_ANSWERED_EVENT } from '@run-apparel/shared'
 import { useEffect, useState } from 'react'
 import {
   captureEntryAttribution,
@@ -29,19 +30,33 @@ export function InquiryAttributionFields({ locale }: { locale: Locale }) {
   })
 
   useEffect(() => {
-    const captured = captureEntryAttribution(window)
-    const entry = readEntryAttribution(window) ?? captured
-    const currentPath =
-      sanitizeAttributionPath(window.location.pathname, ATTRIBUTION_MAX_LENGTHS.sourcePage) ||
-      defaultSourcePage
-    setValues({
-      landingPage: entry.landingPage,
-      sourcePage: currentPath,
-      referrerDomain: entry.referrerDomain,
-      utmSource: entry.utmSource,
-      utmMedium: entry.utmMedium,
-      utmCampaign: entry.utmCampaign,
-    })
+    const fill = () => {
+      const captured = captureEntryAttribution(window)
+      const entry = readEntryAttribution(window) ?? captured
+      const currentPath =
+        sanitizeAttributionPath(window.location.pathname, ATTRIBUTION_MAX_LENGTHS.sourcePage) ||
+        defaultSourcePage
+      setValues({
+        landingPage: entry.landingPage,
+        sourcePage: currentPath,
+        referrerDomain: entry.referrerDomain,
+        utmSource: entry.utmSource,
+        utmMedium: entry.utmMedium,
+        utmCampaign: entry.utmCampaign,
+      })
+    }
+    fill()
+    // Filled again whenever the answer may have changed (owner, 19 Dec 2026): on this page
+    // (CONSENT_ANSWERED_EVENT), in another tab (`storage`), or on a page Back brought back
+    // (`pageshow`). An Accept brings the source in; a Decline empties the fields before they are sent.
+    document.addEventListener(CONSENT_ANSWERED_EVENT, fill)
+    window.addEventListener('storage', fill)
+    window.addEventListener('pageshow', fill)
+    return () => {
+      document.removeEventListener(CONSENT_ANSWERED_EVENT, fill)
+      window.removeEventListener('storage', fill)
+      window.removeEventListener('pageshow', fill)
+    }
   }, [defaultSourcePage])
 
   return (
