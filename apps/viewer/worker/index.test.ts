@@ -633,13 +633,24 @@ describe('crawler garment fetch handler', () => {
         'blush',
       )
       const jsonLdScripts = Array.from(doc.querySelectorAll('script[type="application/ld+json"]'))
-      expect(jsonLdScripts).toHaveLength(1)
-      const breadcrumb = JSON.parse(jsonLdScripts[0]!.textContent ?? '{}') as {
-        '@type': string
-        itemListElement: Array<{ item: string }>
-      }
-      expect(breadcrumb['@type']).toBe('BreadcrumbList')
-      expect(breadcrumb.itemListElement.at(-1)?.item).toBe(expectedCanonical)
+      expect(jsonLdScripts).toHaveLength(2)
+      const parsedJsonLd = jsonLdScripts.map(
+        (script) => JSON.parse(script.textContent ?? '{}') as Record<string, unknown>,
+      )
+      const breadcrumb = parsedJsonLd.find((node) => node['@type'] === 'BreadcrumbList') as
+        | { '@type': string; itemListElement: Array<{ item: string }> }
+        | undefined
+      expect(breadcrumb?.itemListElement.at(-1)?.item).toBe(expectedCanonical)
+      const webPage = parsedJsonLd.find((node) => node['@type'] === 'WebPage')
+      expect(webPage).toMatchObject({
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        '@id': `${expectedCanonical}#page`,
+        url: expectedCanonical,
+        inLanguage: reqUrl.includes('/ru/') ? 'ru' : 'en',
+        publisher: { '@id': 'https://wear-run.com/#organization' },
+        about: { '@id': 'https://wear-run.com/#organization' },
+      })
       // Plain-text colourways list with no sibling <a href> links (#871); translated on /ru (#884).
       expect(html).toContain(
         reqUrl.includes('/ru/')
