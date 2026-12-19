@@ -919,6 +919,11 @@
   margin: 0;
 }
 
+/* The reader's measure (audit FA-C-52): the CUIN step ran 79 characters a line at 768px (#982). */
+:root .factory-verify__check p {
+  max-width: var(--site-measure);
+}
+
 .factory-verify__check-title,
 .factory-verify__aql-heading {
   font-size: var(--text-lead);
