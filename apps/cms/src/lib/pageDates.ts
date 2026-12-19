@@ -95,9 +95,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (#773). Measured Asia/Karachi time from `date`.
   // 18 Dec 2026: the plain line and four facts (theme I) and the accent typed as it shows (theme H).
   // 18 Dec 2026, later: the hero lists every width and №03 asks for resized copies (theme F, markup).
+  // 19 Dec 2026: ClientQuotes.tsx added compact prop for /contact; home words unchanged, fingerprint updated.
   '/': page(
     '2026-12-18T23:55:13+05:00',
-    'a4383915fcac',
+    '83108901740e',
     '2026-12-18T01:41:11+05:00',
     '7c2b36aad74c',
   ),
@@ -120,9 +121,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // #779), `BUYER_PAGE_LINKING` (2026-12-14T08:41:41+05:00), `RU_BUYER_PAGE_LINKING`
   // (2026-12-14T16:19:50+00:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00),
   // `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
+  // 19 Dec 2026: ClientQuotes.tsx added compact prop for /contact; buyer-page words unchanged, fingerprints updated.
   '/custom-teamwear-manufacturer': page(
     '2026-12-16T15:07:39+05:00',
-    '56a4500b80d6',
+    'ad946e7ac330',
     '2026-12-16T15:07:40+05:00',
     '85dd02f02e29',
   ),
@@ -133,37 +135,37 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // #759 commit c915a173, then #779 commit 98f093a9).
   '/custom-activewear-manufacturer': page(
     '2026-12-16T15:07:39+05:00',
-    '53a0ff3f9f4a',
+    '5895fa25b85a',
     '2026-12-16T15:07:40+05:00',
     '07989b550b82',
   ),
   '/custom-outerwear-manufacturer': page(
     '2026-12-16T10:27:16+05:00',
-    '9b7ed9c42c4b',
+    'd1caa71ccf5f',
     '2026-12-16T10:27:17+05:00',
     'a4dda0b00477',
   ),
   '/private-label-casual-wear-manufacturer': page(
     '2026-12-16T10:27:16+05:00',
-    '62a07c2ce5b4',
+    '71deb359cbc9',
     '2026-12-16T10:27:17+05:00',
     '02ee9251a4d1',
   ),
   '/custom-sports-accessories-manufacturer': page(
     '2026-12-16T10:27:16+05:00',
-    '0c54c8873c99',
+    '8387eb7b28fa',
     '2026-12-16T10:27:17+05:00',
     '54b307c124bb',
   ),
   '/custom-soccer-ball-manufacturer': page(
     '2026-12-16T10:27:16+05:00',
-    '89d0a93cd79d',
+    'ceffa2ec9bc1',
     '2026-12-16T10:27:17+05:00',
     '892ad47d1ecb',
   ),
   '/custom-football-kit-manufacturer': page(
     '2026-12-16T10:27:16+05:00',
-    'dfce678f8ef9',
+    'f4acc044bda5',
     '2026-12-16T10:27:17+05:00',
     '87a1b4381dc7',
   ),
@@ -256,11 +258,13 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 18 Dec 2026: the accent typed as it shows ("a sketch is enough.", theme H), and the home title in
   // pageDescriptions.ts, which this fingerprint reads whole (theme I).
   // 18 Dec 2026, later: the hero lists every width, 1,440 and 1,600 among them (theme F, markup).
+  // 19 Dec 2026: inline trust proof (CertMarkPopover + ClientQuotes), phone usage note, and
+  // persistent message guidance note on /contact and /ru/contact. Measured Asia/Karachi time.
   '/contact': page(
-    '2026-12-18T23:55:13+05:00',
-    'df0511fc5b13',
-    '2026-12-18T01:41:11+05:00',
-    'c74807d9b7f3',
+    '2026-12-19T08:43:42+05:00',
+    'f55449e323d4',
+    '2026-12-19T08:43:42+05:00',
+    'bbdac4f6f2aa',
   ),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,

@@ -169,6 +169,12 @@ export function FilePicker() {
         id="inquiry-files-drop"
         aria-hidden="true"
         data-over={over ? '' : undefined}
+        onClick={(event) => {
+          // Open the native picker directly on tap/click so mobile browsers do not rely on
+          // forwarding a tap onto the visually hidden 1x1px input (PostHog mobile dead-click fix).
+          event.preventDefault()
+          input.current?.click()
+        }}
         onDragEnter={(event) => {
           event.preventDefault()
           setOver(true)
@@ -219,7 +225,6 @@ export function FilePicker() {
         <ul ref={list} className="inquiry-files">
           {chosen.map((file, index) => (
             // Two files may share a name; the position is what tells them apart.
-            // biome-ignore lint/suspicious/noArrayIndexKey: the list is replaced whole on each pick
             <li key={`${index}-${file.name}`} className="inquiry-files__item">
               <span className="inquiry-files__name">{file.name}</span>
               <span className="inquiry-files__size">

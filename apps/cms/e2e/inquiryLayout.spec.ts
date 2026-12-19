@@ -151,6 +151,18 @@ test.describe("the contact form in the owner's layout (D7)", () => {
         await expect(drop).not.toContainText(wrong)
       })
     }
+
+    test('tapping the file drop area on mobile opens the native file picker cleanly', async ({
+      page,
+    }) => {
+      await page.goto('/contact')
+      const form = page.locator('.inquiry-form')
+      await expect(form).toHaveAttribute('data-enhanced', '')
+      const drop = form.locator('label.inquiry-form__drop')
+      await drop.scrollIntoViewIfNeeded()
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), drop.tap()])
+      expect(chooser.isMultiple()).toBe(true)
+    })
   })
 
   test('"Something else…" opens a box for the buyer’s own subject, and only that answer does', async ({
@@ -282,6 +294,7 @@ test.describe("the contact form in the owner's layout (D7)", () => {
         form: rect('#inquiry-form'),
         steps: rect('.inquiry-steps'),
         details: rect('.inquiry-layout__details'),
+        proof: rect('.inquiry-layout__proof'),
       }
     })
 
@@ -303,6 +316,10 @@ test.describe("the contact form in the owner's layout (D7)", () => {
       metrics.details.top,
       '.inquiry-layout__details did not render below .inquiry-steps',
     ).toBeGreaterThan(metrics.steps.bottom - 1)
+    expect(
+      metrics.proof.top,
+      '.inquiry-layout__proof did not render below .inquiry-layout__details',
+    ).toBeGreaterThan(metrics.details.bottom - 1)
   })
 
   test('at 1440x900 .inquiry-layout__quick is hidden and .inquiry-steps sits beside #inquiry-form', async ({
@@ -322,6 +339,7 @@ test.describe("the contact form in the owner's layout (D7)", () => {
         intro: rect('.inquiry-layout__intro'),
         steps: rect('.inquiry-steps'),
         details: rect('.inquiry-layout__details'),
+        proof: rect('.inquiry-layout__proof'),
         form: rect('#inquiry-form'),
       }
     })
@@ -331,6 +349,11 @@ test.describe("the contact form in the owner's layout (D7)", () => {
     )
     expect(boxes.steps.top).toBeGreaterThanOrEqual(boxes.intro.bottom - 1)
     expect(boxes.details.top).toBeGreaterThanOrEqual(boxes.steps.bottom - 1)
+    expect(
+      boxes.proof.right,
+      '.inquiry-layout__proof is not in the left column',
+    ).toBeLessThanOrEqual(boxes.form.left)
+    expect(boxes.proof.top).toBeGreaterThanOrEqual(boxes.details.bottom - 1)
   })
 
   for (const [path, summaryLabel] of [

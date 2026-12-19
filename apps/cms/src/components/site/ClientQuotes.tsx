@@ -29,47 +29,64 @@ import type { Locale } from '../../lib/locale'
 export function ClientQuotes({
   quotes,
   locale = 'en',
+  compact = false,
 }: {
   quotes: readonly ClientQuote[]
   locale?: Locale
+  /** When true, omits the outer `.site-section` / `.site-container` so it nests inside `.inquiry-layout`. */
+  compact?: boolean
 }) {
   if (quotes.length === 0) return null
   const ru = locale === 'ru'
   /** The English text's language, said only on a Russian page (an English page is English already). */
   const en = ru ? 'en' : undefined
+  const heading = ru ? CASE_STUDIES_HUB_RU.title : CASE_STUDIES_HUB.title
+  const list = (
+    <ul className={compact ? 'client-quotes client-quotes--compact' : 'client-quotes'}>
+      {quotes.map((quote) => (
+        <li className="client-quotes__item" key={quote.path}>
+          <figure className="case-quote">
+            <blockquote lang={en}>
+              <p className="client-quotes__words">{quote.text}</p>
+            </blockquote>
+            {ru ? (
+              // The signature in English, then the Russian marker, as the hub's card meta line.
+              <figcaption>
+                {quote.attribution ? (
+                  <>
+                    <span lang="en">{quote.attribution}</span>
+                    {' · '}
+                  </>
+                ) : null}
+                {IN_ENGLISH_RU}
+              </figcaption>
+            ) : quote.attribution ? (
+              <figcaption>{quote.attribution}</figcaption>
+            ) : null}
+          </figure>
+          {/* The case study's title names where the link goes, so each link has its own name. */}
+          <Link className="client-quotes__link" href={quote.path} hrefLang={en} lang={en}>
+            {quote.title} <span aria-hidden="true">→</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+
+  if (compact) {
+    return (
+      <div className="inquiry-trust__quotes">
+        <p className="field-label">{heading}</p>
+        {list}
+      </div>
+    )
+  }
+
   return (
     <section className="site-section" data-site-reveal>
       <div className="site-container">
-        <p className="subhead">{ru ? CASE_STUDIES_HUB_RU.title : CASE_STUDIES_HUB.title}</p>
-        <ul className="client-quotes">
-          {quotes.map((quote) => (
-            <li className="client-quotes__item" key={quote.path}>
-              <figure className="case-quote">
-                <blockquote lang={en}>
-                  <p className="client-quotes__words">{quote.text}</p>
-                </blockquote>
-                {ru ? (
-                  // The signature in English, then the Russian marker, as the hub's card meta line.
-                  <figcaption>
-                    {quote.attribution ? (
-                      <>
-                        <span lang="en">{quote.attribution}</span>
-                        {' · '}
-                      </>
-                    ) : null}
-                    {IN_ENGLISH_RU}
-                  </figcaption>
-                ) : quote.attribution ? (
-                  <figcaption>{quote.attribution}</figcaption>
-                ) : null}
-              </figure>
-              {/* The case study's title names where the link goes, so each link has its own name. */}
-              <Link className="client-quotes__link" href={quote.path} hrefLang={en} lang={en}>
-                {quote.title} <span aria-hidden="true">→</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <p className="subhead">{heading}</p>
+        {list}
       </div>
     </section>
   )

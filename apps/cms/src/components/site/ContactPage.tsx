@@ -6,10 +6,13 @@ import {
   askedGarment,
   buildContextualWhatsAppUrl,
   formatPhoneForDisplay,
+  logosFor,
+  markBox,
 } from '@run-apparel/shared'
 import { resolveAskedGarment, resolveAskedGarments } from '../../lib/askAboutGarment'
-import { telHref } from '../../lib/companyFacts'
-import { getProductCards, getSiteSettings } from '../../lib/content'
+import { CERTIFICATION_LINES, CERTIFICATION_PROMISE, telHref } from '../../lib/companyFacts'
+import { CERTIFICATION_LINES_RU, CERTIFICATION_PROMISE_RU } from '../../lib/companyFacts.ru'
+import { getClientQuotes, getProductCards, getSiteSettings } from '../../lib/content'
 import { CONTACT_HERO_PHOTO, contactHeroSrc, HERO_PHOTO } from '../../lib/factoryPhotos'
 import { COUNTRIES } from '../../lib/dialCodes'
 import {
@@ -22,8 +25,10 @@ import {
 } from '../../lib/inquiry'
 import {
   inquiryNotice,
+  MESSAGE_FIELD_NOTE,
   MORE_DETAILS_SUMMARY,
   MORE_DETAILS_SUMMARY_WITHOUT_SUBJECT,
+  PHONE_FIELD_NOTE,
   PRODUCT_CATEGORIES,
   QUANTITY_TIERS,
   REQUIRED_KEY,
@@ -34,6 +39,8 @@ import {
 } from '../../lib/inquiryForm'
 import { breadcrumbJsonLd, contactPageJsonLd, formatAddress } from '../../lib/structuredData'
 import { INQUIRY_PROOF_SCOPE, verifySubmissionProof } from '../../lib/submissionProof'
+import { CertMarkPopover } from './CertMarkPopover'
+import { ClientQuotes } from './ClientQuotes'
 import { ContactGlobe } from './ContactGlobe'
 import { ExternalContactLink } from './ExternalContactLink'
 import { FieldError } from './FieldError'
@@ -50,8 +57,10 @@ import { CONTACT_HERO_PHOTO_ALT_RU } from '../../lib/factoryPhotos.ru'
 import { t } from '../../lib/i18n/ui'
 import {
   inquiryNoticeRu,
+  MESSAGE_FIELD_NOTE_RU,
   MORE_DETAILS_SUMMARY_RU,
   MORE_DETAILS_SUMMARY_WITHOUT_SUBJECT_RU,
+  PHONE_FIELD_NOTE_RU,
   PRODUCT_CATEGORY_LABELS_RU,
   QUANTITY_TIER_LABELS_RU,
   REQUIRED_KEY_RU,
@@ -73,6 +82,9 @@ import type { Locale } from '../../lib/locale'
  * in `structuredData.ts` and both sides follow.
  */
 const ADDRESS = formatAddress()
+
+/** Compact certification mark area for the contact proof block (matches the footer's 36px square). */
+const MARK_AREA_CONTACT = 36 * 36
 
 /**
  * The tick inside a needed box once it is rightly filled (polish MO5, "the form feels alive"),
@@ -133,8 +145,14 @@ export async function ContactPageView({
   }>
 }) {
   const params = await searchParams
-  const [settings, cards] = await Promise.all([getSiteSettings(), getProductCards()])
+  const [settings, cards, quotes] = await Promise.all([
+    getSiteSettings(),
+    getProductCards(),
+    getClientQuotes(),
+  ])
   const ru = locale === 'ru'
+  const certificationLines = ru ? CERTIFICATION_LINES_RU : CERTIFICATION_LINES
+  const certificationPromise = ru ? CERTIFICATION_PROMISE_RU : CERTIFICATION_PROMISE
   const notice = ru ? inquiryNoticeRu(params) : inquiryNotice(params)
   const verifiedSubmission =
     notice?.kind === 'ok' ? await verifySubmissionProof(params.proof, INQUIRY_PROOF_SCOPE) : false
@@ -558,6 +576,7 @@ export async function ContactPageView({
                     className="inquiry-form__number"
                     id="inquiry-phone"
                     aria-labelledby="inquiry-phone-name"
+                    aria-describedby="inquiry-phone-note"
                     type="tel"
                     name="phone"
                     required
@@ -567,6 +586,9 @@ export async function ContactPageView({
                     data-check
                   />
                 </div>
+                <p className="inquiry-form__note" id="inquiry-phone-note">
+                  {ru ? PHONE_FIELD_NOTE_RU : PHONE_FIELD_NOTE}
+                </p>
                 <FieldError id="inquiry-phone-error" message={null} politeness="assertive" />
               </div>
 
@@ -582,6 +604,7 @@ export async function ContactPageView({
                     className="inquiry-form__input inquiry-form__textarea"
                     id="inquiry-message"
                     aria-labelledby="inquiry-message-name"
+                    aria-describedby="inquiry-message-note"
                     name="message"
                     required
                     rows={6}
@@ -599,6 +622,9 @@ export async function ContactPageView({
                   />
                   <Tick />
                 </div>
+                <p className="inquiry-form__note" id="inquiry-message-note">
+                  {ru ? MESSAGE_FIELD_NOTE_RU : MESSAGE_FIELD_NOTE}
+                </p>
                 <FieldError id="inquiry-message-error" message={null} politeness="assertive" />
               </div>
 
@@ -933,6 +959,48 @@ export async function ContactPageView({
             {/* No address here: "Where we are" below shows it once, with its directions link
                 (owner, 2026-10-26, the site check's one-place rule). */}
           </div>
+
+          {/*
+           * Inline trust proof beside the form on desktop (>= 1000px) and below direct contact
+           * details in the single-column mobile order: compliance marks on the same dark slab
+           * surface as FactsBento (the standard SVGs use light ink) plus anonymous ClientQuotes.
+           */}
+          <aside
+            className="inquiry-layout__proof inquiry-trust"
+            aria-label={ru ? 'Сертификация и отзывы клиентов' : 'Compliance and client proof'}
+          >
+            <div className="inquiry-trust__certs">
+              <p className="field-label">{ru ? 'Сертификация' : 'Certification'}</p>
+              <ul className="cert-list inquiry-trust__cert-list">
+                {certificationLines.map((line) => {
+                  const markItems = logosFor(line).map((logo) => {
+                    const box = markBox(logo, MARK_AREA_CONTACT)
+                    return {
+                      slug: logo.slug,
+                      src: logo.src,
+                      width: box.width,
+                      height: box.height,
+                      alt: logo.alt,
+                    }
+                  })
+                  return (
+                    <li className="cert" key={line}>
+                      {markItems.length > 0 ? (
+                        <CertMarkPopover
+                          marks={markItems}
+                          line={line}
+                          promise={certificationPromise}
+                          locale={locale}
+                        />
+                      ) : null}
+                      <span className="inquiry-trust__cert-line">{line}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+            <ClientQuotes quotes={quotes} locale={locale} compact />
+          </aside>
         </div>
       </section>
 
