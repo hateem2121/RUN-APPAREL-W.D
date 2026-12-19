@@ -20,6 +20,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   realpathSync,
   rmSync,
   writeFileSync,
@@ -194,14 +195,19 @@ function materializePackageManifests(stageDir, cwd, targets) {
   }
   for (const dir of dirs) {
     const manifest = dir === '.' ? 'package.json' : `${dir}/package.json`
+    // One read, no "does it exist" check first: CodeQL js/file-system-race (#965, 19 Dec 2026).
+    let body = gitShowBuffer(`:${manifest}`, cwd)
+    if (body === null) {
+      try {
+        body = readFileSync(join(cwd, manifest))
+      } catch (error) {
+        if (error?.code === 'ENOENT') continue
+        throw error
+      }
+    }
     const dest = join(stageDir, manifest)
-    if (existsSync(dest)) continue
-    const staged = gitShowBuffer(`:${manifest}`, cwd)
-    const onDisk = join(cwd, manifest)
-    if (staged === null && !existsSync(onDisk)) continue
     mkdirSync(dirname(dest), { recursive: true })
-    if (staged !== null) writeFileSync(dest, staged)
-    else copyFileSync(onDisk, dest)
+    writeFileSync(dest, body)
   }
 }
 

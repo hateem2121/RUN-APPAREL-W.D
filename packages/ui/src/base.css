@@ -688,9 +688,16 @@ li {
 
 /* ── Reduced motion: disable, not just shorten ─────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  /* ⚠️ KEEP THE `:root:not([data-keeps-motion])` QUALIFIER. Nothing sets or reads that attribute;
+     the selector only has to name the root (D60 removed the pause button's `data-motion`,
+     18 Dec 2026). Rewritten as a bare `*`, the rule did the same thing, yet a text size
+     changed after load stopped reaching the page: WebKit kept the first screen's name line at
+     12px under a 24px root and Firefox left a colour name 33px past the screen at a 32px root
+     (CI's Linux images, #965; e2e/firstScreen.spec.ts and motion-and-layout.spec.ts). With the
+     root in the selector, a change at the root restyles every element, as it did for months. */
+  :root:not([data-keeps-motion]) *,
+  :root:not([data-keeps-motion]) *::before,
+  :root:not([data-keeps-motion]) *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
