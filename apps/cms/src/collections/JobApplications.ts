@@ -1,60 +1,24 @@
-import type {
-  CollectionAfterDeleteHook,
-  CollectionBeforeDeleteHook,
-  CollectionConfig,
-  Field,
-} from 'payload'
-import { isAdminPerson, isSignedInPerson } from '../access/roles'
-
-/**
- * ⚠️ A RECORD, NOT A FORM: NO SAVE MAY CHANGE IT (matching `TemplateDownloads.ts`).
- * `admin.readOnly` only hides the control on the admin screen; a signed-in person's REST PATCH
- * could still rewrite applicant details, `deleteAfter`, or the notification audit flags.
- * Field-level `update: () => false` makes Payload drop such a change on every path (including
- * `deleteAfter` for defense-in-depth alongside `setDeleteAfter`). `formSubmission.ts` (`annotate`)
- * still writes `filesError`, `notified` and `notifyError` because its local API calls run with
- * `overrideAccess: true`.
- */
-const recorded = <F extends Field>(field: F): F => ({ ...field, access: { update: () => false } })
-
-/** The one field a person on the team may change. Every other stored field is a record (`recorded`). */
-const EDITABLE = new Set(['status'])
+import type { CollectionConfig } from 'payload'
+import {
+  createAttachmentDeleteHooks,
+  lockRecordedFields,
+  notificationAuditFields,
+  SUBMISSION_ACCESS,
+} from './submissionHelpers'
 
 /*
- * ⚠️ AN APPLICATION'S CV GOES WITH IT, IN TWO HALVES — copied from `Inquiries.ts`, which says
- * why: the file rows are found BEFORE the delete (the database nulls their `application` column
- * as the row goes), and deleted AFTER it, so a failed delete leaves the CV with its application.
- * Deleting each through Payload is what removes the object from R2 too.
+ * ⚠️ AN APPLICATION'S CV GOES WITH IT, IN TWO HALVES.
+ * See `createAttachmentDeleteHooks` in `submissionHelpers.ts` for why files are recorded before
+ * the delete (`ON DELETE set null`) and deleted after it.
  */
-const FILES_TO_DELETE = 'applicationFilesToDelete'
-
-export const rememberApplicationFilesToDelete: CollectionBeforeDeleteHook = async ({ id, req }) => {
-  const { docs } = await req.payload.find({
-    collection: 'application-files',
-    where: { application: { equals: id } },
-    depth: 0,
-    limit: 0,
-    pagination: false,
-    overrideAccess: true,
-    req,
-  })
-  const pending = (req.context[FILES_TO_DELETE] ?? {}) as Record<string, (string | number)[]>
-  pending[String(id)] = docs.map((doc) => doc.id)
-  req.context[FILES_TO_DELETE] = pending
-}
-
-export const deleteRememberedApplicationFiles: CollectionAfterDeleteHook = async ({ id, req }) => {
-  const pending = (req.context[FILES_TO_DELETE] ?? {}) as Record<string, (string | number)[]>
-  for (const fileId of pending[String(id)] ?? []) {
-    await req.payload.delete({
-      collection: 'application-files',
-      id: fileId,
-      overrideAccess: true,
-      req,
-    })
-  }
-  delete pending[String(id)]
-}
+export const {
+  beforeDelete: rememberApplicationFilesToDelete,
+  afterDelete: deleteRememberedApplicationFiles,
+} = createAttachmentDeleteHooks({
+  fileCollection: 'application-files',
+  relationField: 'application',
+  contextKey: 'applicationFilesToDelete',
+})
 
 /** Kept for 12 months, then the owner deletes it (F23, 2026-10-07). */
 export const KEEP_DAYS = 365
@@ -93,14 +57,7 @@ export const setDeleteAfter = ({ data, operation, originalDoc, now }: DeleteAfte
 export const JobApplications: CollectionConfig = {
   slug: 'job-applications',
   labels: { singular: 'Job application', plural: 'Job applications' },
-  access: {
-    read: isSignedInPerson,
-    create: () => false,
-    update: isSignedInPerson,
-    // A person, never an API key (health check 2026-12-03): the robot's key is an admin's,
-    // and nothing deletes these by key (robotKeyDeletes.test.ts lists who does, and how).
-    delete: isAdminPerson,
-  },
+  access: SUBMISSION_ACCESS,
   admin: {
     group: 'Content',
     useAsTitle: 'name',
@@ -114,9 +71,9 @@ export const JobApplications: CollectionConfig = {
     beforeDelete: [rememberApplicationFilesToDelete],
     afterDelete: [deleteRememberedApplicationFiles],
   },
-  // Every stored field is a record (`recorded`, above) except `status`, which a signed-in person
+  // Every stored field is locked against updates except `status`, which a signed-in person
   // changes to mark applications reviewed or contacted. The virtual `files` join field is skipped.
-  fields: (
+  fields: lockRecordedFields(
     [
       { name: 'name', type: 'text', required: true, admin: { readOnly: true } },
       {
@@ -173,28 +130,10 @@ export const JobApplications: CollectionConfig = {
           description: '12 months after it arrived. Delete the application on or after this date.',
         },
       },
-      {
-        name: 'notified',
-        type: 'checkbox',
-        defaultValue: false,
-        admin: {
-          readOnly: true,
-          description: 'Whether the notification email was accepted for delivery.',
-        },
-      },
-      {
-        name: 'notifyError',
-        type: 'text',
-        admin: {
-          readOnly: true,
-          description:
-            'Why the notification could not be sent, if it could not. The application is unaffected.',
-        },
-      },
-    ] as Field[]
-  ).map((field) =>
-    field.type === 'join' || ('name' in field && EDITABLE.has(field.name))
-      ? field
-      : recorded(field),
+      ...notificationAuditFields(
+        'Why the notification could not be sent, if it could not. The application is unaffected.',
+      ),
+    ],
+    ['status'],
   ),
 }
