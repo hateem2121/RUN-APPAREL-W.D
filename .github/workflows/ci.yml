@@ -1009,21 +1009,31 @@ jobs:
           # one-off blip; it cannot outlast a runner-network condition. That is what the
           # "Re-run this job" in the exhaustion message is for.
           attempts=2
-          for i in $(seq 1 $attempts); do
-            if pnpm exec audit-ci --config audit-ci.jsonc > audit.out 2>&1; then
+          run_audit() {
+            label="$1"
+            shift
+            for i in $(seq 1 $attempts); do
+              if pnpm exec audit-ci --config audit-ci.jsonc "$@" > audit.out 2>&1; then
+                echo "=== audit-ci: $label ==="
+                cat audit.out
+                return 0
+              fi
+              echo "=== audit-ci: $label ==="
               cat audit.out
-              exit 0
-            fi
-            cat audit.out
-            if ! grep -q 'ERR_SOCKET_TIMEOUT' audit.out; then
-              echo "::error::audit-ci failed on a FINDING, not a network error — not retrying."
-              exit 1
-            fi
-            echo "::warning::attempt $i of $attempts could not reach the advisory registry (ERR_SOCKET_TIMEOUT); this is not a vulnerability."
-            if [ "$i" -lt "$attempts" ]; then sleep 15; fi
-          done
-          echo "::error::audit-ci could not reach the advisory registry after $attempts attempts. NOT a vulnerability — no advisory list was printed. Re-run this job."
-          exit 1
+              if ! grep -q 'ERR_SOCKET_TIMEOUT' audit.out; then
+                echo "::error::audit-ci ($label) failed on a FINDING, not a network error — not retrying."
+                exit 1
+              fi
+              echo "::warning::attempt $i of $attempts for $label could not reach the advisory registry (ERR_SOCKET_TIMEOUT); this is not a vulnerability."
+              if [ "$i" -lt "$attempts" ]; then sleep 15; fi
+            done
+            echo "::error::audit-ci ($label) could not reach the advisory registry after $attempts attempts. NOT a vulnerability — no advisory list was printed. Re-run this job."
+            exit 1
+          }
+
+          run_audit "root-workspace"
+          run_audit "tools/asset-pipeline (npm, prod)" --directory tools/asset-pipeline --package-manager npm --skip-dev
+          run_audit "apps/shrink/container (npm)" --directory apps/shrink/container --package-manager npm
 
       # SBOM + licence gate. `audit-ci` above answers "is anything known-vulnerable
       # TODAY"; this answers the question that only matters LATER — "were we running
@@ -1040,12 +1050,11 @@ jobs:
       # No new dependency: it reads `pnpm licenses list --json`, which pnpm already
       # computes from the lockfile it already resolved. Adding an SBOM tool to close a
       # supply-chain gap would mean trusting one more package to audit the packages.
-      # DEPENDENCY REVIEW — the only control that sees a dependency change BEFORE it
-      # merges, and the only one that covers the two npm lockfiles the pnpm-based
-      # gates cannot reach: apps/shrink/container/package-lock.json and
-      # tools/asset-pipeline/package-lock.json, which build the container that
-      # processes every garment. `pnpm-workspace.yaml`'s 24-hour cooldown does not
-      # apply to either, and `pnpm audit` does not resolve them.
+      # DEPENDENCY REVIEW — sees a dependency change in a PR diff BEFORE it merges
+      # (including apps/shrink/container/package-lock.json and
+      # tools/asset-pipeline/package-lock.json, which `audit-ci` above and
+      # `scripts/sbom.mjs` below also scan on both PRs and `main` pushes).
+      # `pnpm-workspace.yaml`'s 24-hour cooldown does not apply to either npm lockfile.
       #
       # Fails on a HIGH or worse advisory in the diff, and on a denied licence.
       # PR-only by construction — there is no base to diff against on a push — so it
@@ -1077,6 +1086,16 @@ jobs:
         with:
           name: sbom-${{ github.sha }}
           path: sbom.cdx.json
+          retention-days: 90
+          # Prevents 409 Conflict errors when re-running audit after a registry timeout.
+          overwrite: true
+
+      - name: Upload shrink container SBOM
+        uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: shrink-sbom-${{ github.sha }}
+          path: shrink-sbom.cdx.json
           retention-days: 90
           # Prevents 409 Conflict errors when re-running audit after a registry timeout.
           overwrite: true
@@ -2698,8 +2717,9 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: '0'
       # A gate, failing closed on purpose: a fixable CRITICAL in the base OS layer. Scoped
-      # to `os` because the image's npm packages are already judged by `audit` (audit-ci
-      # and the SBOM licence check), so nothing is unwatched.
+      # to `os` because `audit` scans `pnpm-lock.yaml` as well as both shrink npm lockfiles
+      # (`tools/asset-pipeline/package-lock.json` and `apps/shrink/container/package-lock.json`)
+      # via `audit-ci` and `scripts/sbom.mjs` (licence gate + `shrink-sbom.cdx.json`).
       # ⚠️ The input is `vuln-type`, NOT `pkg-types`: the action's own action.yaml carries
       # "# TODO: rename to pkg-types", and an unknown input is IGNORED SILENTLY by Actions,
       # which would restore the unscoped scan while looking correct.
@@ -3137,3 +3157,16 @@ jobs:
         with:
           subject-checksums: ${{ runner.temp }}/attest/workers.sha256
           sbom-path: ${{ runner.temp }}/attest/sbom.cdx.json
+      - name: Download shrink container CycloneDX SBOM artifact
+        if: needs.deploy-shrink.result == 'success'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: shrink-sbom-${{ github.sha }}
+          path: ${{ runner.temp }}/attest
+      - name: Attest shrink container image (CycloneDX SBOM)
+        if: needs.deploy-shrink.result == 'success'
+        uses: actions/attest@v4.2.1
+        with:
+          subject-name: ${{ steps.shrink-subject.outputs.name }}
+          subject-digest: ${{ steps.shrink-subject.outputs.digest }}
+          sbom-path: ${{ runner.temp }}/attest/shrink-sbom.cdx.json

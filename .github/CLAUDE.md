@@ -149,13 +149,23 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   in `apps/cms/src/workflowHardening.test.ts`) runs on `refs/heads/main` with job-level
   `id-token: write` and `attestations: write` to publish SLSA v1 provenance
   (`actions/attest-build-provenance`) and CycloneDX SBOM (`actions/attest` binding `sbom.cdx.json`
-  to the five Worker bundle digests in `workers.sha256`) attestations. Neither `deploy` nor
+  to the five Worker bundle digests in `workers.sha256`, and `shrink-sbom.cdx.json` to the deployed
+  shrink container digest when `deploy-shrink` succeeds) attestations. Neither `deploy` nor
   `deploy-shrink` ever receives `id-token: write` or `attestations: write`, and
   `apps/cms/src/workflowHardening.test.ts` enforces that rule with a negative control. Verify any
   attested Worker or container build provenance digest with
   `gh attestation verify --digest sha256:<hex> -R hateem2121/RUN-APPAREL-W.D`, or verify a Worker's
-  CycloneDX SBOM attestation with
-  `gh attestation verify --digest sha256:<hex> --predicate-type https://cyclonedx.org/bom -R hateem2121/RUN-APPAREL-W.D`. 🟢 `actions-changelog.yml` opens one
+  or shrink container's CycloneDX SBOM attestation with
+  `gh attestation verify --digest sha256:<hex> --predicate-type https://cyclonedx.org/bom -R hateem2121/RUN-APPAREL-W.D`.
+  🟡 **Local vulnerability audit and SBOM commands** (matching `ci.yml`'s `audit` job, covering both
+  the pnpm workspace and the two standalone shrink container npm lockfiles):
+  ```bash
+  npx --yes pnpm@12.15.0 exec audit-ci --config audit-ci.jsonc
+  npx --yes pnpm@12.15.0 exec audit-ci --config audit-ci.jsonc --directory tools/asset-pipeline --package-manager npm --skip-dev
+  npx --yes pnpm@12.15.0 exec audit-ci --config audit-ci.jsonc --directory apps/shrink/container --package-manager npm
+  node scripts/sbom.mjs sbom.cdx.json   # writes sbom.cdx.json + shrink-sbom.cdx.json and runs the licence gate
+  ```
+  🟢 `actions-changelog.yml` opens one
   issue a week for new Actions changelog entries (`scripts/check-actions-changelog.mjs`); close it
   with what each entry means here. 🟢 `platform-changelog.yml` (Fridays, since 2026-12-09) is the same
   for Cloudflare's changelog (its products are `CLOUDFLARE_CATEGORIES` in
