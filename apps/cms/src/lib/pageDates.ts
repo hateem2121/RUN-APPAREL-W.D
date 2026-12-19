@@ -97,8 +97,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 18 Dec 2026: the plain line and four facts (theme I) and the accent typed as it shows (theme H).
   // 18 Dec 2026, later: the hero lists every width and №03 asks for resized copies (theme F, markup).
   '/': page(
-    '2026-12-18T23:55:13+05:00',
-    '8e886a3bec16',
+    '2026-12-19T16:19:33+05:00',
+    '6384b09d97aa',
     '2026-12-18T01:41:11+05:00',
     '7c2b36aad74c',
   ),
@@ -109,8 +109,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`. Non-copy
   // `ProductsFilm` removed from the /products fingerprint without moving either date.
   '/products': page(
-    '2026-12-16T15:50:49+05:00',
-    'a11ecba4900f',
+    '2026-12-19T16:19:33+05:00',
+    '51cd02bc0b48',
     '2026-12-16T10:27:17+05:00',
     'e687846c09f7',
   ),
@@ -124,74 +124,74 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 19 Dec 2026: merged structured specTable on all 12 commercial family & product-line pages
   // (EN & RU) using GuideTable (#977) with wave-1 product-line launch and SiteClosing context (#973).
   '/custom-teamwear-manufacturer': page(
-    '2026-12-19T13:38:00+05:00',
-    'b88569e23cd3',
+    '2026-12-19T16:19:33+05:00',
+    '5f1dfeec8c66',
     '2026-12-19T13:38:00+05:00',
     '83d1d356fa9b',
   ),
   '/custom-activewear-manufacturer': page(
-    '2026-12-19T13:38:00+05:00',
-    '50d205ea9126',
+    '2026-12-19T16:19:33+05:00',
+    '652f8233551f',
     '2026-12-19T13:38:00+05:00',
     '045954183059',
   ),
   '/custom-outerwear-manufacturer': page(
-    '2026-12-19T13:38:00+05:00',
-    '78a20170c00e',
+    '2026-12-19T16:19:33+05:00',
+    '8f1e236d7ffc',
     '2026-12-19T08:38:09+05:00',
     '425ed76ba3cb',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    '2026-12-19T13:38:00+05:00',
-    '0b73050a7973',
+    '2026-12-19T16:19:33+05:00',
+    'b1990d357e63',
     '2026-12-19T13:38:00+05:00',
     'f5cced48a075',
   ),
   '/custom-sports-accessories-manufacturer': page(
-    '2026-12-19T13:38:00+05:00',
-    'b496fd889cae',
+    '2026-12-19T16:19:33+05:00',
+    'ab02455f6d13',
     '2026-12-19T13:38:00+05:00',
     'd3874318c033',
   ),
   '/custom-soccer-ball-manufacturer': page(
-    '2026-12-19T13:38:00+05:00',
-    '4270732bb019',
+    '2026-12-19T16:19:33+05:00',
+    'dff4583211a8',
     '2026-12-19T08:38:09+05:00',
     'f0bdb2ae3bab',
   ),
   '/custom-football-kit-manufacturer': page(
-    '2026-12-19T13:38:00+05:00',
-    '5dba2ee72dcc',
+    '2026-12-19T16:19:33+05:00',
+    '6d6958808dfb',
     '2026-12-19T08:38:09+05:00',
     '17dfcbe0d45f',
   ),
   '/custom-american-football-uniform-manufacturer': page(
-    '2026-12-19T13:38:00+05:00',
-    'f35923dec0e8',
+    '2026-12-19T16:19:33+05:00',
+    '486540f0319a',
     '2026-12-19T14:03:00+05:00',
     'aae8e270a5fd',
   ),
   '/custom-leggings-and-sports-bra-manufacturer': page(
-    '2026-12-19T13:38:00+05:00',
-    '3827ca023dd2',
+    '2026-12-19T16:19:33+05:00',
+    '362f0ff5f3b3',
     '2026-12-19T13:38:00+05:00',
     'c992a3d7bb06',
   ),
   '/custom-hoodie-and-tracksuit-manufacturer': page(
-    '2026-12-19T13:38:00+05:00',
-    '4dba9e93ac93',
+    '2026-12-19T16:19:33+05:00',
+    '9737cc1bc9da',
     '2026-12-19T13:38:00+05:00',
     '90e7c52b4916',
   ),
   '/custom-sublimation-sportswear-manufacturer': page(
-    '2026-12-19T13:38:00+05:00',
-    '659a38775201',
+    '2026-12-19T16:19:33+05:00',
+    '20f882510d5b',
     '2026-12-19T13:38:00+05:00',
     '8e8a13083b6f',
   ),
   '/low-moq-sportswear-manufacturer': page(
-    '2026-12-19T13:38:00+05:00',
-    'bfe2dab0f11b',
+    '2026-12-19T16:19:33+05:00',
+    '56f72c42175d',
     '2026-12-19T13:38:00+05:00',
     '348125d5f5d8',
   ),
@@ -219,10 +219,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     '7104c61d0a62',
   ),
   '/faq/quality-and-certifications': page(
-    '2026-12-19T14:39:01+05:00',
-    '1f166b300c33',
-    '2026-12-19T14:39:01+05:00',
-    '706504ee9daf',
+    '2026-12-19T16:19:33+05:00',
+    '590f4b108ccd',
+    '2026-12-19T16:19:33+05:00',
+    '02ac01ddfd94',
   ),
   '/faq/shipping-and-importing': page(
     WAVE_1_MAIN_MERGE,
@@ -282,7 +282,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // pageDescriptions.ts, which this fingerprint reads whole (theme I).
   // 18 Dec 2026, later: the hero lists every width, 1,440 and 1,600 among them (theme F, markup).
   // 19 Dec 2026: added hidden InquiryAttributionFields inside the contact form (markup).
-  '/contact': page(WAVE_1_MAIN_MERGE, 'e186079cba61', '2026-12-18T01:41:11+05:00', 'c74807d9b7f3'),
+  '/contact': page(WAVE_1_MAIN_MERGE, 'ff42b8f922c9', '2026-12-18T01:41:11+05:00', 'bbdac4f6f2aa'),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,
   // 2026-12-12T12:40:45+05:00), "a Google tool" at Stitch Loop's first mention, Cloudflare's request

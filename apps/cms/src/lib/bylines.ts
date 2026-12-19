@@ -207,7 +207,7 @@ const HERO_CALCULATOR_AND_YARN_GUIDE = '2026-12-15T18:49:38+05:00'
  * fails again if the words move without this moving.
  */
 const ABOUT_FACTORY_FINGERPRINTS = {
-  '/about': '54d62acea4ee',
+  '/about': 'ea2e157bb078',
   '/inside-the-factory': '8cea49fa2a1d',
 } as const
 
@@ -548,7 +548,7 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     TRUST_AND_VERIFICATION,
     ABOUT_FACTORY_FINGERPRINTS['/about'],
     TRUST_AND_VERIFICATION,
-    'da6e2303b01b',
+    '6d6d2fc3f3a7',
   ),
   '/inside-the-factory': byline(
     AUTHORS.contentTeam,
