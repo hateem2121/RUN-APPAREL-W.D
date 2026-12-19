@@ -23,6 +23,7 @@ import {
   STORE_BUILD_KEY,
   STORE_MODE_KEY,
 } from '../pageCache.mjs'
+import { POSTHOG_PROJECT_TOKEN } from '../posthogProxy.mjs'
 import { RSC_STORE_KEY } from '../tapStore.mjs'
 import {
   CMS_WORKER,
@@ -621,8 +622,18 @@ describe('what still goes to the CMS Worker', () => {
     try {
       const request = new Request('https://wear-run.com/rw/e/', {
         method: 'POST',
-        body: '{"event":"$pageview"}',
-        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          event: '$pageview',
+          properties: {
+            token: POSTHOG_PROJECT_TOKEN,
+            $session_id: '019b1234-door-test',
+          },
+        }),
+        headers: {
+          'content-type': 'application/json',
+          origin: 'https://wear-run.com',
+          'sec-fetch-site': 'same-origin',
+        },
       })
       const response = await door.fetch(request, w.env, w.ctx)
       expect(response.status).toBe(200)

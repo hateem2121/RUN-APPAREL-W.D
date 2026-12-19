@@ -386,6 +386,35 @@ export function CaseStudyPage({
                 </div>
               ))}
             </dl>
+            {study.specs && study.specs.length > 0 ? (
+              <div className="case-specs">
+                <h2 className="case-specs__heading">Production specification</h2>
+                <div
+                  className="case-specs__table-wrap"
+                  role="region"
+                  aria-label="Production specification"
+                  // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroll area must take focus so a keyboard can scroll it (WCAG 2.1.1)
+                  tabIndex={0}
+                >
+                  <table className="case-specs__table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Parameter</th>
+                        <th scope="col">Specification</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {study.specs.map((spec) => (
+                        <tr key={spec.label}>
+                          <th scope="row">{spec.label}</th>
+                          <td>{spec.value}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : null}
           </div>
         </section>
 
