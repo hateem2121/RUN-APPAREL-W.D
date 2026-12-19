@@ -60,12 +60,12 @@ export const CMS_PRODUCTION_BASE = 'https://cms.wear-run.help'
  */
 export const CMS_DEFAULT_BASE = 'http://localhost:4174'
 /** The command-line opt-in to the live CMS. Every script that uses this client accepts it. */
-export const CMS_PRODUCTION_FLAG = '--production'
-export const CMS_BASE_ENV = 'CMS_API_BASE'
+const CMS_PRODUCTION_FLAG = '--production'
+const CMS_BASE_ENV = 'CMS_API_BASE'
 /** The two older names, in the order they win when `CMS_API_BASE` is not set. */
-export const CMS_RENAMED_BASE_ENVS = Object.freeze(['CMS_ORIGIN', 'CMS_URL'])
-export const CMS_KEY_ENV = 'CMS_API_KEY'
-export const CMS_KEYCHAIN = Object.freeze({ service: 'run-apparel-cms-api-key', account: 'cms' })
+const CMS_RENAMED_BASE_ENVS = Object.freeze(['CMS_ORIGIN', 'CMS_URL'])
+const CMS_KEY_ENV = 'CMS_API_KEY'
+const CMS_KEYCHAIN = Object.freeze({ service: 'run-apparel-cms-api-key', account: 'cms' })
 
 /** A request could not be made as asked (a bad address, a key in a URL). Never an HTTP answer. */
 export class CmsConfigError extends Error {}
@@ -284,7 +284,7 @@ const sha256Hex = (bytes) => createHash('sha256').update(bytes).digest('hex')
  * @param {string} url
  * @param {{ fetchImpl?: typeof fetch, timeoutMs?: number }} [options]
  */
-export async function fetchServed(url, { fetchImpl, timeoutMs } = {}) {
+async function fetchServed(url, { fetchImpl, timeoutMs } = {}) {
   const doFetch = fetchImpl ?? ((...args) => globalThis.fetch(...args))
   const response = await doFetch(
     url,

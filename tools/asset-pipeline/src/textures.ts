@@ -44,7 +44,7 @@ import { readGlb } from './io'
  */
 
 /** How a texture's alpha channel behaves — see `profileAlpha`. */
-export type AlphaCharacter =
+type AlphaCharacter =
   /** No alpha channel at all. */
   | 'none'
   /** Has a channel, but every pixel is solid — the channel is dead weight. */
@@ -89,7 +89,7 @@ export interface TextureUsage {
   alphaMode: string
 }
 
-export interface TextureRecord {
+interface TextureRecord {
   index: number
   name: string
   uri: string
@@ -153,8 +153,8 @@ export const CRUSHED_BYTES_PER_PIXEL = 0.012
  * 2026-09-02. Measured flat prints: 1-5 colours, 0.00% colour edges; the detailed
  * ones above: 5-121 colours, 0.09-3.94% colour edges. Both lines must be crossed.
  */
-export const FLAT_INK_MAX_COLOURS = 4
-export const FLAT_INK_MAX_EDGE_FRACTION = 0.001
+const FLAT_INK_MAX_COLOURS = 4
+const FLAT_INK_MAX_EDGE_FRACTION = 0.001
 
 export interface InkDetail {
   /** Distinct ink colours at 16 levels per channel. */
@@ -227,7 +227,7 @@ export const ARTWORK_ASPECT_RATIO = 3
  * wordmark is 1944x121 = 16:1 and is already artwork by ARTWORK_ASPECT_RATIO.
  * Keep destructive thresholds separate from advisory ones.
  */
-export const BINARY_MID_FRACTION = 0.02
+const BINARY_MID_FRACTION = 0.02
 
 /**
  * The threshold `solidifyMaterials` uses to resolve BLEND → MASK, as opposed to
@@ -420,7 +420,7 @@ export function isCutoutProfile(alpha: AlphaProfile): boolean {
 }
 
 /** Part-transparent pixels as a share of the INK (mid + opaque); 0 for an empty picture. */
-export function softInkFraction(alpha: AlphaProfile): number {
+function softInkFraction(alpha: AlphaProfile): number {
   const ink = alpha.midFraction + alpha.opaqueFraction
   return ink > 0 ? alpha.midFraction / ink : 0
 }

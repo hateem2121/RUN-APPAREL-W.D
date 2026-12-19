@@ -28,14 +28,14 @@ export const AUTO_MOTION_LIMIT_MS = 5000
 export const HOLD_STEPS = 2
 
 /** How far a sheet or a layer travels, in the panel's own units (a CSS px on an SVG element is one). */
-export const TRAVEL = 14
+const TRAVEL = 14
 
 export function isMotionKind(value: string | undefined): value is MotionKind {
   return MOTION_KINDS.includes(value as MotionKind)
 }
 
 /** When an element starts and how long it moves, from its step, its span and one step's length. */
-export function stepTiming(step: number, span: number, stepMs: number) {
+function stepTiming(step: number, span: number, stepMs: number) {
   return { delay: (step - 1) * stepMs, duration: Math.max(1, span) * stepMs }
 }
 

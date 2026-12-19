@@ -33,7 +33,19 @@ import { spawnSync } from 'node:child_process'
 import { join, relative, isAbsolute } from 'node:path'
 
 /** Extensions Biome actually parses. Anything else is a no-op, so skip the spawn. */
-const HANDLED = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.json', '.jsonc', '.css'])
+const HANDLED = new Set([
+  '.ts',
+  '.tsx',
+  '.mts',
+  '.cts',
+  '.js',
+  '.jsx',
+  '.mjs',
+  '.cjs',
+  '.json',
+  '.jsonc',
+  '.css',
+])
 
 /**
  * Generated files Biome's config does NOT exclude but this repo still must not

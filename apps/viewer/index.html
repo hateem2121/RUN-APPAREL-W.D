@@ -235,8 +235,28 @@
       src/lib/firstScreenStatement.test.ts fails if the two differ). Without it the app's cut moved
       the column and, at 150% text on a 720px computer, grew the garment 12-13px. Classic and
       inline, so it runs as soon as the Worker's first screen above is read; scripts/csp.mjs hashes it.
+
+      Its first part notes a tap on the first screen before the app arrives (owner, 18 Dec 2026, "Yes,
+      count them"), ONLY when the visitor had already accepted cookies (`run-consent`, consent.ts
+      CONSENT_STORAGE_KEY; a stored Accept wins over GPC there too). Nothing is sent from here: the
+      app counts the list as it counts its own taps (ContactClicks.tsx), and only if its trackers run.
     -->
     <script>
+      ;(() => {
+        const screen = document.querySelector('[data-first-screen]')
+        if (!screen) return
+        const taps = []
+        window.runEarlyTaps = taps
+        screen.addEventListener(
+          'click',
+          (event) => {
+            try {
+              if (localStorage.getItem('run-consent') === 'accepted') taps.push(event.target)
+            } catch {}
+          },
+          true,
+        )
+      })()
       ;(() => {
         const p = document.getElementById('first-screen-statement')
         if (!p?.offsetWidth) return

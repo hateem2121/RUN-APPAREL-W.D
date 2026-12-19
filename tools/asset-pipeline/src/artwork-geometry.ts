@@ -72,7 +72,7 @@ export const ARTWORK_MAX_UV_SPAN = 12
  * `classifyArtworkForGate` in texture-artwork.ts. `tape` and `thread` were added for
  * the same reason (CLO's zipper tape is `Zipper 1_TapeFabric`).
  */
-export const NOT_ARTWORK_NAME =
+const NOT_ARTWORK_NAME =
   /(^|[^a-z])(topstitch|stitch|thread|seam|tape|zipper|zip|slider|puller|stopper|button|snap|rivet|buckle|hook|eyelet|grommet|люверсы)([^a-z]|$)/i
 
 /** Split CamelCase so `TopStitch` matches as two tokens. See material-class.ts. */

@@ -7,7 +7,7 @@ export class ModelImageRefusal extends Error {
   }
 }
 
-export interface ContainerFailureReport {
+interface ContainerFailureReport {
   ok: false
   error: string
   code?: 'model-images-refused'
