@@ -963,8 +963,11 @@ describe('what the cache relies on', () => {
       await keptStoreKey('https://wear-run.com/about', 'deploy-B', kv),
     )
     // siteEdge.mjs builds every page and tap key from the deploy id, never from anything else.
-    // keptStoreKeys (10 Nov 2026, shared page copy) is the same key plus what it read.
-    const pageAndTapKeys = [...edge.matchAll(/kept(?:Tap)?StoreKeys?\(([^)]*)\)/g)].map((m) => m[1])
+    // keptStoreKeys (10 Nov 2026, shared page copy) is the same key plus what it read, and
+    // prepareTapLookup unifies the tap switch, key, and clean draw Request.
+    const pageAndTapKeys = [
+      ...edge.matchAll(/(?:kept(?:Tap)?StoreKeys?|prepareTapLookup)\(([^)]*)\)/g),
+    ].map((m) => m[1])
     expect(pageAndTapKeys.length).toBeGreaterThanOrEqual(2)
     for (const args of pageAndTapKeys) expect(args).toMatch(/,\s*deploy,/)
   })

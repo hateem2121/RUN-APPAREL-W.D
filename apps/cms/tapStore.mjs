@@ -29,6 +29,7 @@ import {
   KEPT_RENDER_HEADERS,
   KEPT_TAGS,
   keptHeaders,
+  lastKvValue,
   memoKvGet,
   NEVER_KEPT_PATHS,
   PER_DEPLOY,
@@ -115,27 +116,30 @@ export async function keepableTapRequest(request) {
   return code === (await rscCode(codeInputs(headers, { withNextUrl: true })))
 }
 
-/**
- * The request a kept tap is drawn from: the address with a code recomputed for the headers it
- * carries, KEPT_RENDER_HEADERS, and the router headers that shape the answer. Never `next-url`,
- * a cookie or anything else the visitor sent.
- */
-export async function tapDrawRequest(request, cf) {
+function buildTapDrawRequest(request, code, cf, url = new URL(request.url)) {
   const headers = { ...KEPT_RENDER_HEADERS }
   for (const name of TAP_HEADERS) {
     const value = request.headers.get(name)
     if (value !== null) headers[name] = value
   }
-  const url = new URL(request.url)
   url.search = ''
-  url.searchParams.set('_rsc', await rscCode(codeInputs(request.headers, { withNextUrl: false })))
+  url.searchParams.set('_rsc', code)
   const init = { method: 'GET', headers }
   return new Request(url, cf ? { ...init, cf } : init)
 }
 
-/** The shared store's key for a drawing: like pageCache.mjs keptStoreKey, with the code. */
-export async function keptTapStoreKey(drawUrl, build, kv, deployId) {
-  const [mode, contentResult, keying] = await Promise.all([
+function formatTapStoreKey(hostname, pathname, code, build, deployId, mode, contentResult, keying) {
+  const versioned = mode === VERSIONED_MODE
+  if (versioned && !contentResult.ok) throw contentResult.error
+  // The same build as the pages (pageCache.mjs keptBuild): a tap answer names the build ID, so a
+  // kept tap from another build would make Next load the whole page instead.
+  const deploy = encodeURIComponent(keying === PER_DEPLOY && deployId ? deployId : build)
+  const version = encodeURIComponent(versioned ? (contentResult.value ?? 'none') : 'live')
+  return `/__kept-rsc/${hostname}/${deploy}/${version}${pathname}?_rsc=${code}`
+}
+
+function readTapKeySettings(kv, deployId) {
+  return [
     // Through the per-isolate memo (pageCache.mjs memoKvGet, 10 Nov 2026: KV at its free limit).
     memoKvGet(kv, STORE_MODE_KEY).catch(() => null),
     memoKvGet(kv, CONTENT_VERSION_KEY).then(
@@ -143,15 +147,62 @@ export async function keptTapStoreKey(drawUrl, build, kv, deployId) {
       (error) => ({ ok: false, error }),
     ),
     deployId ? memoKvGet(kv, STORE_BUILD_KEY).catch(() => null) : null,
-  ])
-  const versioned = mode === VERSIONED_MODE
-  if (versioned && !contentResult.ok) throw contentResult.error
+  ]
+}
+
+/**
+ * The request a kept tap is drawn from: the address with a code recomputed for the headers it
+ * carries, KEPT_RENDER_HEADERS, and the router headers that shape the answer. Never `next-url`,
+ * a cookie or anything else the visitor sent.
+ */
+export async function tapDrawRequest(request, cf) {
+  const code = await rscCode(codeInputs(request.headers, { withNextUrl: false }))
+  return buildTapDrawRequest(request, code, cf)
+}
+
+/** The shared store's key for a drawing: like pageCache.mjs keptStoreKey, with the code. */
+export async function keptTapStoreKey(drawUrl, build, kv, deployId) {
+  const [mode, contentResult, keying] = await Promise.all(readTapKeySettings(kv, deployId))
   const { hostname, pathname, searchParams } = new URL(drawUrl)
-  // The same build as the pages (pageCache.mjs keptBuild): a tap answer names the build ID, so a
-  // kept tap from another build would make Next load the whole page instead.
-  const deploy = encodeURIComponent(keying === PER_DEPLOY && deployId ? deployId : build)
-  const version = encodeURIComponent(versioned ? (contentResult.value ?? 'none') : 'live')
-  return `/__kept-rsc/${hostname}/${deploy}/${version}${pathname}?_rsc=${searchParams.get('_rsc') ?? ''}`
+  return formatTapStoreKey(
+    hostname,
+    pathname,
+    searchParams.get('_rsc') ?? '',
+    build,
+    deployId,
+    mode,
+    contentResult,
+    keying,
+  )
+}
+
+/**
+ * Resolves the tap store switch, cache key, and clean draw Request in one step: fast-paths an
+ * already-known 'off' switch without reading the key settings, and otherwise runs all KV reads
+ * and the single `rscCode` digest (without `next-url`) concurrently in one `Promise.all`.
+ */
+export async function prepareTapLookup(request, build, kv, deployId) {
+  if (lastKvValue(RSC_STORE_KEY) === 'off' && !(await tapStoreOn(kv))) return null
+  const [on, mode, contentResult, keying, code] = await Promise.all([
+    tapStoreOn(kv),
+    ...readTapKeySettings(kv, deployId),
+    rscCode(codeInputs(request.headers, { withNextUrl: false })),
+  ])
+  if (!on) return null
+  const url = new URL(request.url)
+  const cacheKey = formatTapStoreKey(
+    url.hostname,
+    url.pathname,
+    code,
+    build,
+    deployId,
+    mode,
+    contentResult,
+    keying,
+  )
+  const cf = { cacheKey }
+  const draw = buildTapDrawRequest(request, code, cf, url)
+  return { cf, draw }
 }
 
 /** May this tap answer be kept? Only whole tap data, with no error row in it. */

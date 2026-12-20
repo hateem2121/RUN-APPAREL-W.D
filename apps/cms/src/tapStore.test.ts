@@ -1,9 +1,10 @@
 import { computeCacheBustingSearchParam } from 'next/dist/shared/lib/router/utils/cache-busting-search-param.js'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   CONTENT_VERSION_KEY,
   forgetKvMemo,
   KEPT_RENDER_HEADERS,
+  STORE_BUILD_KEY,
   STORE_MODE_KEY,
 } from '../pageCache.mjs'
 
@@ -18,6 +19,8 @@ import {
   keepableTapRequest,
   keptTapHeaders,
   keptTapStoreKey,
+  prepareTapLookup,
+  RSC_STORE_KEY,
   rscCode,
   STATE_TREE_MAX_BYTES,
   servedTapHeaders,
@@ -293,6 +296,129 @@ describe('tapStoreOn: the off switch', () => {
     expect(await tapStoreOn(kv({}))).toBe(true)
     forgetKvMemo()
     expect(await tapStoreOn(kv({ 'rsc-store': 'on' }))).toBe(true)
+  })
+})
+
+describe('prepareTapLookup: one parallel KV batch and one draw request per tap', () => {
+  it('requests rsc-store, page-store-mode, content-version, and page-store-build before any single KV promise resolves', async () => {
+    const requested: string[] = []
+    const resolvers = new Map<string, (value: string | null) => void>()
+    const deferredKv = {
+      get: (key: string) => {
+        requested.push(key)
+        return new Promise<string | null>((resolve) => {
+          resolvers.set(key, resolve)
+        })
+      },
+    }
+
+    const visitor = await tap('/products', productsTap)
+    const pending = prepareTapLookup(visitor, 'build-1', deferredKv, 'deploy-9')
+
+    // All four keys must be requested in one parallel batch before any resolves.
+    expect(requested.sort()).toEqual(
+      [RSC_STORE_KEY, STORE_MODE_KEY, CONTENT_VERSION_KEY, STORE_BUILD_KEY].sort(),
+    )
+
+    resolvers.get(RSC_STORE_KEY)?.(null)
+    resolvers.get(STORE_MODE_KEY)?.(null)
+    resolvers.get(CONTENT_VERSION_KEY)?.(null)
+    resolvers.get(STORE_BUILD_KEY)?.(null)
+
+    const result = await pending
+    expect(result).not.toBeNull()
+    expect(result?.cf.cacheKey).toBe(
+      `/__kept-rsc/wear-run.com/build-1/live/products?_rsc=${await rscCode({ stateTree: PRODUCTS_FROM_HOME })}`,
+    )
+  })
+
+  it('runs crypto.subtle.digest once and matches keptTapStoreKey + tapDrawRequest exactly', async () => {
+    const visitor = await tap('/products', {
+      ...productsTap,
+      cookie: 'consent=1',
+      'user-agent': 'Visitor/1.0',
+    })
+    const store = kv({
+      'page-store-mode': 'versioned',
+      'content-version': 'v42',
+      'page-store-build': 'per-deploy',
+    })
+
+    const digestSpy = vi.spyOn(crypto.subtle, 'digest')
+    try {
+      const result = await prepareTapLookup(visitor, 'build-1', store, 'deploy-9')
+      expect(digestSpy).toHaveBeenCalledTimes(1)
+      expect(result).not.toBeNull()
+
+      forgetKvMemo()
+      const expectedDraw = await tapDrawRequest(visitor)
+      const expectedKey = await keptTapStoreKey(expectedDraw.url, 'build-1', store, 'deploy-9')
+
+      expect(result?.cf).toEqual({ cacheKey: expectedKey })
+      expect(result?.draw.url).toBe(expectedDraw.url)
+      expect([...(result?.draw.headers.entries() ?? [])].sort()).toEqual(
+        [...expectedDraw.headers.entries()].sort(),
+      )
+    } finally {
+      digestSpy.mockRestore()
+    }
+  })
+
+  it('returns null when rsc-store is "off" even if content-version rejects, and fast-paths subsequent calls without extra KV reads', async () => {
+    const brokenOff = {
+      get: async (key: string) => {
+        if (key === RSC_STORE_KEY) return 'off'
+        if (key === CONTENT_VERSION_KEY) throw new Error('KV quota exceeded')
+        return null
+      },
+    }
+    const visitor = await tap('/products', productsTap)
+    expect(await prepareTapLookup(visitor, 'build-1', brokenOff, 'deploy-9')).toBeNull()
+
+    // On a warm isolate where rsc-store is already known to be 'off', no other KV keys or digests run.
+    const secondReads: string[] = []
+    const trackingKv = {
+      get: async (key: string) => {
+        secondReads.push(key)
+        return null
+      },
+    }
+    const digestSpy = vi.spyOn(crypto.subtle, 'digest')
+    try {
+      expect(await prepareTapLookup(visitor, 'build-1', trackingKv, 'deploy-9')).toBeNull()
+      expect(secondReads).toEqual([])
+      expect(digestSpy).not.toHaveBeenCalled()
+    } finally {
+      digestSpy.mockRestore()
+    }
+  })
+
+  it('rethrows a content-version failure in "versioned" mode when rsc-store is on, and fails open in "live" mode', async () => {
+    const kvError = new Error('KV quota exceeded')
+    const visitor = await tap('/products', productsTap)
+
+    const brokenVersioned = {
+      get: async (key: string) => {
+        if (key === STORE_MODE_KEY) return 'versioned'
+        if (key === CONTENT_VERSION_KEY) throw kvError
+        return null
+      },
+    }
+    await expect(prepareTapLookup(visitor, 'build-1', brokenVersioned, 'deploy-9')).rejects.toBe(
+      kvError,
+    )
+
+    forgetKvMemo()
+    const brokenLive = {
+      get: async (key: string) => {
+        if (key === CONTENT_VERSION_KEY) throw kvError
+        return null
+      },
+    }
+    const liveResult = await prepareTapLookup(visitor, 'build-1', brokenLive, 'deploy-9')
+    expect(liveResult?.cf.cacheKey).toBe(
+      `/__kept-rsc/wear-run.com/build-1/live/products?_rsc=${await rscCode({ stateTree: PRODUCTS_FROM_HOME })}`,
+    )
   })
 })
 

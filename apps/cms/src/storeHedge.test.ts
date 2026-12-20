@@ -332,9 +332,7 @@ describe('siteEdge.mjs hedges a page and a tap miss', () => {
 
   it('still never follows a redirect from the store', () => {
     expect(pages).toMatch(/store\.fetch\(clean, \{ cf, redirect: 'manual' \}\)/)
-    expect(taps).toMatch(
-      /store\.fetch\(await tapDrawRequest\(request, cf\), \{ cf, redirect: 'manual' \}\)/,
-    )
+    expect(taps).toMatch(/store\.fetch\(draw, \{ cf, redirect: 'manual' \}\)/)
   })
 
   it('a page also reads the shared copy; a tap has none', () => {

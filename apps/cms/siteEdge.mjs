@@ -46,13 +46,7 @@ import {
   hedgedAnswer,
   hedgeOn,
 } from './storeHedge.mjs'
-import {
-  keepableTapRequest,
-  keptTapStoreKey,
-  servedTapHeaders,
-  tapDrawRequest,
-  tapStoreOn,
-} from './tapStore.mjs'
+import { keepableTapRequest, prepareTapLookup, servedTapHeaders } from './tapStore.mjs'
 import { answerWarmRequest, serveViewerApi } from './viewerApiCache.mjs'
 import { forwardsToViewer } from './viewerForward.mjs'
 
@@ -166,14 +160,17 @@ async function fromTapStore(edge, request, env, ctx) {
   const store = edge.store(env, ctx)
   if (!deploy || !env.SITE_CACHE || !store) return null
   try {
-    if (!(await tapStoreOn(env.SITE_CACHE))) return null
-    const draw = await tapDrawRequest(request)
-    const deployId = env.CF_VERSION_METADATA?.id
-    const cf = { cacheKey: await keptTapStoreKey(draw.url, deploy, env.SITE_CACHE, deployId) }
+    const lookup = await prepareTapLookup(
+      request,
+      deploy,
+      env.SITE_CACHE,
+      env.CF_VERSION_METADATA?.id,
+    )
+    if (!lookup) return null
+    const { cf, draw } = lookup
     // Never follow a redirect from the store: Next answers a wrong code with a 307 (#247's lesson).
     const askedAt = Date.now()
-    const askStore = async () =>
-      store.fetch(await tapDrawRequest(request, cf), { cf, redirect: 'manual' })
+    const askStore = () => store.fetch(draw, { cf, redirect: 'manual' })
     // A visitor's tap the store does not hold: drawn here after the head start (storeHedge.mjs).
     let kept
     if (hedgeable(request) && hedgeOn(env)) {
