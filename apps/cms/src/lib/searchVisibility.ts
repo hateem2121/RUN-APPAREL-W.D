@@ -2,13 +2,26 @@ import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { buildViewerPath, GARMENT_PATH_PREFIX } from '@run-apparel/shared'
 import type { Metadata, MetadataRoute } from 'next'
 import { bylineFor } from './bylines'
-import { FAMILY_PAGES } from './familyPages'
-import { GUIDE_PATHS } from './guides'
 import { COMPANY_PATHS } from './companyPages'
-import { FAQ_PATHS } from './faqs'
-import { GLOSSARY_INDEX } from './glossary'
-import { hasRussianTwin, type Locale, ruPath } from './locale'
+import {
+  ABOUT_HERO_PHOTO,
+  ABOUT_PORTRAITS,
+  aboutHeroSrc,
+  CONTACT_HERO_PHOTO,
+  contactHeroSrc,
+  FACTORY_PHOTOS,
+  type FactoryPhoto,
+  factoryPhotoSrc,
+  factoryPhotoWidths,
+  HERO_PHOTO,
+  heroPhotoSrc,
+  OFF_HOME_PAGE,
+  wholePhoto,
+  wholePhotoImage,
+} from './factoryPhotos'
 import { FAMILIES } from './families'
+import { FAMILY_PAGES, ORDER_PHOTO_BY_FAMILY } from './familyPages'
+import { FAQ_PATHS } from './faqs'
 import {
   FILM_SECONDS,
   FILM_UPLOAD_DATE,
@@ -16,8 +29,12 @@ import {
   type FilmWatch,
   filmWatchWords,
 } from './filmWatch'
+import { GLOSSARY_INDEX } from './glossary'
+import { GUIDE_PATHS } from './guides'
+import { hasRussianTwin, type Locale, ruPath } from './locale'
 import { pageDateFor } from './pageDates'
 import { POLICY_PATHS } from './policies'
+import { shareCardFor, shareImageUrl } from './shareImages'
 
 /**
  * Whether search engines may index the public site.
@@ -129,6 +146,34 @@ function isListablePicture(url: string): boolean {
   return url.startsWith('https://') && !/[&<>"'\s]/.test(url)
 }
 
+function listablePictures(urls: ReadonlyArray<string | null | undefined>): string[] {
+  return [
+    ...new Set(
+      urls.filter((url): url is string => typeof url === 'string' && isListablePicture(url)),
+    ),
+  ]
+}
+
+function withImages(urls: ReadonlyArray<string | null | undefined>): { images?: string[] } {
+  const pictures = listablePictures(urls)
+  return pictures.length > 0 ? { images: pictures } : {}
+}
+
+function widestFactoryPhotoUrl(origin: string, photo: FactoryPhoto): string {
+  const widest = Math.max(...factoryPhotoWidths(photo))
+  return `${origin}${factoryPhotoSrc(photo, widest)}`
+}
+
+function widestWholePhotoUrl(origin: string, slug: string): string {
+  const photo = wholePhoto(slug)
+  const widest = Math.max(...photo.widths)
+  return `${origin}/factory/${photo.slug}-${widest}.webp`
+}
+
+function shareUrlFor(origin: string, path: string, locale: Locale = 'en'): string {
+  return shareImageUrl(shareCardFor(path, locale), origin)
+}
+
 /**
  * A page's `lastModified`: the time its words last changed, from its byline (2026-10-08) or, for a
  * page with none, `pageDates.ts` (2026-10-26), both kept true by their tests. A page that also
@@ -153,17 +198,28 @@ function realDate(value: string | null | undefined): Date | null {
   return Number.isNaN(time) ? null : new Date(time)
 }
 
-/** A published Journal post or case study: its address and the database's date. */
+/** A published Journal post or case study: its address, database date, and optional images. */
 export interface SitemapArticle {
   path: string
   updatedAt?: string | null
+  hero?: { url: string } | null
+  images?: ReadonlyArray<{ url: string } | null>
+  share?: { url: string } | null
+}
+
+function articlePictures(article: SitemapArticle): string[] {
+  return listablePictures([
+    article.hero?.url,
+    ...(article.images ?? []).map((image) => image?.url),
+    article.share?.url,
+  ])
 }
 
 /**
  * ⚠️ THE HUB IS LISTED EVEN EMPTY (owner, 2026-10-07: "Show them right away"). It was listed
  * only with its first published page while an empty hub carried `noindex` (T5); both hubs are
  * indexable from day one now, and a sitemap must list what the pages allow. Each published page
- * carries its own `updatedAt`.
+ * carries its own `updatedAt` and any listable `hero`, `images`, or `share` pictures.
  */
 function articleEntries(
   origin: string,
@@ -179,14 +235,20 @@ function articleEntries(
         hub,
         articles.map((article) => article.updatedAt),
       ),
+      ...withImages([
+        shareUrlFor(origin, hub),
+        ...articles.flatMap((article) => articlePictures(article)),
+      ]),
     },
     ...articles.map((article) => {
       const changed = realDate(article.updatedAt)
+      const pictures = articlePictures(article)
       return {
         url: `${origin}${article.path}`,
         changeFrequency: 'monthly' as const,
         priority: 0.6,
         ...(changed ? { lastModified: changed } : {}),
+        ...withImages(pictures.length > 0 ? pictures : [shareUrlFor(origin, hub)]),
       }
     }),
   ]
@@ -215,6 +277,36 @@ export function sitemapFor(
       .filter((garment) => garment.category === name)
       .map((garment) => garment.updatedAt)
   }
+  const allGarmentPictures = garments.flatMap((garment) =>
+    garment.colours.map((colour) => colour.image?.url),
+  )
+  const familyPictures = (familySlug: string) => {
+    const name = FAMILIES.find((family) => family.slug === familySlug)?.name
+    const orderPhoto = ORDER_PHOTO_BY_FAMILY[familySlug]
+    return [
+      ...(orderPhoto ? [widestWholePhotoUrl(origin, orderPhoto)] : []),
+      ...garments
+        .filter((garment) => garment.category === name)
+        .flatMap((garment) => garment.colours.map((colour) => colour.image?.url)),
+    ]
+  }
+  const homeFactoryPictures = FACTORY_PHOTOS.filter((photo) => !OFF_HOME_PAGE.has(photo.slug)).map(
+    (photo) => widestFactoryPhotoUrl(origin, photo),
+  )
+  const allFactoryPictures = FACTORY_PHOTOS.map((photo) => widestFactoryPhotoUrl(origin, photo))
+  const aboutPictures = [
+    `${origin}${aboutHeroSrc('heroWide', Math.max(...ABOUT_HERO_PHOTO.widths.heroWide))}`,
+    ...ABOUT_PORTRAITS.map((portrait) => {
+      const img = wholePhotoImage(wholePhoto(portrait.slug))
+      return widestWholePhotoUrl(origin, portrait.slug) || `${origin}${img.src}`
+    }),
+  ]
+  const contactHeroUrl = `${origin}${contactHeroSrc('heroWide', Math.max(...CONTACT_HERO_PHOTO.widths.heroWide))}`
+  const companyPictures = (path: string) => {
+    if (path === '/inside-the-factory') return [...allFactoryPictures, shareUrlFor(origin, path)]
+    if (path === '/about') return [...aboutPictures, shareUrlFor(origin, path)]
+    return [shareUrlFor(origin, path)]
+  }
   const dynamicItems = new Map<string, ReadonlyArray<string | null | undefined>>([
     ['/', [...saved, ...quoted]],
     ['/products', saved],
@@ -241,12 +333,18 @@ export function sitemapFor(
         changeFrequency: 'monthly',
         priority: 1,
         ...wordsChanged('/', dynamicItems.get('/')),
+        ...withImages([
+          `${origin}${heroPhotoSrc('heroWide', Math.max(...HERO_PHOTO.widths.heroWide))}`,
+          ...homeFactoryPictures,
+          shareUrlFor(origin, '/'),
+        ]),
       },
       {
         url: `${origin}/products`,
         changeFrequency: 'weekly',
         priority: 0.8,
         ...wordsChanged('/products', dynamicItems.get('/products')),
+        ...withImages([shareUrlFor(origin, '/products'), ...allGarmentPictures]),
       },
       // The buyer pages (2026-09-30), read from the list that holds their words, so a page
       // the owner approves is offered to crawlers in the same change that creates it.
@@ -255,12 +353,14 @@ export function sitemapFor(
         changeFrequency: 'monthly' as const,
         priority: 0.8,
         ...wordsChanged(page.path, dynamicItems.get(page.path)),
+        ...withImages([...familyPictures(page.familySlug), shareUrlFor(origin, page.path)]),
       })),
       ...GUIDE_PATHS.map((path) => ({
         url: `${origin}${path}`,
         changeFrequency: 'monthly' as const,
         priority: 0.6,
         ...wordsChanged(path),
+        ...withImages([shareUrlFor(origin, path)]),
       })),
       // The policies hub and the approved policies (2026-10-07), from the list that holds
       // their words, so an approved policy is offered to crawlers in the same change.
@@ -269,6 +369,7 @@ export function sitemapFor(
         changeFrequency: 'monthly' as const,
         priority: 0.6,
         ...wordsChanged(path),
+        ...withImages([shareUrlFor(origin, path)]),
       })),
       // The company pages — careers and community (2026-10-07), same reasoning.
       ...COMPANY_PATHS.map((path) => ({
@@ -276,6 +377,7 @@ export function sitemapFor(
         changeFrequency: 'monthly' as const,
         priority: 0.6,
         ...wordsChanged(path),
+        ...withImages(companyPictures(path)),
       })),
       // The FAQ and the glossary (2026-10-07), from the lists that hold their words.
       ...[...FAQ_PATHS, GLOSSARY_INDEX.path].map((path) => ({
@@ -283,6 +385,7 @@ export function sitemapFor(
         changeFrequency: 'monthly' as const,
         priority: 0.6,
         ...wordsChanged(path),
+        ...withImages([shareUrlFor(origin, path)]),
       })),
       ...articleEntries(origin, '/journal', content.posts),
       ...articleEntries(origin, '/case-studies', content.caseStudies),
@@ -293,6 +396,7 @@ export function sitemapFor(
         changeFrequency: 'yearly' as const,
         priority: 0.5,
         ...wordsChanged(page.path, dynamicItems.get(page.path)),
+        ...withImages([page.film.still, shareUrlFor(origin, page.path)]),
         videos: filmSitemapVideos(page, 'en'),
       })),
       {
@@ -300,18 +404,21 @@ export function sitemapFor(
         changeFrequency: 'yearly',
         priority: 0.5,
         ...wordsChanged('/contact'),
+        ...withImages([contactHeroUrl, shareUrlFor(origin, '/contact')]),
       },
       {
         url: `${origin}/privacy`,
         changeFrequency: 'yearly',
         priority: 0.2,
         ...wordsChanged('/privacy'),
+        ...withImages([shareUrlFor(origin, '/privacy')]),
       },
       {
         url: `${origin}/terms`,
         changeFrequency: 'yearly',
         priority: 0.2,
         ...wordsChanged('/terms'),
+        ...withImages([shareUrlFor(origin, '/terms')]),
       },
       ...garments.flatMap((garment) => {
         const colour = garment.defaultColourSlug || garment.colours[0]?.slug
@@ -385,6 +492,11 @@ function withRussianTwins(
     const film = FILM_WATCH_BY_PATH.get(path)
     const hasStaticRuDate = Boolean(bylineFor(path, 'ru') || pageDateFor(path, 'ru'))
     const ruModified = hasStaticRuDate ? wordsChanged(path, dynamicItems.get(path), 'ru') : {}
+    const enShare = shareUrlFor(origin, path, 'en')
+    const ruShare = shareUrlFor(origin, path, 'ru')
+    const ruImages = entry.images
+      ? listablePictures(entry.images.map((url) => (url === enShare ? ruShare : url)))
+      : undefined
     return [
       { ...entry, alternates },
       {
@@ -392,6 +504,7 @@ function withRussianTwins(
         ...ruModified,
         url: at(ruPath(path)),
         alternates,
+        ...(ruImages && ruImages.length > 0 ? { images: ruImages } : {}),
         ...(film ? { videos: filmSitemapVideos(film, 'ru') } : {}),
       },
     ]
