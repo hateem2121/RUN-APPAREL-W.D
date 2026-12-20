@@ -109,8 +109,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`. Non-copy
   // `ProductsFilm` removed from the /products fingerprint without moving either date.
   '/products': page(
-    '2026-12-19T16:39:26+05:00',
-    '7be7a45f0bff',
+    '2026-12-20T09:58:00+00:00',
+    '82293a539203',
     '2026-12-16T10:27:17+05:00',
     'e687846c09f7',
   ),

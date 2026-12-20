@@ -4,7 +4,7 @@ import { Toggle } from '@base-ui/react/toggle'
 import { ToggleGroup } from '@base-ui/react/toggle-group'
 import { useEffect, useId, useRef, useState } from 'react'
 import { type AudienceKey, CATALOG_AUDIENCES, evaluateCatalogFilter } from '../../lib/catalogFilter'
-import { RU_CATALOG_FILTER } from '../../lib/i18n/islandWords'
+import { EN_CATALOG_FILTER, RU_CATALOG_FILTER } from '../../lib/i18n/islandWords'
 import { useLocale } from '../../lib/i18n/uiClient'
 import { TEAMWEAR_SPORTS } from '../../lib/sports'
 import { SPORT_NAMES_RU } from '../../lib/sports.ru'
@@ -16,6 +16,12 @@ type CatalogFilterBarProps = {
   initialSportCounts: Readonly<Record<string, number>>
   /** Server-computed initial audience counts so SSR and hydrated markup match with zero CLS. */
   initialAudienceCounts: Readonly<Record<AudienceKey, number>>
+}
+
+type ActiveFilterPill = {
+  key: 'query' | 'sport' | 'audience'
+  label: string
+  onRemove: () => void
 }
 
 type FamilyChipSnapshot = {
@@ -61,9 +67,14 @@ export function CatalogFilterBar({
   const [audienceCounts, setAudienceCounts] =
     useState<Readonly<Record<AudienceKey, number>>>(initialAudienceCounts)
 
+  const trimmedQuery = query.trim()
   const activeSport = selectedSports[0] ?? null
   const activeAudience = selectedAudiences[0] ?? null
-  const hasActiveFilter = query.trim().length > 0 || activeSport !== null || activeAudience !== null
+  const activeFilterCount =
+    (trimmedQuery.length > 0 ? 1 : 0) +
+    (activeSport !== null ? 1 : 0) +
+    (activeAudience !== null ? 1 : 0)
+  const hasActiveFilter = activeFilterCount > 0
 
   useEffect(() => {
     setReady(true)
@@ -160,16 +171,58 @@ export function CatalogFilterBar({
     ? RU_CATALOG_FILTER.count(shown, total)
     : `${shown} of ${total} ${total === 1 ? 'garment' : 'garments'}`
 
+  const activeSportEntry = activeSport
+    ? TEAMWEAR_SPORTS.find((sport) => sport.key === activeSport)
+    : null
+  const activeSportLabel = activeSportEntry
+    ? ru
+      ? (SPORT_NAMES_RU[activeSportEntry.label] ?? activeSportEntry.label)
+      : activeSportEntry.label
+    : null
+  const activeAudienceEntry = activeAudience
+    ? CATALOG_AUDIENCES.find((audience) => audience.key === activeAudience)
+    : null
+  const activeAudienceLabel = activeAudienceEntry
+    ? ru
+      ? RU_CATALOG_FILTER.audiences[activeAudienceEntry.key]
+      : activeAudienceEntry.label
+    : null
+
+  const activePills: ActiveFilterPill[] = []
+  if (trimmedQuery.length > 0) {
+    activePills.push({
+      key: 'query',
+      label: trimmedQuery,
+      onRemove: () => setQuery(''),
+    })
+  }
+  if (activeSportLabel) {
+    activePills.push({
+      key: 'sport',
+      label: activeSportLabel,
+      onRemove: () => setSelectedSports([]),
+    })
+  }
+  if (activeAudienceLabel) {
+    activePills.push({
+      key: 'audience',
+      label: activeAudienceLabel,
+      onRemove: () => setSelectedAudiences([]),
+    })
+  }
+
   return (
     <div className="catalog-filter" data-ready={ready ? '' : undefined}>
       <button
         type="button"
         className="filter-chip catalog-filter__toggle"
+        data-active={hasActiveFilter ? '' : undefined}
         aria-expanded={open}
         aria-controls={barId}
         onClick={() => setOpen((was) => !was)}
       >
         {ru ? RU_CATALOG_FILTER.toggle : 'Search & filter'}
+        {hasActiveFilter ? <span className="filter-chip__count">{activeFilterCount}</span> : null}
       </button>
       <section
         id={barId}
@@ -295,6 +348,47 @@ export function CatalogFilterBar({
           </ToggleGroup>
         </div>
       </section>
+
+      {ready && hasActiveFilter && !open ? (
+        <div
+          className="catalog-filter__summary"
+          role="region"
+          aria-label={ru ? RU_CATALOG_FILTER.summaryLabel : EN_CATALOG_FILTER.summaryLabel}
+        >
+          <div className="catalog-filter__pills">
+            {activePills.map((pill) => (
+              <button
+                key={pill.key}
+                type="button"
+                className="filter-chip catalog-filter__pill"
+                aria-label={
+                  ru
+                    ? RU_CATALOG_FILTER.removeFilter(pill.label)
+                    : EN_CATALOG_FILTER.removeFilter(pill.label)
+                }
+                onClick={pill.onRemove}
+              >
+                <span className="catalog-filter__pill-label">{pill.label}</span>
+                <span className="catalog-filter__pill-remove" aria-hidden="true">
+                  ×
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="catalog-filter__summary-status">
+            <p className="catalog-filter__summary-count" aria-live="polite">
+              {countText}
+            </p>
+            <button
+              type="button"
+              className="catalog-filter__clear catalog-filter__summary-clear"
+              onClick={clearAll}
+            >
+              {ru ? RU_CATALOG_FILTER.clearAll : 'Clear filters'}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {ready && hasActiveFilter && shown === 0 ? (
         <div className="catalog-filter__empty" role="status">
