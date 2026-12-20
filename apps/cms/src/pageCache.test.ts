@@ -38,6 +38,7 @@ import {
   storeState,
   unkeptHeaders,
   VERSION_CACHE_SECONDS,
+  VERSIONED_MODE,
   wholeFile,
   wholePage,
   withoutTracking,
@@ -432,7 +433,8 @@ describe('the key a request is kept under, and its off switch', () => {
 
   // NEGATIVE CONTROL: the switch set to 'versioned' is today's key, which a save does change.
   it('switched to "versioned", keys by the content version again, as before 2026-10-25', async () => {
-    const off = { [STORE_MODE_KEY]: 'versioned' }
+    expect(VERSIONED_MODE).toBe('versioned')
+    const off = { [STORE_MODE_KEY]: VERSIONED_MODE }
     const before = await keptStoreKey(url, 'd1', kv({ ...off, 'content-version': 'c1' }))
     forgetKvMemo() // the save, read 30 s later (memoKvGet's life)
     const after = await keptStoreKey(url, 'd1', kv({ ...off, 'content-version': 'c2' }))

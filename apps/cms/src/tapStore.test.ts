@@ -4,6 +4,8 @@ import {
   CONTENT_VERSION_KEY,
   forgetKvMemo,
   KEPT_RENDER_HEADERS,
+  PER_DEPLOY,
+  STORE_BUILD_KEY,
   STORE_MODE_KEY,
 } from '../pageCache.mjs'
 
@@ -195,6 +197,32 @@ describe('keptTapStoreKey', () => {
     expect(await keptTapStoreKey(url, 'deploy-1', versioned)).toBe(
       '/__kept-rsc/wear-run.com/deploy-1/v9/products?_rsc=abc',
     )
+  })
+
+  it('switches to deployId under PER_DEPLOY and skips reading STORE_BUILD_KEY when deployId is omitted', async () => {
+    const build = `site-${'a'.repeat(20)}.${'b'.repeat(12)}`
+    expect(await keptTapStoreKey(url, build, kv({}), 'deploy-1')).toBe(
+      `/__kept-rsc/wear-run.com/${build}/live/products?_rsc=abc`,
+    )
+
+    forgetKvMemo()
+    const switched = kv({ [STORE_BUILD_KEY]: PER_DEPLOY })
+    expect(await keptTapStoreKey(url, build, switched, 'deploy-1')).toBe(
+      '/__kept-rsc/wear-run.com/deploy-1/live/products?_rsc=abc',
+    )
+
+    forgetKvMemo()
+    const seenKeys: string[] = []
+    const trackingKv = {
+      get: async (key: string) => {
+        seenKeys.push(key)
+        return key === STORE_BUILD_KEY ? PER_DEPLOY : null
+      },
+    }
+    expect(await keptTapStoreKey(url, build, trackingKv)).toBe(
+      `/__kept-rsc/wear-run.com/${build}/live/products?_rsc=abc`,
+    )
+    expect(seenKeys).not.toContain(STORE_BUILD_KEY)
   })
 
   it('fails open under "live" when content-version throws in live mode', async () => {
