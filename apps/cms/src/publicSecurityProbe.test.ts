@@ -165,92 +165,19 @@ describe('TARGETS', () => {
   })
 
   it('never carries a document code — its log is public — only fixed paths', () => {
-    // The Russian twins (2026-11-15) are fixed paths too; `watches every fixed public page`
-    // below holds them to the site's own list, so this pin stays on the English ones.
-    const english = urls.map((u) => u.pathname).filter((path) => !/^\/ru(\/|$)/.test(path))
-    expect([...new Set(english)].sort()).toEqual([
-      '/',
+    const fixedPublicPaths = (PUBLIC_PAGE_SOURCES as string[]).filter((path) => !path.includes(':'))
+    const fixedNonPublicPaths = [
       '/.well-known/security.txt',
-      '/about',
       '/admin',
       '/api/products',
-      '/careers',
-      '/case-studies',
-      '/community',
-      '/contact',
-      '/custom-activewear-manufacturer',
-      '/custom-american-football-uniform-manufacturer',
-      '/custom-football-kit-manufacturer',
-      '/custom-hoodie-and-tracksuit-manufacturer',
-      '/custom-leggings-and-sports-bra-manufacturer',
-      '/custom-outerwear-manufacturer',
-      '/custom-soccer-ball-manufacturer',
-      '/custom-sports-accessories-manufacturer',
-      '/custom-sublimation-sportswear-manufacturer',
-      '/custom-teamwear-manufacturer',
       '/definitely-not-a-page',
       '/factory',
-      '/faq',
-      '/faq/fabrics-and-printing',
-      '/faq/orders-and-samples',
-      '/faq/quality-and-certifications',
-      '/faq/shipping-and-importing',
-      '/faq/working-with-us',
-      '/glossary',
-      '/guides',
-      '/guides/3d-garment-reference',
-      '/guides/apparel-design-software',
-      '/guides/apparel-manufacturing-machinery',
-      '/guides/apparel-manufacturing-technology',
-      '/guides/apparel-trims',
-      '/guides/aql-inspection',
-      '/guides/clothing-labels',
-      '/guides/cost-to-start-an-activewear-brand',
-      '/guides/dyeing-and-color-matching',
-      '/guides/fabric-and-garment-testing',
-      '/guides/garment-cutting',
-      '/guides/garment-printing-methods',
-      '/guides/how-a-private-label-order-works',
-      '/guides/how-soccer-balls-are-made',
-      '/guides/how-to-order-team-kits',
-      '/guides/how-to-vet-a-clothing-manufacturer',
-      '/guides/how-we-write-our-guides',
-      '/guides/minimum-order-and-samples',
-      '/guides/outerwear-and-waterproof-fabrics',
-      '/guides/pakistan-vs-china-vs-turkey',
-      '/guides/private-label-packaging',
-      '/guides/shipping-and-import-duties',
-      '/guides/sportswear-compliance-by-market',
-      '/guides/sportswear-fabrics-and-weights',
-      '/guides/sportswear-fibers',
-      '/guides/sportswear-pattern-making',
-      '/guides/stitch-and-seam-types',
-      '/guides/tech-pack-template',
-      '/guides/what-sportswear-buyers-ask',
-      '/guides/yarn-count-and-denier',
-      '/inside-the-factory',
-      '/journal',
-      '/low-moq-sportswear-manufacturer',
-      '/policies',
-      '/policies/environmental',
-      '/policies/equal-opportunity',
-      '/policies/health-and-safety',
-      '/policies/health-and-vaccination',
-      '/policies/labor-rights',
-      '/policies/quality',
-      '/policies/workplace-conduct',
-      '/press',
-      '/privacy',
-      '/private-label-casual-wear-manufacturer',
-      '/products',
       '/robots.txt',
       '/rxps/wine',
-      '/terms',
-      '/videos/kaizen-360',
-      '/videos/kura-360',
-      '/videos/maxfly-360',
-      '/videos/orbx-360',
-    ])
+    ]
+    expect([...new Set(urls.map((u) => u.pathname))].sort()).toEqual(
+      [...new Set([...fixedPublicPaths, ...fixedNonPublicPaths])].sort(),
+    )
   })
 
   it('has exactly one robots-txt-parity, eight host-redirect and one dns-txt target', () => {
@@ -453,100 +380,30 @@ describe('the script guard, seen from outside (SE-04)', () => {
   })
 
   it('watches every page type, / twice, and the admin', () => {
-    const targets = TARGETS as { kind: string; url: string }[]
+    const targets = TARGETS as { name: string; kind: string; url: string }[]
     const pages = targets.filter((t) => t.kind === 'page-csp')
     const paths = pages.map((t) => new URL(t.url).pathname)
+    const fixedPublic = (PUBLIC_PAGE_SOURCES as string[]).filter((path) => !path.includes(':'))
     // Every Russian page is watched too (2026-11-15), exactly the site's list of them.
     expect(paths.filter((path) => /^\/ru(\/|$)/.test(path)).sort()).toEqual(
       [...(RU_PAGE_SOURCES as string[])].sort(),
     )
     expect(paths.filter((path) => !/^\/ru(\/|$)/.test(path)).sort()).toEqual(
       [
+        ...fixedPublic.filter((path) => !/^\/ru(\/|$)/.test(path)),
         '/',
-        '/',
-        '/contact',
-        '/custom-activewear-manufacturer',
-        '/custom-american-football-uniform-manufacturer',
-        '/custom-football-kit-manufacturer',
-        '/custom-hoodie-and-tracksuit-manufacturer',
-        '/custom-leggings-and-sports-bra-manufacturer',
-        '/custom-outerwear-manufacturer',
-        '/custom-soccer-ball-manufacturer',
-        '/custom-sports-accessories-manufacturer',
-        '/custom-sublimation-sportswear-manufacturer',
-        '/custom-teamwear-manufacturer',
-        '/low-moq-sportswear-manufacturer',
         '/definitely-not-a-page',
-        '/guides',
-        '/guides/3d-garment-reference',
-        '/guides/garment-printing-methods',
-        '/guides/how-a-private-label-order-works',
-        '/guides/minimum-order-and-samples',
-        '/guides/private-label-packaging',
-        '/guides/shipping-and-import-duties',
-        '/guides/sportswear-fabrics-and-weights',
-        // The cost and country guides, live since #152 (2026-10-08), probed since 2026-10-24.
-        '/guides/cost-to-start-an-activewear-brand',
-        '/guides/pakistan-vs-china-vs-turkey',
-        // Wave 1 of the buyer library (owner's approval, 2026-11-05).
-        '/guides/how-soccer-balls-are-made',
-        '/guides/how-we-write-our-guides',
-        // Waves 2 to 12 of the buyer library (owner approved every word, 2026-11-06).
-        '/guides/how-to-vet-a-clothing-manufacturer',
-        '/guides/clothing-labels',
-        '/guides/apparel-trims',
-        '/guides/sportswear-fibers',
-        '/guides/yarn-count-and-denier',
-        '/guides/sportswear-pattern-making',
-        '/guides/stitch-and-seam-types',
-        '/guides/outerwear-and-waterproof-fabrics',
-        '/guides/dyeing-and-color-matching',
-        '/guides/garment-cutting',
-        '/guides/sportswear-compliance-by-market',
-        '/guides/apparel-manufacturing-machinery',
-        '/guides/apparel-design-software',
-        '/guides/how-to-order-team-kits',
-        '/guides/apparel-manufacturing-technology',
-        '/guides/tech-pack-template',
-        '/guides/aql-inspection',
-        '/guides/fabric-and-garment-testing',
-        '/guides/what-sportswear-buyers-ask',
-        // The company pages, added after #141 went live (2026-10-07).
-        '/policies',
-        '/policies/workplace-conduct',
-        '/policies/health-and-safety',
-        '/policies/health-and-vaccination',
-        '/policies/equal-opportunity',
-        '/policies/labor-rights',
-        '/policies/quality',
-        '/policies/environmental',
-        '/careers',
-        '/community',
-        // The Learn pages, the CMS hubs and press, with the PR that makes them (2026-10-07).
-        '/faq',
-        '/faq/orders-and-samples',
-        '/faq/quality-and-certifications',
-        '/faq/shipping-and-importing',
-        '/faq/fabrics-and-printing',
-        '/faq/working-with-us',
-        '/glossary',
-        '/journal',
-        '/case-studies',
-        '/press',
-        // The about and factory pages, after #154 went live (2026-10-10).
-        '/about',
-        '/inside-the-factory',
-        '/privacy',
-        '/private-label-casual-wear-manufacturer',
-        '/products',
-        '/terms',
-        // The soccer balls' film watch pages (2026-12-11).
-        '/videos/kaizen-360',
-        '/videos/maxfly-360',
-        '/videos/kura-360',
-        '/videos/orbx-360',
       ].sort(),
     )
+    // Parameterized patterns such as /journal/:slug must stay excluded.
+    expect(paths.filter((path) => path.includes(':'))).toEqual([])
+    // '/' stays first and 'site / again' stays last among fixed public pages (right before 'site 404')
+    // so evaluate() still checks nonce reuse and shared page store hits.
+    const publicPages = pages.filter((t) => t.name !== 'site 404')
+    expect(publicPages[0]?.name).toBe('site /')
+    expect(publicPages.at(-1)?.name).toBe('site / again')
+    expect(publicPages.at(-1)?.url).toBe('https://wear-run.com/')
+    expect(pages.at(-1)?.name).toBe('site 404')
     expect(targets.filter((t) => t.kind === 'admin-csp')).toHaveLength(1)
   })
 
