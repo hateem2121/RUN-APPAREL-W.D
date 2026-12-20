@@ -1,6 +1,14 @@
 import { Dialog } from '@base-ui/react/dialog'
 import { containedBox, playDye, readDyeTiming, type ViewerColourway } from '@run-apparel/shared'
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { posterPicture } from '../lib/garmentContour'
 import {
   type Box,
@@ -36,8 +44,45 @@ const DOUBLE_TAP_SLOP_PX = 30
 const TAP_SLOP_PX = 10
 /** One wheel notch (deltaY 100) zooms ~16%. */
 const WHEEL_ZOOM_RATE = 0.0015
+/** Invalidate the cached viewport origin after a wheel burst settles. */
+const WHEEL_IDLE_MS = 150
 const KEY_ZOOM = 1.5
 const KEY_PAN_PX = 48
+
+interface ControlBounds {
+  zoomed: boolean
+  atMaxZoom: boolean
+  canPanLeft: boolean
+  canPanRight: boolean
+  canPanUp: boolean
+  canPanDown: boolean
+}
+
+function computeControlBounds(view: View, box: Box, failed: boolean): ControlBounds {
+  const zoomed = !failed && view.scale > 1
+  const atMaxZoom = failed || view.scale >= MAX_SCALE
+  const minX = box.width - box.width * view.scale
+  const minY = box.height - box.height * view.scale
+  return {
+    zoomed,
+    atMaxZoom,
+    canPanLeft: zoomed && view.x < -0.01,
+    canPanRight: zoomed && view.x > minX + 0.01,
+    canPanUp: zoomed && view.y < -0.01,
+    canPanDown: zoomed && view.y > minY + 0.01,
+  }
+}
+
+function sameControlBounds(a: ControlBounds, b: ControlBounds): boolean {
+  return (
+    a.zoomed === b.zoomed &&
+    a.atMaxZoom === b.atMaxZoom &&
+    a.canPanLeft === b.canPanLeft &&
+    a.canPanRight === b.canPanRight &&
+    a.canPanUp === b.canPanUp &&
+    a.canPanDown === b.canPanDown
+  )
+}
 
 /** Fit a w×h picture inside a frame, keeping its shape. */
 function fitInside(width: number, height: number, frame: Box): Box {
@@ -83,9 +128,11 @@ export default function HdImageDialog({
    */
   const [frameEl, setFrameEl] = useState<HTMLDivElement | null>(null)
   const [frame, setFrame] = useState<Box>({ width: 0, height: 0 })
-  const [view, setView] = useState<View>(IDENTITY)
-  // True only for a discrete jump (double-tap, a key), so a finger drag is never eased.
-  const [animate, setAnimate] = useState(false)
+  const [controlBounds, setControlBounds] = useState<ControlBounds>(() =>
+    computeControlBounds(IDENTITY, { width: 0, height: 0 }, false),
+  )
+  const controlBoundsRef = useRef<ControlBounds>(controlBounds)
+  controlBoundsRef.current = controlBounds
   const [loaded, setLoaded] = useState(false)
   const {
     message: actionStatus,
@@ -95,24 +142,87 @@ export default function HdImageDialog({
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const closeRef = useRef<HTMLButtonElement | null>(null)
+  const viewRef = useRef<View>(IDENTITY)
+  // True only for a discrete jump (double-tap, a key), so a finger drag is never eased.
+  const animateRef = useRef(false)
+  const failedRef = useRef(failed)
+  failedRef.current = failed
+  const transformLayerRef = useRef<HTMLDivElement | null>(null)
+  const viewportRectRef = useRef<{ left: number; top: number } | null>(null)
+  const wheelIdleTimerRef = useRef<number | null>(null)
 
-  const box = fitInside(render?.width ?? 0, render?.height ?? 0, frame)
+  const renderWidth = render?.width ?? 0
+  const renderHeight = render?.height ?? 0
+  const box = useMemo(
+    () => fitInside(renderWidth, renderHeight, { width: frame.width, height: frame.height }),
+    [renderWidth, renderHeight, frame.width, frame.height],
+  )
+  const boxRef = useRef<Box>(box)
+  boxRef.current = box
+
+  const syncControlBounds = useCallback(
+    (nextView: View, nextFailed: boolean, nextBox: Box = boxRef.current) => {
+      const nextBounds = computeControlBounds(nextView, nextBox, nextFailed)
+      if (sameControlBounds(controlBoundsRef.current, nextBounds)) return
+      controlBoundsRef.current = nextBounds
+      setControlBounds(nextBounds)
+    },
+    [],
+  )
+
+  const writeLayerStyle = useCallback((next: View, shouldAnimate: boolean) => {
+    const layer = transformLayerRef.current
+    if (!layer) return
+    if (shouldAnimate) {
+      layer.dataset.animate = 'true'
+    } else {
+      delete layer.dataset.animate
+    }
+    layer.style.transform = `translate(${next.x}px, ${next.y}px) scale(${next.scale})`
+  }, [])
+
+  const applyView = useCallback(
+    (next: View, shouldAnimate: boolean) => {
+      const current = viewRef.current
+      const viewUnchanged =
+        next.scale === current.scale && next.x === current.x && next.y === current.y
+      const animateUnchanged = shouldAnimate === animateRef.current
+      if (viewUnchanged && animateUnchanged) return
+      viewRef.current = next
+      animateRef.current = shouldAnimate
+      writeLayerStyle(next, shouldAnimate)
+      syncControlBounds(next, failedRef.current)
+    },
+    [writeLayerStyle, syncControlBounds],
+  )
+
+  const readViewportOrigin = useCallback((el: HTMLDivElement | null) => {
+    if (viewportRectRef.current) return viewportRectRef.current
+    if (!el) return { left: 0, top: 0 }
+    const rect = el.getBoundingClientRect()
+    const origin = { left: rect.left, top: rect.top }
+    viewportRectRef.current = origin
+    return origin
+  }, [])
 
   // A new colour starts fitted and un-loaded.
   const renderUrl = render?.url
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset whenever the picture changes
   useEffect(() => {
-    setView(IDENTITY)
+    failedRef.current = false
+    applyView(IDENTITY, false)
+    syncControlBounds(IDENTITY, false)
     setLoaded(false)
     setFailed(false)
     setAttempt(0)
-  }, [renderUrl])
+  }, [renderUrl, applyView, syncControlBounds])
 
   useLayoutEffect(() => {
     const el = frameEl
     if (!el) return
     const measure = () => {
       // The frame's padding is not room for the picture.
+      viewportRectRef.current = null
       const style = getComputedStyle(el)
       const padX = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight)
       const padY = Number.parseFloat(style.paddingTop) + Number.parseFloat(style.paddingBottom)
@@ -123,6 +233,11 @@ export default function HdImageDialog({
     observer.observe(el)
     return () => observer.disconnect()
   }, [frameEl])
+
+  useLayoutEffect(() => {
+    viewportRectRef.current = null
+    syncControlBounds(viewRef.current, failed, box)
+  }, [box, failed, syncControlBounds])
 
   // ── The colour change ───────────────────────────────────────────────────
   /*
@@ -142,15 +257,16 @@ export default function HdImageDialog({
   const shownRef = useRef<string | null>(null)
   /** Which arrow asked for the change (-1, 1), so the dye opens from it; `null` for none. */
   const stepRef = useRef<number | null>(null)
-  const viewRef = useRef(view)
-  viewRef.current = view
 
   const keepCopy = () => {
+    failedRef.current = false
     setFailed(false)
     setLoaded(true)
+    syncControlBounds(viewRef.current, false)
     const picture = renderRef.current
-    if (!picture?.naturalWidth || !renderUrl || box.width <= 0) return
-    const scale = Math.min(1, (box.width * window.devicePixelRatio) / picture.naturalWidth)
+    const currentBox = boxRef.current
+    if (!picture?.naturalWidth || !renderUrl || currentBox.width <= 0) return
+    const scale = Math.min(1, (currentBox.width * window.devicePixelRatio) / picture.naturalWidth)
     const canvas = document.createElement('canvas')
     canvas.width = Math.round(picture.naturalWidth * scale)
     canvas.height = Math.round(picture.naturalHeight * scale)
@@ -239,8 +355,9 @@ export default function HdImageDialog({
   const lastPointerType = useRef<string>('mouse')
 
   const local = (clientX: number, clientY: number) => {
-    const rect = layerEl?.getBoundingClientRect()
-    return rect ? { x: clientX - rect.left, y: clientY - rect.top } : { x: 0, y: 0 }
+    if (!layerEl) return { x: 0, y: 0 }
+    const origin = readViewportOrigin(layerEl)
+    return { x: clientX - origin.left, y: clientY - origin.top }
   }
 
   const pinchState = () => {
@@ -258,11 +375,15 @@ export default function HdImageDialog({
     } catch {
       // Firefox throws NotFoundError if pointerId is synthetic or already released.
     }
+    if (pointers.current.size === 0 || !viewportRectRef.current) {
+      const rect = event.currentTarget.getBoundingClientRect()
+      viewportRectRef.current = { left: rect.left, top: rect.top }
+    }
     lastPointerType.current = event.pointerType
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     pressStart.current =
       pointers.current.size === 1 ? { x: event.clientX, y: event.clientY, moved: false } : null
-    setAnimate(false)
+    applyView(viewRef.current, false)
   }
 
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -274,17 +395,22 @@ export default function HdImageDialog({
     if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > TAP_SLOP_PX) {
       start.moved = true
     }
+    const currentBox = boxRef.current
     if (pointers.current.size >= 2 && before) {
       const after = pinchState()
       if (!after || before.distance === 0) return
       const mid = local(after.mid.x, after.mid.y)
-      setView((v) => {
-        const zoomed = zoomAt(v, after.distance / before.distance, mid, box)
-        return panBy(zoomed, after.mid.x - before.mid.x, after.mid.y - before.mid.y, box)
-      })
+      const zoomed = zoomAt(viewRef.current, after.distance / before.distance, mid, currentBox)
+      applyView(
+        panBy(zoomed, after.mid.x - before.mid.x, after.mid.y - before.mid.y, currentBox),
+        false,
+      )
       return
     }
-    setView((v) => panBy(v, event.clientX - previous.x, event.clientY - previous.y, box))
+    applyView(
+      panBy(viewRef.current, event.clientX - previous.x, event.clientY - previous.y, currentBox),
+      false,
+    )
   }
 
   const onPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -317,8 +443,10 @@ export default function HdImageDialog({
       Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < DOUBLE_TAP_SLOP_PX
     ) {
       lastTap.current = null
-      setAnimate(true)
-      setView((v) => toggleZoomAt(v, local(event.clientX, event.clientY), box))
+      applyView(
+        toggleZoomAt(viewRef.current, local(event.clientX, event.clientY), boxRef.current),
+        true,
+      )
       return
     }
     lastTap.current = { t: now, x: event.clientX, y: event.clientY }
@@ -329,6 +457,11 @@ export default function HdImageDialog({
     pressStart.current = null
   }
 
+  useLayoutEffect(() => {
+    if (!layerEl) return
+    writeLayerStyle(viewRef.current, animateRef.current)
+  }, [layerEl, writeLayerStyle])
+
   // A native listener, because React's wheel handler is passive and cannot stop the
   // browser's own page zoom on a trackpad pinch (which arrives as ctrl+wheel).
   useEffect(() => {
@@ -336,38 +469,68 @@ export default function HdImageDialog({
     if (!el) return
     const onWheel = (event: WheelEvent) => {
       event.preventDefault()
-      const rect = el.getBoundingClientRect()
-      const point = { x: event.clientX - rect.left, y: event.clientY - rect.top }
-      setAnimate(false)
-      setView((v) => zoomAt(v, Math.exp(-event.deltaY * WHEEL_ZOOM_RATE), point, box))
+      const origin = readViewportOrigin(el)
+      if (wheelIdleTimerRef.current !== null) {
+        window.clearTimeout(wheelIdleTimerRef.current)
+      }
+      wheelIdleTimerRef.current = window.setTimeout(() => {
+        wheelIdleTimerRef.current = null
+        viewportRectRef.current = null
+      }, WHEEL_IDLE_MS)
+      const point = { x: event.clientX - origin.left, y: event.clientY - origin.top }
+      applyView(
+        zoomAt(viewRef.current, Math.exp(-event.deltaY * WHEEL_ZOOM_RATE), point, boxRef.current),
+        false,
+      )
+    }
+    const invalidateRect = () => {
+      viewportRectRef.current = null
     }
     el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
-  }, [layerEl, box])
+    window.addEventListener('resize', invalidateRect)
+    return () => {
+      el.removeEventListener('wheel', onWheel)
+      window.removeEventListener('resize', invalidateRect)
+      if (wheelIdleTimerRef.current !== null) {
+        window.clearTimeout(wheelIdleTimerRef.current)
+        wheelIdleTimerRef.current = null
+      }
+      viewportRectRef.current = null
+    }
+  }, [layerEl, applyView, readViewportOrigin])
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return
-    const zoomed = view.scale > 1
+    const currentView = viewRef.current
+    const currentBox = boxRef.current
+    const isZoomed = currentView.scale > 1
     const act = (next: View, announcement: string) => {
       event.preventDefault()
-      setAnimate(true)
-      setView(next)
+      applyView(next, true)
       announceAction(announcement)
     }
     switch (event.key) {
       case 'ArrowLeft':
-        if (zoomed) return act(panBy(view, KEY_PAN_PX, 0, box), words().announcePannedLeft)
+        if (isZoomed) {
+          return act(panBy(currentView, KEY_PAN_PX, 0, currentBox), words().announcePannedLeft)
+        }
         event.preventDefault()
         return step(-1)
       case 'ArrowRight':
-        if (zoomed) return act(panBy(view, -KEY_PAN_PX, 0, box), words().announcePannedRight)
+        if (isZoomed) {
+          return act(panBy(currentView, -KEY_PAN_PX, 0, currentBox), words().announcePannedRight)
+        }
         event.preventDefault()
         return step(1)
       case 'ArrowUp':
-        if (zoomed) return act(panBy(view, 0, KEY_PAN_PX, box), words().announcePannedUp)
+        if (isZoomed) {
+          return act(panBy(currentView, 0, KEY_PAN_PX, currentBox), words().announcePannedUp)
+        }
         return
       case 'ArrowDown':
-        if (zoomed) return act(panBy(view, 0, -KEY_PAN_PX, box), words().announcePannedDown)
+        if (isZoomed) {
+          return act(panBy(currentView, 0, -KEY_PAN_PX, currentBox), words().announcePannedDown)
+        }
         return
     }
   }
@@ -410,45 +573,41 @@ export default function HdImageDialog({
   // button that becomes `disabled` (e.g. Reset when pressed, or Zoom In / Pan at its edge)
   // drops browser focus to `document.body`, escaping the dialog's focus trap.
   const centre = { x: box.width / 2, y: box.height / 2 }
-  const zoomed = !failed && view.scale > 1
-  const atMaxZoom = failed || view.scale >= MAX_SCALE
-  const minX = box.width - box.width * view.scale
-  const minY = box.height - box.height * view.scale
-  const canPanLeft = zoomed && view.x < -0.01
-  const canPanRight = zoomed && view.x > minX + 0.01
-  const canPanUp = zoomed && view.y < -0.01
-  const canPanDown = zoomed && view.y > minY + 0.01
+  const zoomed = !failed && controlBounds.zoomed
+  const atMaxZoom = failed || controlBounds.atMaxZoom
+  const canPanLeft = !failed && controlBounds.canPanLeft
+  const canPanRight = !failed && controlBounds.canPanRight
+  const canPanUp = !failed && controlBounds.canPanUp
+  const canPanDown = !failed && controlBounds.canPanDown
 
   const retryPicture = () => {
     // Move focus before unmounting the retry button so focus never drops to <body> outside the trap.
     closeRef.current?.focus({ preventScroll: true })
+    failedRef.current = false
     setFailed(false)
     setLoaded(false)
     setAttempt((previous) => previous + 1)
+    syncControlBounds(viewRef.current, false)
   }
 
   const zoomIn = () => {
     if (atMaxZoom) return
-    setAnimate(true)
-    setView((v) => zoomAt(v, KEY_ZOOM, centre, box))
+    applyView(zoomAt(viewRef.current, KEY_ZOOM, centre, boxRef.current), true)
     announceAction(words().announceZoomedIn)
   }
   const zoomOut = () => {
     if (!zoomed) return
-    setAnimate(true)
-    setView((v) => zoomAt(v, 1 / KEY_ZOOM, centre, box))
+    applyView(zoomAt(viewRef.current, 1 / KEY_ZOOM, centre, boxRef.current), true)
     announceAction(words().announceZoomedOut)
   }
   const resetZoom = () => {
     if (!zoomed) return
-    setAnimate(true)
-    setView(IDENTITY)
+    applyView(IDENTITY, true)
     announceAction(words().announceZoomReset)
   }
   const pan = (dx: number, dy: number, allowed: boolean, announcement: string) => {
     if (!allowed) return
-    setAnimate(true)
-    setView((v) => panBy(v, dx, dy, box))
+    applyView(panBy(viewRef.current, dx, dy, boxRef.current), true)
     announceAction(announcement)
   }
 
@@ -515,17 +674,17 @@ export default function HdImageDialog({
                   onPointerCancel={onPointerCancel}
                   onDoubleClick={(event) => {
                     if (lastPointerType.current !== 'mouse') return
-                    setAnimate(true)
-                    setView((v) => toggleZoomAt(v, local(event.clientX, event.clientY), box))
+                    applyView(
+                      toggleZoomAt(
+                        viewRef.current,
+                        local(event.clientX, event.clientY),
+                        boxRef.current,
+                      ),
+                      true,
+                    )
                   }}
                 >
-                  <div
-                    className="hd-image__layer"
-                    data-animate={animate ? 'true' : undefined}
-                    style={{
-                      transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
-                    }}
-                  >
+                  <div ref={transformLayerRef} className="hd-image__layer">
                     {poster && (
                       <img
                         className="hd-image__poster"
@@ -553,9 +712,11 @@ export default function HdImageDialog({
                       draggable={false}
                       onLoad={keepCopy}
                       onError={() => {
+                        failedRef.current = true
                         setLoaded(false)
                         setFailed(true)
-                        setView(IDENTITY)
+                        applyView(IDENTITY, false)
+                        syncControlBounds(IDENTITY, true)
                       }}
                     />
                     {/* The colour change (keepCopy, above): a copy of what is already on screen. */}

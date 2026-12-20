@@ -1,5 +1,5 @@
 import type { ViewerColourway } from '@run-apparel/shared'
-import { act, createRef } from 'react'
+import { act, createRef, Profiler } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerRussian } from '../lib/locale'
@@ -791,5 +791,361 @@ describe('HdImageDialog render error recovery and retry', () => {
     expect(document.querySelector<HTMLImageElement>('.hd-image__render')?.src).toBe(
       lime.render?.url,
     )
+  })
+})
+
+describe('HdImageDialog gesture transforms via refs and stable wheel listener', () => {
+  function dispatchPointer(
+    target: EventTarget,
+    type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel',
+    init: { pointerId: number; clientX: number; clientY: number; pointerType?: string },
+  ) {
+    const EventCtor = typeof PointerEvent !== 'undefined' ? PointerEvent : MouseEvent
+    const event = new EventCtor(type, {
+      bubbles: true,
+      cancelable: true,
+      clientX: init.clientX,
+      clientY: init.clientY,
+    })
+    Object.defineProperties(event, {
+      pointerId: { value: init.pointerId },
+      pointerType: { value: init.pointerType ?? 'touch' },
+    })
+    target.dispatchEvent(event)
+  }
+
+  it('commits zero extra renders during 60 in-bounds pointermove and wheel events, binds wheel once, and caches getBoundingClientRect per gesture', async () => {
+    const wine = colourway('wine')
+    const lime = colourway('lime')
+    const returnFocusTo = createRef<HTMLButtonElement>()
+    let renderCount = 0
+    const onRender = () => {
+      renderCount++
+    }
+
+    const wheelAddSpy = vi.spyOn(HTMLElement.prototype, 'addEventListener')
+
+    await act(async () => {
+      root.render(
+        <Profiler id="hd-dialog" onRender={onRender}>
+          <HdImageDialog
+            open
+            onOpenChange={vi.fn()}
+            productName="Velocity Performance Tee"
+            colourways={[wine, lime]}
+            selected={wine}
+            onSelectColourway={vi.fn()}
+            returnFocusTo={returnFocusTo}
+          />
+        </Profiler>,
+      )
+      // Let base-ui clear its opening data-starting-style animation frame before measuring gestures.
+      await new Promise((resolve) => setTimeout(resolve, 40))
+    })
+
+    const viewport = document.querySelector<HTMLElement>('.hd-image__viewport')
+    expect(viewport, 'missing .hd-image__viewport').not.toBeNull()
+    if (!viewport) return
+
+    const rectSpy = vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({
+      x: 100,
+      y: 50,
+      left: 100,
+      top: 50,
+      right: 500,
+      bottom: 550,
+      width: 400,
+      height: 500,
+      toJSON: () => ({}),
+    } as DOMRect)
+
+    // Zoom in once via wheel so the image is zoomed (~1.8x, strictly inside all pan/zoom bounds)
+    // without scheduling an unrelated useStatusAnnouncement rAF from the Zoom in button.
+    act(() => {
+      viewport.dispatchEvent(
+        new WheelEvent('wheel', {
+          deltaY: -400,
+          clientX: 300,
+          clientY: 300,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    })
+    expect(readTransform().scale).toBeGreaterThan(1.5)
+
+    // 1) 60 consecutive in-bounds single-pointer pan pointermove events (one per frame).
+    rectSpy.mockClear()
+    act(() => {
+      dispatchPointer(viewport, 'pointerdown', {
+        pointerId: 1,
+        clientX: 300,
+        clientY: 300,
+        pointerType: 'mouse',
+      })
+    })
+    renderCount = 0
+    for (let i = 1; i <= 60; i++) {
+      // Oscillate +/- 1px so we stay strictly inside the pan bounds.
+      const dx = i % 2 === 0 ? 0 : 1
+      act(() => {
+        dispatchPointer(viewport, 'pointermove', {
+          pointerId: 1,
+          clientX: 300 + dx,
+          clientY: 300 + dx,
+          pointerType: 'mouse',
+        })
+      })
+    }
+    const panRenders = renderCount
+    act(() => {
+      dispatchPointer(viewport, 'pointerup', {
+        pointerId: 1,
+        clientX: 300,
+        clientY: 300,
+        pointerType: 'mouse',
+      })
+    })
+    const panRectCalls = rectSpy.mock.calls.length
+
+    // 2) 60 consecutive in-bounds two-finger pinch pointermove events (one per frame).
+    rectSpy.mockClear()
+    act(() => {
+      dispatchPointer(viewport, 'pointerdown', {
+        pointerId: 1,
+        clientX: 260,
+        clientY: 300,
+        pointerType: 'touch',
+      })
+      dispatchPointer(viewport, 'pointerdown', {
+        pointerId: 2,
+        clientX: 340,
+        clientY: 300,
+        pointerType: 'touch',
+      })
+    })
+    renderCount = 0
+    for (let i = 1; i <= 60; i++) {
+      const delta = i % 2 === 0 ? 0 : 4
+      act(() => {
+        dispatchPointer(viewport, 'pointermove', {
+          pointerId: 2,
+          clientX: 340 + delta,
+          clientY: 300,
+          pointerType: 'touch',
+        })
+      })
+    }
+    const pinchRenders = renderCount
+    act(() => {
+      dispatchPointer(viewport, 'pointerup', {
+        pointerId: 2,
+        clientX: 340,
+        clientY: 300,
+        pointerType: 'touch',
+      })
+      dispatchPointer(viewport, 'pointerup', {
+        pointerId: 1,
+        clientX: 260,
+        clientY: 300,
+        pointerType: 'touch',
+      })
+    })
+    const pinchRectCalls = rectSpy.mock.calls.length
+
+    // 3) 60 consecutive in-bounds wheel events after window resize invalidates cached rect.
+    window.dispatchEvent(new Event('resize'))
+    renderCount = 0
+    rectSpy.mockClear()
+    const wheelBeforeBurst = readTransform().scale
+    for (let i = 1; i <= 60; i++) {
+      act(() => {
+        viewport.dispatchEvent(
+          new WheelEvent('wheel', {
+            deltaY: i % 2 === 0 ? 15 : -18,
+            clientX: 300,
+            clientY: 300,
+            bubbles: true,
+            cancelable: true,
+          }),
+        )
+      })
+    }
+    const wheelRenders = renderCount
+    const wheelRectCalls = rectSpy.mock.calls.length
+    expect(readTransform().scale).toBeGreaterThan(wheelBeforeBurst)
+
+    const wheelBinds = wheelAddSpy.mock.calls.filter(
+      ([type], index) => type === 'wheel' && wheelAddSpy.mock.instances[index] === viewport,
+    ).length
+    wheelAddSpy.mockRestore()
+    rectSpy.mockRestore()
+
+    expect(
+      {
+        panRenders,
+        pinchRenders,
+        wheelRenders,
+        wheelBinds,
+        panRectCalls,
+        pinchRectCalls,
+        wheelRectCalls,
+      },
+      'gesture metrics',
+    ).toEqual({
+      panRenders: 0,
+      pinchRenders: 0,
+      wheelRenders: 0,
+      wheelBinds: 1,
+      panRectCalls: 1,
+      pinchRectCalls: 1,
+      wheelRectCalls: 1,
+    })
+  })
+
+  it('preserves imperative transform across setLoaded and announceAction re-renders, resets on colourway switch and error, and updates aria-disabled on wheel bounds', async () => {
+    const wine = colourway('wine')
+    const lime = colourway('lime')
+    const returnFocusTo = createRef<HTMLButtonElement>()
+
+    await act(async () => {
+      root.render(
+        <HdImageDialog
+          open
+          onOpenChange={vi.fn()}
+          productName="Velocity Performance Tee"
+          colourways={[wine, lime]}
+          selected={wine}
+          onSelectColourway={vi.fn()}
+          returnFocusTo={returnFocusTo}
+        />,
+      )
+    })
+
+    const viewport = document.querySelector<HTMLElement>('.hd-image__viewport')
+    const img = document.querySelector<HTMLImageElement>('.hd-image__render')
+    expect(viewport).not.toBeNull()
+    expect(img).not.toBeNull()
+    if (!viewport || !img) return
+
+    // Wheel zoom in from 1x -> crosses zoomed bound synchronously.
+    act(() => {
+      viewport.dispatchEvent(
+        new WheelEvent('wheel', {
+          deltaY: -400,
+          clientX: 200,
+          clientY: 250,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    })
+    const zoomedView = readTransform()
+    expect(zoomedView.scale).toBeGreaterThan(1)
+    expect(isAriaDisabled('Zoom out')).toBe(false)
+    expect(isAriaDisabled('Reset zoom')).toBe(false)
+
+    // Re-render triggered by image onLoad (setLoaded(true)) must not overwrite imperative transform.
+    act(() => {
+      img.dispatchEvent(new Event('load'))
+    })
+    expect(img.getAttribute('data-loaded')).toBe('true')
+    expect(readTransform()).toEqual(zoomedView)
+
+    // Wheel all the way to MAX_SCALE -> Zoom in becomes aria-disabled synchronously.
+    act(() => {
+      viewport.dispatchEvent(
+        new WheelEvent('wheel', {
+          deltaY: -4000,
+          clientX: 200,
+          clientY: 250,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    })
+    expect(readTransform().scale).toBe(MAX_SCALE)
+    expect(isAriaDisabled('Zoom in')).toBe(true)
+
+    // Switching colourway resets transform and controlBounds to IDENTITY.
+    await act(async () => {
+      root.render(
+        <HdImageDialog
+          open
+          onOpenChange={vi.fn()}
+          productName="Velocity Performance Tee"
+          colourways={[wine, lime]}
+          selected={lime}
+          onSelectColourway={vi.fn()}
+          returnFocusTo={returnFocusTo}
+        />,
+      )
+    })
+    expect(readTransform()).toEqual({ x: 0, y: 0, scale: 1 })
+    expect(isAriaDisabled('Zoom in')).toBe(false)
+    expect(isAriaDisabled('Zoom out')).toBe(true)
+    expect(isAriaDisabled('Reset zoom')).toBe(true)
+
+    // At 1x scale, dragging does not rewrite style.transform (applyView short-circuits).
+    const layer = document.querySelector<HTMLElement>('.hd-image__layer')
+    expect(layer).not.toBeNull()
+    if (layer) {
+      let transformWrites = 0
+      const origStyle = layer.style
+      const descriptor = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, 'transform')
+      Object.defineProperty(origStyle, 'transform', {
+        configurable: true,
+        get() {
+          return descriptor?.get?.call(this) ?? ''
+        },
+        set(value: string) {
+          transformWrites++
+          descriptor?.set?.call(this, value)
+        },
+      })
+      act(() => {
+        dispatchPointer(viewport, 'pointerdown', {
+          pointerId: 1,
+          clientX: 200,
+          clientY: 200,
+          pointerType: 'touch',
+        })
+        dispatchPointer(viewport, 'pointermove', {
+          pointerId: 1,
+          clientX: 220,
+          clientY: 200,
+          pointerType: 'touch',
+        })
+        dispatchPointer(viewport, 'pointerup', {
+          pointerId: 1,
+          clientX: 220,
+          clientY: 200,
+          pointerType: 'touch',
+        })
+      })
+      Reflect.deleteProperty(origStyle, 'transform')
+      expect(transformWrites, '1x drag should skip style.transform DOM writes').toBe(0)
+    }
+
+    // Zooming in and then hitting image onError resets view and disables controls.
+    act(() => {
+      viewport.dispatchEvent(
+        new WheelEvent('wheel', {
+          deltaY: -400,
+          clientX: 200,
+          clientY: 250,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    })
+    expect(readTransform().scale).toBeGreaterThan(1)
+    const limeImg = document.querySelector<HTMLImageElement>('.hd-image__render')
+    act(() => {
+      limeImg?.dispatchEvent(new Event('error'))
+    })
+    expect(isAriaDisabled('Zoom in')).toBe(true)
+    expect(isAriaDisabled('Zoom out')).toBe(true)
+    expect(isAriaDisabled('Reset zoom')).toBe(true)
   })
 })
