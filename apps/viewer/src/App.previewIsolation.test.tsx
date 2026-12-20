@@ -112,7 +112,6 @@ vi.mock('./components/Contact', async (importOriginal) => {
 
 vi.mock('./components/FooterPrompt', () => ({
   FooterTab: () => null,
-  FooterQuestion: () => null,
 }))
 
 vi.mock('./components/Footer', async (importOriginal) => {

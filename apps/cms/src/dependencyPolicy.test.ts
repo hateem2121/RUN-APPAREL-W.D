@@ -37,6 +37,7 @@ const WORKSPACES = [
   'apps/cms',
   'apps/shrink',
   'packages/shared',
+  'packages/ui',
   'tools/asset-pipeline',
 ]
 

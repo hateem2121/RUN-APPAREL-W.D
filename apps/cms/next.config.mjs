@@ -156,7 +156,7 @@ const nextConfig = {
    * inside Next for about 1 KB, and its `URL.canParse` is still needed by Chrome 111-119, Firefox
    * 111-114 and Safari 16.4-16.x.
    */
-  transpilePackages: ['@run-apparel/shared'],
+  transpilePackages: ['@run-apparel/shared', '@run-apparel/ui'],
   /*
    * 🔴 INLINE CSS IS OFF, AND MUST STAY OFF WHILE THE WEBSITE'S CSS IS ONE LARGE SHEET
    * (2026-10-07, after a live incident). From 2026-09-25 (RO-08) `inlineCss: true` put the

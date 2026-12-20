@@ -37,6 +37,7 @@ const WORKSPACES = [
   'apps/viewer',
   'apps/shrink',
   'packages/shared',
+  'packages/ui',
   'tools/asset-pipeline',
 ] as const
 

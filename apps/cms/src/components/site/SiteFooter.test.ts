@@ -281,16 +281,34 @@ describe('SiteFooter and the climate commitment', () => {
 
   it('localizes the climate commitment line and badge alt text on Russian pages (WCAG 3.1.2)', () => {
     const out = renderToStaticMarkup(
-      createElement(SiteFooter, { settings: base, chrome: CHROME.ru }),
+      createElement(SiteFooter, {
+        settings: {
+          ...base,
+          footer: { ...EMPTY_FOOTER, worksCoordinates: '32.41° N · 74.46° E' },
+        },
+        chrome: CHROME.ru,
+      }),
     )
     const ruLine = FOOTER_RU[CLIMATE_COMMITMENT.line]
     const ruAlt = FOOTER_RU[CLIMATE_COMMITMENT.logo.alt]
+    const ruCoords = FOOTER_RU['32.41° N · 74.46° E']
     expect(ruAlt).toBeDefined()
+    expect(ruCoords).toBeDefined()
     expect(ruAlt).toContain('SME Climate Hub')
     expect(ruAlt).not.toContain('Committed')
     expect(out).toContain(`<li>${ruLine}</li>`)
     expect(out).toContain(`alt="${ruAlt}"`)
     expect(out).not.toContain(`alt="${CLIMATE_COMMITMENT.logo.alt}"`)
+    expect(out).toContain(`<li class="footer-block__sub">${ruCoords}</li>`)
+    expect(out).not.toContain('32.41° N · 74.46° E')
+    expect(out).toContain(`<span lang="en">${base.footerLine}</span>`)
+
+    const enOut = html({
+      ...base,
+      footer: { ...EMPTY_FOOTER, worksCoordinates: '32.41° N · 74.46° E' },
+    })
+    expect(enOut).toContain(`<span>${base.footerLine}</span>`)
+    expect(enOut).not.toContain(`<span lang="en">${base.footerLine}</span>`)
   })
 })
 
