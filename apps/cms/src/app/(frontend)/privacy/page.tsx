@@ -1,10 +1,11 @@
 import '../company.css'
 import type { Metadata } from 'next'
 import { ConsentChange } from '../../../components/site/ConsentChange'
+import { JsonLd } from '../../../components/site/JsonLd'
 import { OnThisPage, type PageSection } from '../../../components/site/OnThisPage'
 import { getSiteSettings } from '../../../lib/content'
 import { buildMetadata } from '../../../lib/seo'
-import { formatAddress } from '../../../lib/structuredData'
+import { formatAddress, webPageJsonLd } from '../../../lib/structuredData'
 import { HeadlineFonts } from '../../../components/site/HeadlineFonts'
 
 export const dynamic = 'force-dynamic'
@@ -166,6 +167,14 @@ export default async function PrivacyPage() {
 
   return (
     <>
+      <JsonLd
+        data={webPageJsonLd({
+          title: 'Privacy Notice: What We Collect and Why',
+          description:
+            'What RUN APPAREL does with personal data. Nothing is stored on your device, and no tracker runs, unless you choose it.',
+          path: '/privacy',
+        })}
+      />
       <section className="site-hero">
         <div className="blueprint site-hero__grid" aria-hidden="true" />
         <div className="site-container">

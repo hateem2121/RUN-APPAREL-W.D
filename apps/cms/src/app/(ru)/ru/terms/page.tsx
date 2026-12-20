@@ -4,10 +4,12 @@ import '../../../(frontend)/company.css'
 // each term is here. NOT LEGAL ADVICE, as the English: a solicitor should review both before either
 // carries any weight.
 import type { Metadata } from 'next'
+import { JsonLd } from '../../../../components/site/JsonLd'
 import { OnThisPage, type PageSection } from '../../../../components/site/OnThisPage'
 import { TranslationNotice } from '../../../../components/site/TranslationNotice'
 import { getSiteSettings } from '../../../../lib/content'
 import { buildMetadata } from '../../../../lib/seo'
+import { webPageJsonLd } from '../../../../lib/structuredData'
 import { HeadlineFonts } from '../../../../components/site/HeadlineFonts'
 
 export const dynamic = 'force-dynamic'
@@ -43,6 +45,17 @@ export default async function RussianTermsPage() {
 
   return (
     <>
+      <JsonLd
+        data={webPageJsonLd(
+          {
+            title: 'Условия использования сайта и 3D-моделей',
+            description:
+              'Условия, на которых RUN APPAREL публикует этот сайт и 3D-модели изделий. 3D-модель носит ориентировочный характер; цвет подтверждается по физическому образцу.',
+            path: '/terms',
+          },
+          'ru',
+        )}
+      />
       <section className="site-hero">
         <div className="blueprint site-hero__grid" aria-hidden="true" />
         <div className="site-container">

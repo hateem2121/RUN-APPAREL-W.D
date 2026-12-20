@@ -8,6 +8,7 @@ import {
   WHAT_WE_MAKE,
 } from './companyFacts'
 import { AREA_SERVED_RU, ORGANIZATION_DESCRIPTION_RU, RELATIONSHIP_RU } from './companyFacts.ru'
+import { parseCoordinates } from './globe'
 import type { ProductCard, PublicSiteSettings } from './projectPublic'
 import { AUTHORS, authorProfilePath, bylineFor } from './bylines'
 import { AUTHOR_JOB_TITLES_RU } from './bylines.ru'
@@ -65,6 +66,42 @@ const factValue = (prefix: string): string => {
 }
 const FIRST_ORDER_MINIMUM = factValue('Minimum order')
 const MONTHLY_CAPACITY = factValue('Pieces per month')
+
+const ORGANIZATION_LANGUAGES = ['en', 'ru'] as const
+const KNOWS_ABOUT = WHAT_WE_MAKE.split(/,\s*|\s+and\s+/)
+  .map((topic) => topic.trim())
+  .filter(Boolean)
+
+const SCHEMA_DAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const
+
+function schemaDaysOfWeek(firstDay: number, lastDay: number): string[] {
+  if (
+    !Number.isInteger(firstDay) ||
+    !Number.isInteger(lastDay) ||
+    firstDay < 0 ||
+    firstDay > 6 ||
+    lastDay < 0 ||
+    lastDay > 6
+  ) {
+    return []
+  }
+  const days: string[] = []
+  for (let i = 0; i < 7; i += 1) {
+    const day = (firstDay + i) % 7
+    const name = SCHEMA_DAYS[day]
+    if (name) days.push(name)
+    if (day === lastDay) break
+  }
+  return days
+}
 
 function alternateNames(settings: PublicSiteSettings): { alternateName?: string[] } {
   const names = [settings.companyName.trim(), LEGAL_NAME].filter(
@@ -125,6 +162,32 @@ export function organizationJsonLd(settings: PublicSiteSettings, locale: Locale 
   const telephone = normalizeWhatsAppNumber(settings.whatsappNumber)
     ? formatPhoneForDisplay(settings.whatsappNumber)
     : undefined
+  const coords = parseCoordinates(settings.footer.worksCoordinates)
+  const hours = settings.footer.capacity.hours
+  const openingDays = hours ? schemaDaysOfWeek(hours.firstDay, hours.lastDay) : []
+  const openingHoursSpecification =
+    hours && openingDays.length > 0 && hours.open && hours.close
+      ? [
+          {
+            '@type': 'OpeningHoursSpecification',
+            dayOfWeek: openingDays,
+            opens: hours.open,
+            closes: hours.close,
+          },
+        ]
+      : undefined
+  const contactPoint =
+    settings.email || telephone
+      ? [
+          {
+            '@type': 'ContactPoint',
+            contactType: 'sales',
+            ...(settings.email ? { email: settings.email } : {}),
+            ...(telephone ? { telephone } : {}),
+            availableLanguage: [...ORGANIZATION_LANGUAGES],
+          },
+        ]
+      : undefined
 
   return {
     '@context': 'https://schema.org',
@@ -134,8 +197,9 @@ export function organizationJsonLd(settings: PublicSiteSettings, locale: Locale 
      * `name` and `address`, both below, says LocalBusiness is a subtype of Organization, and takes
      * several types as an array. So this ONE node carries both: a second node would declare a
      * second company, which `structuredData.test.ts` refuses on the About and Factory pages.
-     * Organization stays first for the logo and the `@id` links. No `geo` or opening hours: the
-     * site shows neither, and nothing is marked up that a visitor cannot see.
+     * Organization stays first for the logo and the `@id` links. `geo` and
+     * `openingHoursSpecification` are emitted from the visible CMS `worksCoordinates` and
+     * `capacity.hours` fields when present, and omitted cleanly on fallback settings.
      */
     '@type': ['Organization', 'LocalBusiness'],
     '@id': `${SITE_ORIGIN}/#organization`,
@@ -158,6 +222,7 @@ export function organizationJsonLd(settings: PublicSiteSettings, locale: Locale 
     image: shareImageUrl(shareCardFor('/', locale), SITE_ORIGIN),
     email: settings.email,
     ...(telephone ? { telephone } : {}),
+    ...(contactPoint ? { contactPoint } : {}),
     address: {
       '@type': 'PostalAddress',
       streetAddress: POSTAL_ADDRESS.street,
@@ -165,6 +230,25 @@ export function organizationJsonLd(settings: PublicSiteSettings, locale: Locale 
       postalCode: POSTAL_ADDRESS.postalCode,
       addressCountry: POSTAL_ADDRESS.country,
     },
+    ...(coords
+      ? {
+          geo: {
+            '@type': 'GeoCoordinates',
+            latitude: coords[0],
+            longitude: coords[1],
+          },
+        }
+      : {}),
+    ...(openingHoursSpecification ? { openingHoursSpecification } : {}),
+    knowsLanguage: [...ORGANIZATION_LANGUAGES],
+    knowsAbout: [...KNOWS_ABOUT],
+    /*
+     * Compliance and workplace policies hub (`/policies`). Preserves legal holder separation
+     * (`companyFacts.ts`): RUN APPAREL holds no certificates in its own name (DURUS INDUSTRIES
+     * holds Sedex/SMETA; suppliers hold ISO 9001, OEKO-TEX, GRS, and amfori BSCI), so no direct
+     * `hasCertification` claims are attached to this Organization node.
+     */
+    publishingPrinciples: `${SITE_ORIGIN}/policies`,
     /*
      * ⚠️ CONFIRMED FACTS ONLY, AND NO `foundingDate`. The owner's 1889 claim is a FAMILY
      * trade — "company names have changed over the years, the roots have not"
@@ -238,7 +322,7 @@ export function websiteJsonLd(settings: PublicSiteSettings, locale: Locale = 'en
     name: SITE_NAME,
     ...alternateNames(settings),
     url: ru ? `${SITE_ORIGIN}/ru` : `${SITE_ORIGIN}/`,
-    ...(ru ? { inLanguage: 'ru' } : {}),
+    inLanguage: locale,
     publisher: { '@id': `${SITE_ORIGIN}/#organization` },
   }
 }
@@ -259,13 +343,16 @@ export function productListJsonLd(
   products: ProductCard[],
   name = 'RUN APPAREL 3D garment references',
   locale: Locale = 'en',
+  pagePath?: string,
 ) {
   const ru = locale === 'ru'
+  const pageUrl = pagePath ? `${SITE_ORIGIN}${ru ? ruPath(pagePath) : pagePath}` : undefined
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     name,
-    ...(ru ? { inLanguage: 'ru' } : {}),
+    inLanguage: locale,
+    ...(pageUrl ? { mainEntityOfPage: { '@id': `${pageUrl}#page` } } : {}),
     numberOfItems: products.length,
     itemListElement: products.map((product, index) => {
       const ruType = ru && product.garmentType ? GARMENT_TYPE_RU[product.garmentType] : undefined
@@ -394,12 +481,21 @@ export function breadcrumbTrailJsonLd(
 export function faqJsonLd(
   questions: ReadonlyArray<{ question: string; answer: string }>,
   locale: Locale = 'en',
+  pagePath?: string,
 ) {
+  const pageUrl = pagePath
+    ? `${SITE_ORIGIN}${locale === 'ru' ? ruPath(pagePath) : pagePath}`
+    : undefined
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    // A Russian page says so (the language audit of 2026-11-15 found no inLanguage on it).
-    ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
+    inLanguage: locale,
+    ...(pageUrl
+      ? {
+          isPartOf: { '@id': `${pageUrl}#page` },
+          about: { '@id': `${SITE_ORIGIN}/#organization` },
+        }
+      : {}),
     mainEntity: questions.map((entry) => ({
       '@type': 'Question',
       name: entry.question,
@@ -425,15 +521,24 @@ export function blogJsonLd(
     '@id': `${SITE_ORIGIN}${path}#blog`,
     name: ru ? ru.name : 'RUN APPAREL Journal',
     url: `${SITE_ORIGIN}${path}`,
-    ...(ru ? { inLanguage: 'ru' } : {}),
+    inLanguage: ru ? 'ru' : 'en',
     publisher: { '@id': `${SITE_ORIGIN}/#organization` },
     blogPost: posts.map((post) => ({
       '@type': 'BlogPosting',
       headline: post.headline,
       url: `${SITE_ORIGIN}${post.path}`,
-      ...(ru ? { inLanguage: 'en' } : {}),
+      inLanguage: 'en',
     })),
   }
+}
+
+export type ArticleAuthorInput = {
+  '@id'?: string | null
+  name: string
+  url?: string | null
+  jobTitle?: string | null
+  worksFor?: { readonly '@id': string } | null
+  sameAs?: readonly string[]
 }
 
 type ArticleInput = {
@@ -444,12 +549,55 @@ type ArticleInput = {
   image: { url: string; width: number; height: number } | null
   datePublished: string
   dateModified: string
+  inLanguage?: Locale
+  author: ArticleAuthorInput | null
+}
+
+/**
+ * Resolves a CMS Journal post author against canonical `AUTHORS` entries so known team authors
+ * (such as M. Hateem Jamshaid) link to their canonical `@id`, profile `url`, `jobTitle`, and
+ * `worksFor` Organization node. Authors not in `AUTHORS` keep their post `name`, `role` (as
+ * `jobTitle`), and `url` without fabricating an `/about` anchor `@id`.
+ */
+export function journalAuthorJsonLdInput(
   author: {
-    name: string
-    url?: string | null
-    jobTitle?: string | null
-    sameAs?: readonly string[]
-  } | null
+    readonly name: string
+    readonly role?: string | null
+    readonly url?: string | null
+  } | null,
+): ArticleAuthorInput | null {
+  if (!author) return null
+  const normalized = author.name.trim().toLowerCase()
+  const known = Object.values(AUTHORS).find(
+    (entry): entry is Extract<(typeof AUTHORS)[keyof typeof AUTHORS], { kind: 'person' }> =>
+      entry.kind === 'person' && entry.name.trim().toLowerCase() === normalized,
+  )
+  if (known) {
+    const profileUrl = `${SITE_ORIGIN}${authorProfilePath(known, 'en')}`
+    const sameAs: string[] = []
+    if ('sameAs' in known && Array.isArray(known.sameAs)) {
+      for (const href of known.sameAs) {
+        if (href.startsWith('https://') && !sameAs.includes(href)) sameAs.push(href)
+      }
+    }
+    if (author.url?.startsWith('https://') && !sameAs.includes(author.url)) {
+      sameAs.push(author.url)
+    }
+    return {
+      '@id': `${SITE_ORIGIN}${known.path}`,
+      name: known.name,
+      jobTitle: known.jobTitle,
+      url: profileUrl,
+      worksFor: { '@id': `${SITE_ORIGIN}/#organization` },
+      ...(sameAs.length > 0 ? { sameAs } : {}),
+    }
+  }
+  const role = author.role?.trim() || undefined
+  return {
+    name: author.name,
+    ...(role ? { jobTitle: role } : {}),
+    ...(author.url ? { url: author.url } : {}),
+  }
 }
 
 /**
@@ -466,6 +614,7 @@ function articleData(type: 'BlogPosting' | 'Article', article: ArticleInput) {
     mainEntityOfPage: url,
     headline: article.headline,
     description: article.description,
+    inLanguage: article.inLanguage ?? 'en',
     ...(article.image
       ? {
           image: [
@@ -483,9 +632,11 @@ function articleData(type: 'BlogPosting' | 'Article', article: ArticleInput) {
     author: article.author
       ? {
           '@type': 'Person',
+          ...(article.author['@id'] ? { '@id': article.author['@id'] } : {}),
           name: article.author.name,
           ...(article.author.jobTitle ? { jobTitle: article.author.jobTitle } : {}),
           ...(article.author.url ? { url: article.author.url } : {}),
+          ...(article.author.worksFor ? { worksFor: article.author.worksFor } : {}),
           ...(article.author.sameAs && article.author.sameAs.length > 0
             ? { sameAs: [...article.author.sameAs] }
             : {}),
@@ -533,10 +684,11 @@ export function guideArticleJsonLd(
 ) {
   // The byline is keyed by the English path; `locale` selects its English or Russian modified date.
   const byline = bylineFor(guide.path, locale)
-  const article = articleJsonLd({
+  return articleJsonLd({
     path: locale === 'ru' ? ruPath(guide.path) : guide.path,
     headline: metaTitleOf(guide),
     description: guide.description,
+    inLanguage: locale,
     image: {
       url: shareImageUrl(shareCardFor(guide.path, locale), SITE_ORIGIN),
       width: SHARE_IMAGE.width,
@@ -547,21 +699,23 @@ export function guideArticleJsonLd(
     author:
       byline?.author.kind === 'person'
         ? {
+            '@id': `${SITE_ORIGIN}${byline.author.path}`,
             name: byline.author.name,
             jobTitle: authorJobTitle(byline.author.jobTitle, locale),
             url: `${SITE_ORIGIN}${authorProfilePath(byline.author, locale)}`,
+            worksFor: { '@id': `${SITE_ORIGIN}/#organization` },
             sameAs: byline.author.sameAs,
           }
         : null,
   })
-  // The Russian page says it is Russian (Russian section); the English data is unchanged.
-  return locale === 'ru' ? { ...article, inLanguage: 'ru' } : article
 }
 
 /**
- * Named leadership profile on `/about` and `/ru/about`, aligned with the `author.url` emitted on
- * buyer guides attributed to M. Hateem Jamshaid (`AUTHORS.hateem`). Links back to the site-wide
- * Organization node by `@id` rather than declaring a second company.
+ * Named leadership profile on `/about` and `/ru/about`, aligned with the `author.@id` and
+ * `author.url` emitted on buyer guides and Journal posts attributed to M. Hateem Jamshaid
+ * (`AUTHORS.hateem`). `@id` stays canonical (`/about#m-hateem-jamshaid`) across locales while
+ * `url` localizes to the page being rendered, linking back to the site-wide Organization node by
+ * `@id` rather than declaring a second company.
  */
 export function aboutPersonJsonLd(locale: Locale = 'en') {
   const person = AUTHORS.hateem
@@ -573,7 +727,7 @@ export function aboutPersonJsonLd(locale: Locale = 'en') {
   return {
     '@context': 'https://schema.org',
     '@type': 'Person',
-    '@id': url,
+    '@id': `${SITE_ORIGIN}${person.path}`,
     name: person.name,
     jobTitle: authorJobTitle(person.jobTitle, locale),
     url,
@@ -640,7 +794,7 @@ export function guideHowToJsonLd(
     })),
     publisher: { '@id': `${SITE_ORIGIN}/#organization` },
     isPartOf: { '@id': `${pageUrl}#article` },
-    ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
+    inLanguage: locale,
   }
 }
 
@@ -693,7 +847,7 @@ export function guideToolJsonLd(
     },
     publisher: { '@id': `${SITE_ORIGIN}/#organization` },
     isPartOf: { '@id': `${pageUrl}#article` },
-    ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
+    inLanguage: locale,
   }
 }
 
@@ -739,7 +893,7 @@ export function guideTemplateJsonLd(
     encodingFormat: XLSX_MIME,
     publisher: { '@id': `${SITE_ORIGIN}/#organization` },
     isPartOf: { '@id': `${pageUrl}#article` },
-    ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
+    inLanguage: locale,
   }
 }
 
@@ -764,7 +918,7 @@ export function guidesCollectionJsonLd(
     url,
     name: metaTitleOf(page),
     description: page.description,
-    ...(ru ? { inLanguage: 'ru' } : {}),
+    inLanguage: locale,
     publisher: { '@id': `${SITE_ORIGIN}/#organization` },
     mainEntity: {
       '@type': 'ItemList',
@@ -795,13 +949,13 @@ export function caseStudiesJsonLd(
     '@id': `${SITE_ORIGIN}${path}#page`,
     url: `${SITE_ORIGIN}${path}`,
     name: ru ? ru.name : 'Case studies',
-    ...(ru ? { inLanguage: 'ru' } : {}),
+    inLanguage: ru ? 'ru' : 'en',
     publisher: { '@id': `${SITE_ORIGIN}/#organization` },
     hasPart: studies.map((study) => ({
       '@type': 'Article',
       headline: study.headline,
       url: `${SITE_ORIGIN}${study.path}`,
-      ...(ru ? { inLanguage: 'en' } : {}),
+      inLanguage: 'en',
     })),
   }
 }
@@ -812,7 +966,7 @@ export function contactPageJsonLd(settings: PublicSiteSettings, locale: Locale =
     '@context': 'https://schema.org',
     '@type': 'ContactPage',
     url: `${SITE_ORIGIN}${locale === 'ru' ? ruPath('/contact') : '/contact'}`,
-    ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
+    inLanguage: locale,
     mainEntity: {
       '@id': `${SITE_ORIGIN}/#organization`,
       '@type': 'Organization',
@@ -839,7 +993,7 @@ export function definedTermSetJsonLd(
     '@id': `${url}#terms`,
     name: set.name,
     url,
-    ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
+    inLanguage: locale,
     hasDefinedTerm: terms.map((term) => ({
       '@type': 'DefinedTerm',
       '@id': `${url}#${term.id}`,
@@ -874,6 +1028,55 @@ function websiteRef(locale: Locale) {
   }
 }
 
+/** Generic WebPage anchor tying a utility or landing page to the WebSite and Organization. */
+export function webPageJsonLd(
+  page: { title: string; metaTitle?: string; description: string; path: string },
+  locale: Locale = 'en',
+  options?: { mainEntityFragment?: string },
+) {
+  const url = `${SITE_ORIGIN}${locale === 'ru' ? ruPath(page.path) : page.path}`
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': `${url}#page`,
+    url,
+    name: metaTitleOf(page),
+    description: page.description,
+    inLanguage: locale,
+    isPartOf: websiteRef(locale),
+    about: { '@id': `${SITE_ORIGIN}/#organization` },
+    ...(options?.mainEntityFragment
+      ? { mainEntity: { '@id': `${url}#${options.mainEntityFragment}` } }
+      : {}),
+  }
+}
+
+/**
+ * Manufacturing service node for commercial buyer landing pages (`FamilyLanding`). Connects the
+ * page's `#page` WebPage, FAQPage, and ItemList to the site-wide Organization without adding
+ * `Product` or `Offer` markup (preserving D10/D38 price-free guardrails).
+ */
+export function serviceJsonLd(
+  page: { title: string; metaTitle?: string; description: string; path: string },
+  serviceType: string,
+  locale: Locale = 'en',
+) {
+  const url = `${SITE_ORIGIN}${locale === 'ru' ? ruPath(page.path) : page.path}`
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    '@id': `${url}#service`,
+    name: metaTitleOf(page),
+    description: page.description,
+    serviceType,
+    url,
+    inLanguage: locale,
+    provider: { '@id': `${SITE_ORIGIN}/#organization` },
+    areaServed: locale === 'ru' ? AREA_SERVED_RU : 'Worldwide',
+    mainEntityOfPage: { '@id': `${url}#page` },
+  }
+}
+
 /** /about, as an `AboutPage` about the existing organization node. */
 export function aboutPageJsonLd(
   page: { title: string; description: string; path: string },
@@ -890,7 +1093,7 @@ export function aboutPageJsonLd(
     about: { '@id': `${SITE_ORIGIN}/#organization` },
     mainEntity: { '@id': `${SITE_ORIGIN}/#organization` },
     isPartOf: websiteRef(locale),
-    ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
+    inLanguage: locale,
   }
 }
 
@@ -927,7 +1130,7 @@ export function factoryPageJsonLd(
     about: { '@id': `${SITE_ORIGIN}/#organization` },
     ...(image.length > 0 ? { primaryImageOfPage: image[0], image } : {}),
     isPartOf: websiteRef(locale),
-    ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
+    inLanguage: locale,
   }
 }
 
@@ -953,7 +1156,7 @@ export function buyerQuestionsDatasetJsonLd(
     name: guide.title,
     description: guide.description,
     url: `${SITE_ORIGIN}${path}`,
-    ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
+    inLanguage: locale,
     creator: { '@id': `${SITE_ORIGIN}/#organization` },
     license: 'https://creativecommons.org/licenses/by/4.0/',
     isAccessibleForFree: true,
@@ -999,7 +1202,7 @@ export function videoObjectJsonLd(
     '@id': `${SITE_ORIGIN}${path}#video`,
     name: video.name,
     description: video.description,
-    ...(ru ? { inLanguage: 'ru' } : {}),
+    inLanguage: locale,
     thumbnailUrl: [video.thumbnailUrl],
     uploadDate: video.uploadDate,
     duration: video.duration,

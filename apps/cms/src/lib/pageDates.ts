@@ -46,8 +46,6 @@ const page = (on: string, words: string, ruOn: string, ruWords: string): PageDat
  * that still matched. (A byline's date is its branch commit's time instead, a few hours earlier
  * for #192; this file follows `main`, where the live page changed.)
  */
-/** The site check's words (2026-10-26): titles, em dashes, the factory and contact fixes. */
-const SITE_CHECK = '2026-10-26T16:22:42+05:00'
 
 /*
  * 27 Oct: the faster-taps work (#278) changed one line, the `Link` import, in 13 of the files
@@ -65,11 +63,6 @@ const SITE_CHECK = '2026-10-26T16:22:42+05:00'
  * lint run, and warnings never fail CI, so `noUnusedVariables` is an error since then.
  */
 
-/**
- * The guides index in five groups and the policies index's lists in one row (owner, 28 Nov 2026; audit).
- */
-const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
-
 /*
  * Russian section measured commit timestamps (backfilled from git history so every `/ru/*` page
  * carries the exact commit time its Russian copy last changed).
@@ -86,6 +79,13 @@ const RU_TRIM_DESCRIPTIONS = '2026-12-12T13:20:48+00:00'
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
 const WAVE_1_PRODUCT_LINES = '2026-12-19T08:42:10+05:00'
 const WAVE_1_MAIN_MERGE = '2026-12-19T11:49:38+05:00'
+/**
+ * Unified CMS JSON-LD entity graph: WebPage/Service anchors and inLanguage markup across buyer
+ * pages, utility routes, and legal pages (2026-12-20). Measured Asia/Karachi time from `date`.
+ * Replaced SITE_CHECK (2026-10-26T16:22:42+05:00) and EMPTY_SPACE (2026-11-28T19:33:57+05:00),
+ * kept here in history.
+ */
+const JSONLD_ENTITY_GRAPH = '2026-12-20T14:55:19+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 15 Dec 2026: added AREA_SERVED_RU in companyFacts.ru.ts for Russian Organization JSON-LD;
@@ -124,74 +124,74 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 19 Dec 2026: merged structured specTable on all 12 commercial family & product-line pages
   // (EN & RU) using GuideTable (#977) with wave-1 product-line launch and SiteClosing context (#973).
   '/custom-teamwear-manufacturer': page(
-    '2026-12-19T16:19:33+05:00',
-    '5f1dfeec8c66',
+    JSONLD_ENTITY_GRAPH,
+    'ce49eb51d0bd',
     '2026-12-19T13:38:00+05:00',
     '83d1d356fa9b',
   ),
   '/custom-activewear-manufacturer': page(
-    '2026-12-19T16:19:33+05:00',
-    '652f8233551f',
+    JSONLD_ENTITY_GRAPH,
+    '0493b285905b',
     '2026-12-19T13:38:00+05:00',
     '045954183059',
   ),
   '/custom-outerwear-manufacturer': page(
-    '2026-12-19T16:19:33+05:00',
-    '8f1e236d7ffc',
+    JSONLD_ENTITY_GRAPH,
+    'c3268b570818',
     '2026-12-19T08:38:09+05:00',
     '425ed76ba3cb',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    '2026-12-19T20:30:08+05:00',
-    '1b8fa7d68b34',
+    JSONLD_ENTITY_GRAPH,
+    '6123099da109',
     '2026-12-19T13:38:00+05:00',
     'f5cced48a075',
   ),
   '/custom-sports-accessories-manufacturer': page(
-    '2026-12-19T16:19:33+05:00',
-    'ab02455f6d13',
+    JSONLD_ENTITY_GRAPH,
+    '14313bdca4ee',
     '2026-12-19T13:38:00+05:00',
     'd3874318c033',
   ),
   '/custom-soccer-ball-manufacturer': page(
-    '2026-12-19T16:19:33+05:00',
-    'dff4583211a8',
+    JSONLD_ENTITY_GRAPH,
+    '00d09085ec9e',
     '2026-12-19T08:38:09+05:00',
     'f0bdb2ae3bab',
   ),
   '/custom-football-kit-manufacturer': page(
-    '2026-12-19T16:19:33+05:00',
-    '6d6958808dfb',
+    JSONLD_ENTITY_GRAPH,
+    'cf2b68acd240',
     '2026-12-19T08:38:09+05:00',
     '17dfcbe0d45f',
   ),
   '/custom-american-football-uniform-manufacturer': page(
-    '2026-12-19T16:19:33+05:00',
-    '486540f0319a',
+    JSONLD_ENTITY_GRAPH,
+    '9101d7690056',
     '2026-12-19T14:03:00+05:00',
     'aae8e270a5fd',
   ),
   '/custom-leggings-and-sports-bra-manufacturer': page(
-    '2026-12-19T16:19:33+05:00',
-    '362f0ff5f3b3',
+    JSONLD_ENTITY_GRAPH,
+    '124bdc21bedd',
     '2026-12-19T13:38:00+05:00',
     'c992a3d7bb06',
   ),
   '/custom-hoodie-and-tracksuit-manufacturer': page(
-    '2026-12-19T16:39:26+05:00',
-    '13214d23e5ff',
+    JSONLD_ENTITY_GRAPH,
+    'ee5ab73daba0',
     '2026-12-19T13:38:00+05:00',
     '90e7c52b4916',
   ),
   '/custom-sublimation-sportswear-manufacturer': page(
-    '2026-12-19T20:30:08+05:00',
-    'd98342b7040d',
+    JSONLD_ENTITY_GRAPH,
+    '643fc71598a2',
     '2026-12-19T13:38:00+05:00',
     '8e8a13083b6f',
   ),
   '/low-moq-sportswear-manufacturer': page(
-    '2026-12-19T20:30:08+05:00',
-    '4d810beca9cf',
+    JSONLD_ENTITY_GRAPH,
+    '4c622414a784',
     '2026-12-19T13:38:00+05:00',
     '348125d5f5d8',
   ),
@@ -207,38 +207,38 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     '2026-12-16T15:07:40+05:00',
     'e7005aa3877b',
   ),
-  '/policies': page(EMPTY_SPACE, 'a164ef8730e8', RU_SEO_TITLES, 'c66339b22ac3'),
-  '/community': page('2026-12-16T10:27:16+05:00', 'b0965969760e', RU_AUDIT_POLISH, '6cf71c8a00cc'),
+  '/policies': page(JSONLD_ENTITY_GRAPH, '11a34e31f4f8', RU_SEO_TITLES, 'c66339b22ac3'),
+  '/community': page(JSONLD_ENTITY_GRAPH, '3121d008d350', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
-  '/press': page('2026-12-17T23:56:00+05:00', '3b3e4e316303', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
-  '/faq': page('2026-12-18T19:37:00-08:00', 'e90384a5b506', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
+  '/press': page(JSONLD_ENTITY_GRAPH, '5a578f8be3b0', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
+  '/faq': page(JSONLD_ENTITY_GRAPH, 'cf00fa6aaad4', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
   '/faq/orders-and-samples': page(
-    WAVE_1_MAIN_MERGE,
-    '731510cf360d',
+    JSONLD_ENTITY_GRAPH,
+    '1cf7fff3b43c',
     WAVE_1_PRODUCT_LINES,
     '7104c61d0a62',
   ),
   '/faq/quality-and-certifications': page(
-    '2026-12-19T16:19:33+05:00',
-    '590f4b108ccd',
+    JSONLD_ENTITY_GRAPH,
+    'b923bfb6c4cd',
     '2026-12-19T16:19:33+05:00',
     '02ac01ddfd94',
   ),
   '/faq/shipping-and-importing': page(
-    WAVE_1_MAIN_MERGE,
-    '3727204e4a09',
+    JSONLD_ENTITY_GRAPH,
+    '4f9d03bef7dd',
     WAVE_1_PRODUCT_LINES,
     '1a7f2fffb14a',
   ),
   '/faq/fabrics-and-printing': page(
-    WAVE_1_MAIN_MERGE,
-    '1cb3f805c269',
+    JSONLD_ENTITY_GRAPH,
+    '2cc17f7caeae',
     WAVE_1_PRODUCT_LINES,
     '8f39e1943179',
   ),
   '/faq/working-with-us': page(
-    WAVE_1_MAIN_MERGE,
-    'bc15d680ff55',
+    JSONLD_ENTITY_GRAPH,
+    '2b5daf651441',
     WAVE_1_PRODUCT_LINES,
     '067f6f57d105',
   ),
@@ -323,13 +323,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 14 Dec 2026: added "or video-call booking link" ("или запись на видеозвонок") to the Google
   // Analytics and Meta Pixel contact_click sentences on /privacy and /ru/privacy (replaces
   // RU_PRIVACY_STITCH, 2026-12-12T13:29:49+05:00).
-  '/privacy': page(
-    '2026-12-19T21:55:43+05:00',
-    'b9fc5f9796fb',
-    '2026-12-19T21:51:35+05:00',
-    'b5d704f768bf',
-  ),
-  '/terms': page(SITE_CHECK, '852a77676dab', RU_AUDIT_POLISH, 'b9fbb8667711'),
+  '/privacy': page(JSONLD_ENTITY_GRAPH, 'a8c8b8c5abc8', JSONLD_ENTITY_GRAPH, '52955a59152d'),
+  '/terms': page(JSONLD_ENTITY_GRAPH, '514ae6a1c33b', JSONLD_ENTITY_GRAPH, '1380d4ac19a4'),
 }
 
 /** The date of a page this registry holds, in the requested language (`en` by default). */

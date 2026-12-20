@@ -1,7 +1,11 @@
 import { buildContextualWhatsAppUrl, DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { differentDay, formatPostDate, JOURNAL_HUB, JOURNAL_PATH } from '../../lib/journal'
 import type { JournalPostView } from '../../lib/journalPublic'
-import { blogPostingJsonLd, breadcrumbTrailJsonLd } from '../../lib/structuredData'
+import {
+  blogPostingJsonLd,
+  breadcrumbTrailJsonLd,
+  journalAuthorJsonLdInput,
+} from '../../lib/structuredData'
 import { ArticleImage, LinkList, SiteClosing } from './ArticleParts'
 import { Breadcrumb } from './Breadcrumb'
 import { JournalBody } from './JournalBody'
@@ -49,7 +53,7 @@ export function JournalPost({
           image: post.share ?? post.hero,
           datePublished: post.publishedAt,
           dateModified: post.updatedAt,
-          author: post.author ? { name: post.author.name, url: post.author.url } : null,
+          author: journalAuthorJsonLdInput(post.author),
         })}
       />
 

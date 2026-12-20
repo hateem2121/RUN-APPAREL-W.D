@@ -30,7 +30,13 @@ import { faqTopicAtRu, guideAtRu } from '../../lib/i18n/ruNames'
 import { t } from '../../lib/i18n/ui'
 import { type Locale, ruPath } from '../../lib/locale'
 import { garmentPagesFor } from '../../lib/seo'
-import { breadcrumbJsonLd, faqJsonLd, productListJsonLd } from '../../lib/structuredData'
+import {
+  breadcrumbJsonLd,
+  faqJsonLd,
+  productListJsonLd,
+  serviceJsonLd,
+  webPageJsonLd,
+} from '../../lib/structuredData'
 import { trustLinksFor } from '../../lib/trustLinks'
 import { LinkList } from './ArticleParts'
 import { ClientQuotes } from './ClientQuotes'
@@ -246,8 +252,10 @@ export function FamilyLanding({
 
   return (
     <>
+      <JsonLd data={webPageJsonLd(page, locale, { mainEntityFragment: 'service' })} />
+      <JsonLd data={serviceJsonLd(page, ru ? familyName(family.name) : family.name, locale)} />
       <JsonLd data={breadcrumbJsonLd(page, locale)} />
-      <JsonLd data={faqJsonLd(page.questions, locale)} />
+      <JsonLd data={faqJsonLd(page.questions, locale, page.path)} />
       {garments.length > 0 ? (
         <JsonLd
           data={productListJsonLd(
@@ -256,6 +264,7 @@ export function FamilyLanding({
               ? `RUN APPAREL: ${familyName(family.name)} в 3D`
               : `RUN APPAREL ${family.name} in 3D`,
             locale,
+            page.path,
           )}
         />
       ) : null}
