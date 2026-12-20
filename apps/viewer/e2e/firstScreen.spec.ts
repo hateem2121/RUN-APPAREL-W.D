@@ -130,6 +130,13 @@ for (const textSize of [100, 125, 150]) {
     // The app takes over: the page is the app's from here.
     await expect(page.locator('[data-first-screen]')).toHaveCount(0, { timeout: 15_000 })
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/Velocity Performance/i)
+    // Wait one pre-paint frame so Linux WebKit propagates `startActionBarHeight()`'s `--action-bar-h`
+    // write from `<html>` into `.stage-block`'s `calc(var(--action-bar-h) + 36px)` (measured on
+    // iPhone 13 WebKit: synchronous read right after commit still saw 108px, giving -6px at 100% and
+    // +9px at 150%; on the first rAF it reads 102px / 110px / 117px, matching `before` within 1px).
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    )
     const after = await boxes(page)
     expect(
       await page.evaluate(

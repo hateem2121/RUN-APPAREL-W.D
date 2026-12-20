@@ -466,14 +466,17 @@ export default function App() {
   /**
    * Keep the stage band's bottom reserve equal to the action bar's real height.
    *
-   * Runs after the ready render, because the bar does not exist before it. See
+   * Runs in a layout effect after the ready render, because the bar does not exist before
+   * it and `useEffect` leaves `--action-bar-h` at its 72px default across the commit
+   * boundary (measured on iPhone 13 WebKit in `e2e/firstScreen.spec.ts`: canvas jumped
+   * -6px at 100% text / +9px at 150% text when the app replaced the first screen). See
    * `lib/actionBarHeight.ts` for why this is measured rather than computed: the bar
    * grows with the visitor's text-size setting since the type scale became rem, and
    * between Chrome's "Large" and "Very Large" its labels wrap and it jumps 30px at
    * once — not a function any CSS expression fits.
    */
   const ready = state.kind === 'ready'
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!ready) return
     return startActionBarHeight()
   }, [ready])
