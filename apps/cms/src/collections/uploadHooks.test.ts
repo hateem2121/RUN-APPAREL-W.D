@@ -271,6 +271,251 @@ describe('Media.beforeDelete — the hole that left a live product with an empty
     })
     await expect(mediaDelete({ id: 42, req: reqWith({ find }) })).rejects.toThrow('D1 unavailable')
   })
+
+  /*
+   * Database round trips and concurrency (parallelize & slim Media.beforeDelete).
+   *
+   * Baseline before this change: 5 sequential `req.payload.find` calls without
+   * `pagination: false`, `joins: false`, or `select` (plus a serial `journal-posts`
+   * pagination loop) cost at least 11 serial D1 round trips on an unused media delete
+   * (products: read + COUNT + rawUploads join = 3; journal hero/share, journal body,
+   * case-studies, authors: read + COUNT = 2 each; 11 × ~0.4 s ENAM RTT ≈ 4.4 s).
+   *
+   * After this change: 5 single-trip queries (`pagination: false`, `joins: false`,
+   * minimal `select`) launched concurrently in 1 parallel wave (5 total D1 trips,
+   * 1 wave ≈ 0.4 s ENAM RTT).
+   */
+  describe('database round trips, projections, concurrency, and precedence', () => {
+    /** Same round-trip formula as `publicViewer.test.ts` (read + COUNT + join). */
+    const tripsFor = (args: FindArgs): number =>
+      1 + (args.pagination === false ? 0 : 1) + (args.joins === false ? 0 : 1)
+
+    it('the trip counter sees the baseline cost (control) and the slimmed cost', () => {
+      const ENAM_RTT_MS = 400
+      // Baseline: products (read + COUNT + rawUploads join = 3) + 4 collections without
+      // join fields (read + COUNT = 2 each) = 11 serial D1 round trips (~4.4 s).
+      const baselineSerialTrips = tripsFor({}) + 4 * tripsFor({ joins: false })
+      expect(baselineSerialTrips).toBe(11)
+      expect(baselineSerialTrips * ENAM_RTT_MS).toBe(4400)
+
+      // After fix: 5 single-trip queries in 1 parallel wave (~0.4 s).
+      expect(tripsFor({ pagination: false, joins: false })).toBe(1)
+    })
+
+    it('passes pagination: false, joins: false, depth: 0, and minimal select on all 5 queries', async () => {
+      const find = makeFind([])
+      await mediaDelete({ id: 42, req: reqWith({ find }) })
+
+      expect(find).toHaveBeenCalledTimes(5)
+
+      const calls = find.mock.calls.map(([args]) => args)
+      for (const args of calls) {
+        expect(args, 'a COUNT or join came back').toMatchObject({
+          depth: 0,
+          pagination: false,
+          joins: false,
+        })
+        expect(args.select, 'every query must project only required fields').toBeDefined()
+      }
+
+      const totalTrips = calls.reduce((sum, args) => sum + tripsFor(args), 0)
+      expect(totalTrips, '5 single-trip queries with zero COUNT(*) and zero joins').toBe(5)
+
+      expect(calls[0]).toMatchObject({
+        collection: 'products',
+        limit: 5,
+        depth: 0,
+        pagination: false,
+        joins: false,
+        select: { productName: true },
+      })
+      expect(calls[1]).toMatchObject({
+        collection: 'journal-posts',
+        limit: 5,
+        depth: 0,
+        pagination: false,
+        joins: false,
+        select: { title: true },
+      })
+      expect(calls[1]?.where).toBeDefined()
+      expect(calls[2]).toMatchObject({
+        collection: 'journal-posts',
+        depth: 0,
+        pagination: false,
+        joins: false,
+        select: { title: true, body: true },
+      })
+      expect(calls[2]?.where).toBeUndefined()
+      expect(calls[2]?.page).toBeUndefined()
+      expect(calls[3]).toMatchObject({
+        collection: 'case-studies',
+        limit: 5,
+        depth: 0,
+        pagination: false,
+        joins: false,
+        select: { title: true },
+      })
+      expect(calls[4]).toMatchObject({
+        collection: 'authors',
+        limit: 5,
+        depth: 0,
+        pagination: false,
+        joins: false,
+        select: { name: true },
+      })
+    })
+
+    it('starts all 5 reference queries concurrently before any single query resolves', async () => {
+      const started: string[] = []
+      const resolvers: Array<() => void> = []
+
+      const find = vi.fn((args: FindArgs) => {
+        const label =
+          args.collection === 'journal-posts'
+            ? args.where
+              ? 'journal-posts:refs'
+              : 'journal-posts:body'
+            : String(args.collection)
+        started.push(label)
+        return new Promise<FindResult>((resolve) => {
+          resolvers.push(() => resolve({ docs: [] }))
+        })
+      })
+
+      const pending = mediaDelete({ id: 42, req: reqWith({ find }) })
+
+      // All 5 queries must have started synchronously in one parallel wave before
+      // any of their promises have resolved.
+      expect(started).toEqual([
+        'products',
+        'journal-posts:refs',
+        'journal-posts:body',
+        'case-studies',
+        'authors',
+      ])
+      expect(resolvers).toHaveLength(5)
+
+      for (const resolve of resolvers) resolve()
+      await expect(pending).resolves.toBeUndefined()
+    })
+
+    it('scans all journal posts from the single pagination: false query for embedded media', async () => {
+      const find = vi.fn(async (args: FindArgs) => {
+        if (args.collection === 'journal-posts' && !args.where) {
+          return {
+            docs: [
+              { id: 1, title: 'Unrelated post', body: { root: { children: [] } } },
+              {
+                id: 2,
+                title: 'Embedded post',
+                body: {
+                  root: {
+                    children: [
+                      {
+                        type: 'paragraph',
+                        children: [{ type: 'upload', relationTo: 'media', value: 42 }],
+                      },
+                    ],
+                  },
+                },
+              },
+            ],
+          }
+        }
+        return { docs: [] }
+      })
+
+      const error = (await mediaDelete({ id: 42, req: reqWith({ find }) }).catch(
+        (e: unknown) => e,
+      )) as Error & { status?: number }
+      expect(error.message).toContain('Embedded post')
+      expect(error.status).toBe(400)
+      const bodyScanCalls = find.mock.calls.filter(
+        ([args]) => args.collection === 'journal-posts' && !args.where,
+      )
+      expect(bodyScanCalls).toHaveLength(1)
+    })
+
+    it('preserves exact error precedence when multiple collections reference the same file', async () => {
+      const bodyDoc = {
+        id: 9,
+        title: 'Body Post',
+        body: {
+          root: {
+            children: [{ type: 'upload', relationTo: 'media', value: 42 }],
+          },
+        },
+      }
+
+      const runWith = async (present: {
+        products?: boolean
+        journalRefs?: boolean
+        journalBody?: boolean
+        caseStudies?: boolean
+        authors?: boolean
+      }) => {
+        const find = vi.fn(async (args: FindArgs) => {
+          if (args.collection === 'products' && present.products) {
+            return { docs: [{ productName: 'X-MILO PRO BIB' }] }
+          }
+          if (args.collection === 'journal-posts' && args.where && present.journalRefs) {
+            return { docs: [{ title: 'Hero Post' }] }
+          }
+          if (args.collection === 'journal-posts' && !args.where && present.journalBody) {
+            return { docs: [bodyDoc] }
+          }
+          if (args.collection === 'case-studies' && present.caseStudies) {
+            return { docs: [{ title: 'Case Study One' }] }
+          }
+          if (args.collection === 'authors' && present.authors) {
+            return { docs: [{ name: 'Sam Taylor' }] }
+          }
+          return { docs: [] }
+        })
+        return (await mediaDelete({ id: 42, req: reqWith({ find }) }).catch(
+          (e: unknown) => e,
+        )) as Error & { status?: number }
+      }
+
+      // 1. products beats everything else
+      const e1 = await runWith({
+        products: true,
+        journalRefs: true,
+        journalBody: true,
+        caseStudies: true,
+        authors: true,
+      })
+      expect(e1.status).toBe(400)
+      expect(e1.message).toContain('X-MILO PRO BIB')
+
+      // 2. journal-posts hero/share beats journal body, case-studies, authors
+      const e2 = await runWith({
+        journalRefs: true,
+        journalBody: true,
+        caseStudies: true,
+        authors: true,
+      })
+      expect(e2.status).toBe(400)
+      expect(e2.message).toContain('Hero Post')
+
+      // 3. journal-posts body beats case-studies and authors
+      const e3 = await runWith({
+        journalBody: true,
+        caseStudies: true,
+        authors: true,
+      })
+      expect(e3.status).toBe(400)
+      expect(e3.message).toContain('Body Post')
+
+      // 4. case-studies beats authors
+      const e4 = await runWith({
+        caseStudies: true,
+        authors: true,
+      })
+      expect(e4.status).toBe(400)
+      expect(e4.message).toContain('Case Study One')
+    })
+  })
 })
 
 describe('RawUploads.beforeValidate', () => {
