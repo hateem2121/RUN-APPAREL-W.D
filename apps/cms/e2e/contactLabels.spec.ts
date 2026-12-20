@@ -15,7 +15,6 @@ import { scriptsHaveRun } from './pageReady'
 const FIELDS = [
   'inquiry-name',
   'inquiry-email',
-  'inquiry-phone-code',
   'inquiry-phone',
   'inquiry-message',
   'garment-picker-search',

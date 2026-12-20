@@ -573,8 +573,10 @@ describe('a buyer-page link can pre-fill category context from an allowlisted ha
 
   it('keeps phone and message guidance notes concise and free of the word optional', () => {
     expect(PHONE_FIELD_NOTE).toMatch(/WhatsApp/i)
+    expect(PHONE_FIELD_NOTE).toContain('+44 7700 900123')
     expect(PHONE_FIELD_NOTE).not.toMatch(/\boptional\b/i)
     expect(PHONE_FIELD_NOTE_RU).toContain('WhatsApp')
+    expect(PHONE_FIELD_NOTE_RU).toContain('+44 7700 900123')
     expect(MESSAGE_FIELD_NOTE).not.toMatch(/\boptional\b/i)
     expect(MESSAGE_FIELD_NOTE_RU.length).toBeGreaterThan(10)
   })
