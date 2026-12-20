@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { FOOTER_FACTS, type FooterFacts, problems } from '../../../scripts/apply-footer-facts.mjs'
-import { LEAD_TIME } from './lib/companyFacts'
+import { FACTS, LEAD_TIME, STANDARD_MINIMUM } from './lib/companyFacts'
 import { buildLlmsTxt, PROFILES } from './lib/llmsTxt'
 
 /**
@@ -70,9 +70,13 @@ describe('the footer facts the owner supplied, 2026-09-16', () => {
   })
 
   it("carry the owner's own words, not the field help text's example", () => {
-    // The field's description suggests "50 pcs per style"; the owner said "50 pieces per
-    // style". Their words win — this is their company speaking to their buyers.
-    expect(FOOTER_FACTS.capacity.moq).toBe('50 pieces per style')
+    // 2026-12-11 standard MOQ rule: 250 pieces per style standard clothing MOQ with a
+    // 50-piece first-order test run (46 characters, within the 48-character CMS limit).
+    const firstOrderMinimum =
+      FACTS.find((entry) => entry.label.startsWith('Minimum order'))?.value ?? ''
+    expect(FOOTER_FACTS.capacity.moq).toBe('250 pieces per style (50 first-order test run)')
+    expect(FOOTER_FACTS.capacity.moq).toContain(STANDARD_MINIMUM)
+    expect(FOOTER_FACTS.capacity.moq).toContain(firstOrderMinimum)
     // F16 (owner, 2026-10-07): "usually", as the live footer has said since that day.
     expect(FOOTER_FACTS.capacity.leadTime).toBe('usually 2–4 weeks from order confirmation')
   })

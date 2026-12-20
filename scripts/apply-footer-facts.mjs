@@ -44,7 +44,8 @@ const GLOBAL_SLUG = 'site-settings'
  */
 export const FOOTER_FACTS = {
   capacity: {
-    moq: '50 pieces per style',
+    // 2026-12-11 standard MOQ rule (46 characters, within the 48-character CMS limit).
+    moq: '250 pieces per style (50 first-order test run)',
     leadTime: 'usually 2–4 weeks from order confirmation',
     hoursFirstDay: 'mon',
     hoursLastDay: 'sat',

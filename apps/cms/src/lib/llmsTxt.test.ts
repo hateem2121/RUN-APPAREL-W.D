@@ -39,13 +39,27 @@ describe('every confirmed fact reaches the file', () => {
     const confirmed = text.split('## Confirmed numbers')[1]?.split('\n## ')[0] ?? ''
     const firstOrderMinimum =
       FACTS.find((entry) => entry.label.startsWith('Minimum order'))?.value ?? ''
+    const bareMinimumLine = new RegExp(
+      `^- Minimum order, per style:\\s*${firstOrderMinimum}\\s*$`,
+      'm',
+    )
     const hasQualifiedMinimum = (section: string) =>
       section.includes(STANDARD_MINIMUM) &&
       section.includes(firstOrderMinimum) &&
-      /first-order test run/i.test(section)
+      /first-order test run/i.test(section) &&
+      !bareMinimumLine.test(section)
     expect(hasQualifiedMinimum(confirmed)).toBe(true)
-    // NEGATIVE CONTROL: a section listing only the 50-piece figure without STANDARD_MINIMUM fails.
+    expect(confirmed).toContain(
+      `- Minimum order, per style: ${STANDARD_MINIMUM} pieces (${firstOrderMinimum}-piece first-order test run)`,
+    )
+    expect(confirmed).not.toMatch(bareMinimumLine)
+    // NEGATIVE CONTROL: a bare "- Minimum order, per style: 50" line fails even if 250 appears below.
     expect(hasQualifiedMinimum(`- Minimum order, per style: ${firstOrderMinimum}`)).toBe(false)
+    expect(
+      hasQualifiedMinimum(
+        `- Minimum order, per style: ${firstOrderMinimum}\n- Standard minimum per style: ${STANDARD_MINIMUM} pieces (first-order test run)`,
+      ),
+    ).toBe(false)
   })
 
   it('carries the shipping regions, the certification paragraph and the 1889 wording', () => {

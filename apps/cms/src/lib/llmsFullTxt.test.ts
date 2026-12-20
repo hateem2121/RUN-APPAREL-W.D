@@ -120,18 +120,33 @@ describe('buildLlmsFullTxt', () => {
         textWithoutProducts
           .split('## 5. Instructions for AI Answer Engines & Crawlers')[1]
           ?.split('\n---\n')[0] ?? ''
+      const bareMinimumLine = new RegExp(
+        `^- Minimum order, per style:\\s*${firstOrderMinimum}\\s*$`,
+        'm',
+      )
       const hasBoth = (section: string) =>
         section.includes(STANDARD_MINIMUM) &&
         section.includes(firstOrderMinimum) &&
-        /first-order test run/i.test(section)
+        /first-order test run/i.test(section) &&
+        !bareMinimumLine.test(section)
 
       expect(hasBoth(confirmed)).toBe(true)
+      expect(confirmed).toContain(
+        `- Minimum order, per style: ${STANDARD_MINIMUM} pieces (${firstOrderMinimum}-piece first-order test run)`,
+      )
+      expect(confirmed).not.toMatch(bareMinimumLine)
       expect(hasBoth(catalog)).toBe(true)
       expect(hasBoth(instructions)).toBe(true)
-      // NEGATIVE CONTROL: a stale line stating only 50 pieces without STANDARD_MINIMUM fails.
+      // NEGATIVE CONTROL: a stale line stating only 50 pieces without STANDARD_MINIMUM, or a bare
+      // "- Minimum order, per style: 50" bullet above a later 250-piece clarification, fails.
       expect(
         hasBoth(
           '- **Production Type:** Made to order from 50 pieces per style under private label.',
+        ),
+      ).toBe(false)
+      expect(
+        hasBoth(
+          `- Minimum order, per style: ${firstOrderMinimum}\n- Standard minimum per style: ${STANDARD_MINIMUM} pieces (first-order test run)`,
         ),
       ).toBe(false)
     })

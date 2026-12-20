@@ -152,12 +152,27 @@ export function buildRussianTwinLines(siteOrigin: string): string {
     .join('\n')
 }
 
+/**
+ * Format `FACTS` as Markdown bullets for `/llms.txt` and `/llms-full.txt`.
+ *
+ * `FACTS[1]` stays `{ value: '50', label: 'Minimum order, per style' }` for existing callers,
+ * while the machine-readable indexes lead with `STANDARD_MINIMUM` (250) and qualify the
+ * 50-piece figure as a first-order test run inline so an extractor never sees a bare `50`.
+ */
+export function buildConfirmedFactsLines(): string {
+  return FACTS.map((fact) =>
+    fact.label.startsWith('Minimum order')
+      ? `- ${fact.label}: ${STANDARD_MINIMUM} pieces (${fact.value}-piece first-order test run)`
+      : `- ${fact.label}: ${fact.value}`,
+  ).join('\n')
+}
+
 /** American spelling throughout — owner decision, `docs/CUSTOMISATION-COPY-2026-09-04.md`. */
 export function buildLlmsTxt(siteOrigin: string, content: LlmsDynamicContent = {}): string {
   const publishedCaseStudies = content.caseStudies ?? []
   const publishedPosts = content.posts ?? []
   const profiles = PROFILES.map((p) => `- [${p.label}](${p.url})`).join('\n')
-  const facts = FACTS.map((fact) => `- ${fact.label}: ${fact.value}`).join('\n')
+  const facts = buildConfirmedFactsLines()
   const firstOrderMinimum =
     FACTS.find((fact) => fact.label.startsWith('Minimum order'))?.value ?? ''
   // Each family's one list: its own page, or its group on the products page (polish S1). The
@@ -259,7 +274,7 @@ These are stated on ${siteOrigin} and were confirmed by the company on 2026-09-0
 are capacity figures, not offers, and any of them can be put in writing on request.
 
 ${facts}
-- Standard minimum per style (confirmed 2026-12-11): ${STANDARD_MINIMUM} pieces per style for clothing; the ${firstOrderMinimum}-piece figure above is a first-order test run (soccer balls and accessories start at ${firstOrderMinimum}).
+- Standard minimum per style (confirmed 2026-12-11): ${STANDARD_MINIMUM} pieces per style for clothing, with a ${firstOrderMinimum}-piece first-order test run (soccer balls and accessories start at ${firstOrderMinimum}).
 - Football kit minimum (confirmed 2026-12-06): ${FOOTBALL_KIT_MINIMUM_SENTENCE}
 
 Where we ship: ${SHIPS_TO}

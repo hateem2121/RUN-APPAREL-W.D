@@ -182,6 +182,9 @@ export const FOOTER_RU: Readonly<Record<string, string>> = {
   'Have a garment that needs making properly?': 'Есть изделие, которое нужно сшить на совесть?',
   'Send a tech pack, a sketch, or just the idea.': 'Пришлите техпакет, эскиз или просто идею.',
   'Reply within 24 hours': 'Ответим в течение 24 часов',
+  'MOQ 250 pieces per style (50 first-order test run)':
+    'Минимальная партия — 250 шт. на модель (пробный первый заказ — 50 шт.)',
+  // Legacy key kept until an admin saves the updated capacity.moq value in the live CMS.
   'MOQ 50 pieces per style': 'Минимальная партия — 50 шт. на модель',
   'Lead time usually 2–4 weeks from order confirmation':
     'Срок производства — обычно 2–4 недели с момента подтверждения заказа',

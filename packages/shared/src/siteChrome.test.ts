@@ -74,6 +74,10 @@ describe('the site chrome in two languages', () => {
   it('translates a CMS footer line only when its exact English is known', () => {
     const [english, russian] = Object.entries(FOOTER_RU)[0]!
     expect(ruFooter(english)).toBe(russian)
+    expect(ruFooter('MOQ 250 pieces per style (50 first-order test run)')).toBe(
+      'Минимальная партия — 250 шт. на модель (пробный первый заказ — 50 шт.)',
+    )
+    expect(ruFooter('MOQ 50 pieces per style')).toBe('Минимальная партия — 50 шт. на модель')
     expect(ruFooter('A line typed today')).toBe('A line typed today')
   })
 

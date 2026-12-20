@@ -192,7 +192,7 @@ export const SiteSettings: GlobalConfig = {
           name: 'moq',
           type: 'text',
           maxLength: 48,
-          admin: { description: 'e.g. "50 pcs per style"' },
+          admin: { description: 'e.g. "250 pieces per style (50 first-order test run)"' },
         },
         {
           name: 'leadTime',

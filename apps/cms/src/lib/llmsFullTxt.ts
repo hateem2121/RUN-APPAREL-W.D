@@ -33,7 +33,7 @@ import { DIAGRAM_WORDS } from './guideDiagrams'
 import { BALL_WORDS, CBM_WORDS, GSM_WORDS, YARN_WORDS } from './guideTools'
 import { JOURNAL_HUB, JOURNAL_PATH } from './journal'
 import type { JournalPostView } from './journalPublic'
-import { buildRussianTwinLines, type LlmsDynamicContent } from './llmsTxt'
+import { buildConfirmedFactsLines, buildRussianTwinLines, type LlmsDynamicContent } from './llmsTxt'
 import { ruPath } from './locale'
 import { ORDER_PHASES } from './orderProcess'
 import { POLICIES, POLICIES_INDEX } from './policies'
@@ -258,7 +258,7 @@ export function buildLlmsFullTxt(
 ): string {
   const publishedCaseStudies = content.caseStudies ?? []
   const publishedPosts = content.posts ?? []
-  const facts = FACTS.map((fact) => `- ${fact.label}: ${fact.value}`).join('\n')
+  const facts = buildConfirmedFactsLines()
 
   const factoryStages = FACTORY_PAGE.walkthrough.stages
     .map((stage, index) => `${index + 1}. **${stage.title}:** ${stage.body} *(${stage.badge})*`)
@@ -351,7 +351,7 @@ These capacity figures were confirmed by the company on 2026-09-07 and are state
 They are operational capabilities, not fixed quotes, and can be confirmed in writing upon inquiry:
 
 ${facts}
-- Standard minimum per style (confirmed 2026-12-11): ${STANDARD_MINIMUM} pieces per style for clothing; the ${FIRST_ORDER_MINIMUM}-piece figure above is a first-order test run (soccer balls and accessories start at ${FIRST_ORDER_MINIMUM}).
+- Standard minimum per style (confirmed 2026-12-11): ${STANDARD_MINIMUM} pieces per style for clothing, with a ${FIRST_ORDER_MINIMUM}-piece first-order test run (soccer balls and accessories start at ${FIRST_ORDER_MINIMUM}).
 - Football kit minimum (confirmed 2026-12-06): ${FOOTBALL_KIT_MINIMUM_SENTENCE}
 
 - Where we ship: ${SHIPS_TO}
