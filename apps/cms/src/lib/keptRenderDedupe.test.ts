@@ -32,6 +32,8 @@ vi.mock('next/navigation', () => ({ notFound: notFoundMock }))
 const content = await import('./content')
 const journalDetailRoute = await import('../app/(frontend)/journal/[slug]/page')
 const caseStudyDetailRoute = await import('../app/(frontend)/case-studies/[slug]/page')
+const caseStudyIndexRoute = await import('../app/(frontend)/case-studies/page')
+const russianCaseStudyIndexRoute = await import('../app/(ru)/ru/case-studies/page')
 const journalIndexRoute = await import('../app/(frontend)/journal/page')
 
 const SAMPLE_SETTINGS = {
@@ -133,6 +135,10 @@ describe('per-render deduplication during kept-page draws', () => {
     await drawnToKeep(async () => {
       await Promise.all([content.getProductCards(), content.getProductCards()])
       await content.getProductCards()
+      await Promise.all([
+        content.getProductCardsBySlugs(['core-hoodie', 'second-garment']),
+        content.getProductCardsBySlugs(['second-garment', 'core-hoodie']),
+      ])
 
       await Promise.all([content.getJournalPosts(), content.getJournalPosts()])
       await content.getJournalPosts()
@@ -145,6 +151,10 @@ describe('per-render deduplication during kept-page draws', () => {
       await content.getJournalPost('another-slug')
 
       await Promise.all([content.getCaseStudies(), content.getCaseStudies()])
+      await Promise.all([
+        content.getCaseStudiesWithGarments(),
+        content.getCaseStudiesWithGarments(),
+      ])
       await Promise.all([content.getClientQuotes(), content.getClientQuotes()])
       await content.getClientQuotes()
 
@@ -164,12 +174,13 @@ describe('per-render deduplication during kept-page draws', () => {
       },
       {},
     )
-    // products: 1, journal-posts: 1 list + 2 distinct slugs = 3,
-    // case-studies: 1 full list + 1 depth-0 quotes list + 2 distinct slugs = 4
+    // products: 1 full catalog + 1 coalesced slug batch = 2,
+    // journal-posts: 1 list + 2 distinct slugs = 3,
+    // case-studies: 1 light list + 1 garments list + 1 depth-0 quotes list + 2 distinct slugs = 5
     expect(countsByCollection).toEqual({
-      products: 1,
+      products: 2,
       'journal-posts': 3,
-      'case-studies': 4,
+      'case-studies': 5,
     })
   })
 
@@ -444,5 +455,89 @@ describe('simulated kept-render route benchmark (50ms D1 latency per query)', ()
     expect(journalSlug.findQueries).toBe(1) // journal-post(slug)
     expect(caseStudySlug.settingsQueries).toBe(1)
     expect(caseStudySlug.findQueries).toBe(1) // case-study(slug)
+  })
+
+  it('records query counts and hydrated product rows across all three case-study routes with linked garments', async () => {
+    const linkedGarments = [
+      SAMPLE_PRODUCT,
+      { ...SAMPLE_PRODUCT, id: 2, slug: 'tempo-shell', productName: 'Tempo Shell' },
+    ]
+    const catalog = [
+      ...linkedGarments,
+      ...Array.from({ length: 18 }, (_, i) => ({
+        ...SAMPLE_PRODUCT,
+        id: i + 3,
+        slug: `extra-product-${i + 1}`,
+        productName: `Extra Product ${i + 1}`,
+      })),
+    ]
+    const studies = [
+      { ...SAMPLE_CASE_STUDY, slug: 'study-1', relatedProducts: [linkedGarments[0]] },
+      { ...SAMPLE_CASE_STUDY, slug: 'study-2', relatedProducts: [linkedGarments[1]] },
+      { ...SAMPLE_CASE_STUDY, slug: 'study-3', relatedProducts: [linkedGarments[0]] },
+    ]
+
+    let hydratedProductRows = 0
+    payload.find.mockImplementation(
+      async (args: { collection: string; where?: Record<string, unknown>; limit?: number }) => {
+        if (args.collection === 'case-studies') {
+          const slugMatch = /"slug":\{"equals":"([^"]+)"\}/.exec(
+            JSON.stringify(args.where ?? {}),
+          )?.[1]
+          return { docs: slugMatch ? studies.filter((s) => s.slug === slugMatch) : studies }
+        }
+        if (args.collection === 'products') {
+          const inMatch = /"slug":\{"in":(\[[^\]]*\])\}/.exec(JSON.stringify(args.where ?? {}))?.[1]
+          const slugs = inMatch ? (JSON.parse(inMatch) as string[]) : null
+          const docs = (slugs ? catalog.filter((p) => slugs.includes(p.slug)) : catalog).slice(
+            0,
+            args.limit ?? catalog.length,
+          )
+          hydratedProductRows += docs.length
+          return { docs }
+        }
+        return { docs: [] }
+      },
+    )
+
+    // `/case-studies` (before: 1 + 3 + 1 = 5 find queries hydrating 20 products; after: 2 find queries hydrating 2 products)
+    hydratedProductRows = 0
+    const enIndex = await measureRoute('/case-studies (3 studies, 2 linked garments)', async () => {
+      await content.getSiteSettings()
+      await caseStudyIndexRoute.default()
+    })
+    const enHydrated = hydratedProductRows
+
+    // `/ru/case-studies` (same 2 bounded queries)
+    hydratedProductRows = 0
+    const ruIndex = await measureRoute(
+      '/ru/case-studies (3 studies, 2 linked garments)',
+      async () => {
+        await content.getSiteSettings()
+        await russianCaseStudyIndexRoute.default()
+      },
+    )
+    const ruHydrated = hydratedProductRows
+
+    // `/case-studies/[slug]` (1 coalesced case-study query + 1 targeted product query hydrating 1 product)
+    hydratedProductRows = 0
+    const detail = await measureRoute('/case-studies/[slug] (1 linked garment)', async () => {
+      const params = Promise.resolve({ slug: 'study-1' })
+      await content.getSiteSettings()
+      await caseStudyDetailRoute.generateMetadata({ params })
+      await caseStudyDetailRoute.default({ params })
+    })
+    const detailHydrated = hydratedProductRows
+
+    console.info(
+      `[benchmark] hydrated product rows: /case-studies=${enHydrated}/${catalog.length}, /ru/case-studies=${ruHydrated}/${catalog.length}, /case-studies/[slug]=${detailHydrated}/${catalog.length}`,
+    )
+
+    expect(enIndex.findQueries).toBe(2)
+    expect(enHydrated).toBe(2)
+    expect(ruIndex.findQueries).toBe(2)
+    expect(ruHydrated).toBe(2)
+    expect(detail.findQueries).toBe(2)
+    expect(detailHydrated).toBe(1)
   })
 })

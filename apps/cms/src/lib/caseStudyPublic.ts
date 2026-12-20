@@ -18,6 +18,26 @@ import { toProductCard } from './projectPublic'
 type Doc = Record<string, unknown>
 const PUBLISHED = { _status: { equals: 'published' } } as const
 
+const CASE_STUDIES_LIST_SELECT = {
+  _status: true,
+  slug: true,
+  title: true,
+  description: true,
+  firstPublishedAt: true,
+  updatedAt: true,
+  whatWasMade: true,
+  clientDescription: true,
+  quantity: true,
+  timeline: true,
+  clientPermission: true,
+  clientNamed: true,
+  clientName: true,
+  clientQuote: true,
+  quoteAttribution: true,
+  images: true,
+  shareImage: true,
+} as const
+
 export const caseStudiesQuery = (): FindArgs => ({
   collection: 'case-studies',
   where: PUBLISHED,
@@ -28,24 +48,25 @@ export const caseStudiesQuery = (): FindArgs => ({
   // `whatWeDid`, and `result`.
   depth: 1,
   pagination: false,
+  select: { ...CASE_STUDIES_LIST_SELECT },
+})
+
+/**
+ * Index query for `/case-studies` and `/ru/case-studies`: the 17 list fields plus `relatedProducts`
+ * at depth 1 (so each card can resolve its linked garment slugs in a single D1 read), while still
+ * excluding `challenge`, `whatWeDid`, and `result`.
+ */
+export const caseStudiesWithGarmentsQuery = (): FindArgs => ({
+  collection: 'case-studies',
+  where: PUBLISHED,
+  draft: false,
+  sort: '-firstPublishedAt',
+  limit: 100,
+  depth: 1,
+  pagination: false,
   select: {
-    _status: true,
-    slug: true,
-    title: true,
-    description: true,
-    firstPublishedAt: true,
-    updatedAt: true,
-    whatWasMade: true,
-    clientDescription: true,
-    quantity: true,
-    timeline: true,
-    clientPermission: true,
-    clientNamed: true,
-    clientName: true,
-    clientQuote: true,
-    quoteAttribution: true,
-    images: true,
-    shareImage: true,
+    ...CASE_STUDIES_LIST_SELECT,
+    relatedProducts: true,
   },
 })
 
@@ -213,6 +234,11 @@ export function clientQuotes(studies: readonly CaseStudyView[]): ClientQuote[] {
 
 export async function readPublishedCaseStudies(find: Find): Promise<CaseStudyView[]> {
   const { docs } = await find(caseStudiesQuery())
+  return studies(docs)
+}
+
+export async function readPublishedCaseStudiesWithGarments(find: Find): Promise<CaseStudyView[]> {
+  const { docs } = await find(caseStudiesWithGarmentsQuery())
   return studies(docs)
 }
 

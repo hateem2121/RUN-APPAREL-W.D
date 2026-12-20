@@ -252,11 +252,12 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 18 Dec 2026: each card shows its own study's render (`getCaseStudiesWithGarments`, #924);
   // passed allowlisted subject/family inquiry hashes through SiteClosing (#973).
   // 19 Dec 2026: added optional CASE_STUDY_SPECS labels for production specification tables.
+  // 20 Dec 2026: switched both index routes from getProductCards() to getProductCardsBySlugs().
   '/case-studies': page(
-    '2026-12-19T11:48:54+05:00',
-    'c719857acc3e',
-    '2026-12-18T10:27:56+05:00',
-    'f5dc74069383',
+    '2026-12-20T09:54:00+00:00',
+    '7684d5bb6dc2',
+    '2026-12-20T09:54:00+00:00',
+    '42e24c3f6bed',
   ),
   // 14 Dec 2026: merged BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, 2026-12-14T16:52:48+05:00)
   // with Russian /contact garment banner colour framing and FilePicker "Файлы" label
