@@ -1,8 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
+import { buildStaticMarkdownAssets } from './generateMarkdownAssets'
+
+const SITE = 'https://wear-run.com'
+const STATIC_ASSETS = buildStaticMarkdownAssets(SITE)
 
 vi.mock('./content', () => ({
   getCaseStudies: vi.fn(async () => []),
   getJournalPosts: vi.fn(async () => []),
+}))
+vi.mock('./staticMarkdownAsset', () => ({
+  readStaticMarkdownAsset: vi.fn(async (path: string) => STATIC_ASSETS.get(path) ?? null),
 }))
 
 import { GET } from '../app/ru/llms.txt/route'
@@ -12,8 +19,6 @@ import { GUIDES } from './guides'
 import { buildRuLlmsTxt } from './llmsTxtRu'
 import { ruPath } from './locale'
 import { sitemapFor } from './searchVisibility'
-
-const SITE = 'https://wear-run.com'
 
 describe('Russian-native /ru/llms.txt', () => {
   const ruText = buildRuLlmsTxt(SITE)

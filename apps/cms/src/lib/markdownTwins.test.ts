@@ -1,15 +1,36 @@
 import { describe, expect, it, vi } from 'vitest'
+import { buildStaticMarkdownAssets } from './generateMarkdownAssets'
+
+const SITE = 'https://wear-run.com'
+const STATIC_ASSETS = buildStaticMarkdownAssets(SITE)
 
 vi.mock('./content', () => ({
   getProductCards: vi.fn(async () => []),
 }))
+vi.mock('./staticMarkdownAsset', () => ({
+  readStaticMarkdownAsset: vi.fn(async (path: string) => STATIC_ASSETS.get(path) ?? null),
+}))
 
 import { GET } from '../app/md/[...segments]/route'
+import type { CaseStudyView } from './caseStudyPublic'
 import { FAMILY_PAGES } from './familyPages'
 import { GUIDES } from './guides'
+import type { JournalPostView } from './journalPublic'
+import {
+  type LlmsFullTemplate,
+  type LlmsTemplate,
+  type ProductsTwinTemplate,
+  type RuLlmsTemplate,
+  renderLlmsFromTemplate,
+  renderLlmsFullFromTemplate,
+  renderProductsTwinFromTemplate,
+  renderRuLlmsFromTemplate,
+} from './llmsDynamic'
+import { buildLlmsFullTxt } from './llmsFullTxt'
+import { buildLlmsTxt } from './llmsTxt'
+import { buildRuLlmsTxt } from './llmsTxtRu'
 import { resolveMarkdownTwin } from './markdownTwins'
-
-const SITE = 'https://wear-run.com'
+import type { ProductCard } from './projectPublic'
 
 function callMd(segments: string[]) {
   return GET(new Request(`${SITE}/md/${segments.join('/')}`), {
@@ -95,6 +116,97 @@ describe('explicit Markdown twin routes (.md)', () => {
     ]) {
       const response = await callMd(bad)
       expect(response.status, bad.join('/')).toBe(404)
+    }
+  })
+
+  it('splices pre-rendered templates identically to the canonical builders (empty and populated)', () => {
+    const sampleProducts: ProductCard[] = [
+      {
+        slug: 'rxps',
+        productCode: 'RXPS',
+        productName: 'Sublimated Pro Jersey',
+        category: 'Teamwear',
+        garmentType: 'Jersey',
+        defaultColourSlug: 'wine',
+        model: true,
+        shortDescription: 'Lightweight breathable match jersey.',
+        fabricComposition: '100% polyester',
+        gsm: '160 GSM',
+        garmentFit: 'Athletic',
+        colourNames: ['Wine', 'Navy'],
+      } as unknown as ProductCard,
+    ]
+    const sampleCaseStudies: CaseStudyView[] = [
+      {
+        slug: 'dutch-club',
+        path: '/case-studies/dutch-club',
+        title: 'Dutch Sports Club Kits',
+        description: 'Custom sublimated kits for a club.',
+        publishedAt: '2026-11-28T00:00:00Z',
+        facts: [{ label: 'Quantity', value: '500 pieces' }],
+        clientName: null,
+        quote: null,
+      } as unknown as CaseStudyView,
+    ]
+    const samplePosts: JournalPostView[] = [
+      {
+        slug: 'why-we-started',
+        path: '/journal/why-we-started',
+        title: 'Why we started RUN APPAREL',
+        description: 'Our story in Sialkot.',
+        publishedAt: '2026-11-28T00:00:00Z',
+        cluster: { slug: 'factory', label: 'Factory' },
+      } as unknown as JournalPostView,
+    ]
+
+    const llmsTemplate = JSON.parse(STATIC_ASSETS.get('_templates/llms.json') ?? '') as LlmsTemplate
+    expect(renderLlmsFromTemplate(llmsTemplate, SITE, {})).toBe(buildLlmsTxt(SITE, {}))
+    expect(
+      renderLlmsFromTemplate(llmsTemplate, SITE, {
+        caseStudies: sampleCaseStudies,
+        posts: samplePosts,
+      }),
+    ).toBe(buildLlmsTxt(SITE, { caseStudies: sampleCaseStudies, posts: samplePosts }))
+
+    const ruLlmsTemplate = JSON.parse(
+      STATIC_ASSETS.get('_templates/ru-llms.json') ?? '',
+    ) as RuLlmsTemplate
+    expect(renderRuLlmsFromTemplate(ruLlmsTemplate, SITE, {})).toBe(buildRuLlmsTxt(SITE, {}))
+    expect(
+      renderRuLlmsFromTemplate(ruLlmsTemplate, SITE, {
+        caseStudies: sampleCaseStudies,
+        posts: samplePosts,
+      }),
+    ).toBe(buildRuLlmsTxt(SITE, { caseStudies: sampleCaseStudies, posts: samplePosts }))
+
+    const llmsFullTemplate = JSON.parse(
+      STATIC_ASSETS.get('_templates/llms-full.json') ?? '',
+    ) as LlmsFullTemplate
+    expect(renderLlmsFullFromTemplate(llmsFullTemplate, SITE, [], {})).toBe(
+      buildLlmsFullTxt(SITE, [], {}),
+    )
+    expect(
+      renderLlmsFullFromTemplate(llmsFullTemplate, SITE, sampleProducts, {
+        caseStudies: sampleCaseStudies,
+        posts: samplePosts,
+      }),
+    ).toBe(
+      buildLlmsFullTxt(SITE, sampleProducts, {
+        caseStudies: sampleCaseStudies,
+        posts: samplePosts,
+      }),
+    )
+
+    for (const locale of ['en', 'ru'] as const) {
+      const productsTemplate = JSON.parse(
+        STATIC_ASSETS.get(`_templates/products-${locale}.json`) ?? '',
+      ) as ProductsTwinTemplate
+      expect(renderProductsTwinFromTemplate(productsTemplate, SITE, locale, [])).toBe(
+        resolveMarkdownTwin(locale, ['products'], SITE, []),
+      )
+      expect(renderProductsTwinFromTemplate(productsTemplate, SITE, locale, sampleProducts)).toBe(
+        resolveMarkdownTwin(locale, ['products'], SITE, sampleProducts),
+      )
     }
   })
 })

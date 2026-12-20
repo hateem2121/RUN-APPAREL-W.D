@@ -85,6 +85,8 @@
         "e2e/fixtures/*.entry.tsx",
         "open-next.config.ts",
         "scripts/*.mjs",
+        // Loaded dynamically by scripts/gen-md-twins.mjs via Vite ssrLoadModule before `next build`.
+        "src/lib/generateMarkdownAssets.ts",
         "src/seed/*.ts"
       ],
       // `server-only` is Next.js's own (next/dist/compiled/server-only). sharp is loaded by
