@@ -17,6 +17,7 @@ import apexWorker, {
   GuessCounter,
   ROBOTS_TXT,
   createHandler,
+  finish,
   visitorKey,
   visitorName,
 } from '../../../infra/apex-404/index.js'
@@ -139,6 +140,8 @@ async function send(
   } = {},
 ) {
   const calls: Call[] = []
+  const headCalls: string[] = []
+  const getCalls: string[] = []
   const objects = over.objects ?? OBJECTS
   const env = {
     CATALOGUE_CODE,
@@ -147,10 +150,12 @@ async function send(
     ASSETS: {
       head: async (key: string) => {
         calls.push({ key, ranged: false })
+        headCalls.push(key)
         return objects[key] === undefined ? null : { httpEtag: `"etag:${key}"` }
       },
       get: async (key: string, options?: { range?: unknown }) => {
         calls.push({ key, ranged: options?.range !== undefined })
+        getCalls.push(key)
         const body = objects[key]
         return body === undefined
           ? null
@@ -167,7 +172,7 @@ async function send(
   const bytes = new Uint8Array(await res.arrayBuffer())
   const body = new TextDecoder().decode(bytes)
   captured.push({ url, status: res.status, headers: [...res.headers], body })
-  return { res, body, bytes, calls }
+  return { res, body, bytes, calls, headCalls, getCalls }
 }
 
 /**
@@ -667,6 +672,129 @@ describe('methods', () => {
     expect(res.status).toBe(200)
     expect(body).toBe('')
     expect(res.headers.get('cache-control')).toBe(CACHE_CONTROL.page)
+  })
+
+  it('HEAD on /download uses ASSETS.head, skips ASSETS.get, and keeps all headers', async () => {
+    const getRes = await send(catalogue('/download'))
+    const { res, body, headCalls, getCalls } = await send(catalogue('/download'), {
+      method: 'HEAD',
+    })
+    expect(res.status).toBe(200)
+    expect(body).toBe('')
+    expect(headCalls).toEqual(['RUN PRODUCT CATALOUGE.pdf'])
+    expect(getCalls).toEqual([])
+    expect(res.headers.get('content-type')).toBe('application/pdf')
+    expect(res.headers.get('content-disposition')).toBe(
+      'attachment; filename="RUN-Apparel-Catalogue.pdf"',
+    )
+    expect(res.headers.get('etag')).toBe('"etag:RUN PRODUCT CATALOUGE.pdf"')
+    expect(res.headers.get('accept-ranges')).toBe('bytes')
+    expect(res.headers.get('cache-control')).toBe(CACHE_CONTROL.download)
+    expect([...res.headers]).toEqual([...getRes.res.headers])
+  })
+
+  it('HEAD on /download returns 503 with no-store when the PDF is missing from R2', async () => {
+    const { 'RUN PRODUCT CATALOUGE.pdf': _missing, ...withoutPdf } = OBJECTS
+    const { res, body, headCalls, getCalls } = await send(
+      catalogue('/download'),
+      { method: 'HEAD' },
+      { objects: withoutPdf },
+    )
+    expect(res.status).toBe(503)
+    expect(body).toBe('')
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    expect(headCalls).toEqual(['RUN PRODUCT CATALOUGE.pdf'])
+    expect(getCalls).toEqual([])
+  })
+
+  it('HEAD on a picture uses ASSETS.head for the image, skips ASSETS.get, and keeps all headers', async () => {
+    const picturePath = `/p/${CATALOGUE_VERSION}/p001a-1600.webp`
+    const pictureKey = `documents/catalogue/${CATALOGUE_VERSION}/p001a-1600.webp`
+    const getRes = await send(catalogue(picturePath))
+    const { res, body, headCalls, getCalls } = await send(catalogue(picturePath), {
+      method: 'HEAD',
+    })
+    expect(res.status).toBe(200)
+    expect(body).toBe('')
+    expect(headCalls).toEqual([pictureKey])
+    expect(getCalls).toEqual(['documents/catalogue/manifest.json'])
+    expect(res.headers.get('content-type')).toBe('image/webp')
+    expect(res.headers.get('etag')).toBe(`"etag:${pictureKey}"`)
+    expect(res.headers.get('cache-control')).toBe(CACHE_CONTROL.picture)
+    expect(res.headers.get('cross-origin-resource-policy')).toBe('same-origin')
+    expect([...res.headers]).toEqual([...getRes.res.headers])
+  })
+
+  it('HEAD on a missing picture returns 503 with no-store without calling ASSETS.get for the image', async () => {
+    const missingKey = `documents/catalogue/${CATALOGUE_VERSION}/p001b-1600.webp`
+    const { res, body, headCalls, getCalls } = await send(
+      catalogue(`/p/${CATALOGUE_VERSION}/p001b-1600.webp`),
+      { method: 'HEAD' },
+    )
+    expect(res.status).toBe(503)
+    expect(body).toBe('')
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    expect(headCalls).toEqual([missingKey])
+    expect(getCalls).toEqual(['documents/catalogue/manifest.json'])
+  })
+
+  it('finish cancels a streamed Response body on HEAD and preserves status and headers', async () => {
+    const cancel = vi.fn()
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new Uint8Array([1, 2, 3]))
+      },
+      cancel,
+    })
+    const original = new Response(stream, {
+      status: 200,
+      headers: { 'content-type': 'application/pdf', etag: '"etag:test"' },
+    })
+
+    const headRes = finish('HEAD', original)
+    // Allow the cancel microtask to settle.
+    await Promise.resolve()
+
+    expect(cancel).toHaveBeenCalledTimes(1)
+    expect(headRes.status).toBe(200)
+    expect(headRes.body).toBeNull()
+    expect(headRes.headers.get('content-type')).toBe('application/pdf')
+    expect(headRes.headers.get('etag')).toBe('"etag:test"')
+  })
+
+  it('finish leaves a GET stream untouched and tolerates null or locked bodies on HEAD', async () => {
+    const getCancel = vi.fn()
+    const getStream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new Uint8Array([4, 5, 6]))
+        controller.close()
+      },
+      cancel: getCancel,
+    })
+    const getResponse = new Response(getStream, { status: 200 })
+    expect(finish('GET', getResponse)).toBe(getResponse)
+    expect(getCancel).not.toHaveBeenCalled()
+    await getResponse.arrayBuffer()
+
+    // Null body on HEAD.
+    const emptyHead = finish('HEAD', new Response(null, { status: 204 }))
+    expect(emptyHead.status).toBe(204)
+    expect(emptyHead.body).toBeNull()
+
+    // Locked stream on HEAD: cancel() rejects internally and must be swallowed.
+    const lockedStream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new Uint8Array([7]))
+      },
+    })
+    const lockedResponse = new Response(lockedStream, { status: 200 })
+    const reader = lockedResponse.body?.getReader()
+    const lockedHead = finish('HEAD', lockedResponse)
+    await Promise.resolve()
+    expect(lockedHead.status).toBe(200)
+    expect(lockedHead.body).toBeNull()
+    reader?.releaseLock()
+    await lockedStream.cancel()
   })
 
   it('any other method on a matching code → 405 with an allow header', async () => {
