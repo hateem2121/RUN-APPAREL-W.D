@@ -304,8 +304,10 @@
           })
           p.after(more)
         }
+        const recut = () => p.isConnected && p.hasAttribute('data-clamped') && cut()
         cut()
-        document.fonts?.ready.then(() => p.isConnected && p.hasAttribute('data-clamped') && cut())
+        document.fonts?.addEventListener?.('loadingdone', recut)
+        document.fonts?.ready.then(recut)
       })()
     </script>
     <script type="module" src="/src/main.tsx"></script>

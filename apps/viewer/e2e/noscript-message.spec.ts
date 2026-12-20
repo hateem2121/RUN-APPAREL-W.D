@@ -78,8 +78,11 @@ test.describe('with JavaScript on, the loading screen still shows while the garm
       page.locator('.preloader'),
       'the loading screen is hidden for a visitor who has JavaScript',
     ).toBeVisible()
-    expect(
-      await page.locator('.preloader').evaluate((element) => getComputedStyle(element).display),
-    ).toBe('grid')
+    // Auto-retrying CSS check: React's createRoot mount replaces index.html's static `.preloader`
+    // right after domcontentloaded, and in WebKit a one-shot evaluate on the detached node returns "".
+    await expect(
+      page.locator('.preloader'),
+      'the loading screen lost its grid display rule with JavaScript on',
+    ).toHaveCSS('display', 'grid')
   })
 })
