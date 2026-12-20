@@ -32,6 +32,7 @@ export const RawUploads: CollectionConfig = {
   slug: 'raw-uploads',
   // See Products.ts — pinned against Payload v4 flipping the default to ON.
   versions: false,
+  indexes: [{ fields: ['status', 'createdAt'] }],
   admin: {
     group: 'Content',
     useAsTitle: 'filename',

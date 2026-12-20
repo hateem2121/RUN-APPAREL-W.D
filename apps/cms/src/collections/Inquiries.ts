@@ -61,6 +61,7 @@ export const Inquiries: CollectionConfig = {
     beforeDelete: [rememberFilesToDelete],
     afterDelete: [deleteRememberedFiles],
   },
+  indexes: [{ fields: ['status', 'createdAt'] }],
   // Every stored field is locked against updates except `status`, which a signed-in person
   // changes to triage inquiries. The virtual `files` join field is skipped.
   fields: lockRecordedFields(

@@ -73,6 +73,7 @@ export const Products: CollectionConfig = {
   // ⚠️ Restoring a version brings back THAT version's colour rows exactly, so a colour
   // added since would vanish while its QR tag stays printed; docs/STAFF-GUIDE.md says so.
   versions: { maxPerDoc: 25, drafts: false },
+  indexes: [{ fields: ['status', 'sortOrder'] }],
   admin: {
     useAsTitle: 'productName',
     defaultColumns: ['productCode', 'productName', 'category', 'status'],
