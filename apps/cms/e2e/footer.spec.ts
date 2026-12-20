@@ -407,6 +407,7 @@ test.describe('the cursor and the glow', () => {
   test('present on a fine pointer once the mouse moves', async ({ page, context }) => {
     await liftAutomationGate(context)
     await page.goto('/contact')
+    await page.locator('.cursor-dot').waitFor({ state: 'attached' })
     await expect(page.locator('html')).not.toHaveClass(/has-custom-cursor/)
     await page.mouse.move(300, 300)
     await page.mouse.move(320, 310)
@@ -457,6 +458,7 @@ test.describe('the numbers the design audit fixed', () => {
     // The clock flows normally until the sweep below pauses it (see the sideways sweep's note).
     await page.clock.install()
     await page.goto('/contact')
+    await page.locator('.cursor-dot').waitFor({ state: 'attached' })
     const slab = page.locator(SLAB)
     await slab.scrollIntoViewIfNeeded()
     const box = await slab.boundingBox()
@@ -532,6 +534,7 @@ test.describe('the numbers the design audit fixed', () => {
     await page.setViewportSize({ width: 1280, height: 720 })
     await page.clock.install()
     await page.goto('/contact')
+    await page.locator('.cursor-dot').waitFor({ state: 'attached' })
     const slab = page.locator(SLAB)
     await slab.scrollIntoViewIfNeeded()
     const [first, second] = await page
@@ -1055,6 +1058,7 @@ test.describe('MO-08 — the footer light lingers on content after leaving it', 
     await liftAutomationGate(context)
     await page.clock.install()
     await page.goto('/contact')
+    await page.locator('.cursor-dot').waitFor({ state: 'attached' })
     const slab = page.locator(SLAB)
     await slab.scrollIntoViewIfNeeded()
 

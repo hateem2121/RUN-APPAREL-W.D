@@ -1,4 +1,5 @@
 import { expect, test } from './offlineMedia'
+import { scriptsHaveRun } from './pageReady'
 
 /**
  * T7, the woven tap, on every screen size (D51): a held tap covers the page below the header and
@@ -28,13 +29,14 @@ test.describe('the woven tap', () => {
       await page.setViewportSize({ width, height })
       await page.goto('/faq')
       await expect(page.locator('h1')).toBeVisible()
+      await scriptsHaveRun(page)
       await page.route(/[?&]_rsc=/, async (route) => {
-        await new Promise((resolve) => setTimeout(resolve, 2_000))
+        await new Promise((resolve) => setTimeout(resolve, 2_500))
         await route.continue()
       })
       await page.evaluate(() => (document.querySelector('.notch__wordmark') as HTMLElement).click())
       const weave = page.locator('.nav-weave[data-weave="hold"]')
-      await expect(weave).toBeAttached({ timeout: 1_800 })
+      await expect(weave).toBeAttached({ timeout: 2_400 })
       const found = await page.evaluate(() => {
         const el = document.querySelector('.nav-weave') as HTMLElement
         const box = el.getBoundingClientRect()
@@ -74,6 +76,7 @@ test.describe('the woven tap', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/faq')
     await expect(page.locator('h1')).toBeVisible()
+    await scriptsHaveRun(page)
     await page.route(/[?&]_rsc=/, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1_500))
       await route.continue()
@@ -95,6 +98,7 @@ test.describe('the woven tap waits before it weaves', () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/faq')
     await expect(page.locator('h1')).toBeVisible()
+    await scriptsHaveRun(page)
     await page.evaluate(() => {
       const w = window as unknown as { __wove?: number; __rested?: number; __tapped?: number }
       const el = document.querySelector('.nav-weave') as HTMLElement
