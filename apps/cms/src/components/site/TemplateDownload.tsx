@@ -565,11 +565,11 @@ export function TemplateDownload({
           ))}
         </datalist>
 
-        <details className="template-form__more">
-          <summary className="template-form__more-summary">
+        <details className="inquiry-form__more">
+          <summary className="inquiry-form__more-summary">
             <span>{WORDS.moreDetails}</span>
             <svg
-              className="template-form__more-chevron"
+              className="inquiry-form__more-chevron"
               viewBox="0 0 20 20"
               aria-hidden="true"
               focusable="false"
@@ -577,7 +577,7 @@ export function TemplateDownload({
               <path d="M5 7.5l5 5 5-5" />
             </svg>
           </summary>
-          <div className="inquiry-form__pair template-form__more-fields">
+          <div className="inquiry-form__pair inquiry-form__more-fields">
             {OPTIONAL_FIELDS.map(renderField)}
           </div>
         </details>

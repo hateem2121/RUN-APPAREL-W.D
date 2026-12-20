@@ -15,7 +15,7 @@ import { expect, type Page, test } from './offlineMedia'
  *    the menu bar and cookie card their shadow. Each must keep a solid border there.
  */
 
-const PAGES = ['/', '/products', '/contact']
+const PAGES = ['/', '/products', '/contact', '/guides/tech-pack-template']
 const FOCUSABLE =
   'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])'
 

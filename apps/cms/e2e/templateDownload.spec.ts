@@ -89,7 +89,7 @@ test.describe('the tech pack template request', () => {
     await page.goto(GUIDE)
     await expect(page.locator('.template-download__sla')).toContainText('1 working day')
     await expect(page.locator('#template-job')).not.toBeVisible()
-    await page.locator('summary.template-form__more-summary').click()
+    await page.locator('summary.inquiry-form__more-summary').click()
     await expect(page.locator('#template-job')).toBeVisible()
     await expect(page.locator('#template-whatsapp')).toBeVisible()
     await fillForm(page)
@@ -300,7 +300,7 @@ test.describe('the tech pack template request', () => {
     await expect(page.locator('#template-job')).not.toHaveAttribute('required', '')
     await expect(page.locator('#template-whatsapp')).not.toHaveAttribute('required', '')
 
-    const summary = page.locator('summary.template-form__more-summary')
+    const summary = page.locator('summary.inquiry-form__more-summary')
     await expect(summary).toHaveText('Add job title or WhatsApp')
     const box = await summary.boundingBox()
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
@@ -364,7 +364,7 @@ test.describe('the tech pack template request', () => {
     ]) {
       await page.goto(path)
       await formScriptHasRun(page)
-      await page.locator('summary.template-form__more-summary').click()
+      await page.locator('summary.inquiry-form__more-summary').click()
       await fillForm(page)
       await page.locator('#template-job').fill('Product Manager')
       await page.locator('#template-whatsapp').fill('+44 7700 900123')
