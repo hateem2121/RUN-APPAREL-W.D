@@ -383,7 +383,7 @@ function renderProductsMarkdown(
   const catalogBody =
     products.length === 0
       ? locale === 'ru'
-        ? `*(Каталог эталонных изделий обновляется в реальном времени; все 3D-модели доступны на ${pageUrl}.)*`
+        ? `*Каталог эталонных изделий обновляется в реальном времени; все 3D-модели доступны на ${pageUrl}.*`
         : `*(Live reference catalog is updated in real time via database query; reference garments with 3D models are viewable at ${pageUrl}.)*`
       : products
           .map((product) => {

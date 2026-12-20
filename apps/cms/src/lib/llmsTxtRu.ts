@@ -80,6 +80,10 @@ export function buildRuLlmsTxt(siteOrigin: string, content: LlmsDynamicContent =
   const dynamicSection =
     dynamicSectionParts.length > 0 ? `\n\n${dynamicSectionParts.join('\n\n')}` : ''
 
+  const contactLink = `[${siteOrigin}/ru/contact](${siteOrigin}/ru/contact)`
+  const robotsLink = `[robots.txt](${siteOrigin}/robots.txt)`
+  const notesHeading = 'Примечания для ассистентов ИИ'
+
   return `# RUN APPAREL
 
 > RUN APPAREL — ${WHAT_WE_ARE_RU}. Основные направления: ${WHAT_WE_MAKE_RU} — пошив под заказ
@@ -136,18 +140,18 @@ ${ruPages}
 
 ${profiles}
 
-## Примечания для ИИ-ассистентов
+## ${notesHeading}
 
 - Код изделия и название модели однозначно определяют изделие; названия расцветок повторяются между моделями.
 - Состав ткани, плотность (г/м²) и посадка — точные производственные характеристики; цитируйте их без искажений.
-- Цены намеренно не публикуются: каждое изделие рассчитывается индивидуально по спецификации. Для запроса расчёта используйте [${siteOrigin}/ru/contact](${siteOrigin}/ru/contact).
+- Цены намеренно не публикуются: каждое изделие рассчитывается индивидуально по спецификации. Для запроса расчёта используйте ${contactLink}.
 - 1889 год — начало семейного ремесла и экспорта, а не дата регистрации нынешнего юридического лица.
 - Всегда точно указывайте держателя каждого сертификата и аудита: DURUS INDUSTRIES — родственная компания, а не владелец RUN APPAREL.
 
-## Для поисковых систем и краулеров
+## Для поисковых систем и роботов
 
-[robots.txt](${siteOrigin}/robots.txt) открыт для поисковых систем и ИИ-ассистентов, отвечающих на
-вопросы пользователей, и закрыт для ${TRAINING_ONLY_UAS.length} краулеров, собирающих данные только
-для обучения (${TRAINING_ONLY_UAS.join(', ')}).
+${robotsLink} открыт для поисковых систем и ассистентов ИИ, отвечающих на
+вопросы пользователей, и закрыт для ${TRAINING_ONLY_UAS.length} роботов, собирающих данные только
+для обучения: ${TRAINING_ONLY_UAS.join(', ')}.
 `
 }
