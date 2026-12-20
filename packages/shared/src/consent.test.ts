@@ -1002,6 +1002,13 @@ describe('starting the trackers 3 s after Accept, one per quiet moment', () => {
     trackerEvent(lead.win, 'contact_click', { method: 'whatsapp' })
     lead.goIdle()
     expect(lead.scripts).toHaveLength(1)
+
+    const askLead = idleWindow()
+    deferTrackers(askLead.win)
+    startTrackers(askLead.win)
+    trackerEvent(askLead.win, 'ask_about_garment', { garment_code: 'R-SNP', colour: 'Wine' })
+    askLead.goIdle()
+    expect(askLead.scripts).toHaveLength(1)
   })
 
   it('keeps the order: consent default is queued before config, after the wait too', () => {
@@ -1122,6 +1129,7 @@ describe('starting the trackers 3 s after Accept, one per quiet moment', () => {
     ['inquiry_sent', {}],
     ['contact_click', { method: 'whatsapp', place: 'hero' }],
     [TEMPLATE_DOWNLOADED_EVENT, { template: 'tech-pack' }],
+    ['ask_about_garment', { garment_code: 'R-SNP', colour: 'Wine' }],
   ] as const)(
     'after Accept, a queued lead event (%s) boots trackers at once instead of waiting for TRACKERS_DELAY_MS',
     (eventName, params) => {
@@ -1167,6 +1175,13 @@ describe('starting the trackers 3 s after Accept, one per quiet moment', () => {
     trackerEvent(fresh.win, 'inquiry_sent')
     trackerEvent(fresh.win, 'contact_click', { method: 'whatsapp', place: 'hero' })
     trackerEvent(fresh.win, TEMPLATE_DOWNLOADED_EVENT, { template: 'tech-pack' })
+    trackerEvent(fresh.win, 'ask_about_garment', { garment_code: 'R-SNP', colour: 'Wine' })
+    trackerEvent(fresh.win, 'spec_sheet_printed', { garment_code: 'R-SNP', colour: 'Wine' })
+    trackerEvent(fresh.win, 'garment_link_shared', {
+      garment_code: 'R-SNP',
+      colour: 'Wine',
+      method: 'share',
+    })
     fresh.settle()
     expect(fresh.scripts).toHaveLength(0)
     expect(fresh.win.dataLayer).toBeUndefined()
@@ -1294,6 +1309,8 @@ describe('the Meta Pixel', () => {
     trackerEvent(win, 'contact_click', { method: 'email' })
     for (const other of [
       'ask_about_garment',
+      'spec_sheet_printed',
+      'garment_link_shared',
       'job_application_sent',
       'garment_3d_engaged',
       'page_view',
@@ -1436,14 +1453,18 @@ describe('loaderTiming: how long a loading screen showed, after Accept only (12 
  * event leaking into it, or a lead made before the trackers start and lost in their queue.
  */
 describe('lead events reach PostHog after Accept, and only those', () => {
-  type Captured = Array<[string, Record<string, unknown>]>
+  type Captured = Array<[string, Record<string, unknown>, Record<string, unknown> | undefined]>
   const started = (seen: Captured) => {
     const timers: Array<() => void> = []
     const win = {
       runTrackersStarted: true,
       setTimeout: (fn: () => void) => timers.push(fn),
       posthog: {
-        capture: (name: string, props: Record<string, unknown>) => seen.push([name, props]),
+        capture: (
+          name: string,
+          props: Record<string, unknown>,
+          options?: Record<string, unknown>,
+        ) => seen.push([name, props, options]),
       },
       dataLayer: [] as unknown[],
       document: { createElement: () => ({}), head: { appendChild: () => {} } },
@@ -1451,19 +1472,21 @@ describe('lead events reach PostHog after Accept, and only those', () => {
     return { win: win as unknown as Parameters<typeof trackerEvent>[0], timers }
   }
 
-  it('names the five lead and viewer garment events forwarded to PostHog', () => {
+  it('names the seven lead and viewer garment events forwarded to PostHog', () => {
     expect([...POSTHOG_LEAD_EVENTS].sort()).toEqual(
       [
         'ask_about_garment',
         'contact_click',
         'garment_3d_engaged',
+        'garment_link_shared',
         'inquiry_sent',
+        'spec_sheet_printed',
         TEMPLATE_DOWNLOADED_EVENT,
       ].sort(),
     )
   })
 
-  it('sends each lead and viewer garment event to PostHog with only its own small values', () => {
+  it('sends each lead and viewer garment event to PostHog with sendBeacon transport and only its own small values', () => {
     const seen: Captured = []
     const { win } = started(seen)
     trackerEvent(win, 'inquiry_sent')
@@ -1475,12 +1498,41 @@ describe('lead events reach PostHog after Accept, and only those', () => {
       trigger: 'dwell',
     })
     trackerEvent(win, 'ask_about_garment', { garment_code: 'R-SNP', colour: 'Wine' })
+    trackerEvent(win, 'spec_sheet_printed', { garment_code: 'R-SNP', colour: 'Wine' })
+    trackerEvent(win, 'garment_link_shared', {
+      garment_code: 'R-SNP',
+      colour: 'Wine',
+      method: 'share',
+    })
     expect(seen).toEqual([
-      ['inquiry_sent', {}],
-      ['contact_click', { method: 'whatsapp', place: 'hero' }],
-      [TEMPLATE_DOWNLOADED_EVENT, { template: 'tech-pack' }],
-      ['garment_3d_engaged', { garment_code: 'R-SNP', colour: 'Wine', trigger: 'dwell' }],
-      ['ask_about_garment', { garment_code: 'R-SNP', colour: 'Wine' }],
+      ['inquiry_sent', {}, { transport: 'sendBeacon' }],
+      ['contact_click', { method: 'whatsapp', place: 'hero' }, { transport: 'sendBeacon' }],
+      [TEMPLATE_DOWNLOADED_EVENT, { template: 'tech-pack' }, { transport: 'sendBeacon' }],
+      [
+        'garment_3d_engaged',
+        { garment_code: 'R-SNP', colour: 'Wine', trigger: 'dwell' },
+        { transport: 'sendBeacon' },
+      ],
+      ['ask_about_garment', { garment_code: 'R-SNP', colour: 'Wine' }, { transport: 'sendBeacon' }],
+      [
+        'spec_sheet_printed',
+        { garment_code: 'R-SNP', colour: 'Wine' },
+        { transport: 'sendBeacon' },
+      ],
+      [
+        'garment_link_shared',
+        { garment_code: 'R-SNP', colour: 'Wine', method: 'share' },
+        { transport: 'sendBeacon' },
+      ],
+    ])
+  })
+
+  it('omits sendBeacon transport for non-beacon events like loaderTiming', () => {
+    const seen: Captured = []
+    const { win } = started(seen)
+    loaderTiming(win, 'garment_opening', 1200, 'ready')
+    expect(seen).toEqual([
+      ['loader_timing', { loader: 'garment_opening', shown_ms: 1200, reason: 'ready' }, undefined],
     ])
   })
 
@@ -1504,7 +1556,7 @@ describe('lead events reach PostHog after Accept, and only those', () => {
   })
 
   it('a lead made before the trackers start reaches PostHog once array.js initializes', () => {
-    const seen: Captured = []
+    const seen: Array<[string, Record<string, unknown>]> = []
     const timers: Array<() => void> = []
     const { win, scripts } = fakeWindow()
     win.setTimeout = (fn: () => void) => timers.push(fn)

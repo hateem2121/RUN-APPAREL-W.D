@@ -452,11 +452,19 @@ describe('GarmentSharePrintButtons', () => {
   it('invokes navigator.share and emits garment_link_shared analytics', async () => {
     const share = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', { ...window.navigator, share, clipboard: undefined })
+    const win = window as unknown as {
+      dataLayer?: unknown[]
+      runTrackersStarted?: boolean
+      posthog?: { capture: ReturnType<typeof vi.fn> }
+    }
+    const capture = vi.fn()
     const events: Record<string, string>[] = []
     const listen = (event: Event) =>
       events.push((event as CustomEvent<Record<string, string>>).detail)
     document.addEventListener('run:analytics', listen)
     try {
+      win.runTrackersStarted = true
+      win.posthog = { capture }
       render(<GarmentSharePrintButtons enquiry={ENQUIRY} garment={GARMENT} />)
       const shareBtn = host.querySelector<HTMLButtonElement>('button')
       await act(async () => {
@@ -471,8 +479,20 @@ describe('GarmentSharePrintButtons', () => {
       expect(events).toEqual([
         { event: 'garment_link_shared', product: 'N001', variant: 'wine', method: 'share' },
       ])
+      const queued = (win.dataLayer ?? []).map((entry) => Array.from(entry as ArrayLike<unknown>))
+      expect(queued).toEqual([
+        ['event', 'garment_link_shared', { garment_code: 'N001', colour: 'Wine', method: 'share' }],
+      ])
+      expect(capture).toHaveBeenCalledWith(
+        'garment_link_shared',
+        { garment_code: 'N001', colour: 'Wine', method: 'share' },
+        { transport: 'sendBeacon' },
+      )
     } finally {
       document.removeEventListener('run:analytics', listen)
+      delete win.dataLayer
+      delete win.runTrackersStarted
+      delete win.posthog
     }
   })
 
@@ -480,11 +500,19 @@ describe('GarmentSharePrintButtons', () => {
     const share = vi.fn().mockRejectedValue(new DOMException('Cancelled', 'AbortError'))
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', { ...window.navigator, share, clipboard: { writeText } })
+    const win = window as unknown as {
+      dataLayer?: unknown[]
+      runTrackersStarted?: boolean
+      posthog?: { capture: ReturnType<typeof vi.fn> }
+    }
+    const capture = vi.fn()
     const events: Record<string, string>[] = []
     const listen = (event: Event) =>
       events.push((event as CustomEvent<Record<string, string>>).detail)
     document.addEventListener('run:analytics', listen)
     try {
+      win.runTrackersStarted = true
+      win.posthog = { capture }
       render(<GarmentSharePrintButtons enquiry={ENQUIRY} garment={GARMENT} />)
       const shareBtn = host.querySelector<HTMLButtonElement>('button')
       await act(async () => {
@@ -493,10 +521,15 @@ describe('GarmentSharePrintButtons', () => {
       })
       expect(writeText).not.toHaveBeenCalled()
       expect(events).toEqual([])
+      expect(win.dataLayer).toBeUndefined()
+      expect(capture).not.toHaveBeenCalled()
       expect(shareBtn?.textContent).toBe('Share link')
       expect(host.querySelector('[role="status"]')?.textContent).toBe('')
     } finally {
       document.removeEventListener('run:analytics', listen)
+      delete win.dataLayer
+      delete win.runTrackersStarted
+      delete win.posthog
     }
   })
 
@@ -504,11 +537,19 @@ describe('GarmentSharePrintButtons', () => {
     vi.useFakeTimers()
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', { ...window.navigator, share: undefined, clipboard: { writeText } })
+    const win = window as unknown as {
+      dataLayer?: unknown[]
+      runTrackersStarted?: boolean
+      posthog?: { capture: ReturnType<typeof vi.fn> }
+    }
+    const capture = vi.fn()
     const events: Record<string, string>[] = []
     const listen = (event: Event) =>
       events.push((event as CustomEvent<Record<string, string>>).detail)
     document.addEventListener('run:analytics', listen)
     try {
+      win.runTrackersStarted = true
+      win.posthog = { capture }
       render(<GarmentSharePrintButtons enquiry={ENQUIRY} garment={GARMENT} />)
       const shareBtn = host.querySelector<HTMLButtonElement>('button')
       const status = host.querySelector<HTMLElement>('[role="status"]')
@@ -526,6 +567,19 @@ describe('GarmentSharePrintButtons', () => {
       expect(events).toEqual([
         { event: 'garment_link_shared', product: 'N001', variant: 'wine', method: 'clipboard' },
       ])
+      const queued = (win.dataLayer ?? []).map((entry) => Array.from(entry as ArrayLike<unknown>))
+      expect(queued).toEqual([
+        [
+          'event',
+          'garment_link_shared',
+          { garment_code: 'N001', colour: 'Wine', method: 'clipboard' },
+        ],
+      ])
+      expect(capture).toHaveBeenCalledWith(
+        'garment_link_shared',
+        { garment_code: 'N001', colour: 'Wine', method: 'clipboard' },
+        { transport: 'sendBeacon' },
+      )
 
       act(() => {
         vi.advanceTimersByTime(2_500)
@@ -534,6 +588,9 @@ describe('GarmentSharePrintButtons', () => {
       expect(status?.textContent).toBe('')
     } finally {
       document.removeEventListener('run:analytics', listen)
+      delete win.dataLayer
+      delete win.runTrackersStarted
+      delete win.posthog
       vi.useRealTimers()
     }
   })
@@ -541,7 +598,15 @@ describe('GarmentSharePrintButtons', () => {
   it('announces fallback prompt without throwing when both share and clipboard are unavailable', async () => {
     vi.useFakeTimers()
     vi.stubGlobal('navigator', { ...window.navigator, share: undefined, clipboard: undefined })
+    const win = window as unknown as {
+      dataLayer?: unknown[]
+      runTrackersStarted?: boolean
+      posthog?: { capture: ReturnType<typeof vi.fn> }
+    }
+    const capture = vi.fn()
     try {
+      win.runTrackersStarted = true
+      win.posthog = { capture }
       render(<GarmentSharePrintButtons enquiry={ENQUIRY} garment={GARMENT} />)
       const shareBtn = host.querySelector<HTMLButtonElement>('button')
       const status = host.querySelector<HTMLElement>('[role="status"]')
@@ -553,6 +618,8 @@ describe('GarmentSharePrintButtons', () => {
 
       expect(shareBtn?.textContent).toBe('Copy link from address bar')
       expect(status?.textContent).toBe('Copy link from address bar')
+      expect(win.dataLayer).toBeUndefined()
+      expect(capture).not.toHaveBeenCalled()
 
       act(() => {
         vi.advanceTimersByTime(2_500)
@@ -560,27 +627,61 @@ describe('GarmentSharePrintButtons', () => {
       expect(shareBtn?.textContent).toBe('Share link')
       expect(status?.textContent).toBe('')
     } finally {
+      delete win.dataLayer
+      delete win.runTrackersStarted
+      delete win.posthog
       vi.useRealTimers()
     }
   })
 
-  it('calls window.print() and emits spec_sheet_printed on Print spec sheet click', () => {
-    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {})
+  it('calls window.print(), mutates print button DOM beforehand, and emits spec_sheet_printed on Print spec sheet click', () => {
+    let attrDuringPrint: string | null = null
+    const win = window as unknown as {
+      dataLayer?: unknown[]
+      runTrackersStarted?: boolean
+      posthog?: { capture: ReturnType<typeof vi.fn> }
+    }
+    const capture = vi.fn()
     const events: Record<string, string>[] = []
     const listen = (event: Event) =>
       events.push((event as CustomEvent<Record<string, string>>).detail)
     document.addEventListener('run:analytics', listen)
+    render(<GarmentSharePrintButtons enquiry={ENQUIRY} garment={GARMENT} />)
+    const printBtn = host.querySelectorAll<HTMLButtonElement>('button')[1]
+    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {
+      attrDuringPrint = printBtn?.getAttribute('data-print-triggered') ?? null
+    })
     try {
-      render(<GarmentSharePrintButtons enquiry={ENQUIRY} garment={GARMENT} />)
-      const printBtn = host.querySelectorAll<HTMLButtonElement>('button')[1]
+      win.runTrackersStarted = true
+      win.posthog = { capture }
+      expect(printBtn?.getAttribute('data-print-triggered')).toBeNull()
       act(() => {
         printBtn?.click()
       })
       expect(printSpy).toHaveBeenCalledTimes(1)
+      expect(attrDuringPrint).toBe('1')
+      expect(printBtn?.getAttribute('data-print-triggered')).toBe('1')
       expect(events).toEqual([{ event: 'spec_sheet_printed', product: 'N001', variant: 'wine' }])
+      const queued = (win.dataLayer ?? []).map((entry) => Array.from(entry as ArrayLike<unknown>))
+      expect(queued).toEqual([
+        ['event', 'spec_sheet_printed', { garment_code: 'N001', colour: 'Wine' }],
+      ])
+      expect(capture).toHaveBeenCalledWith(
+        'spec_sheet_printed',
+        { garment_code: 'N001', colour: 'Wine' },
+        { transport: 'sendBeacon' },
+      )
+
+      act(() => {
+        printBtn?.click()
+      })
+      expect(printBtn?.getAttribute('data-print-triggered')).toBe('2')
     } finally {
       document.removeEventListener('run:analytics', listen)
       printSpy.mockRestore()
+      delete win.dataLayer
+      delete win.runTrackersStarted
+      delete win.posthog
     }
   })
 

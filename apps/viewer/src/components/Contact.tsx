@@ -8,7 +8,7 @@ import {
   trackerEvent,
   type ViewerSiteSettings,
 } from '@run-apparel/shared'
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, type MouseEvent, useEffect, useRef, useState } from 'react'
 import { startActionBarStepsAside } from '../lib/actionBarStepsAside'
 import { track } from '../lib/analytics'
 import { chrome, russian, sitePath } from '../lib/locale'
@@ -132,6 +132,7 @@ export function GarmentSharePrintButtons({
 }) {
   const [status, setStatus] = useState<ShareStatus>('idle')
   const timerRef = useRef<number | null>(null)
+  const printCountRef = useRef(0)
   const garmentKey = `${garment.productSlug}/${garment.colourSlug}`
   const prevGarmentKey = useRef(garmentKey)
 
@@ -178,10 +179,20 @@ export function GarmentSharePrintButtons({
         variant: garment.colourSlug,
         method: 'share',
       })
+      trackerEvent(window as unknown as TrackerWindow, 'garment_link_shared', {
+        garment_code: enquiry.productCode,
+        colour: enquiry.colourName,
+        method: 'share',
+      })
     } else if (result === 'copied') {
       track('garment_link_shared', {
         product: enquiry.productCode,
         variant: garment.colourSlug,
+        method: 'clipboard',
+      })
+      trackerEvent(window as unknown as TrackerWindow, 'garment_link_shared', {
+        garment_code: enquiry.productCode,
+        colour: enquiry.colourName,
         method: 'clipboard',
       })
       showTemporaryStatus('copied')
@@ -190,10 +201,16 @@ export function GarmentSharePrintButtons({
     }
   }
 
-  const onPrint = () => {
+  const onPrint = (event: MouseEvent<HTMLButtonElement>) => {
+    printCountRef.current += 1
+    event.currentTarget.setAttribute('data-print-triggered', String(printCountRef.current))
     track('spec_sheet_printed', {
       product: enquiry.productCode,
       variant: garment.colourSlug,
+    })
+    trackerEvent(window as unknown as TrackerWindow, 'spec_sheet_printed', {
+      garment_code: enquiry.productCode,
+      colour: enquiry.colourName,
     })
     window.print()
   }
