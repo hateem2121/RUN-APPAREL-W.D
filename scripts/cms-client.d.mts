@@ -7,7 +7,6 @@ export declare const CMS_PRODUCTION_BASE: string
 export declare const CMS_DEFAULT_BASE: string
 export declare const CMS_PRODUCTION_FLAG: string
 export declare const CMS_BASE_ENV: string
-export declare const CMS_RENAMED_BASE_ENVS: readonly string[]
 export declare const CMS_KEY_ENV: string
 export declare const CMS_KEYCHAIN: { readonly service: string; readonly account: string }
 

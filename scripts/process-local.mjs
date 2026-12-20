@@ -131,8 +131,8 @@ async function main() {
       'no CMS key: set CMS_API_KEY or add it to the Keychain (service run-apparel-cms-api-key, account cms)',
     )
   }
-  // The address is CMS_API_BASE (this script's old name, CMS_ORIGIN, still works). Dry run is
-  // the default here, so the client only writes under --apply, and it reads every write back.
+  // The address is CMS_API_BASE. Dry run is the default here, so the client only writes under
+  // --apply, and it reads every write back.
   const client = createCmsClient({
     base: defaultCmsBase(),
     key: KEY,

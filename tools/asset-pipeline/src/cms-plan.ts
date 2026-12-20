@@ -52,7 +52,7 @@ export async function fetchCmsPlan(
       'CMS_API_KEY is not set, so --from-cms cannot read the colour names.\n' +
         '  Create an API key on an editor user in the CMS, then:\n' +
         '    export CMS_API_KEY=...\n' +
-        `  (Set CMS_API_BASE too if you are not pointing at ${CMS_PRODUCTION_BASE}; CMS_URL is a deprecated fallback.)`,
+        `  (Set CMS_API_BASE too if you are not pointing at ${CMS_PRODUCTION_BASE}.)`,
     )
   }
 

@@ -20,8 +20,7 @@ pinned by `apps/cms/src/cmsClient.test.ts` against a fake `fetch`:
   (`http://localhost:4174`, since 30 Nov 2026, audit finding INF-13). The live CMS takes one explicit
   act: `--production` on the command line or `CMS_API_BASE=https://cms.wear-run.help`; a client that
   may write there prints "writing to the LIVE CMS". Only the keyless read-only `publicCmsClient()`
-  defaults to the live CMS, because the live-site probes need it. `CMS_ORIGIN` and `CMS_URL` still work
-  and print one "renamed, use CMS_API_BASE" line. The key is `CMS_API_KEY`; the Keychain
+  defaults to the live CMS, because the live-site probes need it. The key is `CMS_API_KEY`; the Keychain
   (`run-apparel-cms-api-key`) only for a script that asks (`resolveCmsKey({ keychain: true })`),
   and only when that script is aimed at the live CMS: it holds the live admin key, and port 4174
   is often another session's server.

@@ -11,9 +11,7 @@
  *
  * WHAT IT GUARANTEES, in the order the rules in `.claude/rules/cms-scripted-writes.md` ask:
  *
- *   1. ONE NAME FOR THE ADDRESS: `CMS_API_BASE`. The two older names still work as fallbacks
- *      and print one "renamed, use CMS_API_BASE" line, so nobody's shell setup breaks.
- *      `resolveCmsBase`.
+ *   1. ONE NAME FOR THE ADDRESS: `CMS_API_BASE` (`resolveCmsBase`).
  *      LOCAL UNLESS YOU SAY OTHERWISE (since 30 Nov 2026, audit finding INF-13). With none of
  *      them set, a script talks to the CMS on this machine (http://localhost:4174), never the
  *      live one. Until then the default was production, and five scripts (attach-renders,
@@ -62,8 +60,6 @@ export const CMS_DEFAULT_BASE = 'http://localhost:4174'
 /** The command-line opt-in to the live CMS. Every script that uses this client accepts it. */
 const CMS_PRODUCTION_FLAG = '--production'
 const CMS_BASE_ENV = 'CMS_API_BASE'
-/** The two older names, in the order they win when `CMS_API_BASE` is not set. */
-const CMS_RENAMED_BASE_ENVS = Object.freeze(['CMS_ORIGIN', 'CMS_URL'])
 const CMS_KEY_ENV = 'CMS_API_KEY'
 const CMS_KEYCHAIN = Object.freeze({ service: 'run-apparel-cms-api-key', account: 'cms' })
 
@@ -90,9 +86,8 @@ const isSet = (env, name) => typeof env[name] === 'string' && env[name].trim() !
 const printNote = (message) => console.error(`cms-client: ${message}`)
 
 /**
- * The CMS address: `CMS_API_BASE`, else `CMS_ORIGIN`, else `CMS_URL`; else production when the
- * command line says `--production`; else `fallback` (this machine, unless a caller states
- * otherwise). A renamed variable that is in use, or set beside the new one, prints one line.
+ * The CMS address: `CMS_API_BASE`; else production when the command line says `--production`;
+ * else `fallback` (this machine, unless a caller states otherwise).
  *
  * `--production` beside an address in the environment that is NOT production is refused: the
  * two say different things, and guessing which one was meant is how a write lands in the
@@ -105,22 +100,16 @@ const printNote = (message) => console.error(`cms-client: ${message}`)
 export function resolveCmsBase({
   env = process.env,
   argv = process.argv,
-  note = printNote,
+  note: _note = printNote,
   fallback = CMS_DEFAULT_BASE,
 } = {}) {
-  const winner = [CMS_BASE_ENV, ...CMS_RENAMED_BASE_ENVS].find((name) => isSet(env, name))
-  for (const old of CMS_RENAMED_BASE_ENVS) {
-    if (!isSet(env, old)) continue
-    if (old === winner) note(`${old} is renamed, use ${CMS_BASE_ENV}. It still works for now.`)
-    else note(`${old} is renamed to ${CMS_BASE_ENV} and is ignored: ${winner} is set.`)
-  }
   const wantsProduction = argv.includes(CMS_PRODUCTION_FLAG)
   const trim = (value) => String(value).trim().replace(/\/+$/, '')
-  if (winner) {
-    const chosen = trim(env[winner])
+  if (isSet(env, CMS_BASE_ENV)) {
+    const chosen = trim(env[CMS_BASE_ENV])
     if (wantsProduction && chosen !== CMS_PRODUCTION_BASE) {
       throw new CmsConfigError(
-        `${CMS_PRODUCTION_FLAG} was given, but ${winner} points at ${chosen}. ` +
+        `${CMS_PRODUCTION_FLAG} was given, but ${CMS_BASE_ENV} points at ${chosen}. ` +
           `Remove one of them so it is clear which CMS you mean.`,
       )
     }
@@ -131,9 +120,8 @@ export function resolveCmsBase({
 
 let memoBase
 /**
- * `resolveCmsBase()` on the real environment, once per process, so two modules that both ask
- * (`poster-sizes` and the probe that imports it) print the "renamed" note once, not twice.
- * Resolved on first use, never at import: a test that imports a script must not print it.
+ * `resolveCmsBase()` on the real environment, once per process. Resolved on first use, never at
+ * import, so a test that imports a script does not read the process environment at load time.
  */
 export function defaultCmsBase() {
   memoBase ??= resolveCmsBase()

@@ -43,9 +43,9 @@ if (!slug) {
 }
 const apiKey = resolveCmsKey()
 if (!apiKey) throw new Error('CMS_API_KEY is required')
-// The address is CMS_API_BASE (this script's old name, CMS_ORIGIN, still works). Writes are on
-// unless --dry-run, as this script has always behaved; the dry run exits below before any
-// upload, and the client would refuse one anyway. Every write is read back by the client.
+// The address is CMS_API_BASE. Writes are on unless --dry-run, as this script has always behaved;
+// the dry run exits below before any upload, and the client would refuse one anyway. Every write
+// is read back by the client.
 const client = createCmsClient({ base: defaultCmsBase(), key: apiKey, apply: !dryRun })
 
 const found = await client.productBySlug(slug)

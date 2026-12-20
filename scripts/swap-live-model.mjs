@@ -40,8 +40,8 @@ if (!slug || !Number.isInteger(mediaId) || !reportPath) {
 // $CMS_API_KEY, else the macOS Keychain (service run-apparel-cms-api-key, account cms).
 const KEY = resolveCmsKey({ keychain: true })
 if (!KEY) throw new Error('no CMS key: set CMS_API_KEY or add it to the Keychain (see the header)')
-// The address is CMS_API_BASE (this script's old name, CMS_ORIGIN, still works). Writes are on
-// unless --dry-run, as this script has always behaved; every write is read back by the client.
+// The address is CMS_API_BASE. Writes are on unless --dry-run, as this script has always behaved;
+// every write is read back by the client.
 const client = createCmsClient({ base: defaultCmsBase(), key: KEY, apply: !dryRun })
 const readProduct = async () => {
   const found = await client.productBySlug(slug)

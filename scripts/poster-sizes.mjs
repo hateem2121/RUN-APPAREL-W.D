@@ -33,8 +33,8 @@ const REPORT = process.argv.includes('--report')
 /**
  * A KEYLESS client: everything this file reads is a public endpoint, and it never writes. Made
  * on first use, never at import, so a test (or the probe) that imports `judgePosters` does not
- * read the environment or print a "renamed" note. The address is CMS_API_BASE (CMS_ORIGIN and
- * CMS_URL still work), through scripts/cms-client.mjs (2026-10-25).
+ * read the environment at load time. The address is CMS_API_BASE, through scripts/cms-client.mjs
+ * (2026-10-25).
  * @param {string} [apiBase] an explicit address, as `resolveLiveModelUrl` has always taken
  */
 const publicClient = (apiBase) => (apiBase ? createCmsClient({ base: apiBase }) : publicCmsClient())
