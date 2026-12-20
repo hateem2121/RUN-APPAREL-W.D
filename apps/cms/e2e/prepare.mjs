@@ -57,3 +57,19 @@ if (process.env.E2E_PREBUILT === '1') {
 } else {
   process.stdout.write('[cms-e2e] reusing the existing build (set CI=1 to force)\n')
 }
+
+// Ensure build-generated static Markdown twins and LLM index templates exist in `public/_md/`
+// (gitignored, so CI's `e2e-cms-next` artifact does not include them). Generating them takes
+// ~5 s and prevents 503/404 responses on `/llms.txt`, `/ru/llms.txt`, `/llms-full.txt`, and `*.md`.
+const mdMarker = join(CMS, 'public', '_md', '_templates', 'llms.json')
+if (!existsSync(mdMarker)) {
+  process.stdout.write('[cms-e2e] generating static Markdown assets (public/_md)\n')
+  const genResult = spawnSync(process.execPath, [join(CMS, 'scripts', 'gen-md-twins.mjs')], {
+    cwd: CMS,
+    stdio: 'inherit',
+    env: { ...process.env, PORT: undefined, NODE_ENV: undefined },
+  })
+  if (genResult.status !== 0) {
+    throw new Error(`[cms-e2e] "generating static Markdown assets" exited ${genResult.status}.`)
+  }
+}

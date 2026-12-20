@@ -23,8 +23,10 @@ export async function readStaticMarkdownAsset(relativePath: string): Promise<str
     context?.env as { ASSETS?: { fetch(input: Request | string): Promise<Response> } } | undefined
   )?.ASSETS
   if (assets) {
-    const response = await assets.fetch(new Request(`https://assets.local/_md/${relativePath}`))
-    return response.ok ? await response.text() : null
+    const response = await assets
+      .fetch(new Request(`https://assets.local/_md/${relativePath}`))
+      .catch(() => null)
+    if (response?.ok) return await response.text()
   }
 
   try {
