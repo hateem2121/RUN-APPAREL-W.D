@@ -1,3 +1,4 @@
+import { MEDIA_REFERENCE_PATHS } from '@run-apparel/shared'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
@@ -154,20 +155,15 @@ describe('Media.beforeDelete — the hole that left a live product with an empty
 
   it('searches every place a product can point at media', async () => {
     /*
-     * Four reference paths, and missing one reopens the hole for that field. This
-     * asserts the query shape rather than trusting the list.
+     * Every path in MEDIA_REFERENCE_PATHS, and missing one reopens the hole for that
+     * field. This asserts the query shape against all six paths.
      */
     const find = makeFind([])
     await mediaDelete({ id: 7, req: reqWith({ find }) })
 
     const where = JSON.stringify(find.mock.calls[0]?.[0]?.where)
-    for (const path of [
-      'glbAsset',
-      'posterFallback',
-      'colourways.posterPreview',
-      'colourways.glbAsset',
-    ])
-      expect(where).toContain(path)
+    expect(MEDIA_REFERENCE_PATHS).toHaveLength(6)
+    for (const path of MEDIA_REFERENCE_PATHS) expect(where).toContain(path)
     expect(where).toContain('published')
   })
 

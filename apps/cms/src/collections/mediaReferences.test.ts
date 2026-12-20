@@ -1,12 +1,13 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
 import {
   MEDIA_CONTENT_REFERENCES,
   MEDIA_CONTENT_RICH_TEXT,
   MEDIA_GLOBAL_REFERENCES,
+  MEDIA_HAS_MANY_CONTENT_FIELDS,
   MEDIA_REFERENCE_PATHS,
-} from '../../../shrink/src/cms'
+} from '@run-apparel/shared'
+import { describe, expect, it } from 'vitest'
 import { BuildProcess } from '../globals/BuildProcess'
 import { CatalogueDefaults } from '../globals/CatalogueDefaults'
 import { SiteSettings } from '../globals/SiteSettings'
@@ -17,35 +18,15 @@ import { Products } from './Products'
 import { RawUploads } from './RawUploads'
 
 /**
- * Pin every field in the CMS that can point at a Media document.
+ * Pin every field in the CMS that can point at a Media document against the single
+ * canonical registry in `packages/shared/src/mediaReferences.ts`.
  *
- * WHY. Two places decide whether a Media file is "unused" — `isMediaReferenced` in
- * apps/shrink/src/cms.ts, and scripts/find-orphan-media.mjs — and one of them issues
- * an irreversible DELETE against production media. A relationship added without
- * updating both makes a LIVE asset look unreferenced.
- *
- * ⚠️ THIS TEST WAS UNABLE TO CATCH THE CASE IT EXISTS FOR, until 2026-08-29.
- *
- * It compared BARE FIELD NAMES (`posterPreview`) against a hand-written list, while
- * both real consumers use DOTTED PATHS (`colourways.posterPreview`). So adding a new
- * relationship at an already-known NAME — say a `heroShots` array also containing a
- * `posterPreview` — produced no new bare name, the test stayed green, and both
- * consumers remained blind to it. A Media file referenced only from there would be
- * reported as an orphan and deleted.
- *
- * It also kept a THIRD copy of the list, so the failure message told you to update two
- * consumers while the test itself only checked its own copy. The root CLAUDE.md
- * describes this test wrongly in both directions as a result: it does not fail because
- * you forgot a consumer, and it does not read either consumer file.
- *
- * Now it: builds dotted paths by walking the real collection configs (not a regex over
- * source), compares them against the list `apps/shrink/src/cms.ts` actually EXPORTS,
- * and cross-checks the script's copy against that same export.
- *
- * ⚠️ IT ALSO WALKED COLLECTIONS ONLY, until 2026-10-24. The site-settings global has a Media
- * field (`logo`, the browser-tab icon, SiteSettings.ts) and neither consumer asked the CMS for
- * globals, so `find-orphan-media.mjs --delete` would have listed the live logo as an orphan.
- * The globals are walked now too (the last describe below).
+ * WHY. Three runtimes decide whether a Media file is in use — `Media.beforeDelete` in
+ * `apps/cms/src/collections/Media.ts`, `isMediaReferenced` in `apps/shrink/src/cms.ts`,
+ * and `scripts/find-orphan-media.mjs` — and two of them guard or issue irreversible
+ * DELETEs against production media. All three consume `@run-apparel/shared`, so checking
+ * the real Payload collection and global configs against the shared registry guards all
+ * three at once without regex-parsing script source files.
  */
 
 const REPO_ROOT = join(import.meta.dirname, '..', '..', '..', '..')
@@ -54,6 +35,7 @@ type Field = {
   name?: string
   type?: string
   relationTo?: string
+  hasMany?: boolean
   fields?: Field[]
   tabs?: { fields?: Field[] }[]
 }
@@ -81,36 +63,27 @@ function mediaPaths(fields: Field[] | undefined, prefix = ''): string[] {
     const path = prefix ? `${prefix}.${name}` : name
     if (field.relationTo === 'media') found.push(path)
     // An array or group contributes its name as a segment, which is what produces
-    // `colourways.posterPreview` — the form both consumers query with.
+    // `colourways.posterPreview` — the form all consumers query with.
     found.push(...mediaPaths(field.fields, path))
   }
   return found
 }
 
-/** The script calls main() at import, so its list is read as text rather than imported. */
-async function scriptReferencePaths(): Promise<string[]> {
-  const source = await readFile(join(REPO_ROOT, 'scripts', 'find-orphan-media.mjs'), 'utf8')
-  const block = /const REFERENCE_PATHS = \[([^\]]*)\]/.exec(source)?.[1]
-  if (!block) throw new Error('REFERENCE_PATHS not found in find-orphan-media.mjs')
-  return [...block.matchAll(/'([^']+)'/g)].map((m) => m[1] as string)
-}
-
-/**
- * The website's own content collections (2026-10-07): Journal posts, case studies and authors.
- * The shrink robot never deletes their pictures (it only retires a model it made itself,
- * `apps/shrink/src/orphanGuard.ts`), but `find-orphan-media.mjs --delete` deletes whatever it
- * cannot see used, so it must see these. Read from the script as text, as above.
- */
-async function scriptContentReferences(name: string): Promise<Record<string, string[]>> {
-  const source = await readFile(join(REPO_ROOT, 'scripts', 'find-orphan-media.mjs'), 'utf8')
-  const block = new RegExp(`const ${name} = \\{([^}]*)\\}`).exec(source)?.[1]
-  if (!block) throw new Error(`${name} not found in find-orphan-media.mjs`)
-  return Object.fromEntries(
-    [...block.matchAll(/'?([\w-]+)'?:\s*\[([^\]]*)\]/g)].map((m) => [
-      m[1] as string,
-      [...(m[2] as string).matchAll(/'([^']+)'/g)].map((n) => n[1] as string).sort(),
-    ]),
-  )
+/** Every dotted path to a `hasMany: true` `relationTo: 'media'` field. */
+function hasManyMediaPaths(fields: Field[] | undefined, prefix = ''): string[] {
+  const found: string[] = []
+  for (const field of fields ?? []) {
+    for (const tab of field.tabs ?? []) found.push(...hasManyMediaPaths(tab.fields, prefix))
+    const name = field.name
+    if (typeof name !== 'string' || name.length === 0) {
+      found.push(...hasManyMediaPaths(field.fields, prefix))
+      continue
+    }
+    const path = prefix ? `${prefix}.${name}` : name
+    if (field.relationTo === 'media' && field.hasMany === true) found.push(path)
+    found.push(...hasManyMediaPaths(field.fields, path))
+  }
+  return found
 }
 
 /** Every rich-text field's dotted path: an upload inside one points at a Media file too. */
@@ -123,14 +96,20 @@ function richTextPaths(fields: Field[] | undefined, prefix = ''): string[] {
   })
 }
 
-describe('the website content collections’ pictures are seen by the orphan finder', () => {
+function sortRecord(record: Record<string, readonly string[]>): Record<string, string[]> {
+  return Object.fromEntries(
+    Object.entries(record).map(([slug, paths]) => [slug, [...paths].sort()]),
+  )
+}
+
+describe('the website content collections’ pictures are covered by the shared media registry', () => {
   const CONTENT = {
     'journal-posts': JournalPosts,
     'case-studies': CaseStudies,
     authors: Authors,
   } as const
 
-  it('every Media field on them is in CONTENT_REFERENCES', async () => {
+  it('every Media field on them is in MEDIA_CONTENT_REFERENCES', () => {
     const actual = Object.fromEntries(
       Object.entries(CONTENT).map(([slug, collection]) => [
         slug,
@@ -138,30 +117,39 @@ describe('the website content collections’ pictures are seen by the orphan fin
       ]),
     )
     expect(
-      await scriptContentReferences('CONTENT_REFERENCES'),
-      'A Media field was added to a website content collection. Add it to CONTENT_REFERENCES ' +
-        'in scripts/find-orphan-media.mjs, or `--delete` removes pictures a published page uses.',
+      sortRecord(MEDIA_CONTENT_REFERENCES),
+      'A Media field was added to a website content collection. Add it to ' +
+        'MEDIA_CONTENT_REFERENCES in packages/shared/src/mediaReferences.ts, or ' +
+        'the CMS, shrink Worker, and orphan finder will miss pictures a published page uses.',
     ).toEqual(actual)
   })
 
-  it('every rich-text field on them is in CONTENT_RICH_TEXT (a picture inside a post body)', async () => {
+  it('every rich-text field on them is in MEDIA_CONTENT_RICH_TEXT (a picture inside a post body)', () => {
     const actual = Object.fromEntries(
       Object.entries(CONTENT)
         .map(([slug, collection]) => [slug, richTextPaths(collection.fields as Field[]).sort()])
         .filter(([, paths]) => (paths as string[]).length > 0),
     )
-    expect(await scriptContentReferences('CONTENT_RICH_TEXT')).toEqual(actual)
+    expect(
+      sortRecord(MEDIA_CONTENT_RICH_TEXT),
+      'A rich-text field was added to a website content collection. Add it to ' +
+        'MEDIA_CONTENT_RICH_TEXT in packages/shared/src/mediaReferences.ts so embedded ' +
+        'media uploads remain protected.',
+    ).toEqual(actual)
   })
 
-  it('the shrink Worker agrees with the orphan finder on content collections and rich-text fields', async () => {
-    const workerContent = Object.fromEntries(
-      Object.entries(MEDIA_CONTENT_REFERENCES).map(([slug, paths]) => [slug, [...paths].sort()]),
-    )
-    const workerRichText = Object.fromEntries(
-      Object.entries(MEDIA_CONTENT_RICH_TEXT).map(([slug, paths]) => [slug, [...paths].sort()]),
-    )
-    expect(workerContent).toEqual(await scriptContentReferences('CONTENT_REFERENCES'))
-    expect(workerRichText).toEqual(await scriptContentReferences('CONTENT_RICH_TEXT'))
+  it('every hasMany Media field on them is in MEDIA_HAS_MANY_CONTENT_FIELDS', () => {
+    const actual = Object.entries(CONTENT)
+      .flatMap(([slug, collection]) =>
+        hasManyMediaPaths(collection.fields as Field[]).map((path) => `${slug}.${path}`),
+      )
+      .sort()
+    expect(
+      [...MEDIA_HAS_MANY_CONTENT_FIELDS].sort(),
+      'A hasMany Media field changed on a website content collection. Update ' +
+        'MEDIA_HAS_MANY_CONTENT_FIELDS in packages/shared/src/mediaReferences.ts so ' +
+        'queries use `in` rather than `equals`.',
+    ).toEqual(actual)
   })
 
   it('⚠️ CONTROL: the walkers find the post’s two pictures and its body', () => {
@@ -173,34 +161,24 @@ describe('the website content collections’ pictures are seen by the orphan fin
 describe('Media relationships are all accounted for', () => {
   /**
    * `resultGlb` on RawUploads is deliberately NOT in the Products path list: it is the
-   * pointer being replaced rather than a third-party reference, and both consumers
-   * handle it separately with their own query.
+   * pointer being replaced rather than a third-party reference, and the shrink Worker and
+   * orphan finder handle it separately with their own query.
    */
   const HANDLED_SEPARATELY = ['resultGlb']
 
-  it('every Media relationship on Products is one the consumers query for', async () => {
+  it('every Media relationship on Products is in MEDIA_REFERENCE_PATHS', () => {
     const actual = mediaPaths(Products.fields as Field[]).sort()
 
     expect(
       actual,
       'A Media relationship was added to Products. Add its DOTTED path to ' +
-        'MEDIA_REFERENCE_PATHS in apps/shrink/src/cms.ts AND to REFERENCE_PATHS in ' +
-        'scripts/find-orphan-media.mjs — otherwise the orphan reaper treats assets in ' +
-        'this field as unused and DELETES them.',
+        'MEDIA_REFERENCE_PATHS in packages/shared/src/mediaReferences.ts — otherwise ' +
+        'Media.beforeDelete, the shrink Worker, and the orphan finder will treat assets ' +
+        'in this field as unused.',
     ).toEqual([...MEDIA_REFERENCE_PATHS].sort())
   })
 
-  it('the deleting script agrees with the Worker, path for path', async () => {
-    /*
-     * The two consumers must not drift. `find-orphan-media.mjs --delete` removes files;
-     * `isMediaReferenced` decides whether the robot may replace one. A path in one and
-     * not the other means the two disagree about what "in use" means, and the
-     * destructive one is the one that would be wrong.
-     */
-    expect((await scriptReferencePaths()).sort()).toEqual([...MEDIA_REFERENCE_PATHS].sort())
-  })
-
-  it('RawUploads exposes only the relationship both consumers handle separately', async () => {
+  it('RawUploads exposes only the relationship handled separately', () => {
     expect(mediaPaths(RawUploads.fields as Field[]).sort()).toEqual([...HANDLED_SEPARATELY].sort())
   })
 
@@ -244,12 +222,12 @@ describe('Media relationships are all accounted for', () => {
   })
 })
 
-describe('Media relationships on GLOBALS are seen by both consumers (2026-10-24)', () => {
+describe('Media relationships on GLOBALS are covered by the shared media registry (2026-10-24)', () => {
   /**
    * The site logo was the one Media field no consumer knew: this guard walked collection
    * configs only, and neither the finder nor the robot's `isMediaReferenced` fetched a global.
    * Every global registered in payload.config.ts is walked, so a Media field added to any of
-   * them fails here until it is listed in both places.
+   * them fails here until it is listed in `packages/shared/src/mediaReferences.ts`.
    */
   const GLOBALS = { SiteSettings, CatalogueDefaults, BuildProcess }
 
@@ -278,20 +256,12 @@ describe('Media relationships on GLOBALS are seen by both consumers (2026-10-24)
     ).toEqual(Object.keys(GLOBALS).sort())
   })
 
-  it('every Media field on a global is in GLOBAL_REFERENCES (the finder)', async () => {
+  it('every Media field on a global is in MEDIA_GLOBAL_REFERENCES', () => {
     expect(
-      await scriptContentReferences('GLOBAL_REFERENCES'),
-      'A Media field was added to a global. Add it to GLOBAL_REFERENCES in ' +
-        'scripts/find-orphan-media.mjs AND to MEDIA_GLOBAL_REFERENCES in apps/shrink/src/cms.ts, ' +
-        'or a live picture looks unused.',
+      sortRecord(MEDIA_GLOBAL_REFERENCES),
+      'A Media field was added to a global. Add it to MEDIA_GLOBAL_REFERENCES in ' +
+        'packages/shared/src/mediaReferences.ts, or a live picture looks unused.',
     ).toEqual(actual())
-  })
-
-  it('the robot’s list agrees with the finder’s, global for global', async () => {
-    const robot = Object.fromEntries(
-      Object.entries(MEDIA_GLOBAL_REFERENCES).map(([slug, paths]) => [slug, [...paths].sort()]),
-    )
-    expect(robot).toEqual(await scriptContentReferences('GLOBAL_REFERENCES'))
   })
 
   it('⚠️ CONTROL: the walker finds the site logo', () => {
@@ -307,7 +277,7 @@ describe('Media relationships on GLOBALS are seen by both consumers (2026-10-24)
   })
 })
 
-/** `ogImage` is in neither list, so the comparisons above would fail on it. */
+/** `ogImage` is not in MEDIA_GLOBAL_REFERENCES, so the assertions above would fail on it. */
 function unlisted(path: string): boolean {
   return !Object.values(MEDIA_GLOBAL_REFERENCES).some((paths) =>
     (paths as readonly string[]).includes(path),

@@ -10,6 +10,23 @@
  * in this service that should be hard to test.
  */
 
+import {
+  MEDIA_CONTENT_REFERENCES,
+  MEDIA_CONTENT_RICH_TEXT,
+  MEDIA_GLOBAL_REFERENCES,
+  MEDIA_HAS_MANY_CONTENT_FIELDS,
+  MEDIA_REFERENCE_PATHS,
+  hasRichTextMediaReference,
+  matchesMediaId,
+} from '@run-apparel/shared'
+
+export {
+  MEDIA_CONTENT_REFERENCES,
+  MEDIA_CONTENT_RICH_TEXT,
+  MEDIA_GLOBAL_REFERENCES,
+  MEDIA_REFERENCE_PATHS,
+}
+
 /** Just the bindings CMS calls need, so callers can be stubbed in tests. */
 export interface CmsEnv {
   CMS: { fetch: (request: Request) => Promise<Response> }
@@ -73,96 +90,8 @@ export function cmsFetch(env: CmsEnv, path: string, init: RequestInit): Promise<
   })
 }
 
-/**
- * Every field in the CMS that can point at a Media document, besides
- * `raw_uploads.resultGlb` which is handled separately.
- *
- * If a Media relationship is added to a collection it MUST be added here AND to
- * scripts/find-orphan-media.mjs, or one of them will treat a live asset as an
- * orphan. apps/cms/src/collections/mediaReferences.test.ts asserts the two stay in
- * step — there has never been an apps/shrink/src/index.test.ts.
- *
- * NOT here: `media.folder` (Payload's Folders feature, enabled 2026-08-11 —
- * see Media.ts's `folders: true`). Deliberate, not an oversight. These paths
- * find documents in OTHER collections that point AT a media id, to answer "is
- * this file still in use" — each is queried as `where[or][n][path][equals]` on
- * `/api/products`. `folder` is the opposite direction: a field ON media
- * itself, pointing OUT at a `payload-folders` document. Which folder a file is
- * organised under says nothing about whether a product is using it, and the
- * path shape does not fit this query (`/api/products` has no `folder` field to
- * match against). mediaReferences.test.ts would not catch a miss here either
- * way — it only scans for `relationTo: 'media'`, and `folder`'s is
- * `relationTo: 'payload-folders'`.
- */
-export const MEDIA_REFERENCE_PATHS = [
-  'glbAsset',
-  'posterFallback',
-  'colourways.posterPreview',
-  'colourways.glbAsset',
-  // The HD studio render behind the "HD IMAGE" button (2026-09-27).
-  'colourways.renderImage',
-  // Its screen-sized copy, shown inside the 3D window (polish D9 / F16, 2026-10-04).
-  'colourways.renderScreen',
-] as const
-
-/**
- * The website's own content collections: Journal posts, case studies and authors.
- * Must stay in step with `CONTENT_REFERENCES` in `scripts/find-orphan-media.mjs`;
- * `apps/cms/src/collections/mediaReferences.test.ts` asserts parity.
- */
-export const MEDIA_CONTENT_REFERENCES = {
-  'journal-posts': ['heroImage', 'shareImage'],
-  'case-studies': ['images', 'shareImage'],
-  authors: ['photo'],
-} as const
-
-/** Rich-text fields whose upload nodes can point at Media; matches `CONTENT_RICH_TEXT`. */
-export const MEDIA_CONTENT_RICH_TEXT = {
-  'journal-posts': ['body'],
-} as const
-
-/** `hasMany: true` upload fields on content collections, queried with `in` rather than `equals`. */
-const HAS_MANY_CONTENT_FIELDS = new Set(['case-studies.images'])
-
 /** Safety cap on rich-text pagination so an unbounded collection fails safe instead of hanging. */
 const MAX_RICH_TEXT_PAGES = 20
-
-/**
- * The GLOBALS that point at a Media document (2026-10-24). `site-settings.logo` is the browser-tab
- * icon; until this list existed neither this check nor `scripts/find-orphan-media.mjs` knew
- * globals, so a logo that no product used looked unreferenced. A global is one document, read at
- * `/api/globals/<slug>`. `mediaReferences.test.ts` walks every registered global and fails when a
- * Media field is missing here or in the script.
- */
-export const MEDIA_GLOBAL_REFERENCES = {
-  'site-settings': ['logo'],
-} as const
-
-function matchesMediaId(value: unknown, mediaId: number | string): boolean {
-  const id = value !== null && typeof value === 'object' ? (value as { id?: unknown }).id : value
-  return id != null && String(id) === String(mediaId)
-}
-
-function hasRichTextMediaReference(node: unknown, mediaId: number | string): boolean {
-  if (!node || typeof node !== 'object') return false
-  const record = node as Record<string, unknown>
-  if (
-    record.type === 'upload' &&
-    record.relationTo === 'media' &&
-    matchesMediaId(record.value, mediaId)
-  ) {
-    return true
-  }
-  if ('root' in record && hasRichTextMediaReference(record.root, mediaId)) {
-    return true
-  }
-  if (Array.isArray(record.children)) {
-    for (const child of record.children) {
-      if (hasRichTextMediaReference(child, mediaId)) return true
-    }
-  }
-  return false
-}
 
 /**
  * Does a global point at this Media id? `'unknown'` on any doubt (HTTP error, a body that is not
@@ -213,7 +142,9 @@ async function contentFieldReferences(
     Object.entries(MEDIA_CONTENT_REFERENCES).map(([collection, paths]) => {
       const params = new URLSearchParams({ limit: '1', depth: '0' })
       paths.forEach((path, index) => {
-        const operator = HAS_MANY_CONTENT_FIELDS.has(`${collection}.${path}`) ? 'in' : 'equals'
+        const operator = MEDIA_HAS_MANY_CONTENT_FIELDS.has(`${collection}.${path}`)
+          ? 'in'
+          : 'equals'
         params.set(`where[or][${index}][${path}][${operator}]`, String(mediaId))
       })
       return countOrUnknown(env, `/api/${collection}?${params.toString()}`)

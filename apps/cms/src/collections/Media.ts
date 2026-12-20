@@ -1,5 +1,12 @@
-import { checkModelTextures } from '@run-apparel/shared'
-import { APIError, type CollectionConfig } from 'payload'
+import {
+  MEDIA_CONTENT_REFERENCES,
+  MEDIA_CONTENT_RICH_TEXT,
+  MEDIA_HAS_MANY_CONTENT_FIELDS,
+  MEDIA_REFERENCE_PATHS,
+  checkModelTextures,
+  hasRichTextMediaReference,
+} from '@run-apparel/shared'
+import { APIError, type CollectionConfig, type PayloadRequest, type Where } from 'payload'
 import {
   isAdmin,
   isAdminFieldLevel,
@@ -33,30 +40,40 @@ const ALLOWED_MIME_TYPES = [
   '.glb',
 ]
 
-function matchesMediaId(value: unknown, mediaId: number | string): boolean {
-  const id = value !== null && typeof value === 'object' ? (value as { id?: unknown }).id : value
-  return id != null && String(id) === String(mediaId)
+function buildContentWhere(
+  collection: keyof typeof MEDIA_CONTENT_REFERENCES,
+  mediaId: number | string,
+): Where {
+  const clauses: Where[] = MEDIA_CONTENT_REFERENCES[collection].map((path) =>
+    MEDIA_HAS_MANY_CONTENT_FIELDS.has(`${collection}.${path}`)
+      ? { [path]: { in: [mediaId] } }
+      : { [path]: { equals: mediaId } },
+  )
+  return clauses.length === 1 ? (clauses[0] as Where) : { or: clauses }
 }
 
-function hasRichTextMediaReference(node: unknown, mediaId: number | string): boolean {
-  if (!node || typeof node !== 'object') return false
-  const record = node as Record<string, unknown>
-  if (
-    record.type === 'upload' &&
-    record.relationTo === 'media' &&
-    matchesMediaId(record.value, mediaId)
-  ) {
-    return true
+async function assertNoContentReferences(
+  req: PayloadRequest,
+  collection: keyof typeof MEDIA_CONTENT_REFERENCES,
+  id: number | string,
+  labelField: 'title' | 'name',
+  formatMessage: (labels: string, count: number) => string,
+): Promise<void> {
+  const refs = await req.payload.find({
+    collection,
+    where: buildContentWhere(collection, id),
+    limit: 5,
+    depth: 0,
+    req,
+  })
+  if (refs.docs.length > 0) {
+    const labels = refs.docs
+      .map(
+        (doc) => `“${String((doc as unknown as Record<string, unknown>)[labelField] ?? doc.id)}”`,
+      )
+      .join(', ')
+    throw new APIError(formatMessage(labels, refs.docs.length), 400)
   }
-  if ('root' in record && hasRichTextMediaReference(record.root, mediaId)) {
-    return true
-  }
-  if (Array.isArray(record.children)) {
-    for (const child of record.children) {
-      if (hasRichTextMediaReference(child, mediaId)) return true
-    }
-  }
-  return false
 }
 
 export const Media: CollectionConfig = {
@@ -179,14 +196,7 @@ export const Media: CollectionConfig = {
             and: [
               { status: { equals: 'published' } },
               {
-                or: [
-                  { glbAsset: { equals: id } },
-                  { posterFallback: { equals: id } },
-                  { 'colourways.posterPreview': { equals: id } },
-                  { 'colourways.glbAsset': { equals: id } },
-                  { 'colourways.renderImage': { equals: id } },
-                  { 'colourways.renderScreen': { equals: id } },
-                ],
+                or: MEDIA_REFERENCE_PATHS.map((path) => ({ [path]: { equals: id } })),
               },
             ],
           },
@@ -204,25 +214,15 @@ export const Media: CollectionConfig = {
           )
         }
 
-        const journalRefs = await req.payload.find({
-          collection: 'journal-posts',
-          where: {
-            or: [{ heroImage: { equals: id } }, { shareImage: { equals: id } }],
-          },
-          limit: 5,
-          depth: 0,
+        await assertNoContentReferences(
           req,
-        })
-        if (journalRefs.docs.length > 0) {
-          const titles = journalRefs.docs
-            .map((doc) => `“${String((doc as { title?: unknown }).title ?? doc.id)}”`)
-            .join(', ')
-          throw new APIError(
-            `This file is still being used by Journal ${journalRefs.docs.length === 1 ? 'post' : 'posts'} ${titles}. ` +
-              'Replace or remove the image there before deleting this file.',
-            400,
-          )
-        }
+          'journal-posts',
+          id,
+          'title',
+          (titles, count) =>
+            `This file is still being used by Journal ${count === 1 ? 'post' : 'posts'} ${titles}. ` +
+            'Replace or remove the image there before deleting this file.',
+        )
 
         for (let page = 1; ; page++) {
           const journalPage = await req.payload.find({
@@ -233,7 +233,9 @@ export const Media: CollectionConfig = {
             req,
           })
           const bodyMatches = journalPage.docs.filter((doc) =>
-            hasRichTextMediaReference((doc as { body?: unknown }).body, id),
+            MEDIA_CONTENT_RICH_TEXT['journal-posts'].some((field) =>
+              hasRichTextMediaReference(doc[field], id),
+            ),
           )
           if (bodyMatches.length > 0) {
             const titles = bodyMatches
@@ -249,43 +251,25 @@ export const Media: CollectionConfig = {
           if (!journalPage.hasNextPage) break
         }
 
-        const caseStudyRefs = await req.payload.find({
-          collection: 'case-studies',
-          where: {
-            or: [{ images: { in: [id] } }, { shareImage: { equals: id } }],
-          },
-          limit: 5,
-          depth: 0,
+        await assertNoContentReferences(
           req,
-        })
-        if (caseStudyRefs.docs.length > 0) {
-          const titles = caseStudyRefs.docs
-            .map((doc) => `“${String((doc as { title?: unknown }).title ?? doc.id)}”`)
-            .join(', ')
-          throw new APIError(
-            `This file is still being used by case ${caseStudyRefs.docs.length === 1 ? 'study' : 'studies'} ${titles}. ` +
-              'Replace or remove the image there before deleting this file.',
-            400,
-          )
-        }
+          'case-studies',
+          id,
+          'title',
+          (titles, count) =>
+            `This file is still being used by case ${count === 1 ? 'study' : 'studies'} ${titles}. ` +
+            'Replace or remove the image there before deleting this file.',
+        )
 
-        const authorRefs = await req.payload.find({
-          collection: 'authors',
-          where: { photo: { equals: id } },
-          limit: 5,
-          depth: 0,
+        await assertNoContentReferences(
           req,
-        })
-        if (authorRefs.docs.length > 0) {
-          const names = authorRefs.docs
-            .map((doc) => `“${String((doc as { name?: unknown }).name ?? doc.id)}”`)
-            .join(', ')
-          throw new APIError(
-            `This file is still being used as the photo for ${authorRefs.docs.length === 1 ? 'author' : 'authors'} ${names}. ` +
-              'Replace or clear the author photo before deleting this file.',
-            400,
-          )
-        }
+          'authors',
+          id,
+          'name',
+          (names, count) =>
+            `This file is still being used as the photo for ${count === 1 ? 'author' : 'authors'} ${names}. ` +
+            'Replace or clear the author photo before deleting this file.',
+        )
       },
     ],
     // A picture's change reaches the website's kept pages (pageCache.mjs, polish X15).

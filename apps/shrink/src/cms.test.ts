@@ -1,6 +1,19 @@
+import {
+  MEDIA_CONTENT_REFERENCES as SHARED_CONTENT_REFERENCES,
+  MEDIA_CONTENT_RICH_TEXT as SHARED_CONTENT_RICH_TEXT,
+  MEDIA_GLOBAL_REFERENCES as SHARED_GLOBAL_REFERENCES,
+  MEDIA_REFERENCE_PATHS as SHARED_REFERENCE_PATHS,
+} from '@run-apparel/shared'
 import { describe, expect, it } from 'vitest'
-import { isMediaReferenced } from './cms'
-import { CMS_TIMEOUT_MS, cmsFetch as cmsFetchWithTimeout } from './cms'
+import {
+  CMS_TIMEOUT_MS,
+  MEDIA_CONTENT_REFERENCES,
+  MEDIA_CONTENT_RICH_TEXT,
+  MEDIA_GLOBAL_REFERENCES,
+  MEDIA_REFERENCE_PATHS,
+  cmsFetch as cmsFetchWithTimeout,
+  isMediaReferenced,
+} from './cms'
 
 /**
  * `isMediaReferenced` is the guard in front of an irreversible DELETE against
@@ -90,18 +103,21 @@ describe('isMediaReferenced', () => {
     expect(await isMediaReferenced(env, 7)).toBe(true)
   })
 
+  it('re-exports the canonical media reference registries from @run-apparel/shared', () => {
+    expect(MEDIA_REFERENCE_PATHS).toBe(SHARED_REFERENCE_PATHS)
+    expect(MEDIA_CONTENT_REFERENCES).toBe(SHARED_CONTENT_REFERENCES)
+    expect(MEDIA_CONTENT_RICH_TEXT).toBe(SHARED_CONTENT_RICH_TEXT)
+    expect(MEDIA_GLOBAL_REFERENCES).toBe(SHARED_GLOBAL_REFERENCES)
+  })
+
   it('queries every field that can point at Media', async () => {
     // A Media relationship added to a collection without being added here would
     // make the reaper treat a live asset as an orphan.
     const { env, calls } = envWith(() => nothingFound)
     await isMediaReferenced(env, 7)
     const productsCall = decodeURIComponent(calls.find((c) => c.startsWith('/api/products'))!)
-    for (const path of [
-      'glbAsset',
-      'posterFallback',
-      'colourways.posterPreview',
-      'colourways.glbAsset',
-    ]) {
+    expect(MEDIA_REFERENCE_PATHS).toHaveLength(6)
+    for (const path of MEDIA_REFERENCE_PATHS) {
       expect(productsCall).toContain(path)
     }
   })

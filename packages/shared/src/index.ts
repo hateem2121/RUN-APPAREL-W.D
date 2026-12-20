@@ -242,3 +242,14 @@ export { createConsentBannerController } from './consentBannerController.ts'
 export type { ConsentBannerController } from './consentBannerController.ts'
 export { createLanguageNoteController } from './languageNoteController.ts'
 export type { LanguageNoteController } from './languageNoteController.ts'
+export {
+  MEDIA_REFERENCE_PATHS,
+  MEDIA_CONTENT_REFERENCES,
+  MEDIA_CONTENT_RICH_TEXT,
+  MEDIA_GLOBAL_REFERENCES,
+  MEDIA_HAS_MANY_CONTENT_FIELDS,
+  extractMediaId,
+  matchesMediaId,
+  collectRichTextMediaIds,
+  hasRichTextMediaReference,
+} from './mediaReferences.ts'

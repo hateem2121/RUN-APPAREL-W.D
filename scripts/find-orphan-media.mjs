@@ -22,76 +22,20 @@
  * irreversible operation against production media and the whole point of the
  * bug it cleans up is that it was hard to see.
  *
- * The reference list is deliberately the same one the shrink Worker uses
- * (MEDIA_REFERENCE_PATHS and MEDIA_GLOBAL_REFERENCES in apps/shrink/src/cms.ts). If a Media
- * relationship is added to a collection or a global, it must be added in BOTH places, or this
- * will report a live asset as an orphan.
+ * The reference lists and rich-text walker come from `packages/shared/src/mediaReferences.ts`,
+ * the single canonical registry shared with `apps/shrink/src/cms.ts` and
+ * `apps/cms/src/collections/Media.ts`.
  */
 import { createInterface } from 'node:readline/promises'
+import {
+  MEDIA_CONTENT_REFERENCES,
+  MEDIA_CONTENT_RICH_TEXT,
+  MEDIA_GLOBAL_REFERENCES,
+  MEDIA_REFERENCE_PATHS,
+  collectRichTextMediaIds,
+  extractMediaId,
+} from '../packages/shared/src/mediaReferences.ts'
 import { createCmsClient, resolveCmsKey } from './cms-client.mjs'
-
-/**
- * The Product fields that can point at a Media document. `a.b` means "for every
- * row in the array field `a`, the field `b`".
- *
- * ⚠️ THIS LIST IS NOW LOAD-BEARING. Until 2026-08-08 it was declared here and
- * never read — the four paths were hardcoded again further down — so the
- * instruction in mediaReferences.test.ts ("add it to REFERENCE_PATHS in
- * scripts/find-orphan-media.mjs") pointed at a constant that changed nothing.
- * Someone following it would have added a fifth relationship, watched the guard
- * test go green, and left this script blind to it: with `--delete`, that means
- * deleting a file a published product is using. Found by the linter, which
- * flagged it as an unused variable.
- *
- * NOT here: `media.folder` (Payload's Folders feature, enabled 2026-08-11).
- * See the matching note on MEDIA_REFERENCE_PATHS in apps/shrink/src/cms.ts for
- * why — short version, it is a field ON media pointing OUT at a folder, not a
- * field on `products` pointing IN at media, so it is not this kind of path and
- * says nothing about whether a file is still in use.
- */
-const REFERENCE_PATHS = [
-  'glbAsset',
-  'posterFallback',
-  'colourways.posterPreview',
-  'colourways.glbAsset',
-  // The HD studio render behind the "HD IMAGE" button (2026-09-27).
-  'colourways.renderImage',
-  // Its screen-sized copy, shown inside the 3D window (polish D9 / F16, 2026-10-04).
-  'colourways.renderScreen',
-]
-
-/**
- * The website's own content collections (2026-10-07): the Journal, case studies and authors
- * point at Media too — a post's hero and share pictures, a case study's photos, an author's
- * photo. Without these, `--delete` would remove a picture a published post is showing.
- * `apps/cms/src/collections/mediaReferences.test.ts` walks the three collections and fails when
- * a Media field is missing here.
- *
- * Not in MEDIA_REFERENCE_PATHS (apps/shrink/src/cms.ts), deliberately: that list answers "may
- * the robot retire the model it just made", and these collections never hold a model.
- */
-const CONTENT_REFERENCES = {
-  'journal-posts': ['heroImage', 'shareImage'],
-  'case-studies': ['images', 'shareImage'],
-  authors: ['photo'],
-}
-
-/**
- * GLOBALS that point at Media (2026-10-24): the site logo, the browser-tab icon an admin picks
- * under Settings. A global is one document, read at `/api/globals/<slug>`, not a collection.
- * This list and the guard test both skipped globals until the logo was found missing: with
- * `--delete`, the live tab icon would have been listed as an orphan and removed.
- * `apps/cms/src/collections/mediaReferences.test.ts` walks every registered global and fails when
- * a Media field is missing here or in `MEDIA_GLOBAL_REFERENCES` (apps/shrink/src/cms.ts).
- */
-const GLOBAL_REFERENCES = {
-  'site-settings': ['logo'],
-}
-
-/** Rich-text fields whose upload nodes point at Media: a picture placed inside a post's body. */
-const CONTENT_RICH_TEXT = {
-  'journal-posts': ['body'],
-}
 
 function parseArgs(argv) {
   // `url` stays unset unless `--url` is given: the shared client then takes the address from
@@ -146,55 +90,58 @@ async function main() {
   //    two queries, rather than one query per media doc — a per-doc check on a
   //    few hundred files is slow enough that someone would be tempted to skip it.
   const referenced = new Set()
-  const noteReference = (value) => {
-    if (value == null) return
-    referenced.add(String(typeof value === 'object' ? (value.id ?? '') : value))
-  }
 
-  // Driven by REFERENCE_PATHS rather than four hardcoded field names, so adding a
-  // path to that list actually changes what this script considers referenced —
-  // see the warning on the constant.
+  // Driven by MEDIA_REFERENCE_PATHS rather than hardcoded field names, so adding a
+  // path to packages/shared/src/mediaReferences.ts updates this script automatically.
   const noteByPath = (doc, path) => {
     const [head, tail] = path.split('.')
     const value = doc?.[head]
-    if (!tail) return noteReference(value)
-    for (const row of Array.isArray(value) ? value : []) noteReference(row?.[tail])
+    if (!tail) {
+      const id = extractMediaId(value)
+      if (id !== null) referenced.add(id)
+      return
+    }
+    for (const row of Array.isArray(value) ? value : []) {
+      const id = extractMediaId(row?.[tail])
+      if (id !== null) referenced.add(id)
+    }
   }
 
   for (let page = 1; ; page++) {
     const json = await request(`/api/products?limit=100&depth=0&page=${page}`)
     for (const product of json.docs ?? []) {
-      for (const path of REFERENCE_PATHS) noteByPath(product, path)
+      for (const path of MEDIA_REFERENCE_PATHS) noteByPath(product, path)
     }
     if (!json.hasNextPage) break
   }
 
   for (let page = 1; ; page++) {
     const json = await request(`/api/raw-uploads?limit=100&depth=0&page=${page}`)
-    for (const upload of json.docs ?? []) noteReference(upload.resultGlb)
+    for (const upload of json.docs ?? []) {
+      const id = extractMediaId(upload.resultGlb)
+      if (id !== null) referenced.add(id)
+    }
     if (!json.hasNextPage) break
-  }
-
-  // An upload node anywhere inside a rich-text value: `{ type: 'upload', relationTo, value }`.
-  const noteRichText = (node) => {
-    if (!node || typeof node !== 'object') return
-    if (node.type === 'upload' && node.relationTo === 'media') noteReference(node.value)
-    for (const child of Array.isArray(node.children) ? node.children : []) noteRichText(child)
   }
 
   // The website content collections, read TWICE: as published (the main rows) and with
   // `draft=true` (each document's newest version). A picture only the published post shows,
   // or only the draft being written uses, is in use either way.
-  for (const [collection, paths] of Object.entries(CONTENT_REFERENCES)) {
+  for (const [collection, paths] of Object.entries(MEDIA_CONTENT_REFERENCES)) {
     for (const draft of ['', '&draft=true']) {
       for (let page = 1; ; page++) {
         const json = await request(`/api/${collection}?limit=100&depth=0&page=${page}${draft}`)
         for (const doc of json.docs ?? []) {
           for (const path of paths) {
             const value = doc?.[path]
-            for (const item of Array.isArray(value) ? value : [value]) noteReference(item)
+            for (const item of Array.isArray(value) ? value : [value]) {
+              const id = extractMediaId(item)
+              if (id !== null) referenced.add(id)
+            }
           }
-          for (const field of CONTENT_RICH_TEXT[collection] ?? []) noteRichText(doc?.[field]?.root)
+          for (const field of MEDIA_CONTENT_RICH_TEXT[collection] ?? []) {
+            collectRichTextMediaIds(doc?.[field], referenced)
+          }
         }
         if (!json.hasNextPage) break
       }
@@ -203,9 +150,12 @@ async function main() {
 
   // The globals: one document each, so one request each. A global that cannot be read stops
   // the run — a guess here could list the live logo as an orphan.
-  for (const [slug, paths] of Object.entries(GLOBAL_REFERENCES)) {
+  for (const [slug, paths] of Object.entries(MEDIA_GLOBAL_REFERENCES)) {
     const doc = await request(`/api/globals/${slug}?depth=0`)
-    for (const path of paths) noteReference(doc?.[path])
+    for (const path of paths) {
+      const id = extractMediaId(doc?.[path])
+      if (id !== null) referenced.add(id)
+    }
   }
 
   const orphans = media.filter((doc) => !referenced.has(String(doc.id)))
