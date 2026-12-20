@@ -1022,18 +1022,20 @@ describe('29 Nov 2026 mutation audit: what a reader of a guide gets', () => {
   }, 20_000) // renders every EN guide + 8 RU guides via renderToStaticMarkup: 347 ms alone, > 5 s under parallel `pnpm -r test:coverage`
 })
 
-describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
+describe('mid-guide CTA band on guides with 4+ sections', () => {
   const renderIn = (guide: Guide, locale: 'en' | 'ru') =>
     renderToStaticMarkup(createElement(GuidePage, { guide, cards: [], locale }))
 
-  it('places the mid-guide CTA band after Math.floor(length / 2) sections when 6+ sections exist', () => {
-    expect(midGuideAfterIndex(5)).toBe(-1)
-    expect(midGuideAfterIndex(MID_GUIDE_MIN_SECTIONS)).toBe(2)
-    expect(midGuideAfterIndex(7)).toBe(2)
-    expect(midGuideAfterIndex(10)).toBe(4)
+  it('places the mid-guide CTA band after section 2 (index 1) when 4+ sections exist', () => {
+    expect(MID_GUIDE_MIN_SECTIONS).toBe(4)
+    expect(midGuideAfterIndex(3)).toBe(-1)
+    expect(midGuideAfterIndex(4)).toBe(1)
+    expect(midGuideAfterIndex(5)).toBe(1)
+    expect(midGuideAfterIndex(7)).toBe(1)
+    expect(midGuideAfterIndex(10)).toBe(1)
   })
 
-  it('renders the mid-guide CTA band with Start a conversation and Request a sample on every 6+ section guide (en and ru)', () => {
+  it('renders the mid-guide CTA band with Start a conversation and Request a sample on every 4+ section guide (en and ru)', () => {
     const sets: readonly [readonly Guide[], 'en' | 'ru', string, string][] = [
       [GUIDES, 'en', 'Start a conversation', 'Request a sample'],
       [[...GUIDES_RU, ...LIBRARY_GUIDES_RU], 'ru', 'Обсудить проект', 'Запросить образец'],
@@ -1053,12 +1055,13 @@ describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
           expect(midHtml).toContain(
             `class="btn btn--ghost" href="/contact#inquiry-subject-samples">${sampleLabel}</a>`,
           )
+          expect(midHtml).toContain('data-contact-place="mid-guide"')
           if (categoryLink) {
             expect(midHtml).toContain(
               `class="btn btn--ghost" href="${categoryLink.href}">${categoryLink.label}</a>`,
             )
           }
-          // Mid-guide CTA sits after the midpoint section and at least two sections before the closing.
+          // Mid-guide CTA sits after section 2 and before the last section.
           const ids = sectionIds(guide)
           const midId = ids[midGuideAfterIndex(guide.sections.length)] ?? ''
           const lastId = ids.at(-1) ?? ''
@@ -1071,28 +1074,28 @@ describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
     }
   }, 20_000) // renders every EN + RU guide via renderToStaticMarkup: 755 ms alone, > 5 s under parallel `pnpm -r test:coverage`
 
-  it('links /guides/how-soccer-balls-are-made mid-guide and closing CTAs to sports-accessories and the soccer ball category page (en and ru)', () => {
+  it('links /guides/how-soccer-balls-are-made hero, mid-guide and closing CTAs to sports-accessories and the soccer ball category page (en and ru)', () => {
     const enHtml = renderIn(guideAt('/guides/how-soccer-balls-are-made'), 'en')
     expect(
       enHtml.split('class="btn btn--primary" href="/contact#inquiry-family-sports-accessories"')
         .length - 1,
-    ).toBe(2)
+    ).toBe(3)
     expect(
       enHtml.split(
         'class="btn btn--ghost" href="/custom-soccer-ball-manufacturer">Custom soccer balls</a>',
       ).length - 1,
-    ).toBe(2)
+    ).toBe(3)
 
     const ruHtml = renderIn(guideAtRu('/guides/how-soccer-balls-are-made'), 'ru')
     expect(
       ruHtml.split('class="btn btn--primary" href="/contact#inquiry-family-sports-accessories"')
         .length - 1,
-    ).toBe(2)
+    ).toBe(3)
     expect(
       ruHtml.split(
         'class="btn btn--ghost" href="/custom-soccer-ball-manufacturer">Футбольные мячи на заказ</a>',
       ).length - 1,
-    ).toBe(2)
+    ).toBe(3)
   })
 
   it('falls back to /contact#inquiry with no category link on editorial guides without a buyer page', () => {
@@ -1100,10 +1103,10 @@ describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
     expect(ctx).toEqual({ inquiryHref: '/contact#inquiry', categoryLink: null })
   })
 
-  // NEGATIVE CONTROL: a guide with fewer than 6 sections omits the mid-guide CTA band.
-  it('omits the mid-guide CTA band on a guide with fewer than 6 sections', () => {
+  // NEGATIVE CONTROL: a guide with fewer than 4 sections omits the mid-guide CTA band.
+  it('omits the mid-guide CTA band on a guide with fewer than 4 sections', () => {
     const base = guideAt('/guides/sportswear-fabrics-and-weights')
-    const shortGuide: Guide = { ...base, sections: base.sections.slice(0, 5) }
+    const shortGuide: Guide = { ...base, sections: base.sections.slice(0, 3) }
     const html = renderIn(shortGuide, 'en')
     expect(html).not.toContain('guide-mid-cta')
     // Bottom SiteClosing still renders once with Request a sample.
@@ -1111,11 +1114,43 @@ describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
   })
 })
 
-describe('above-the-fold template jump link and calculator quote CTA', () => {
+describe('above-the-fold hero commercial actions, template jump links, and calculator quote CTA', () => {
   const renderIn = (guide: Guide, locale: 'en' | 'ru') =>
     renderToStaticMarkup(createElement(GuidePage, { guide, cards: [], locale }))
 
-  it('renders a hero ghost jump link to #template-download on all four template guides (en and ru)', () => {
+  const heroActionHtml = (html: string) =>
+    /<div class="guide-intro__action">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? ''
+
+  it('renders Start a conversation and matching category link inside .guide-intro__action on every guide (en and ru)', () => {
+    const sets: readonly [readonly Guide[], 'en' | 'ru', string][] = [
+      [GUIDES, 'en', 'Start a conversation'],
+      [[...GUIDES_RU, ...LIBRARY_GUIDES_RU], 'ru', 'Обсудить проект'],
+    ]
+    for (const [guides, locale, primaryLabel] of sets) {
+      for (const guide of guides) {
+        const html = renderIn(guide, locale)
+        const actionHtml = heroActionHtml(html)
+        const { inquiryHref, categoryLink } = guideClosingContext(guide.path, locale)
+        expect(actionHtml, `${locale} ${guide.path} missing hero action row`).not.toBe('')
+        expect(actionHtml, `${locale} ${guide.path} missing hero primary CTA`).toContain(
+          `<a class="btn btn--primary" href="${inquiryHref}">${primaryLabel}</a>`,
+        )
+        if (categoryLink) {
+          expect(actionHtml, `${locale} ${guide.path} missing hero category link`).toContain(
+            `<a class="btn btn--ghost" href="${categoryLink.href}">${categoryLink.label}</a>`,
+          )
+        } else {
+          expect(actionHtml, `${locale} ${guide.path} should omit category link`).not.toContain(
+            'class="btn btn--ghost"',
+          )
+        }
+        // Hero action row stays before OnThisPage so mobile visitors see commercial paths above the TOC.
+        expect(html.indexOf('guide-intro__action')).toBeLessThan(html.indexOf('guide-toc'))
+      }
+    }
+  }, 20_000)
+
+  it('renders a hero ghost jump link to #template-download beside commercial actions on all four template guides (en and ru)', () => {
     for (const id of TEMPLATE_IDS) {
       const entry = TEMPLATE_CATALOG[id]
       const enGuide = guideAt(entry.page)
@@ -1123,19 +1158,19 @@ describe('above-the-fold template jump link and calculator quote CTA', () => {
       expect(guideTemplateId(enGuide)).toBe(id)
       expect(guideTemplateId(ruGuide)).toBe(id)
 
-      const enHtml = renderIn(enGuide, 'en')
-      expect(enHtml).toContain(
-        `<div class="guide-intro__action"><a class="btn btn--ghost" href="#template-download">Jump to the free ${entry.name}<span aria-hidden="true"> ↓</span></a></div>`,
+      const enAction = heroActionHtml(renderIn(enGuide, 'en'))
+      expect(enAction).toContain(
+        `<a class="btn btn--ghost" href="#template-download">Jump to the free ${entry.name}<span aria-hidden="true"> ↓</span></a>`,
       )
 
-      const ruHtml = renderIn(ruGuide, 'ru')
-      expect(ruHtml).toContain(
-        `<div class="guide-intro__action"><a class="btn btn--ghost" href="#template-download">Перейти к форме: ${TEMPLATE_NAMES_RU[id]}<span aria-hidden="true"> ↓</span></a></div>`,
+      const ruAction = heroActionHtml(renderIn(ruGuide, 'ru'))
+      expect(ruAction).toContain(
+        `<a class="btn btn--ghost" href="#template-download">Перейти к форме: ${TEMPLATE_NAMES_RU[id]}<span aria-hidden="true"> ↓</span></a>`,
       )
     }
   })
 
-  it('renders a hero ghost jump link to #<tool> on all four calculator guides (en and ru)', () => {
+  it('renders a hero ghost jump link to #<tool> beside commercial actions on all four calculator guides (en and ru)', () => {
     const calculatorGuides = [
       ['/guides/sportswear-fabrics-and-weights', 'gsm-converter'],
       ['/guides/shipping-and-import-duties', 'cbm-calculator'],
@@ -1149,28 +1184,29 @@ describe('above-the-fold template jump link and calculator quote CTA', () => {
       expect(guideToolId(enGuide)).toBe(expectedTool)
       expect(guideToolId(ruGuide)).toBe(expectedTool)
 
-      const enHtml = renderIn(enGuide, 'en')
-      expect(enHtml).toContain(
-        `<div class="guide-intro__action"><a class="btn btn--ghost" href="#${expectedTool}">${toolJumpLabel(expectedTool, 'en')}<span aria-hidden="true"> ↓</span></a></div>`,
+      const enAction = heroActionHtml(renderIn(enGuide, 'en'))
+      expect(enAction).toContain(
+        `<a class="btn btn--ghost" href="#${expectedTool}">${toolJumpLabel(expectedTool, 'en')}<span aria-hidden="true"> ↓</span></a>`,
       )
 
-      const ruHtml = renderIn(ruGuide, 'ru')
-      expect(ruHtml).toContain(
-        `<div class="guide-intro__action"><a class="btn btn--ghost" href="#${expectedTool}">${toolJumpLabel(expectedTool, 'ru')}<span aria-hidden="true"> ↓</span></a></div>`,
+      const ruAction = heroActionHtml(renderIn(ruGuide, 'ru'))
+      expect(ruAction).toContain(
+        `<a class="btn btn--ghost" href="#${expectedTool}">${toolJumpLabel(expectedTool, 'ru')}<span aria-hidden="true"> ↓</span></a>`,
       )
     }
   })
 
-  it('omits the hero jump link on guides with neither a download block nor a tool block', () => {
+  it('omits jump links on guides with neither a download block nor a tool block while keeping hero commercial actions', () => {
     const templatePages = new Set(TEMPLATE_IDS.map((id) => TEMPLATE_CATALOG[id].page))
     for (const guide of GUIDES) {
       if (templatePages.has(guide.path) || guideToolId(guide) !== null) continue
       expect(guideTemplateId(guide)).toBeNull()
       expect(guideToolId(guide)).toBeNull()
-      const html = renderIn(guide, 'en')
-      expect(html, `${guide.path} should not render hero jump link`).not.toContain(
-        'guide-intro__action',
+      const actionHtml = heroActionHtml(renderIn(guide, 'en'))
+      expect(actionHtml, `${guide.path} should render hero commercial actions`).toContain(
+        'class="btn btn--primary"',
       )
+      expect(actionHtml, `${guide.path} should not render a jump link`).not.toContain('href="#')
     }
   }, 20_000)
 

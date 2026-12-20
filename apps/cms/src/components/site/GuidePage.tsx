@@ -801,15 +801,15 @@ export function GuideLinks({
 
 /**
  * Minimum number of sections a buyer guide needs before rendering the mid-guide CTA band:
- * at 6 sections, `midGuideAfterIndex` places the band after section 3 (index 2), leaving at least
- * 3 sections before the bottom `SiteClosing` so the two primary buttons never share a viewport
- * slice (`e2e/copy.spec.ts`, CT-08).
+ * at 4+ sections, `midGuideAfterIndex` places the band after section 2 (index 1), leaving at least
+ * 2 sections before the bottom `SiteClosing` so the primary buttons keep viewport separation
+ * (`e2e/copy.spec.ts`, CT-08) while reaching readers well above the midpoint of long guides.
  */
-export const MID_GUIDE_MIN_SECTIONS = 6
+export const MID_GUIDE_MIN_SECTIONS = 4
 
 /** 0-based section index after which the mid-guide CTA band renders, or -1 if omitted. */
 export function midGuideAfterIndex(sectionCount: number): number {
-  return sectionCount >= MID_GUIDE_MIN_SECTIONS ? Math.floor(sectionCount / 2) - 1 : -1
+  return sectionCount >= MID_GUIDE_MIN_SECTIONS ? 1 : -1
 }
 
 /**
@@ -830,7 +830,7 @@ export function guideClosingContext(
 }
 
 /**
- * Inline mid-guide conversion band rendered halfway through long buyer guides (6+ sections).
+ * Inline mid-guide conversion band rendered after section 2 on buyer guides with 4+ sections.
  * Reuses `SiteClosing` so English and Russian copy stay in one source of truth (`ArticleParts.tsx`)
  * and both `Start a conversation` and `Request a sample` (`subjectHref('Samples')`) appear mid-read.
  */
@@ -1013,23 +1013,29 @@ export function GuidePage({
           <div className="guide-intro">
             <p className="site-lede site-lede--guide">{guide.lede}</p>
             <Byline path={guide.path} reviewed={guide.reviewed} locale={locale} />
-            {templateId ? (
-              <div className="guide-intro__action">
+            <div className="guide-intro__action">
+              <Link className="btn btn--primary" href={inquiryHref}>
+                {t(locale, 'Start a conversation')}
+              </Link>
+              {categoryLink ? (
+                <Link className="btn btn--ghost" href={categoryLink.href}>
+                  {categoryLink.label}
+                </Link>
+              ) : null}
+              {templateId ? (
                 <a className="btn btn--ghost" href={`#${TEMPLATE_FORM_ID}`}>
                   {locale === 'ru'
                     ? `Перейти к форме: ${TEMPLATE_NAMES_RU[templateId]}`
                     : `Jump to the free ${TEMPLATE_CATALOG[templateId].name}`}
                   <span aria-hidden="true"> ↓</span>
                 </a>
-              </div>
-            ) : toolId ? (
-              <div className="guide-intro__action">
+              ) : toolId ? (
                 <a className="btn btn--ghost" href={`#${toolId}`}>
                   {toolJumpLabel(toolId, locale)}
                   <span aria-hidden="true"> ↓</span>
                 </a>
-              </div>
-            ) : null}
+              ) : null}
+            </div>
             <OnThisPage sections={parts} locale={locale} className="guide-toc" />
           </div>
         </div>
