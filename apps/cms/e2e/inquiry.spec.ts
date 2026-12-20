@@ -417,6 +417,7 @@ test.describe('the inquiry form', () => {
     page,
   }) => {
     await page.goto('/contact')
+    await expect(page.locator('.inquiry-form')).toHaveAttribute('data-enhanced', '')
     const email = page.locator('.inquiry-form [name="email"]')
     const note = page.locator('#inquiry-email-error')
 
