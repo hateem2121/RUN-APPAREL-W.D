@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DOCUMENT_ISOLATION, withDocumentIsolation } from './documentHeaders'
+import { DOCUMENT_ISOLATION, LLMS_TXT_LINK, withDocumentIsolation } from './documentHeaders'
 
 const html = (init: ResponseInit = {}) =>
   new Response('<!doctype html><p>hi', {
@@ -19,15 +19,28 @@ describe('withDocumentIsolation (SE-05)', () => {
     })
   })
 
-  it('adds both to a garment page', () => {
+  it('adds both isolation headers and the llms.txt Link header to a garment page', () => {
     const out = withDocumentIsolation(html())
     expect(out.headers.get('cross-origin-opener-policy')).toBe('same-origin')
     expect(out.headers.get('cross-origin-resource-policy')).toBe('same-origin')
+    expect(out.headers.get('link')).toBe(LLMS_TXT_LINK)
   })
 
-  it('adds both to the branded 404, which is the same page', () => {
+  it('appends the llms.txt Link header without overwriting an existing API preload Link header', () => {
+    const preload =
+      '<https://cms.wear-run.help/api/public/viewer/rxps/wine>; rel=preload; as=fetch; crossorigin=anonymous'
+    const res = html()
+    res.headers.append('Link', preload)
+    const out = withDocumentIsolation(res)
+    const link = out.headers.get('link') ?? ''
+    expect(link).toContain(preload)
+    expect(link).toContain(LLMS_TXT_LINK)
+  })
+
+  it('adds isolation and llms.txt headers to the branded 404, which is the same page', () => {
     const out = withDocumentIsolation(html({ status: 404 }))
     expect(out.headers.get('cross-origin-resource-policy')).toBe('same-origin')
+    expect(out.headers.get('link')).toBe(LLMS_TXT_LINK)
   })
 
   it('keeps every header _headers set, the CSP included', () => {

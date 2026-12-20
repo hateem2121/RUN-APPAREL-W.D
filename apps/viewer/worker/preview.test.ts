@@ -1024,7 +1024,7 @@ describe('no product label for crawlers (D38)', () => {
       : []
 
   it.each([
-    ['the website', '/products', ['BreadcrumbList', 'ListItem', 'WebPage']],
+    ['the website', '/products', ['BreadcrumbList', 'ListItem', 'Organization', 'WebPage']],
     ['the old viewer host', '', []],
   ] as const)(
     '%s: breadcrumbs and WebPage at most, never a Product, ProductGroup or Offer',
@@ -1168,28 +1168,48 @@ describe('buildPreview — WebPage JSON-LD on the website', () => {
     const enData = JSON.parse(enPreview.webPageJsonLd ?? 'null')
     expect(enData).toEqual({
       '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      '@id': `${SITE}/products/n001/wine#page`,
-      url: `${SITE}/products/n001/wine`,
-      name: enPreview.pageTitle,
-      description: enPreview.description,
-      inLanguage: 'en',
-      publisher: { '@id': `${SITE}/#organization` },
-      about: { '@id': `${SITE}/#organization` },
+      '@graph': [
+        {
+          '@type': 'WebPage',
+          '@id': `${SITE}/products/n001/wine#page`,
+          url: `${SITE}/products/n001/wine`,
+          name: enPreview.pageTitle,
+          description: enPreview.description,
+          inLanguage: 'en',
+          publisher: { '@id': `${SITE}/#organization` },
+          about: { '@id': `${SITE}/#organization` },
+        },
+        {
+          '@type': 'Organization',
+          '@id': `${SITE}/#organization`,
+          name: 'RUN APPAREL',
+          url: SITE,
+        },
+      ],
     })
 
     const ruPreview = onSite(payload({}), '/ru/products')
     const ruData = JSON.parse(ruPreview.webPageJsonLd ?? 'null')
     expect(ruData).toEqual({
       '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      '@id': `${SITE}/ru/products/n001/wine#page`,
-      url: `${SITE}/ru/products/n001/wine`,
-      name: ruPreview.pageTitle,
-      description: ruPreview.description,
-      inLanguage: 'ru',
-      publisher: { '@id': `${SITE}/#organization` },
-      about: { '@id': `${SITE}/#organization` },
+      '@graph': [
+        {
+          '@type': 'WebPage',
+          '@id': `${SITE}/ru/products/n001/wine#page`,
+          url: `${SITE}/ru/products/n001/wine`,
+          name: ruPreview.pageTitle,
+          description: ruPreview.description,
+          inLanguage: 'ru',
+          publisher: { '@id': `${SITE}/#organization` },
+          about: { '@id': `${SITE}/#organization` },
+        },
+        {
+          '@type': 'Organization',
+          '@id': `${SITE}/#organization`,
+          name: 'RUN APPAREL',
+          url: SITE,
+        },
+      ],
     })
 
     for (const raw of [enPreview.webPageJsonLd ?? '', ruPreview.webPageJsonLd ?? '']) {
@@ -1201,8 +1221,9 @@ describe('buildPreview — WebPage JSON-LD on the website', () => {
     const blush = colourway({ displayName: 'Blush', slug: 'blush', sequence: 2, isDefault: false })
     const preview = onSite(payload({ selectedColourway: blush }))
     const data = JSON.parse(preview.webPageJsonLd ?? 'null')
-    expect(data['@id']).toBe(`${SITE}/products/n001/wine#page`)
-    expect(data.url).toBe(`${SITE}/products/n001/wine`)
+    const webPage = data['@graph'].find((node: { '@type': string }) => node['@type'] === 'WebPage')
+    expect(webPage['@id']).toBe(`${SITE}/products/n001/wine#page`)
+    expect(webPage.url).toBe(`${SITE}/products/n001/wine`)
   })
 
   it('escapes < so hostile product copy cannot break out of the script tag', () => {
@@ -1211,7 +1232,10 @@ describe('buildPreview — WebPage JSON-LD on the website', () => {
     expect(block).not.toContain('</script>')
     expect(block).not.toContain('<script')
     expect(block).toContain('\\u003c/script>')
-    expect(JSON.parse(block).name).toContain(hostile)
+    const webPage = JSON.parse(block)['@graph'].find(
+      (node: { '@type': string }) => node['@type'] === 'WebPage',
+    )
+    expect(webPage.name).toContain(hostile)
   })
 
   it('omits WebPage JSON-LD on the old viewer host', () => {
