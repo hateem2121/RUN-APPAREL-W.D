@@ -153,20 +153,25 @@ export function translateFabricPartRu(part: string): TranslatedFabricText {
 
   let rest = trimmed
   let prefixRu = ''
-  const prefixMatch = /^([a-z]+):\s*(.*)$/i.exec(rest)
-  if (prefixMatch) {
-    const rawPrefix = prefixMatch[1]!.toLowerCase()
-    const mappedPrefix = FABRIC_PREFIX_RU[rawPrefix]
-    if (!mappedPrefix) return { text: trimmed, translated: false }
-    prefixRu = `${mappedPrefix}: `
-    rest = prefixMatch[2]!.trim()
+  const colonIdx = rest.indexOf(':')
+  if (colonIdx > 0) {
+    const rawPrefix = rest.slice(0, colonIdx)
+    if (/^[a-z]+$/i.test(rawPrefix)) {
+      const mappedPrefix = FABRIC_PREFIX_RU[rawPrefix.toLowerCase()]
+      if (!mappedPrefix) return { text: trimmed, translated: false }
+      prefixRu = `${mappedPrefix}: `
+      rest = rest.slice(colonIdx + 1).trim()
+    }
   }
 
   let percentPrefix = ''
-  const pctMatch = /^(\d+(?:[.,]\d+)?\s*%)\s*(.*)$/.exec(rest)
-  if (pctMatch) {
-    percentPrefix = `${pctMatch[1]!.replace(/\s+%/, '%')} `
-    rest = pctMatch[2]!.trim()
+  const pctIdx = rest.indexOf('%')
+  if (pctIdx > 0) {
+    const rawNumber = rest.slice(0, pctIdx).trim()
+    if (/^\d+(?:[.,]\d+)?$/.test(rawNumber)) {
+      percentPrefix = `${rawNumber}% `
+      rest = rest.slice(pctIdx + 1).trim()
+    }
   }
 
   const mappedFibre = FIBRE_RU[normalizeKey(rest)]

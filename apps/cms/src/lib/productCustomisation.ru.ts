@@ -14,7 +14,7 @@ import type { ViewerCustomisationStep } from '@run-apparel/shared'
  * `customisationStepsRu` so the English viewer bundle never carries a Russian lookup table.
  */
 
-export interface CustomisationStepTranslation {
+interface CustomisationStepTranslation {
   readonly titleEn: string
   readonly titleRu: string
   readonly bodyEn: string

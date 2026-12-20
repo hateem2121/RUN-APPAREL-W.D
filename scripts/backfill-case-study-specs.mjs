@@ -20,13 +20,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createCmsClient, resolveCmsBase, resolveCmsKey } from './cms-client.mjs'
 
-export const SPEC_FIELDS = [
-  'fabricWeight',
-  'stitchClass',
-  'decorationMethod',
-  'aqlLevel',
-  'leadTime',
-]
+const SPEC_FIELDS = ['fabricWeight', 'stitchClass', 'decorationMethod', 'aqlLevel', 'leadTime']
 
 export function parseArgs(argv) {
   const opts = {
