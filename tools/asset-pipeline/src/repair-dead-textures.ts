@@ -133,13 +133,22 @@ export function readJsonChunk(
 }
 
 /**
- * Repair a GLB's bytes in place, keeping the JSON chunk exactly the same length.
+ * Repair a GLB's JSON chunk, keeping the chunk's byte length unchanged so no
+ * binary offset moves.
+ *
+ * Copies `bytes` by default so callers that share or inspect the input buffer
+ * are never surprised by mutation. Pass `{ inPlace: true }` when the caller
+ * exclusively owns `bytes` (as `readGlbBytesRepaired` does on a fresh `readFile`
+ * buffer) to avoid duplicating 601 MB–1.25 GB raw exports in memory.
  *
  * Throws only if the shortened JSON somehow grew, which cannot happen while this
  * only ever deletes keys — asserted rather than assumed, because silently moving
  * the BIN chunk would corrupt every accessor in the file.
  */
-export function repairDeadTextures(bytes: Uint8Array): RepairedGlb {
+export function repairDeadTextures(
+  bytes: Uint8Array,
+  options?: { inPlace?: boolean },
+): RepairedGlb {
   const chunk = readJsonChunk(bytes)
   const empty: DeadTextureRepair = { deadTextures: [], referencesRemoved: 0, slots: [] }
   if (!chunk) return { bytes, repair: empty }
@@ -154,22 +163,23 @@ export function repairDeadTextures(bytes: Uint8Array): RepairedGlb {
         'Padding in place would move the BIN chunk and invalidate every buffer offset.',
     )
   }
-  const repaired = bytes.slice()
-  repaired.set(encoded, chunk.start)
-  repaired.fill(JSON_PAD_BYTE, chunk.start + encoded.byteLength, chunk.start + chunk.length)
-  return { bytes: repaired, repair }
+  const target = options?.inPlace ? bytes : bytes.slice()
+  target.set(encoded, chunk.start)
+  target.fill(JSON_PAD_BYTE, chunk.start + encoded.byteLength, chunk.start + chunk.length)
+  return { bytes: target, repair }
 }
 
 /**
- * Read a GLB from disk, repairing it only if it needs it.
+ * Read a GLB from disk and repair any dead texture references in place.
  *
- * The scan reads the header and JSON chunk alone, so a healthy 1.25 GB export
- * costs the same as a 5 MB one and never enters memory whole. Only a file that
- * actually carries a dead texture pays for the full buffer.
+ * Wraps `readFile`'s `Buffer` in a zero-copy `Uint8Array` view and repairs it in
+ * place so a 601 MB–1.25 GB damaged export uses ~1x file size in memory instead
+ * of ~3x (`readFile` + `new Uint8Array(buf)` + `bytes.slice()`).
  */
 export async function readGlbBytesRepaired(path: string): Promise<RepairedGlb> {
-  const bytes = new Uint8Array(await readFile(path))
-  return repairDeadTextures(bytes)
+  const buf = await readFile(path)
+  const bytes = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  return repairDeadTextures(bytes, { inPlace: true })
 }
 
 /**
