@@ -1,11 +1,5 @@
-import {
-  askAboutGarmentPath,
-  closeMenuOnLeave,
-  holdPageWhileOpen,
-  liftClearOfTopOverlay,
-  markMenuClosing,
-  SITE_MENU_ID,
-} from '@run-apparel/shared'
+import { askAboutGarmentPath, liftClearOfTopOverlay, SITE_MENU_ID } from '@run-apparel/shared'
+import { useSiteMenuEffects } from '@run-apparel/ui/chrome'
 import { useEffect, useRef, useState } from 'react'
 import { startBarAutoHide } from '../lib/barAutoHide'
 import { chrome, sitePath } from '../lib/locale'
@@ -99,30 +93,8 @@ export function Header({ wordmark, garment }: HeaderProps) {
   // first paint. The NAME and the ICON are chosen by CSS (notch.css), not by this state.
   const [theme, setThemeState] = useState<Theme>(() => appliedTheme())
 
-  /*
-   * ⚠️ TAB PAST THE LAST ITEM CLOSES THE MENU (home page audit, 2026-10-17; the owner: fix the
-   * garment pages too). A popover is not modal, so focus walked into the page behind while the
-   * menu stayed open over a held page. The same helper as the site's NavLinks.tsx, which says why
-   * each focus change does or does not close it (closeMenuOnLeave, packages/shared/src/siteBar.ts).
-   */
-  useEffect(() => {
-    const menu = document.getElementById(SITE_MENU_ID)
-    const button = document.querySelector<HTMLElement>(`[popovertarget="${SITE_MENU_ID}"]`)
-    if (!menu || !button || typeof menu.hidePopover !== 'function') return
-    return closeMenuOnLeave(menu, button, document)
-  }, [])
-
-  // The menu's exit is drawn only while it closes, never on a change of layout (VA-51).
-  useEffect(() => {
-    const menu = document.getElementById(SITE_MENU_ID)
-    return menu ? markMenuClosing(menu) : undefined
-  }, [])
-
-  // The page holds still while the menu is open (polish F3; packages/shared/src/siteBar.ts).
-  useEffect(() => {
-    const menu = document.getElementById(SITE_MENU_ID)
-    return menu ? holdPageWhileOpen(menu, document) : undefined
-  }, [])
+  // Shared popover menu effects: close on leave, mark closing transition, and hold page while open.
+  useSiteMenuEffects(SITE_MENU_ID)
 
   // On a phone the bar leaves while the visitor scrolls down and returns as they scroll up
   // (VA-40). The script only sets `data-bar-hidden`; notch.css does the rest.

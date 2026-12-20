@@ -299,3 +299,46 @@ export function closeMenuOnLeave(
     button.removeEventListener('focusout', onFocusOut)
   }
 }
+
+/** As much of the popover menu element as `attachSiteMenuBehavior` needs. A plain HTMLElement satisfies it. */
+export interface SiteMenuElement extends ClosingMenu, ToggleSource {
+  contains(node: unknown): boolean
+  matches(selector: string): boolean
+  hidePopover?(): void
+  addEventListener(type: 'beforetoggle', listener: ToggleListener): void
+  addEventListener(type: 'click' | 'focusout', listener: MenuEventListener): void
+  removeEventListener(type: 'beforetoggle', listener: ToggleListener): void
+  removeEventListener(type: 'click' | 'focusout', listener: MenuEventListener): void
+}
+
+/** As much of `document` as `attachSiteMenuBehavior` needs. A plain browser Document satisfies it. */
+export interface SiteMenuDocument extends HoldablePage {
+  readonly activeElement: unknown
+  getElementById(id: string): SiteMenuElement | null
+  querySelector(selector: string): MenuButtonLike | null
+}
+
+/**
+ * Wires all three site-menu popover behaviors (`closeMenuOnLeave`, `markMenuClosing`, and
+ * `holdPageWhileOpen`) against `doc` for the menu with id `menuId`, returning a single cleanup
+ * function that removes every attached listener and releases any active page hold.
+ */
+export function attachSiteMenuBehavior(
+  doc: SiteMenuDocument,
+  menuId: string = SITE_MENU_ID,
+): () => void {
+  const menu = doc.getElementById(menuId)
+  if (!menu) return () => {}
+
+  const cleanups: Array<() => void> = []
+  const button = doc.querySelector(`[popovertarget="${menuId}"]`)
+  if (button && typeof menu.hidePopover === 'function') {
+    cleanups.push(closeMenuOnLeave(menu as LeavableMenu, button, doc))
+  }
+  cleanups.push(markMenuClosing(menu))
+  cleanups.push(holdPageWhileOpen(menu, doc))
+
+  return () => {
+    for (const stop of cleanups) stop()
+  }
+}

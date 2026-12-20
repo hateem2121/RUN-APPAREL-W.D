@@ -5,6 +5,7 @@
   "type": "module",
   "description": "The RUN APPAREL design system — semantic tokens and the shared component layer, consumed by both the viewer and the public site",
   "exports": {
+    "./chrome": "./src/chrome.tsx",
     "./tokens.css": "./src/tokens.css",
     "./base.css": "./src/base.css",
     "./notch.css": "./src/notch.css",
@@ -22,5 +23,18 @@
   "files": [
     "src",
     "fonts"
-  ]
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@run-apparel/shared": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "typescript": "7.0.2"
+  }
 }

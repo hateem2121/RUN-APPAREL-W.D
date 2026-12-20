@@ -1,13 +1,7 @@
 'use client'
 
-import {
-  closeMenuOnLeave,
-  holdPageWhileOpen,
-  markMenuClosing,
-  SITE_MENU_ID,
-  SITE_MENU_LINKS,
-  SITE_NAV_LINKS,
-} from '@run-apparel/shared'
+import { SITE_MENU_ID, SITE_MENU_LINKS, SITE_NAV_LINKS } from '@run-apparel/shared'
+import { useSiteMenuEffects } from '@run-apparel/ui/chrome'
 import { isRussianPath, RU_MENU_LINKS, RU_NAV_LINKS } from '../../lib/i18n/islandWords'
 import { IntentLink as Link } from './IntentLink'
 import { LinkPending } from './LinkPending'
@@ -55,32 +49,8 @@ export function NavLinks() {
     }
   }, [pathname])
 
-  /*
-   * ⚠️ TWO CLOSES THE PATH EFFECT ABOVE CANNOT SEE (live audit, 2026-10-17): a tap on the link to
-   * the page you are already on changes no path, and Tab past the last item walks focus out of
-   * the menu into the page while it stays open. Why each one closes, and which focus changes do
-   * not: closeMenuOnLeave in packages/shared/src/siteBar.ts. It closes with `hidePopover()`, so
-   * the page hold and the exit drawn below follow on their own. Without script nothing changes:
-   * the link is a page load, and the menu is gone with it.
-   */
-  useEffect(() => {
-    const menu = document.getElementById(SITE_MENU_ID)
-    const button = document.querySelector<HTMLElement>(`[popovertarget="${SITE_MENU_ID}"]`)
-    if (!menu || !button || typeof menu.hidePopover !== 'function') return
-    return closeMenuOnLeave(menu, button, document)
-  }, [])
-
-  // The menu's exit is drawn only while it closes, never on a change of layout (VA-51).
-  useEffect(() => {
-    const menu = document.getElementById(SITE_MENU_ID)
-    return menu ? markMenuClosing(menu) : undefined
-  }, [])
-
-  // The page holds still while the menu is open (polish F3; packages/shared/src/siteBar.ts).
-  useEffect(() => {
-    const menu = document.getElementById(SITE_MENU_ID)
-    return menu ? holdPageWhileOpen(menu, document) : undefined
-  }, [])
+  // Shared popover menu effects: close on leave, mark closing transition, and hold page while open.
+  useSiteMenuEffects(SITE_MENU_ID)
 
   // Every link is in the menu, Contact LAST and drawn like the others (owner, 18 Dec 2026): the
   // bar's own links but Contact, then the menu-only ones (Guides, VA-37), then Contact.

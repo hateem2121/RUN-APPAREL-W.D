@@ -1,13 +1,9 @@
-import {
-  createLanguageNoteController,
-  LANGUAGE_NOTE_WORDS,
-  type LanguageNoteController,
-  type Locale,
-} from '@run-apparel/shared'
-import { useEffect, useRef, useState } from 'react'
+import { LanguageNote as SharedLanguageNote } from '@run-apparel/ui/chrome'
 import { track } from '../lib/analytics'
 import { garmentTwinPath, pageLocale } from '../lib/locale'
 import { SITE_ORIGIN } from '../lib/siteLinks'
+
+const FALLBACK_FOCUS_IDS = ['main-content'] as const
 
 interface LanguageNoteProps {
   /** The opening screen has gone (App.tsx, `preloaderGone`): the note never shows over it. */
@@ -19,8 +15,8 @@ interface LanguageNoteProps {
 /**
  * The language note on a garment page (owner's design, 2026-11-16): the website's note, drawn
  * here. The rule, controller and words live in `packages/shared/src/languageNote.ts` and
- * `packages/shared/src/languageNoteController.ts`; the look is `packages/ui/src/notch.css`;
- * the website's copy is `apps/cms/src/components/site/LanguageNote.tsx`.
+ * `packages/shared/src/languageNoteController.ts`; the shared React shell lives in
+ * `packages/ui/src/chrome.tsx`; the look is `packages/ui/src/notch.css`.
  *
  * COUNTED TWICE, BY THE OWNER'S CHOICE (2026-11-16):
  *   - `trackerEvent` (inside the shared controller): Google Analytics, only after Accept;
@@ -28,70 +24,20 @@ interface LanguageNoteProps {
  */
 export function LanguageNote({ ready, product }: LanguageNoteProps) {
   const page = pageLocale()
-  const [offer, setOffer] = useState<Locale | null>(null)
-  const card = useRef<HTMLDivElement>(null)
-  const controller = useRef<LanguageNoteController | null>(null)
-  const contextRef = useRef({ page, ready })
-  contextRef.current = { page, ready }
-  const productRef = useRef(product)
-  productRef.current = product
-
-  useEffect(() => {
-    const instance = createLanguageNoteController({
-      win: window,
-      getCard: () => card.current,
-      initialContext: contextRef.current,
-      fallbackFocusIds: ['main-content'],
-      onOfferChange: setOffer,
-      onEvent: (event) => {
-        track(event, { product: productRef.current })
-      },
-    })
-    controller.current = instance
-    const stop = instance.start()
-    return () => {
-      stop()
-      controller.current = null
-    }
-  }, [])
-
-  useEffect(() => {
-    controller.current?.sync({ page, ready })
-  }, [page, ready])
-
-  if (!offer) return null
-  const words = LANGUAGE_NOTE_WORDS[offer]
+  const twinHref =
+    typeof window !== 'undefined'
+      ? `${SITE_ORIGIN}${garmentTwinPath(window.location.pathname)}`
+      : SITE_ORIGIN
 
   return (
-    <section
-      className="language-note"
-      aria-label={words.label}
-      lang={words.lang}
-      translate="no"
-      data-nosnippet=""
-    >
-      <div className="language-note__card" ref={card}>
-        <p className="language-note__text">{words.text}</p>
-        {/* The same address the bar's language link uses (Header.tsx). */}
-        <a
-          className="btn btn--ghost language-note__action"
-          href={`${SITE_ORIGIN}${garmentTwinPath(window.location.pathname)}`}
-          hrefLang={words.lang}
-          onClick={() => controller.current?.followLink()}
-        >
-          {words.action}
-        </a>
-        <button
-          type="button"
-          className="language-note__close"
-          aria-label={words.close}
-          onClick={() => controller.current?.dismiss()}
-        >
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-            <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.6" />
-          </svg>
-        </button>
-      </div>
-    </section>
+    <SharedLanguageNote
+      page={page}
+      ready={ready}
+      twinHref={twinHref}
+      fallbackFocusIds={FALLBACK_FOCUS_IDS}
+      onEvent={(event) => {
+        track(event, { product })
+      }}
+    />
   )
 }

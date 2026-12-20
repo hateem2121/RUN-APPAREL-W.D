@@ -1,14 +1,11 @@
 'use client'
 
-import {
-  CONSENT_ANSWERED_EVENT,
-  CONSENT_COPY,
-  CONSENT_VISIBILITY_EVENT,
-  type ConsentBannerController,
-  createConsentBannerController,
-} from '@run-apparel/shared'
-import { useEffect, useRef, useState } from 'react'
+import { CONSENT_COPY, CONSENT_VISIBILITY_EVENT } from '@run-apparel/shared'
+import { ConsentBanner as SharedConsentBanner } from '@run-apparel/ui/chrome'
+import { useEffect, useState } from 'react'
 import { IntentLink as Link } from './IntentLink'
+
+const FALLBACK_FOCUS_IDS = ['main'] as const
 
 /**
  * The cookie choice, on every page of the website.
@@ -18,8 +15,8 @@ import { IntentLink as Link } from './IntentLink'
  * Google Analytics and Apollo's visitor tracker, and both keep an identifier in the
  * browser, which is exactly what the law requires a choice for. The logic, the controller
  * and the words all live in `packages/shared/src/consent.ts` and
- * `packages/shared/src/consentBannerController.ts`, because the garment pages (`apps/viewer`)
- * are the same origin and must behave identically.
+ * `packages/shared/src/consentBannerController.ts`; the shared React shell lives in
+ * `packages/ui/src/chrome.tsx`.
  *
  * What this component guarantees, and `e2e/consent.spec.ts` checks in a real browser:
  *   - a visitor who has not chosen is asked, and NOTHING loads or is stored meanwhile;
@@ -58,36 +55,6 @@ export function ConsentBanner({
   label?: string
 } = {}) {
   const [open, setOpen] = useState(false)
-  const card = useRef<HTMLDivElement>(null)
-  const controller = useRef<ConsentBannerController | null>(null)
-
-  useEffect(() => {
-    const instance = createConsentBannerController({
-      win: window,
-      getCard: () => card.current,
-      fallbackFocusIds: ['main'],
-      onOpenChange: setOpen,
-      onAnswered: () => {
-        // The privacy page's button asks again whether there is still a question to reopen.
-        document.dispatchEvent(new Event(CONSENT_ANSWERED_EVENT))
-      },
-    })
-    controller.current = instance
-    const stop = instance.start()
-    return () => {
-      stop()
-      controller.current = null
-    }
-  }, [])
-
-  /*
-   * Asked for, it takes focus, so a keyboard or screen-reader user is in the question they
-   * opened rather than left on the footer link behind it. Not on a first visit: moving focus
-   * on page load would pull a visitor out of the page they came to read.
-   */
-  useEffect(() => {
-    if (open) controller.current?.focusCardIfReopened()
-  }, [open])
 
   // Dispatch after React commits `open` so sibling effects (e.g. MobileContactBar) have
   // already attached their listener and the DOM matches `detail.open`.
@@ -102,31 +69,14 @@ export function ConsentBanner({
     }
   }, [open])
 
-  if (!open) return null
-
   return (
-    <section className="consent" aria-label={label}>
-      <div className="consent__card" ref={card} tabIndex={-1}>
-        <p className="consent__text">
-          {copy.text} <Link href={privacyHref}>{copy.more}</Link>
-        </p>
-        <div className="consent__actions">
-          <button
-            type="button"
-            className="btn btn--ghost"
-            onClick={() => controller.current?.decline()}
-          >
-            {copy.decline}
-          </button>
-          <button
-            type="button"
-            className="btn btn--ghost"
-            onClick={() => controller.current?.accept()}
-          >
-            {copy.accept}
-          </button>
-        </div>
-      </div>
-    </section>
+    <SharedConsentBanner
+      copy={copy}
+      label={label}
+      privacyHref={privacyHref}
+      renderPrivacyLink={({ href, children }) => <Link href={href}>{children}</Link>}
+      fallbackFocusIds={FALLBACK_FOCUS_IDS}
+      onOpenChange={setOpen}
+    />
   )
 }

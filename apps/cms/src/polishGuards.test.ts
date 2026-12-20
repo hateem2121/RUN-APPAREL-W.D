@@ -229,14 +229,18 @@ describe("VA-18 — the cookie card's sentence has a line length of its own", ()
   })
 
   it('puts that cap on the class both apps give the sentence', () => {
+    expect(
+      readFileSync(join(REPO_ROOT, 'packages', 'ui', 'src', 'chrome.tsx'), 'utf8'),
+      'packages/ui/src/chrome.tsx does not use the shared class',
+    ).toContain('className="consent__text"')
     for (const file of [
       ['apps', 'cms', 'src', 'components', 'site', 'ConsentBanner.tsx'],
       ['apps', 'viewer', 'src', 'components', 'ConsentBanner.tsx'],
     ]) {
       expect(
         readFileSync(join(REPO_ROOT, ...file), 'utf8'),
-        `${file.join('/')} does not use the shared class`,
-      ).toContain('className="consent__text"')
+        `${file.join('/')} does not delegate to the shared ConsentBanner`,
+      ).toContain("from '@run-apparel/ui/chrome'")
     }
   })
 

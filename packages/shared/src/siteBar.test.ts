@@ -7,6 +7,7 @@ import {
 } from '../../../scripts/copy-rules.mjs'
 import { type HoldablePage, pageHeld } from './pageHold'
 import {
+  attachSiteMenuBehavior,
   type ClosingMenu,
   closeMenuOnLeave,
   holdPageWhileOpen,
@@ -18,6 +19,8 @@ import {
   SITE_MENU_LINKS,
   SITE_NAV_LABEL,
   SITE_NAV_LINKS,
+  type SiteMenuDocument,
+  type SiteMenuElement,
   THEME_SWITCH_NAMES,
   THEME_SWITCH_WORDS,
   siteBarAriaSnapshot,
@@ -414,5 +417,151 @@ describe('closeMenuOnLeave — the menu closes when you tap the page you are on,
     expect(bar.hidePopover, 'a pending close ran after the clean-up').not.toHaveBeenCalled()
     bar.fire('menu', 'click', { target: { closest: () => bar.link } })
     expect(bar.hidePopover).not.toHaveBeenCalled()
+  })
+})
+
+describe('attachSiteMenuBehavior — wires all three popover menu listeners and cleans them up together', () => {
+  type Handler = (event: { target?: unknown; relatedTarget?: unknown }) => void
+  type ToggleHandler = (event: { readonly newState?: string }) => void
+
+  function fakeDocument({
+    hasMenu = true,
+    hasButton = true,
+    hasHidePopover = true,
+  }: {
+    hasMenu?: boolean
+    hasButton?: boolean
+    hasHidePopover?: boolean
+  } = {}) {
+    const link = { name: 'Products link' }
+    const buttonRef = { name: 'Menu button' }
+    const pageLink = { name: 'a link in the page behind' }
+    const handlers: Record<string, Handler[]> = {}
+    const toggles = new Set<ToggleHandler>()
+    const state = { open: false, active: link as unknown }
+    const on = (owner: string) => (type: string, handler: Handler) => {
+      handlers[`${owner}:${type}`] = [...(handlers[`${owner}:${type}`] ?? []), handler]
+    }
+    const off = (owner: string) => (type: string, handler: Handler) => {
+      handlers[`${owner}:${type}`] = (handlers[`${owner}:${type}`] ?? []).filter(
+        (existing) => existing !== handler,
+      )
+    }
+    const toggle = (newState: 'open' | 'closed') => {
+      state.open = newState === 'open'
+      for (const listener of toggles) listener({ newState })
+    }
+    const hidePopover = vi.fn(() => {
+      toggle('closed')
+    })
+
+    const menu: SiteMenuElement = {
+      dataset: {},
+      contains: (node: unknown) => node === link,
+      matches: (selector: string) => selector === ':popover-open' && state.open,
+      ...(hasHidePopover ? { hidePopover } : {}),
+      addEventListener: ((type: string, handler: Handler | ToggleHandler) => {
+        if (type === 'beforetoggle') toggles.add(handler as ToggleHandler)
+        else on('menu')(type, handler as Handler)
+      }) as SiteMenuElement['addEventListener'],
+      removeEventListener: ((type: string, handler: Handler | ToggleHandler) => {
+        if (type === 'beforetoggle') toggles.delete(handler as ToggleHandler)
+        else off('menu')(type, handler as Handler)
+      }) as SiteMenuElement['removeEventListener'],
+    }
+
+    const button = {
+      contains: (node: unknown) => node === buttonRef,
+      addEventListener: on('button'),
+      removeEventListener: off('button'),
+    }
+
+    const doc: SiteMenuDocument = {
+      documentElement: {
+        style: { overflowX: '', overflowY: '', scrollbarGutter: '' },
+        clientWidth: 1280,
+      },
+      body: { style: { overflowX: '', overflowY: '' } },
+      defaultView: {
+        innerWidth: 1280,
+        CSS: { supports: () => true },
+        getComputedStyle: () => ({ overflowX: 'visible', overflowY: 'visible' }),
+      },
+      get activeElement() {
+        return state.active
+      },
+      getElementById: (id: string) => (hasMenu && id === SITE_MENU_ID ? menu : null),
+      querySelector: (selector: string) =>
+        hasButton && selector === `[popovertarget="${SITE_MENU_ID}"]` ? button : null,
+    }
+
+    const fire = (owner: string, type: string, event: object) => {
+      for (const handler of handlers[`${owner}:${type}`] ?? []) handler(event)
+    }
+    const listenerCount = () =>
+      toggles.size + Object.values(handlers).reduce((sum, list) => sum + list.length, 0)
+
+    return { doc, menu, link, pageLink, state, toggle, fire, hidePopover, listenerCount }
+  }
+
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('returns a safe no-op cleanup when the menu element is absent', () => {
+    const fixture = fakeDocument({ hasMenu: false })
+    const stop = attachSiteMenuBehavior(fixture.doc, SITE_MENU_ID)
+    expect(fixture.listenerCount()).toBe(0)
+    expect(() => stop()).not.toThrow()
+  })
+
+  it('attaches closeMenuOnLeave, markMenuClosing, and holdPageWhileOpen, and removes all listeners on cleanup', () => {
+    const fixture = fakeDocument()
+    const stop = attachSiteMenuBehavior(fixture.doc, SITE_MENU_ID)
+
+    // 2 beforetoggle listeners (markMenuClosing + holdPageWhileOpen) + 3 leave listeners
+    expect(fixture.listenerCount()).toBe(5)
+
+    // Opening holds the page; clicking a menu link closes it, marks closing, and releases the hold.
+    fixture.toggle('open')
+    expect(pageHeld(fixture.doc), 'holdPageWhileOpen did not hold the page').toBe(true)
+
+    fixture.fire('menu', 'click', { target: { closest: () => fixture.link } })
+    expect(fixture.hidePopover, 'closeMenuOnLeave did not close the menu').toHaveBeenCalledTimes(1)
+    expect(fixture.menu.dataset.closing, 'markMenuClosing did not mark closing').toBe('')
+    expect(pageHeld(fixture.doc), 'closing did not release the page hold').toBe(false)
+
+    vi.advanceTimersByTime(MENU_CLOSING_MS)
+    expect(fixture.menu.dataset.closing).toBeUndefined()
+
+    // Re-open, queue a focusout close, then run cleanup: all listeners detach, hold releases, timer cancels.
+    fixture.toggle('open')
+    expect(pageHeld(fixture.doc)).toBe(true)
+    fixture.state.active = fixture.pageLink
+    fixture.fire('menu', 'focusout', { relatedTarget: fixture.pageLink })
+
+    stop()
+    expect(fixture.listenerCount(), 'a listener outlived attachSiteMenuBehavior cleanup').toBe(0)
+    expect(pageHeld(fixture.doc), 'cleanup left the page held').toBe(false)
+    vi.runAllTimers()
+    expect(fixture.hidePopover, 'a pending focusout close ran after cleanup').toHaveBeenCalledTimes(
+      1,
+    )
+  })
+
+  it('still attaches markMenuClosing and holdPageWhileOpen when the button or hidePopover is absent', () => {
+    for (const opts of [{ hasButton: false }, { hasHidePopover: false }]) {
+      const fixture = fakeDocument(opts)
+      const stop = attachSiteMenuBehavior(fixture.doc, SITE_MENU_ID)
+      expect(fixture.listenerCount()).toBe(2)
+
+      fixture.toggle('open')
+      expect(pageHeld(fixture.doc)).toBe(true)
+      fixture.toggle('closed')
+      expect(fixture.menu.dataset.closing).toBe('')
+      expect(pageHeld(fixture.doc)).toBe(false)
+
+      stop()
+      expect(fixture.listenerCount()).toBe(0)
+    }
   })
 })

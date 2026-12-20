@@ -88,9 +88,7 @@ export {
   SITE_MENU_NAME,
   THEME_SWITCH_NAMES,
   THEME_SWITCH_WORDS,
-  markMenuClosing,
-  holdPageWhileOpen,
-  closeMenuOnLeave,
+  attachSiteMenuBehavior,
 } from './siteBar.ts'
 export { isMotionReduced, subscribeMotion } from './motion.ts'
 export { pageHeld } from './pageHold.ts'
