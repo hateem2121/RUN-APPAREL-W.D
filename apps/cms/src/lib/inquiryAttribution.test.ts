@@ -1,15 +1,20 @@
-import { CONSENT_STORAGE_KEY } from '@run-apparel/shared'
-import { describe, expect, it } from 'vitest'
+import {
+  ATTRIBUTION_STORAGE_KEY as SHARED_ATTRIBUTION_KEY,
+  CONSENT_STORAGE_KEY,
+} from '@run-apparel/shared'
+import { beforeEach, describe, expect, it } from 'vitest'
 import {
   AI_SEARCH_DOMAINS,
   ATTRIBUTION_MAX_LENGTHS,
   ATTRIBUTION_STORAGE_KEY,
   type AttributionWindowLike,
   captureEntryAttribution,
+  clearPendingEntryAttribution,
   deriveAcquisitionChannel,
   extractInquiryAttribution,
   normalizeReferrerDomain,
   readEntryAttribution,
+  rememberEntryAttribution,
   sanitizeAttributionPath,
 } from './inquiryAttribution'
 
@@ -207,6 +212,182 @@ function answered(choice: 'accepted' | 'declined') {
 }
 
 describe('captureEntryAttribution & readEntryAttribution', () => {
+  beforeEach(() => {
+    clearPendingEntryAttribution()
+  })
+
+  it('uses the shared run-attribution key and reads viewer-written PostHog fields', () => {
+    expect(ATTRIBUTION_STORAGE_KEY).toBe('run-attribution')
+    expect(ATTRIBUTION_STORAGE_KEY).toBe(SHARED_ATTRIBUTION_KEY)
+
+    const storage = makeMemoryStorage()
+    storage.setItem(
+      ATTRIBUTION_STORAGE_KEY,
+      JSON.stringify({
+        landingPage: '/products/rxps/wine',
+        $referrer: 'https://chatgpt.com/c/thread-42',
+        $referring_domain: 'www.chatgpt.com',
+        $initial_referring_domain: 'www.chatgpt.com',
+        utm_source: 'chatgpt.com',
+        utm_medium: 'referral',
+        utm_campaign: 'garment-3d',
+      }),
+    )
+
+    const contactWin: AttributionWindowLike = {
+      location: { pathname: '/contact', search: '', hostname: 'wear-run.com' },
+      document: { referrer: 'https://wear-run.com/products/rxps/wine' },
+      sessionStorage: storage,
+      localStorage: answered('accepted'),
+    }
+
+    const expected = {
+      landingPage: '/products/rxps/wine',
+      referrerDomain: 'chatgpt.com',
+      utmSource: 'chatgpt.com',
+      utmMedium: 'referral',
+      utmCampaign: 'garment-3d',
+    }
+    expect(readEntryAttribution(contactWin)).toEqual(expected)
+    expect(captureEntryAttribution(contactWin)).toEqual(expected)
+
+    // Also supports $initial_pathname when landingPage is absent.
+    const altStorage = makeMemoryStorage()
+    altStorage.setItem(
+      ATTRIBUTION_STORAGE_KEY,
+      JSON.stringify({
+        $initial_pathname: '/products/rxps/black',
+        $initial_referring_domain: 'perplexity.ai',
+        utm_source: 'perplexity',
+      }),
+    )
+    expect(
+      readEntryAttribution({
+        sessionStorage: altStorage,
+        localStorage: answered('accepted'),
+      }),
+    ).toEqual({
+      landingPage: '/products/rxps/black',
+      referrerDomain: 'perplexity.ai',
+      utmSource: 'perplexity',
+      utmMedium: '',
+      utmCampaign: '',
+    })
+  })
+
+  it('holds pre-consent landing state in volatile memory across CMS SPA navigation and persists on Accept or clears on Decline', () => {
+    const storage = makeMemoryStorage()
+    const landingWin: AttributionWindowLike = {
+      location: {
+        pathname: '/custom-outerwear-manufacturer',
+        search: '?utm_source=chatgpt.com&utm_medium=ai&utm_campaign=outerwear',
+        hostname: 'wear-run.com',
+      },
+      document: { referrer: '' },
+      sessionStorage: storage,
+    }
+
+    // Mount before Accept: snapshot stays in memory, zero storage writes.
+    rememberEntryAttribution(landingWin)
+    expect(captureEntryAttribution(landingWin)).toEqual({
+      landingPage: '',
+      referrerDomain: '',
+      utmSource: '',
+      utmMedium: '',
+      utmCampaign: '',
+    })
+    expect([...storage.store.keys()]).toEqual([])
+
+    // Client-side navigation to /contact before Accept, then Accept on /contact.
+    const contactAcceptedWin: AttributionWindowLike = {
+      location: { pathname: '/contact', search: '', hostname: 'wear-run.com' },
+      document: { referrer: '' },
+      sessionStorage: storage,
+      localStorage: answered('accepted'),
+    }
+    const captured = captureEntryAttribution(contactAcceptedWin)
+    expect(captured).toEqual({
+      landingPage: '/custom-outerwear-manufacturer',
+      referrerDomain: '',
+      utmSource: 'chatgpt.com',
+      utmMedium: 'ai',
+      utmCampaign: 'outerwear',
+    })
+    expect([...storage.store.keys()]).toEqual([ATTRIBUTION_STORAGE_KEY])
+    expect(readEntryAttribution(contactAcceptedWin)).toEqual(captured)
+
+    // Decline clears volatile memory so a later Accept does not resurrect pre-Decline data.
+    const declineStorage = makeMemoryStorage()
+    rememberEntryAttribution({
+      ...landingWin,
+      sessionStorage: declineStorage,
+    })
+    expect(
+      captureEntryAttribution({
+        ...landingWin,
+        sessionStorage: declineStorage,
+        localStorage: answered('declined'),
+      }),
+    ).toEqual({
+      landingPage: '',
+      referrerDomain: '',
+      utmSource: '',
+      utmMedium: '',
+      utmCampaign: '',
+    })
+    expect(
+      captureEntryAttribution({
+        location: { pathname: '/contact', search: '', hostname: 'wear-run.com' },
+        document: { referrer: 'https://wear-run.com/custom-outerwear-manufacturer' },
+        sessionStorage: declineStorage,
+        localStorage: answered('accepted'),
+      }),
+    ).toEqual({
+      landingPage: '',
+      referrerDomain: '',
+      utmSource: '',
+      utmMedium: '',
+      utmCampaign: '',
+    })
+  })
+
+  it('returns NO_ENTRY for delayed-consent mid-session internal hops so /contact is not labeled Direct', () => {
+    const storage = makeMemoryStorage()
+    const midSessionContact: AttributionWindowLike = {
+      location: { pathname: '/contact', search: '', hostname: 'wear-run.com' },
+      document: { referrer: 'https://wear-run.com/products/rxps/wine' },
+      sessionStorage: storage,
+      localStorage: answered('accepted'),
+    }
+    const entry = captureEntryAttribution(midSessionContact)
+    expect(entry).toEqual({
+      landingPage: '',
+      referrerDomain: '',
+      utmSource: '',
+      utmMedium: '',
+      utmCampaign: '',
+    })
+    expect([...storage.store.keys()]).toEqual([])
+    expect(
+      extractInquiryAttribution(entry, { locale: 'en', fallbackSourcePage: '/contact' })
+        .acquisitionChannel,
+    ).toBeUndefined()
+
+    // Direct arrival on /contact (empty referrer) still records /contact as Direct after Accept.
+    const directContact: AttributionWindowLike = {
+      location: { pathname: '/contact', search: '', hostname: 'wear-run.com' },
+      document: { referrer: '' },
+      sessionStorage: storage,
+      localStorage: answered('accepted'),
+    }
+    const directEntry = captureEntryAttribution(directContact)
+    expect(directEntry.landingPage).toBe('/contact')
+    expect(
+      extractInquiryAttribution(directEntry, { locale: 'en', fallbackSourcePage: '/contact' })
+        .acquisitionChannel,
+    ).toBe('Direct')
+  })
+
   it('reads and stores nothing until the cookie question is answered Accept (owner, 19 Dec 2026)', () => {
     const landing = (extra: Partial<AttributionWindowLike>): AttributionWindowLike => ({
       location: {

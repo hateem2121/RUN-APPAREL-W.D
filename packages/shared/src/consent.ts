@@ -786,17 +786,45 @@ export function loaderTiming(
 
 const POSTHOG_CAPTURE_PATH = `${POSTHOG_PROXY_PATH}/capture/`
 const POSTHOG_STORAGE_KEY = `ph_${POSTHOG_PROJECT_TOKEN}_posthog`
-const ATTRIBUTION_STORAGE_KEY = 'run-attribution'
+export const ATTRIBUTION_STORAGE_KEY = 'run-attribution'
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as const
+const POSTHOG_ATTRIBUTION_KEYS = [
+  '$referrer',
+  '$referring_domain',
+  '$initial_referring_domain',
+  ...UTM_KEYS,
+] as const
 const AUTOMATION_UA_RE = new RegExp(AUTOMATION_UA)
 
 type PostHogCaptureFn = (name: string, props: Record<string, unknown>) => void
 
 function isInternalReferrerHost(refHost: string, currentHost: string | undefined): boolean {
   const host = refHost.toLowerCase()
-  if (host === LIVE_HOSTNAME || host.endsWith(`.${LIVE_HOSTNAME}`)) return true
+  if (
+    host === LIVE_HOSTNAME ||
+    host.endsWith(`.${LIVE_HOSTNAME}`) ||
+    host === 'wear-run.help' ||
+    host.endsWith('.wear-run.help')
+  ) {
+    return true
+  }
   if (currentHost && host === currentHost.toLowerCase()) return true
   return false
+}
+
+function sanitizeAttributionPathname(raw: string | undefined): string {
+  if (!raw) return ''
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: deliberately stripping ASCII control bytes from untrusted input
+  const path = (raw.split(/[?#]/, 1)[0] ?? '').replace(/[\u0000-\u001f\u007f\\]/g, '').trim()
+  return path.startsWith('/') && !path.startsWith('//') ? path.slice(0, 240) : ''
+}
+
+function posthogAttribution(raw: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const key of POSTHOG_ATTRIBUTION_KEYS) {
+    if (raw[key]) out[key] = raw[key]
+  }
+  return out
 }
 
 function readStoredAttribution(win: TrackerWindow): Record<string, string> {
@@ -816,12 +844,16 @@ function readStoredAttribution(win: TrackerWindow): Record<string, string> {
 }
 
 /**
- * Capture initial external referrer and UTM query parameters into ephemeral `sessionStorage`
- * (after consent only) before internal navigation overwrites `document.referrer` with `wear-run.com`.
+ * Capture initial landing path, external referrer, and UTM query parameters into ephemeral
+ * `sessionStorage` (after consent only) before internal navigation overwrites `document.referrer`
+ * with `wear-run.com`.
  */
 function captureAttribution(win: TrackerWindow): Record<string, string> {
   const attribution = readStoredAttribution(win)
+  const hadStored = Object.keys(attribution).length > 0
   let changed = false
+  let internalReferrer = false
+  let hasUrlUtm = false
   const UrlCtor = (
     globalThis as {
       URL?: new (
@@ -839,23 +871,22 @@ function captureAttribution(win: TrackerWindow): Record<string, string> {
     }
   ).URLSearchParams
 
-  if (
-    !attribution.$referrer &&
-    typeof win.document.referrer === 'string' &&
-    win.document.referrer
-  ) {
+  if (typeof win.document.referrer === 'string' && win.document.referrer) {
     try {
       const refUrl = UrlCtor ? new UrlCtor(win.document.referrer) : undefined
       if (
         refUrl &&
         (refUrl.protocol === 'https:' || refUrl.protocol === 'http:') &&
-        refUrl.hostname &&
-        !isInternalReferrerHost(refUrl.hostname, win.location?.hostname)
+        refUrl.hostname
       ) {
-        attribution.$referrer = win.document.referrer
-        attribution.$referring_domain = refUrl.hostname
-        attribution.$initial_referring_domain = refUrl.hostname
-        changed = true
+        if (isInternalReferrerHost(refUrl.hostname, win.location?.hostname)) {
+          internalReferrer = true
+        } else if (!attribution.$referrer) {
+          attribution.$referrer = win.document.referrer
+          attribution.$referring_domain = refUrl.hostname
+          attribution.$initial_referring_domain = refUrl.hostname
+          changed = true
+        }
       }
     } catch {
       /* invalid referrer URL */
@@ -874,11 +905,13 @@ function captureAttribution(win: TrackerWindow): Record<string, string> {
     try {
       const params = new SearchParamsCtor(search)
       for (const key of UTM_KEYS) {
-        if (attribution[key]) continue
         const value = params.get(key)?.trim()
         if (value) {
-          attribution[key] = value
-          changed = true
+          hasUrlUtm = true
+          if (!attribution[key]) {
+            attribution[key] = value
+            changed = true
+          }
         }
       }
     } catch {
@@ -886,7 +919,22 @@ function captureAttribution(win: TrackerWindow): Record<string, string> {
     }
   }
 
-  win.runAttribution = attribution
+  // Record the initial landing path for cross-app handoff (viewer -> CMS), except on a
+  // delayed-consent mid-session internal hop (no stored attribution, no UTMs, internal referrer).
+  if (
+    !attribution.landingPage &&
+    !attribution.$initial_pathname &&
+    (hadStored || hasUrlUtm || !internalReferrer)
+  ) {
+    const landingPage = sanitizeAttributionPathname(posthogPathname(win.location))
+    if (landingPage) {
+      attribution.landingPage = landingPage
+      changed = true
+    }
+  }
+
+  const ph = posthogAttribution(attribution)
+  win.runAttribution = ph
   if (changed && Object.keys(attribution).length > 0) {
     try {
       win.sessionStorage?.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(attribution))
@@ -894,7 +942,7 @@ function captureAttribution(win: TrackerWindow): Record<string, string> {
       /* sessionStorage blocked or full: in-memory win.runAttribution still holds this page's values */
     }
   }
-  return attribution
+  return ph
 }
 
 function readAttribution(win: TrackerWindow): Record<string, string> {
@@ -915,8 +963,9 @@ function readAttribution(win: TrackerWindow): Record<string, string> {
   }
   const stored = readStoredAttribution(win)
   if (Object.keys(stored).length > 0) {
-    win.runAttribution = stored
-    return stored
+    const ph = posthogAttribution(stored)
+    win.runAttribution = ph
+    return ph
   }
   return captureAttribution(win)
 }

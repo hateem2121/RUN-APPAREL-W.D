@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   AHREFS_ANALYTICS_KEY,
+  ATTRIBUTION_STORAGE_KEY,
   acceptTrackers,
   APOLLO_APP_ID,
   CONSENT_COPY,
@@ -1920,6 +1921,74 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     // Decline / cancelTrackers clears sessionStorage attribution.
     cancelTrackers(nextPage.win)
     expect(session.length).toBe(0)
+  })
+
+  it('records sanitized landingPage in ATTRIBUTION_STORAGE_KEY without altering PostHog register_for_session, and skips mid-session internal hops', () => {
+    expect(ATTRIBUTION_STORAGE_KEY).toBe('run-attribution')
+
+    // Viewer landing with UTMs records landingPage + PostHog fields under run-attribution.
+    const session = fakeStorage()
+    const viewer = beaconWindow({
+      hostname: 'wear-run.com',
+      href: 'https://wear-run.com/products/rxps/wine?utm_source=chatgpt.com',
+      pathname: '/products/rxps/wine?utm_source=chatgpt.com#top',
+    })
+    viewer.win.sessionStorage = session
+    viewer.win.localStorage = acceptedStore()
+    viewer.win.document.referrer = 'https://chatgpt.com/c/123'
+    startTrackers(viewer.win)
+    expect(JSON.parse(session.getItem(ATTRIBUTION_STORAGE_KEY) ?? '{}')).toEqual({
+      landingPage: '/products/rxps/wine',
+      $referrer: 'https://chatgpt.com/c/123',
+      $referring_domain: 'chatgpt.com',
+      $initial_referring_domain: 'chatgpt.com',
+      utm_source: 'chatgpt.com',
+    })
+    while (viewer.timers.length > 0) viewer.timers.shift()?.()
+    const phQueue = viewer.win.posthog as unknown[]
+    expect(phQueue).toContainEqual([
+      'register_for_session',
+      {
+        $referrer: 'https://chatgpt.com/c/123',
+        $referring_domain: 'chatgpt.com',
+        $initial_referring_domain: 'chatgpt.com',
+        utm_source: 'chatgpt.com',
+      },
+    ])
+
+    // Direct landing on a garment page stores landingPage alone and does not register empty PostHog props.
+    const directSession = fakeStorage()
+    const directViewer = beaconWindow({
+      hostname: 'wear-run.com',
+      href: 'https://wear-run.com/products/rxps/wine',
+      pathname: '/products/rxps/wine',
+    })
+    directViewer.win.sessionStorage = directSession
+    directViewer.win.localStorage = acceptedStore()
+    directViewer.win.document.referrer = ''
+    startTrackers(directViewer.win)
+    expect(JSON.parse(directSession.getItem(ATTRIBUTION_STORAGE_KEY) ?? '{}')).toEqual({
+      landingPage: '/products/rxps/wine',
+    })
+    while (directViewer.timers.length > 0) directViewer.timers.shift()?.()
+    const directPhQueue = directViewer.win.posthog as unknown[]
+    expect(
+      directPhQueue.some((entry) => Array.isArray(entry) && entry[0] === 'register_for_session'),
+    ).toBe(false)
+
+    // Delayed consent after an internal cross-app hop (viewer -> /contact, no UTMs, internal referrer)
+    // must NOT write /contact as landingPage.
+    const midSession = fakeStorage()
+    const delayedContact = beaconWindow({
+      hostname: 'wear-run.com',
+      href: 'https://wear-run.com/contact',
+      pathname: '/contact',
+    })
+    delayedContact.win.sessionStorage = midSession
+    delayedContact.win.localStorage = acceptedStore()
+    delayedContact.win.document.referrer = 'https://wear-run.com/products/rxps/wine'
+    startTrackers(delayedContact.win)
+    expect(midSession.getItem(ATTRIBUTION_STORAGE_KEY)).toBeNull()
   })
 
   it('never sends beacons from automated browsers (navigator.webdriver or HeadlessChrome / Chrome-Lighthouse)', () => {

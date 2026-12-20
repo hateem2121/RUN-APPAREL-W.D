@@ -16,11 +16,11 @@
  * channel labels.
  */
 
-import { effectiveConsent, safeStorage } from '@run-apparel/shared'
+import { ATTRIBUTION_STORAGE_KEY, effectiveConsent, safeStorage } from '@run-apparel/shared'
 
 type ConsentStorage = Parameters<typeof effectiveConsent>[0]
 
-export const ATTRIBUTION_STORAGE_KEY = 'run:attribution'
+export { ATTRIBUTION_STORAGE_KEY }
 
 /**
  * AI search referring domains and `utm_source` values — aligned with PostHog project 559300
@@ -351,16 +351,21 @@ export type AttributionWindowLike = {
   navigator?: unknown
 }
 
+/** Current effective consent choice (`'accepted'`, `'declined'`, or `null` when unanswered). */
+function consentChoice(
+  win: Pick<AttributionWindowLike, 'localStorage' | 'navigator'>,
+): 'accepted' | 'declined' | null {
+  return effectiveConsent(
+    safeStorage(() => win.localStorage as ConsentStorage),
+    win.navigator,
+  )
+}
+
 /** Has the visitor accepted the cookie question here? (Global Privacy Control with no Accept: no.) */
 function attributionAllowed(
   win: Pick<AttributionWindowLike, 'localStorage' | 'navigator'>,
 ): boolean {
-  return (
-    effectiveConsent(
-      safeStorage(() => win.localStorage as ConsentStorage),
-      win.navigator,
-    ) === 'accepted'
-  )
+  return consentChoice(win) === 'accepted'
 }
 
 const NO_ENTRY: EntryAttribution = Object.freeze({
@@ -370,6 +375,49 @@ const NO_ENTRY: EntryAttribution = Object.freeze({
   utmMedium: '',
   utmCampaign: '',
 })
+
+const URL_UTM_KEYS = [
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_term',
+  'utm_content',
+] as const
+
+const hasUrlUtmParams = (search: string): boolean => {
+  if (!search) return false
+  const params = new URLSearchParams(search)
+  return URL_UTM_KEYS.some((key) => Boolean(params.get(key)?.trim()))
+}
+
+const isInternalReferrer = (referrer: string, currentHost?: string): boolean => {
+  const raw = cleanSingleLine(referrer, 512)
+  if (!raw || !/^https?:\/\//i.test(raw)) return false
+  let host = ''
+  try {
+    host = new URL(raw).hostname
+  } catch {
+    return false
+  }
+  const normalized = host
+    .toLowerCase()
+    .replace(/^www\./, '')
+    .replace(/\.$/, '')
+  if (!normalized) return false
+  if (OWN_SITE_HOSTS.has(normalized)) return true
+  if (currentHost) {
+    const own = currentHost
+      .toLowerCase()
+      .replace(/^www\./, '')
+      .replace(/\.$/, '')
+    if (normalized === own) return true
+  }
+  return false
+}
+
+const isMidSessionInternalNavigation = (win: AttributionWindowLike): boolean =>
+  !hasUrlUtmParams(win.location.search) &&
+  isInternalReferrer(win.document.referrer, win.location.hostname)
 
 const buildEntryFromWindow = (win: AttributionWindowLike): EntryAttribution => {
   const params = new URLSearchParams(win.location.search)
@@ -390,7 +438,38 @@ const buildEntryFromWindow = (win: AttributionWindowLike): EntryAttribution => {
 }
 
 /**
+ * Volatile in-memory first-touch snapshot held before cookie consent so CMS client-side
+ * navigation preserves initial landing UTMs/referrer without writing any browser storage
+ * before Accept. Cleared on Decline or once persisted to `sessionStorage` after Accept.
+ */
+let pendingEntry: EntryAttribution | null = null
+
+/** Clears any volatile pre-consent snapshot (used on Decline and in test cleanup). */
+export function clearPendingEntryAttribution(): void {
+  pendingEntry = null
+}
+
+/**
+ * Captures the initial landing state in volatile module memory before cookie consent.
+ * Writes nothing to `sessionStorage`, `localStorage`, or cookies.
+ */
+export function rememberEntryAttribution(win: AttributionWindowLike): void {
+  const choice = consentChoice(win)
+  if (choice === 'declined') {
+    pendingEntry = null
+    return
+  }
+  if (choice === 'accepted' || pendingEntry !== null) return
+  if (isMidSessionInternalNavigation(win)) return
+  const entry = buildEntryFromWindow(win)
+  if (entry.landingPage) {
+    pendingEntry = entry
+  }
+}
+
+/**
  * Reads the stored first-touch attribution from tab-scoped `sessionStorage`.
+ * Maps both canonical CMS fields and PostHog keys written by `@run-apparel/shared`.
  * Returns `null` if absent, malformed, or if `sessionStorage` is unavailable.
  */
 export function readEntryAttribution(
@@ -402,20 +481,28 @@ export function readEntryAttribution(
     if (!raw) return null
     const parsed = JSON.parse(raw) as Record<string, unknown> | null
     if (!parsed || typeof parsed !== 'object') return null
-    const landingPage = sanitizeAttributionPath(
-      parsed.landingPage,
-      ATTRIBUTION_MAX_LENGTHS.landingPage,
-    )
+    const landingPage =
+      sanitizeAttributionPath(parsed.landingPage, ATTRIBUTION_MAX_LENGTHS.landingPage) ||
+      sanitizeAttributionPath(parsed.$initial_pathname, ATTRIBUTION_MAX_LENGTHS.landingPage)
     if (!landingPage) return null
     return {
       landingPage,
-      referrerDomain: normalizeReferrerDomain(
-        parsed.referrerDomain,
-        ATTRIBUTION_MAX_LENGTHS.referrerDomain,
-      ),
-      utmSource: cleanSingleLine(parsed.utmSource, ATTRIBUTION_MAX_LENGTHS.utmSource),
-      utmMedium: cleanSingleLine(parsed.utmMedium, ATTRIBUTION_MAX_LENGTHS.utmMedium),
-      utmCampaign: cleanSingleLine(parsed.utmCampaign, ATTRIBUTION_MAX_LENGTHS.utmCampaign),
+      referrerDomain:
+        normalizeReferrerDomain(parsed.referrerDomain, ATTRIBUTION_MAX_LENGTHS.referrerDomain) ||
+        normalizeReferrerDomain(parsed.$referring_domain, ATTRIBUTION_MAX_LENGTHS.referrerDomain) ||
+        normalizeReferrerDomain(
+          parsed.$initial_referring_domain,
+          ATTRIBUTION_MAX_LENGTHS.referrerDomain,
+        ),
+      utmSource:
+        cleanSingleLine(parsed.utmSource, ATTRIBUTION_MAX_LENGTHS.utmSource) ||
+        cleanSingleLine(parsed.utm_source, ATTRIBUTION_MAX_LENGTHS.utmSource),
+      utmMedium:
+        cleanSingleLine(parsed.utmMedium, ATTRIBUTION_MAX_LENGTHS.utmMedium) ||
+        cleanSingleLine(parsed.utm_medium, ATTRIBUTION_MAX_LENGTHS.utmMedium),
+      utmCampaign:
+        cleanSingleLine(parsed.utmCampaign, ATTRIBUTION_MAX_LENGTHS.utmCampaign) ||
+        cleanSingleLine(parsed.utm_campaign, ATTRIBUTION_MAX_LENGTHS.utmCampaign),
     }
   } catch {
     return null
@@ -423,13 +510,38 @@ export function readEntryAttribution(
 }
 
 /**
- * Captures first-touch entry attribution into ephemeral `sessionStorage` on initial page load.
- * Preserves any existing first-touch record for the tab. Never writes cookies or `localStorage`.
+ * Captures first-touch entry attribution into ephemeral `sessionStorage` after Accept.
+ * Persists any pre-consent in-memory snapshot once accepted, preserves existing first-touch
+ * records for the tab, and returns `NO_ENTRY` for mid-session internal hops without UTMs so
+ * delayed cross-app consent does not mislabel `/contact` as `Direct`.
+ * Never writes cookies or `localStorage`.
  */
 export function captureEntryAttribution(win: AttributionWindowLike): EntryAttribution {
-  if (!attributionAllowed(win)) return NO_ENTRY
+  const choice = consentChoice(win)
+  if (choice === 'declined') {
+    pendingEntry = null
+    return NO_ENTRY
+  }
+  if (choice !== 'accepted') return NO_ENTRY
+
+  if (pendingEntry) {
+    const entry = pendingEntry
+    try {
+      if (win.sessionStorage) {
+        win.sessionStorage.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(entry))
+        pendingEntry = null
+      }
+    } catch {
+      // Private browsing or disabled storage: keep the in-memory entry without throwing.
+    }
+    return entry
+  }
+
   const existing = readEntryAttribution(win)
   if (existing) return existing
+
+  if (isMidSessionInternalNavigation(win)) return NO_ENTRY
+
   const entry = buildEntryFromWindow(win)
   try {
     win.sessionStorage?.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(entry))
