@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerRussian } from '../lib/locale'
 import { MOTION_REST_AFTER_MS } from '../lib/motion'
 import { RU_PACK } from '../lib/ru'
-import { WorkingBlock } from './WorkingBlock'
+import { MOBILE_HD_SHORTCUT_AFTER_MS, WorkingBlock } from './WorkingBlock'
 
 /**
  * The 3D download block (12 Nov 2026, loader fixes C1 and C2). On a slow line the woven mark looped
@@ -212,5 +212,52 @@ describe('tap feedback during loading', () => {
     expect(host.querySelector('.stage__loading-detail')?.textContent).toBe(
       'DOWNLOAD STOPPED · TRYING AGAIN (2 OF 3)',
     )
+  })
+})
+
+describe('mobile HD studio render shortcut after 2.5 s', () => {
+  afterEach(() => {
+    registerRussian(null)
+    window.history.replaceState({}, '', '/')
+  })
+
+  it('surfaces an accessible HD shortcut after 2.5 s when onShowHd is provided and invokes it on click', () => {
+    const onShowHd = vi.fn()
+    draw({ onShowHd })
+    act(() => {
+      vi.advanceTimersByTime(MOBILE_HD_SHORTCUT_AFTER_MS - 100)
+    })
+    expect(host.querySelector('.working__hd-shortcut')).toBeNull()
+
+    act(() => {
+      vi.advanceTimersByTime(100)
+    })
+    const btn = host.querySelector('.working__hd-shortcut') as HTMLButtonElement | null
+    expect(btn).not.toBeNull()
+    expect(btn?.textContent).toBe('VIEW HD IMAGE')
+    expect(btn?.closest('[aria-hidden="true"]')).toBeNull()
+
+    act(() => {
+      btn?.click()
+    })
+    expect(onShowHd).toHaveBeenCalledTimes(1)
+  })
+
+  it('never renders the shortcut when onShowHd is omitted', () => {
+    draw({ onShowHd: undefined })
+    act(() => {
+      vi.advanceTimersByTime(MOBILE_HD_SHORTCUT_AFTER_MS + 1000)
+    })
+    expect(host.querySelector('.working__hd-shortcut')).toBeNull()
+  })
+
+  it('uses localized Russian copy on Russian garment pages', () => {
+    registerRussian(RU_PACK)
+    window.history.replaceState({}, '', '/ru/products/rxps/wine')
+    draw({ onShowHd: vi.fn() })
+    act(() => {
+      vi.advanceTimersByTime(MOBILE_HD_SHORTCUT_AFTER_MS)
+    })
+    expect(host.querySelector('.working__hd-shortcut')?.textContent).toBe('СМОТРЕТЬ HD РЕНДЕР')
   })
 })

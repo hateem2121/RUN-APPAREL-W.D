@@ -85,7 +85,12 @@ export async function fetchWithProgress(
   url: string,
   onProgress: (progress: FetchProgress) => void,
   signal?: AbortSignal,
-  options: { stallMs?: number; expectedBytes?: number | null; progressIntervalMs?: number } = {},
+  options: {
+    stallMs?: number
+    firstByteStallMs?: number
+    expectedBytes?: number | null
+    progressIntervalMs?: number
+  } = {},
 ): Promise<Blob> {
   /**
    * ⚠️ THE NO-PROGRESS WATCHDOG — issue #41. On 2026-09-24 Cloudflare's Islamabad edge answered `200` with the
@@ -111,19 +116,24 @@ export async function fetchWithProgress(
   else signal?.addEventListener('abort', onAbort, { once: true })
   let loaded = 0
   let stalled = false
+  let stalledWindowMs = 0
   let timer: ReturnType<typeof setTimeout> | undefined
   const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden'
+  const activeStallMs = () =>
+    loaded === 0 && options.firstByteStallMs ? options.firstByteStallMs : options.stallMs
   const arm = () => {
-    if (!options.stallMs) return
+    const windowMs = activeStallMs()
+    if (!windowMs) return
     clearTimeout(timer)
     if (hidden()) return
     timer = setTimeout(() => {
       stalled = true
+      stalledWindowMs = windowMs
       internal.abort()
-    }, options.stallMs)
+    }, windowMs)
   }
   const onVisibility = () => (hidden() ? clearTimeout(timer) : arm())
-  if (options.stallMs && typeof document !== 'undefined') {
+  if ((options.stallMs || options.firstByteStallMs) && typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', onVisibility)
   }
 
@@ -142,7 +152,7 @@ export async function fetchWithProgress(
       options.progressIntervalMs,
     )
   } catch (error) {
-    if (stalled) throw new DownloadStalledError(url, loaded, options.stallMs as number)
+    if (stalled) throw new DownloadStalledError(url, loaded, stalledWindowMs)
     throw error
   } finally {
     clearTimeout(timer)

@@ -9,6 +9,9 @@ import { words } from '../lib/words'
 
 export type WorkingBlockExitReason = 'ready' | 'fallback' | 'hd_toggle' | 'unmount'
 
+/** Delay before surfacing the in-canvas HD studio render shortcut on mobile 3D loads. */
+export const MOBILE_HD_SHORTCUT_AFTER_MS = 2_500
+
 interface WorkingBlockProps {
   phase: LoadPhase
   percent: number | null
@@ -19,6 +22,8 @@ interface WorkingBlockProps {
   retryNote: string | null
   /** True briefly after a tap on the loading canvas, acknowledging the active download. */
   tapCue?: boolean
+  /** When provided (mobile load with a studio render), shows an in-canvas HD shortcut after 2.5 s. */
+  onShowHd?: () => void
   /** Why the loader is leaving, updated by Stage right before unmounting WorkingBlock. */
   exitReasonRef?: { readonly current: WorkingBlockExitReason }
 }
@@ -31,8 +36,9 @@ interface WorkingBlockProps {
  * show (lib/loadProgress.ts), so at 100% it says so and the line goes back to a moving pick.
  *
  * ⚠️ ONE STRING PER ELEMENT, always rendered: a translated page throws if React removes a text node
- * the browser has replaced (LoadingTitle's incident, 2026-10-08). `aria-hidden` for the reason
- * Stage's comment gives; the coarse live region there is what a screen reader hears.
+ * the browser has replaced (LoadingTitle's incident, 2026-10-08). Decorative/readout children stay
+ * `aria-hidden` for the reason Stage's comment gives (the coarse live region is what a screen
+ * reader hears), while the optional mobile HD shortcut button remains reachable by assistive tech.
  */
 export function WorkingBlock({
   phase,
@@ -42,6 +48,7 @@ export function WorkingBlock({
   reduceMotion,
   retryNote,
   tapCue = false,
+  onShowHd,
   exitReasonRef,
 }: WorkingBlockProps) {
   const ref = useRef<HTMLDivElement>(null)
@@ -50,6 +57,7 @@ export function WorkingBlock({
   latestExitReasonRef.current = exitReasonRef
   const [waking, setWaking] = useState(false)
   const [resting, setResting] = useState(false)
+  const [hdShortcutReady, setHdShortcutReady] = useState(false)
 
   // How long the block showed, sent when the download is over (F3; PostHog after Accept only).
   useEffect(() => {
@@ -68,6 +76,16 @@ export function WorkingBlock({
     const id = window.setTimeout(() => setWaking(true), 1000)
     return () => window.clearTimeout(id)
   }, [])
+
+  // Surface an in-canvas HD image shortcut when a mobile 3D load runs past 2.5 s.
+  useEffect(() => {
+    if (!onShowHd) {
+      setHdShortcutReady(false)
+      return
+    }
+    const id = window.setTimeout(() => setHdShortcutReady(true), MOBILE_HD_SHORTCUT_AFTER_MS)
+    return () => window.clearTimeout(id)
+  }, [onShowHd])
 
   // And rests after five seconds of weaving (C1, WCAG 2.2.2); the numbers keep moving.
   useEffect(() => {
@@ -108,6 +126,7 @@ export function WorkingBlock({
       : clock.current.read(fraction, performance.now())
 
   const detail = retryNote ?? (tapCue ? words().loadingTapCue : null)
+  const showHdShortcut = Boolean(onShowHd && hdShortcutReady)
 
   return (
     <>
@@ -124,19 +143,21 @@ export function WorkingBlock({
         ref={ref}
         className={`stage__loading working${waking && !resting && !reduceMotion ? '' : ' working--rest'}${tapCue ? ' working--ack' : ''}`}
         data-tap-cue={tapCue ? 'true' : undefined}
-        aria-hidden="true"
       >
-        <span className="working__mark">
+        <span className="working__mark" aria-hidden="true">
           <LoomMark id="stage-loom" />
         </span>
-        <span className="stage__loading-title">
+        <span className="stage__loading-title" aria-hidden="true">
           <span>{preparing ? words().preparing : words().working}</span>
           <span>{words().view3dSuffix}</span>
         </span>
-        <span className="working__pct">
+        <span className="working__pct" aria-hidden="true">
           {preparing ? '100%' : started && percent === null ? '' : `${percent ?? 0}%`}
         </span>
-        <span className={`stage__loading-bar${pick ? ' stage__loading-bar--indeterminate' : ''}`}>
+        <span
+          className={`stage__loading-bar${pick ? ' stage__loading-bar--indeterminate' : ''}`}
+          aria-hidden="true"
+        >
           <span
             style={
               !pick && phase === 'downloading' && percent !== null
@@ -145,7 +166,7 @@ export function WorkingBlock({
             }
           />
         </span>
-        <span className="working__meta">
+        <span className="working__meta" aria-hidden="true">
           <span>
             {pending
               ? words().preparingEllipsis
@@ -158,7 +179,24 @@ export function WorkingBlock({
           </span>
           <span>{when}</span>
         </span>
-        {detail && <span className="stage__loading-detail">{detail}</span>}
+        {detail && (
+          <span className="stage__loading-detail" aria-hidden="true">
+            {detail}
+          </span>
+        )}
+        {showHdShortcut && (
+          <button
+            type="button"
+            className="working__hd-shortcut"
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation()
+              onShowHd?.()
+            }}
+          >
+            {words().viewHdImage}
+          </button>
+        )}
       </div>
     </>
   )

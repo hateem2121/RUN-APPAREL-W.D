@@ -163,4 +163,5 @@ export const WORDS_RU: ViewerWords = {
   tryPictureAgain: 'ПОВТОРИТЬ ЗАГРУЗКУ',
   tryingPicture: 'ПРОБУЕМ ЗАГРУЗИТЬ…',
   loadingTapCue: 'ЗАГРУЖАЕМ 3D — ПОЧТИ ГОТОВО',
+  viewHdImage: 'СМОТРЕТЬ HD РЕНДЕР',
 }

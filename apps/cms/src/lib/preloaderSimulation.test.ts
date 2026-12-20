@@ -347,20 +347,35 @@ describe('the shipped curtain, replayed on a fake clock', () => {
 
 describe('a visitor who acts ends the curtain (A5, A8)', () => {
   for (const type of ['keydown', 'pointerdown']) {
-    it(`a ${type} during the show finishes the roll and lifts within a quarter second`, async () => {
-      const { frames } = await simulate({
+    it(`a ${type} during the show lifts immediately on the next frame with this year shown`, async () => {
+      const { frames, reason } = await simulate({
         bootAt: 150,
         pictures: [{ finishAt: 9000 }],
         parsedAt: 300,
-        act: { at: 700, type },
+        act: { at: 300, type },
       })
       const lift = frames.find((f) => f.state === 'lifting')
-      expect(lift?.t).toBeLessThanOrEqual(700 + PRELOADER_FINISH_MS + 48)
+      expect(reason).toBe('interaction')
+      expect(lift?.t).toBeLessThanOrEqual(300 + 32)
       expect(lift?.year, 'this year is on screen as it fades (site.css lifting fade)').toBe(
         String(THIS_YEAR),
       )
     })
   }
+
+  it('removes the click interceptor immediately upon lifting instead of blocking clicks for 600 ms', async () => {
+    const { listening, frames } = await simulate({
+      bootAt: 150,
+      pictures: [{ finishAt: 9000 }],
+      parsedAt: 300,
+      act: { at: 300, type: 'pointerdown' },
+      // Stop simulation right after lift (well before the 600 ms fade finishes).
+      endAt: 400,
+    })
+    expect(frames.some((f) => f.state === 'lifting')).toBe(true)
+    expect(listening).not.toContain('click')
+    expect(listening).not.toContain('pointerdown')
+  })
 
   it('a tap on the curtain does not pass through to the page under it', async () => {
     const { prevented } = await simulate({

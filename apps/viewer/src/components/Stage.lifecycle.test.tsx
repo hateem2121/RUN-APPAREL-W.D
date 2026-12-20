@@ -131,6 +131,10 @@ async function flushMicrotasks(turns = 8) {
   for (let i = 0; i < turns; i++) {
     await Promise.resolve()
   }
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  for (let i = 0; i < 4; i++) {
+    await Promise.resolve()
+  }
 }
 
 function makeGlbBytes(totalBytes: number): Uint8Array {

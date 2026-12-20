@@ -424,12 +424,21 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
     // Still throttled before completion.
     expect(host.textContent).toContain('0.5 MB')
 
-    // Stream completes -> .then flushes final 1.5 MB before setting resolvedSrc.
+    // Stream completes -> .then flushes final 1.5 MB immediately, then yields a macrotask before setting resolvedSrc.
     await act(async () => {
       streamController?.close()
       await flushMicrotasks(8)
     })
     expect(host.textContent).toContain('1.5 MB')
+    const mvBeforeYield = host.querySelector('model-viewer') as
+      | (HTMLElement & { src?: string })
+      | null
+    expect(mvBeforeYield?.src ?? mvBeforeYield?.getAttribute('src')).toBeNull()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+      await flushMicrotasks(4)
+    })
     const mv = host.querySelector('model-viewer') as (HTMLElement & { src?: string }) | null
     expect(mv?.src ?? mv?.getAttribute('src')).toBe('blob:https://viewer.test/model')
   })
@@ -757,6 +766,10 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
           <Stage data={makeData(1000)} selected={SELECTED} onFallbackChange={onFallbackChange} />,
         )
         await flushMicrotasks(10)
+      })
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0)
+        await flushMicrotasks(4)
       })
 
       // GLB finished and `<model-viewer>` received the blob URL, so Stage is now in `preparing`.

@@ -14,6 +14,9 @@ import {
  */
 export const STALL_MS = 12_000
 
+/** Faster initial first-byte stall window so dead initial connections fail over before 12 s. */
+export const FIRST_BYTE_STALL_MS = 5_000
+
 /** Tries in total, the first included. The visitor reads "TRYING AGAIN (2 OF 3)" and then "(3 OF 3)". */
 export const MAX_ATTEMPTS = 3
 
@@ -56,6 +59,7 @@ export async function downloadWithRetries(
     onFailure?: (attempt: number, error: unknown) => void
     signal?: AbortSignal
     stallMs?: number
+    firstByteStallMs?: number
     attempts?: number
     fetcher?: typeof fetchWithProgress
     /** The model's size from the garment data, for the percentage (fetchWithProgress, F12). */
@@ -65,6 +69,7 @@ export async function downloadWithRetries(
   },
 ): Promise<Blob> {
   const { stallMs = STALL_MS, attempts = MAX_ATTEMPTS, fetcher = fetchWithProgress } = opts
+  const firstByteStallMs = Math.min(opts.firstByteStallMs ?? FIRST_BYTE_STALL_MS, stallMs)
   const limit = Number.isFinite(attempts)
     ? Math.max(1, Math.min(MAX_ATTEMPTS, Math.floor(attempts)))
     : MAX_ATTEMPTS
@@ -74,6 +79,7 @@ export async function downloadWithRetries(
     try {
       return await fetcher(url, opts.onProgress, opts.signal, {
         stallMs,
+        firstByteStallMs,
         expectedBytes: opts.expectedBytes,
         ...(opts.progressIntervalMs !== undefined
           ? { progressIntervalMs: opts.progressIntervalMs }

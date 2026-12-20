@@ -94,13 +94,13 @@ export function stepShown(
   return Math.min(target, shown + rate, 1)
 }
 
-/** Why the curtain lifts now, or null to keep it. It lifts only once this year is on screen. */
+/** Why the curtain lifts now, or null to keep it. Interaction lifts immediately; otherwise once this year is on screen. */
 export function liftReason(
   input: { sinceAppearMs: number; ready: boolean; shown: number; interacted: boolean },
   timing: CurtainTiming,
 ): 'ready' | 'cap' | 'interaction' | null {
-  if (input.shown < 1) return null
   if (input.interacted) return 'interaction'
+  if (input.shown < 1) return null
   if (input.ready && input.sinceAppearMs >= timing.showpiece) return 'ready'
   if (input.sinceAppearMs >= timing.ceiling) return 'cap'
   return null
@@ -160,12 +160,12 @@ const DRIVER = [
   // its way down and stopped, and only that one: a click made by a key after the lift still works.
   'var EV=["keydown","wheel","touchstart"],tapped=false,act=function(){acted=true},',
   'tap=function(e){acted=true;tapped=true;e.preventDefault()},',
-  'nab=function(e){if(!tapped)return;tapped=false;e.preventDefault();e.stopImmediatePropagation()},i0;',
+  'nab=function(e){if(!tapped||done||H.getAttribute("data-preload")!=="on"){tapped=false;return}tapped=false;e.preventDefault();e.stopImmediatePropagation()},i0;',
   'for(i0=0;i0<EV.length;i0++)document.addEventListener(EV[i0],act,{passive:true});',
   'document.addEventListener("pointerdown",tap);document.addEventListener("click",nab,true);',
-  // The click comes on release, which can be after the lift, so the catcher stays for the 600 ms fade.
-  'function end(t,why,quiet){done=true;if(io)io.disconnect();for(i0=0;i0<EV.length;i0++)document.removeEventListener(EV[i0],act);document.removeEventListener("pointerdown",tap);',
-  'setTimeout(function(){document.removeEventListener("click",nab,true)},600);window.__runCurtain={appearedAt:A,liftedAt:t,reason:why};',
+  // As soon as the curtain enters the lifting state, stop intercepting clicks so follow-up taps pass straight through.
+  'function end(t,why,quiet){done=true;tapped=false;if(io)io.disconnect();for(i0=0;i0<EV.length;i0++)document.removeEventListener(EV[i0],act);document.removeEventListener("pointerdown",tap);',
+  'document.removeEventListener("click",nab,true);window.__runCurtain={appearedAt:A,liftedAt:t,reason:why};',
   'if(quiet){H.removeAttribute("data-preload");return}',
   'H.setAttribute("data-preload","lifting");setTimeout(function(){H.removeAttribute("data-preload")},600)}',
   // Any fault inside a frame ends the curtain quietly (review I2): an uncaught one stopped the loop with
@@ -178,7 +178,7 @@ const DRIVER = [
   'if(t-scanned>=250)scan(t);if(capped)target=1;shown=stepShown(shown,target,t-L,capped,T);L=t;paint();if(shown>=1&&F===null)F=t;',
   // This year stays on screen for a beat before the lift: 2026 was otherwise drawn in the lifting frame only.
   'var why=acted||(F!==null&&t-F>=T.hold)?liftReason({sinceAppearMs:since,ready:ready,shown:shown,interacted:acted},T):null;',
-  'if(why){end(t,why,false);return}requestAnimationFrame(frame)}',
+  'if(why){if(why==="interaction"&&shown<1){shown=1;paint()}end(t,why,false);return}requestAnimationFrame(frame)}',
   'requestAnimationFrame(frame)',
 ]
 
@@ -203,7 +203,7 @@ const FILLED_DRIVER = fillDriver(DRIVER.join(''), {
 })
 
 export const PRELOADER_BOOT_SCRIPT =
-  "(()=>{try{if(navigator.webdriver)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;if(matchMedia('(pointer: coarse)').matches)return;if(document.visibilityState==='hidden')return;var n=performance.getEntriesByType('navigation')[0];if(n&&n.type!=='navigate')return;var r=document.referrer;if(r){try{if(new URL(r).host===location.host)return}catch(e){}}document.documentElement.setAttribute('data-preload','on');" +
+  "(()=>{try{if(navigator.webdriver)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;if(matchMedia('(pointer: coarse)').matches||matchMedia('(hover: none)').matches||((matchMedia('(any-pointer: coarse)').matches||(navigator.maxTouchPoints||0)>0)&&matchMedia('(max-width: 1024px)').matches))return;if(document.visibilityState==='hidden')return;var n=performance.getEntriesByType('navigation')[0];if(n&&n.type!=='navigate')return;var r=document.referrer;if(r){try{if(new URL(r).host===location.host)return}catch(e){}}document.documentElement.setAttribute('data-preload','on');" +
   FILLED_DRIVER +
   '}catch(e){}})()'
 

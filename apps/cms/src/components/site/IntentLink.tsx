@@ -2,11 +2,20 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { type ComponentProps, type SyntheticEvent, useState } from 'react'
+import { type ComponentProps, startTransition, type SyntheticEvent, useState } from 'react'
 import { localHref } from '../../lib/i18n/localHref'
 import { intentPrefetchProp, shouldPrefetchOnIntent } from '../../lib/intentPrefetch'
 
 type LinkProps = ComponentProps<typeof Link>
+
+/** True on touch-primary devices where touchstart immediately precedes navigation or scroll. */
+export function isTouchPrimary(win: Pick<Window, 'matchMedia'> = window): boolean {
+  if (typeof win.matchMedia !== 'function') return false
+  return (
+    win.matchMedia('(pointer: coarse)').matches ||
+    (win.matchMedia('(hover: none)').matches && win.matchMedia('(any-pointer: coarse)').matches)
+  )
+}
 
 /**
  * `next/link`, fetching its whole page ahead once a visitor shows intent (faster-taps spec,
@@ -44,7 +53,11 @@ export function IntentLink({
       download: link.hasAttribute('download'),
       target: link.getAttribute('target'),
     })
-    if (allowed) setIntent(true)
+    if (allowed) {
+      startTransition(() => {
+        setIntent(true)
+      })
+    }
   }
 
   return (
@@ -62,7 +75,7 @@ export function IntentLink({
       }}
       onTouchStart={(event) => {
         onTouchStart?.(event)
-        shown(event)
+        if (!isTouchPrimary()) shown(event)
       }}
     />
   )

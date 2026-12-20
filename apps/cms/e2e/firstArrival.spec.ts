@@ -255,6 +255,33 @@ test.describe('a visitor who acts ends the curtain', () => {
     await page.mouse.click(200, 300)
     await page.waitForURL('**/products')
   })
+
+  test('a follow-up click immediately after lift is never blocked by nab()', async ({ page }) => {
+    await page.evaluate(() => {
+      const btn = document.createElement('button')
+      btn.id = 'post-lift-probe'
+      btn.type = 'button'
+      btn.style.cssText =
+        'position:fixed;inset:0;z-index:1;display:block;border:0;background:transparent'
+      let clicks = 0
+      btn.addEventListener('click', () => {
+        clicks += 1
+        btn.dataset.clicks = String(clicks)
+      })
+      document.body.append(btn)
+    })
+    // First click dismisses the active curtain immediately (without waiting for shown >= 1).
+    await page.mouse.click(200, 300)
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.getAttribute('data-preload')), {
+        timeout: 200,
+        intervals: [20],
+      })
+      .toBe('lifting')
+    // Immediately click again while the curtain is still in its 600 ms lifting fade.
+    await page.mouse.click(200, 300)
+    await expect(page.locator('#post-lift-probe')).toHaveAttribute('data-clicks', '1')
+  })
 })
 
 test('coarse-pointer mobile never shows the curtain and accepts a tap within 100 ms', async ({

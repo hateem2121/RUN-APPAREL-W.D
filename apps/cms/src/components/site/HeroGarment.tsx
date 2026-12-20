@@ -39,15 +39,30 @@ const WAKE_EVENTS = [
  * coarse-pointer visitor taps "Turn it in 3D" — not one byte of the 3D is fetched: neither
  * `LiveGarment`'s own script (it is loaded with `lazy`) nor model-viewer, nor the model.
  */
+/** True on coarse-pointer mobile or narrow touch viewports where first touch/scroll must not auto-boot 3D. */
+export function isMobileTouchViewport(
+  win: Pick<Window, 'matchMedia' | 'innerWidth' | 'navigator'> = window,
+): boolean {
+  const mq =
+    typeof win.matchMedia === 'function'
+      ? (query: string) => win.matchMedia(query).matches
+      : () => false
+  if (mq('(pointer: coarse)')) return true
+  const narrow = win.innerWidth <= 1024 || mq('(max-width: 1024px)')
+  if (narrow && (mq('(any-pointer: coarse)') || (win.navigator?.maxTouchPoints ?? 0) > 0)) {
+    return true
+  }
+  return false
+}
+
 export function HeroGarment({ model, label }: { model: LiveModel; label: string }) {
   const ru = useLocale() === 'ru'
   const [awake, setAwake] = useState(false)
+  const [starting, setStarting] = useState(false)
   const [coarseMobile, setCoarseMobile] = useState(false)
 
   useEffect(() => {
-    const coarse =
-      typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
-    if (coarse) {
+    if (isMobileTouchViewport()) {
       setCoarseMobile(true)
       return
     }
@@ -61,31 +76,36 @@ export function HeroGarment({ model, label }: { model: LiveModel; label: string 
     }
   }, [])
 
+  useEffect(() => {
+    if (!starting || awake) return
+    if (typeof window.requestAnimationFrame !== 'function') {
+      setAwake(true)
+      return
+    }
+    const id = window.requestAnimationFrame(() => setAwake(true))
+    return () => window.cancelAnimationFrame(id)
+  }, [starting, awake])
+
+  const loadingStatus = (
+    <div className="live-garment__status" role="status" aria-live="polite" aria-busy="true">
+      <span className="live-garment__spinner" aria-hidden="true" />
+      <span>{ru ? RU_PROOF_WORDS.loading3d : 'Loading 3D…'}</span>
+    </div>
+  )
+
   return (
     <div className="hero-garment" data-hero-garment={awake ? 'awake' : 'waiting'}>
       {awake ? (
-        <Suspense
-          fallback={
-            coarseMobile ? (
-              <div
-                className="live-garment__status"
-                role="status"
-                aria-live="polite"
-                aria-busy="true"
-              >
-                <span className="live-garment__spinner" aria-hidden="true" />
-                <span>{ru ? RU_PROOF_WORDS.loading3d : 'Loading 3D…'}</span>
-              </div>
-            ) : null
-          }
-        >
+        <Suspense fallback={coarseMobile ? loadingStatus : null}>
           <LiveGarment model={model} label={label} autoStartOnMount={coarseMobile} />
         </Suspense>
+      ) : starting ? (
+        loadingStatus
       ) : coarseMobile ? (
         <button
           type="button"
           className="btn btn--ghost live-garment__offer"
-          onClick={() => setAwake(true)}
+          onClick={() => setStarting(true)}
         >
           {ru ? RU_PROOF_WORDS.turnIn3d : 'Turn it in 3D'}
         </button>

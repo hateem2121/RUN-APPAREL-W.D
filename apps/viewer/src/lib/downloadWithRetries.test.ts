@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DownloadStalledError, ModelFetchError, retryAfterMs } from './fetchWithProgress'
-import { downloadWithRetries, MAX_ATTEMPTS, STALL_MS } from './downloadWithRetries'
+import {
+  downloadWithRetries,
+  FIRST_BYTE_STALL_MS,
+  MAX_ATTEMPTS,
+  STALL_MS,
+} from './downloadWithRetries'
 
 const stall = () => Promise.reject(new DownloadStalledError('u', 0, STALL_MS))
 const ok = () => Promise.resolve(new Blob(['x']))
@@ -17,9 +22,11 @@ const makeGlbBytes = (totalBytes: number): Uint8Array => {
 }
 
 describe('downloadWithRetries (issue #41)', () => {
-  it('uses the approved limits: 12 s of silence, three tries in all', () => {
-    // The visitor reads "TRYING AGAIN (2 OF 3)", so these two numbers ARE copy.
+  it('uses the approved limits: 12 s mid-stream, faster first-byte window, three tries in all', () => {
+    // The visitor reads "TRYING AGAIN (2 OF 3)", so these numbers ARE copy.
     expect(STALL_MS).toBe(12_000)
+    expect(FIRST_BYTE_STALL_MS).toBe(5_000)
+    expect(FIRST_BYTE_STALL_MS).toBeLessThan(STALL_MS)
     expect(MAX_ATTEMPTS).toBe(3)
   })
 
@@ -61,7 +68,11 @@ describe('downloadWithRetries (issue #41)', () => {
     const fetcher = vi.fn(ok)
     const ac = new AbortController()
     await downloadWithRetries('u', { onProgress: () => {}, signal: ac.signal, fetcher })
-    expect(fetcher).toHaveBeenCalledWith('u', expect.any(Function), ac.signal, { stallMs: 12_000 })
+    expect(fetcher).toHaveBeenCalledWith('u', expect.any(Function), ac.signal, {
+      stallMs: 12_000,
+      firstByteStallMs: FIRST_BYTE_STALL_MS,
+      expectedBytes: undefined,
+    })
   })
 
   it('passes the garment data’s size to every attempt, for the percentage (polish F12)', async () => {
@@ -69,7 +80,11 @@ describe('downloadWithRetries (issue #41)', () => {
     await downloadWithRetries('u', { onProgress: () => {}, fetcher, expectedBytes: 3_839_756 })
     expect(fetcher).toHaveBeenCalledTimes(2)
     for (const call of fetcher.mock.calls) {
-      expect(call[3]).toEqual({ stallMs: 12_000, expectedBytes: 3_839_756 })
+      expect(call[3]).toEqual({
+        stallMs: 12_000,
+        firstByteStallMs: FIRST_BYTE_STALL_MS,
+        expectedBytes: 3_839_756,
+      })
     }
   })
 
@@ -85,9 +100,90 @@ describe('downloadWithRetries (issue #41)', () => {
     for (const call of fetcher.mock.calls) {
       expect(call[3]).toEqual({
         stallMs: 12_000,
+        firstByteStallMs: FIRST_BYTE_STALL_MS,
         expectedBytes: 3_839_756,
         progressIntervalMs: 100,
       })
+    }
+  })
+
+  it('fails over a hung first-byte connection faster than the 12 s mid-stream watchdog', async () => {
+    vi.useFakeTimers()
+    try {
+      const payload = makeGlbBytes(32)
+      let calls = 0
+      const fetch = vi.fn((_url: string, init?: RequestInit) => {
+        calls += 1
+        if (calls === 1) {
+          return new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              reject(new DOMException('Aborted', 'AbortError'))
+            })
+          })
+        }
+        return Promise.resolve(
+          new Response(payload as BlobPart, {
+            headers: { 'content-length': '32', 'content-type': 'model/gltf-binary' },
+          }),
+        )
+      })
+      vi.stubGlobal('fetch', fetch)
+
+      const stalls: Array<[number, number]> = []
+      const result = downloadWithRetries('https://media.example/garment.glb', {
+        onProgress: () => {},
+        onStall: (attempt, bytes) => stalls.push([attempt, bytes]),
+      })
+
+      // Still waiting just before FIRST_BYTE_STALL_MS (5 s).
+      await vi.advanceTimersByTimeAsync(FIRST_BYTE_STALL_MS - 100)
+      expect(fetch).toHaveBeenCalledTimes(1)
+      expect(stalls).toEqual([])
+
+      // At FIRST_BYTE_STALL_MS (+ retry backoff < 1 s), attempt 1 aborts and attempt 2 succeeds well before 12 s.
+      await vi.advanceTimersByTimeAsync(1_000)
+      const blob = await result
+      expect(blob.size).toBe(32)
+      expect(fetch).toHaveBeenCalledTimes(2)
+      expect(stalls).toEqual([[1, 0]])
+    } finally {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('keeps the full 12 s mid-stream watchdog once the first byte has arrived', async () => {
+    vi.useFakeTimers()
+    try {
+      const payload = makeGlbBytes(64)
+      const fetch = vi.fn(
+        async () =>
+          new Response(
+            new ReadableStream<Uint8Array>({
+              start(controller) {
+                controller.enqueue(payload.slice(0, 32))
+                // Wait 8 s (> FIRST_BYTE_STALL_MS, < STALL_MS) before sending the rest.
+                setTimeout(() => {
+                  controller.enqueue(payload.slice(32))
+                  controller.close()
+                }, FIRST_BYTE_STALL_MS + 3_000)
+              },
+            }),
+            { headers: { 'content-length': '64', 'content-type': 'model/gltf-binary' } },
+          ),
+      )
+      vi.stubGlobal('fetch', fetch)
+
+      const result = downloadWithRetries('https://media.example/garment.glb', {
+        onProgress: () => {},
+      })
+      await vi.advanceTimersByTimeAsync(FIRST_BYTE_STALL_MS + 3_100)
+      const blob = await result
+      expect(blob.size).toBe(64)
+      expect(fetch).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
     }
   })
 

@@ -8,7 +8,14 @@ import {
   readDyeTiming,
   ruPath,
 } from '@run-apparel/shared'
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  type ReactNode,
+  startTransition,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import {
   afterScroll,
   colourHref,
@@ -391,15 +398,22 @@ export function CardGallery({
   const strip = useRef<HTMLDivElement>(null)
   const [loaded, setLoaded] = useState<ReadonlySet<number>>(() => new Set([0]))
   const want = (around: number) => {
-    setLoaded((previous) => {
-      const next = slidesToLoad(previous, around, colours.length)
-      return next.size === previous.size ? previous : next
+    startTransition(() => {
+      setLoaded((previous) => {
+        const next = slidesToLoad(previous, around, colours.length)
+        return next.size === previous.size ? previous : next
+      })
     })
   }
   const engage = () => {
     if (engaged) return
-    setEngaged(true)
-    want(active)
+    startTransition(() => {
+      setEngaged(true)
+      setLoaded((previous) => {
+        const next = slidesToLoad(previous, active, colours.length)
+        return next.size === previous.size ? previous : next
+      })
+    })
   }
   const showing = colours[active] ?? colours[0]
   const href = colourHref(garmentPages, productSlug, showing?.slug ?? '')
@@ -490,7 +504,22 @@ export function CardGallery({
    * onto the picture in all three engines, so nothing showed; this reads the width the snap points
    * are laid out in. The strip has no padding or border, so its computed width is the slide.
    */
-  const slideWidth = (el: HTMLElement) => Number.parseFloat(getComputedStyle(el).width)
+  const cachedSlideWidth = useRef<number | null>(null)
+  useEffect(() => {
+    const el = strip.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      cachedSlideWidth.current = null
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  const slideWidth = (el: HTMLElement) => {
+    if (cachedSlideWidth.current !== null) return cachedSlideWidth.current
+    const width = Number.parseFloat(getComputedStyle(el).width)
+    if (Number.isFinite(width) && width > 0) cachedSlideWidth.current = width
+    return width
+  }
 
   /**
    * The gallery's own rest signal for a glide it started: `REST_FRAMES` frames in a row with the

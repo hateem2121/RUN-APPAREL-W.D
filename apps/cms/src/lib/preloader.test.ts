@@ -28,6 +28,10 @@ type Visit = {
   webdriver?: boolean
   reducedMotion?: boolean
   coarsePointer?: boolean
+  anyCoarsePointer?: boolean
+  hoverNone?: boolean
+  narrowViewport?: boolean
+  maxTouchPoints?: number
   navigation?: string | null
   referrer?: string
   host?: string
@@ -60,13 +64,22 @@ function run(visit: Visit): {
     addEventListener: (type: string) => {
       if (type === 'click' || type === 'pointerdown') clickListeners += 1
     },
-    navigator: { webdriver: visit.webdriver ?? false },
+    navigator: {
+      webdriver: visit.webdriver ?? false,
+      maxTouchPoints: visit.maxTouchPoints ?? 0,
+    },
     matchMedia: (query: string) => ({
       matches: query.includes('reduce')
         ? (visit.reducedMotion ?? false)
-        : query.includes('coarse')
+        : query === '(pointer: coarse)'
           ? (visit.coarsePointer ?? false)
-          : false,
+          : query === '(any-pointer: coarse)'
+            ? (visit.anyCoarsePointer ?? visit.coarsePointer ?? false)
+            : query === '(hover: none)'
+              ? (visit.hoverNone ?? false)
+              : query.includes('max-width')
+                ? (visit.narrowViewport ?? false)
+                : false,
     }),
     performance: {
       getEntriesByType: () =>
@@ -101,6 +114,19 @@ describe('the /about preloader decides before the first paint', () => {
     expect(mobile.shown).toBe(false)
     expect(mobile.clickListeners).toBe(0)
     expect(mobile.listeners).toEqual([])
+    expect(run({ hoverNone: true, referrer: 'https://www.google.com/' }).shown).toBe(false)
+    expect(
+      run({ anyCoarsePointer: true, narrowViewport: true, referrer: 'https://www.google.com/' })
+        .shown,
+    ).toBe(false)
+    expect(
+      run({ maxTouchPoints: 5, narrowViewport: true, referrer: 'https://www.google.com/' }).shown,
+    ).toBe(false)
+    // Wide desktop hybrid device (fine primary pointer, hover capable) still sees the arrival curtain.
+    expect(
+      run({ anyCoarsePointer: true, narrowViewport: false, referrer: 'https://www.google.com/' })
+        .shown,
+    ).toBe(true)
   })
 
   it('stores nothing on the device, whatever it decides (the privacy page promises it)', () => {
@@ -190,8 +216,10 @@ describe('when the curtain lifts, counted from when it appears', () => {
     expect(at(PRELOADER_CEILING_MS, false, 1)).toBe('cap')
   })
 
-  it('at once when the visitor acts and the roll has finished', () => {
+  it('at once when the visitor acts, even before shown reaches 1', () => {
     expect(at(300, false, 1, true)).toBe('interaction')
+    expect(at(50, false, 0.2, true)).toBe('interaction')
+    expect(at(0, false, 0, true)).toBe('interaction')
   })
 })
 

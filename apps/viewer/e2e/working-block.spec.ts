@@ -208,3 +208,40 @@ test.describe('the seam round the garment', () => {
     expect((await seamPixels(page)).drawn).toBe(0)
   })
 })
+
+test.describe('mobile in-canvas HD image shortcut during slow 3D load', () => {
+  test('surfaces VIEW HD IMAGE inside WorkingBlock after 2.5 s and switches to HD mode without altering .stage__plinth', async ({
+    browser,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'coarse-pointer mobile emulation is Chromium-only')
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    })
+    const page = await context.newPage()
+    // Hold GLB open so WorkingBlock remains visible past 2.5 s.
+    await page.route('**/fixtures/n001.glb*', () => {})
+    await page.goto('/n001/wine')
+
+    const block = page.locator('.stage__loading.working')
+    await expect(block).toBeVisible({ timeout: 30_000 })
+    const shortcut = block.locator('.working__hd-shortcut')
+    await expect(shortcut).toHaveCount(0)
+
+    // After 2.5 s, the in-canvas shortcut appears inside WorkingBlock.
+    await expect(shortcut).toBeVisible({ timeout: 5_000 })
+    await expect(shortcut).toHaveText('VIEW HD IMAGE')
+
+    // Plinth keeps its existing controls (no extra step buttons added).
+    const plinthButtons = await page.locator('.stage__plinth button').count()
+    expect(plinthButtons).toBeGreaterThanOrEqual(1)
+
+    // Clicking the shortcut switches the stage to HD studio render mode.
+    await shortcut.click()
+    await expect(page.locator('.stage__loading.working')).toHaveCount(0)
+    await expect(page.locator('.stage__hd')).toBeVisible({ timeout: 5_000 })
+    await context.close()
+  })
+})

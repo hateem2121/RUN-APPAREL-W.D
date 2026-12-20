@@ -78,12 +78,14 @@ function StageWorkingBlock({
   modelReady,
   reduceMotion,
   tapCue,
+  onShowHd,
   exitReasonRef,
 }: {
   store: DownloadProgressStore
   modelReady: boolean
   reduceMotion: boolean
   tapCue: boolean
+  onShowHd?: () => void
   exitReasonRef?: { readonly current: WorkingBlockExitReason }
 }) {
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot)
@@ -109,6 +111,7 @@ function StageWorkingBlock({
           : null
       }
       tapCue={tapCue}
+      onShowHd={onShowHd}
       exitReasonRef={exitReasonRef}
     />
   )
@@ -1384,6 +1387,16 @@ export function Stage({
     let committedLoaded = 0
     let committedTotal = 0
 
+    let yieldTimer: ReturnType<typeof setTimeout> | undefined
+    const scheduleResolvedSrc = (url: string) => {
+      // Yield a macrotask between GLB blob completion and `<model-viewer>` decode so
+      // pending mobile taps and paints run before synchronous parse/shader work begins.
+      yieldTimer = setTimeout(() => {
+        yieldTimer = undefined
+        if (!cancelled) setResolvedSrc(url)
+      }, 0)
+    }
+
     // The download itself, started once the colour's picture is in (below). The clock starts
     // with it, so `model_loaded` still times OUR fetch, as it always has.
     const startDownload = () => {
@@ -1476,7 +1489,7 @@ export function Stage({
           }
           cachedGlbRef.current = { url: glbUrl, blob }
           objectUrl = URL.createObjectURL(blob)
-          setResolvedSrc(objectUrl)
+          scheduleResolvedSrc(objectUrl)
         })
         .catch((error: unknown) => {
           if (cancelled) return
@@ -1517,6 +1530,7 @@ export function Stage({
     return () => {
       cancelled = true
       controller.abort()
+      if (yieldTimer !== undefined) clearTimeout(yieldTimer)
       // Releases the megabytes the blob is holding (~27 MB when written; 1.8-7.8 MB
       // measured across every live GLB on 2026-09-04). Without this a visitor moving
       // between colourways in separate-GLB mode accumulates a copy per swap.
@@ -2008,6 +2022,9 @@ export function Stage({
       swap()
     }
   }, [])
+  const onShowHdFromWorkingBlock = useCallback(() => {
+    onHdShownChange(true)
+  }, [onHdShownChange])
 
   // Update the placeholder image's blur radius directly from the progress store so
   // 10 Hz progress ticks do not re-render `Stage`, while keeping `placeholderRef.current`
@@ -2390,6 +2407,7 @@ export function Stage({
               modelReady={modelLoaded && !swapping}
               reduceMotion={reduceMotion}
               tapCue={loadingTapCue}
+              onShowHd={coarsePointer && selected.render ? onShowHdFromWorkingBlock : undefined}
               exitReasonRef={workingExitReasonRef}
             />
           )}

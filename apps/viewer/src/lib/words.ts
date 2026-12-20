@@ -162,6 +162,7 @@ export type ViewerWords = {
   readonly tryPictureAgain: string
   readonly tryingPicture: string
   readonly loadingTapCue: string
+  readonly viewHdImage: string
 }
 
 const EN: ViewerWords = {
@@ -305,6 +306,7 @@ const EN: ViewerWords = {
   tryPictureAgain: 'TRY PICTURE AGAIN',
   tryingPicture: 'TRYING PICTURE…',
   loadingTapCue: 'LOADING 3D — READY IN A MOMENT',
+  viewHdImage: 'VIEW HD IMAGE',
 }
 
 /** The English words, the page's own until a Russian page registers its list (lib/locale.ts). */
