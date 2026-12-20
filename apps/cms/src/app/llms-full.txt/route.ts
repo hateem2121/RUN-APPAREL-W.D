@@ -24,7 +24,7 @@ export async function GET(): Promise<Response> {
   ])
   return new Response(buildLlmsFullTxt(SITE_ORIGIN, products, { caseStudies, posts }), {
     headers: {
-      'content-type': 'text/plain; charset=utf-8',
+      'content-type': 'text/markdown; charset=utf-8',
       'cache-control': 'public, max-age=3600, stale-while-revalidate=86400',
     },
   })

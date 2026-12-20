@@ -441,11 +441,14 @@ test.describe('FA-P-02 / FA-W-04 — the pages work with scripting off', () => {
  * This is the half that only a request can answer.
  */
 test.describe('FA-N-16 / FA-N-17 — the machine-readable files are served as text', () => {
-  for (const path of ['/robots.txt', '/llms.txt']) {
-    test(`${path} is plain text, not a web page`, async ({ request }) => {
+  for (const [path, expectedType] of [
+    ['/robots.txt', 'text/plain'],
+    ['/llms.txt', 'text/markdown'],
+  ] as const) {
+    test(`${path} is ${expectedType}, not a web page`, async ({ request }) => {
       const res = await request.get(path)
       expect(res.status(), `${path} did not answer`).toBe(200)
-      expect(res.headers()['content-type']).toContain('text/plain')
+      expect(res.headers()['content-type']).toContain(expectedType)
 
       const body = await res.text()
       /*

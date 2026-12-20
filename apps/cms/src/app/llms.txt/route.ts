@@ -26,7 +26,7 @@ export async function GET(): Promise<Response> {
   const [caseStudies, posts] = await Promise.all([getCaseStudies(), getJournalPosts()])
   return new Response(buildLlmsTxt(SITE_ORIGIN, { caseStudies, posts }), {
     headers: {
-      'content-type': 'text/plain; charset=utf-8',
+      'content-type': 'text/markdown; charset=utf-8',
       'cache-control': 'public, max-age=3600, stale-while-revalidate=86400',
     },
   })

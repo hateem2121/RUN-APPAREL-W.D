@@ -53,10 +53,9 @@ describe('next.config.mjs', () => {
     }
   })
 
-  it('declares the HTTP Link alternate header pointing to /llms.txt', async () => {
+  it('keeps Link discovery headers off the blanket /:path* rule (scoped to HTML pages in publicViewerHeaders.mjs)', async () => {
     const source = await readFile(CONFIG, 'utf8')
-    expect(source).toContain(`key: 'Link'`)
-    expect(source).toContain(`value: '</llms.txt>; rel="alternate"; type="text/markdown"'`)
-    expect(source).toContain('...DISCOVERY_HEADERS')
+    expect(source).not.toContain('DISCOVERY_HEADERS')
+    expect(source).toContain('withPublicViewerVary(withPayload(nextConfig))')
   })
 })

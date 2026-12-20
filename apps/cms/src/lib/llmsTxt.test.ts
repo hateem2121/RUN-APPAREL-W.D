@@ -313,3 +313,31 @@ describe('dynamic case studies, journal posts, and /guides hub', () => {
     expect(llmsTxtProblems(dynamicText)).toEqual([])
   })
 })
+
+describe('native Russian metadata, unique family descriptions, and Markdown twin links', () => {
+  it('includes Cyrillic titles and descriptions for every Russian URL with zero (Russian) suffixes', () => {
+    const ruLines = text
+      .split('\n')
+      .filter((line) => line.startsWith('- [') && line.includes(`](${SITE}/ru`))
+    expect(ruLines.length).toBeGreaterThanOrEqual(74)
+    for (const line of ruLines) {
+      expect(line, `missing Cyrillic in ${line}`).toMatch(/[\u0400-\u04FF]/)
+      expect(line, `contains English (Russian) suffix: ${line}`).not.toContain('(Russian)')
+      expect(line, `missing description separator in ${line}`).toContain(' — ')
+    }
+    expect(text).not.toContain('(Russian)')
+    expect(text).toContain(`${SITE}/ru/llms.txt`)
+  })
+
+  it('gives all 12 commercial family pages unique descriptions and explicit .md twin links', () => {
+    const familyLines = FAMILY_PAGES.map((page) => {
+      const line = text.split('\n').find((l) => l.includes(`[${page.title}](${SITE}${page.path})`))
+      expect(line, `missing line for ${page.path}`).toBeDefined()
+      expect(line, `missing page description for ${page.path}`).toContain(page.description)
+      expect(line, `missing .md twin for ${page.path}`).toContain(`${SITE}${page.path}.md`)
+      return line!
+    })
+    const descriptions = familyLines.map((line) => line.split(' — ')[1] ?? '')
+    expect(new Set(descriptions).size).toBe(FAMILY_PAGES.length)
+  })
+})
