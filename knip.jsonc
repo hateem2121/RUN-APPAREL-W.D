@@ -117,8 +117,7 @@
       "entry": ["scripts/*.mjs", "e2e/drill/*.drill.ts"],
       "ignore": ["scripts/*.d.mts"],
       // wrangler runs from the root (`pnpm --filter @run-apparel/viewer exec wrangler`, in
-      // package.json and ci.yml). sharp is loaded by the hand-run gen-favicon.mjs from
-      // tools/asset-pipeline and "must not become" a viewer dependency (that script says why).
+      // package.json and ci.yml).
       // @fontsource/ibm-plex-mono loads through CSS @font-face src url("@fontsource/…")
       // (src/styles/page.css, polish X5) — real use knip's import analysis cannot see.
       // @fontsource/instrument-serif loads the same way through packages/ui/src/instrument-serif.css
@@ -126,7 +125,6 @@
       // woff2-only faces without the unused .woff fallbacks.
       "ignoreDependencies": [
         "wrangler",
-        "sharp",
         "@fontsource/ibm-plex-mono",
         "@fontsource/instrument-serif"
       ]

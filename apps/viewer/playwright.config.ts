@@ -14,9 +14,7 @@ const baseLaunch = chromiumPath ? { executablePath: chromiumPath } : {}
  * Everything except the specs that need a real WebGL context, which are
  * Chromium-only by necessity: webgl.spec.ts and the other `*-webgl.spec.ts` files, which
  * wait on <model-viewer>'s `load` event and read its drawn frames — undetectable without
- * actually decoding a Meshopt-compressed model. (`render.spec.ts` and `window.__RENDER_READY`
- * were removed with the /render route, commit 1197364e, 2026-08-17; the `render` in the
- * pattern below matches no spec file today.)
+ * actually decoding a Meshopt-compressed model.
  *
  * camera-settle.spec.ts joined them on 2026-09-07 for the same reason: it drags the
  * garment and measures where the camera comes to rest, and without a GL context the
@@ -24,7 +22,7 @@ const baseLaunch = chromiumPath ? { executablePath: chromiumPath } : {}
  * settle of zero — which reads as an excellent result. It skips itself in that state
  * rather than reporting one, but it belongs where the context actually exists.
  */
-const DOM_SUITE = /(webgl|render|camera-settle)\.spec\.ts/
+const DOM_SUITE = /(webgl|camera-settle)\.spec\.ts/
 
 /**
  * `fontSwap.spec.ts` (TY-02) needs two engines, not four: Chromium, the only one with the

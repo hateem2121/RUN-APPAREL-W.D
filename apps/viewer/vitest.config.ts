@@ -68,11 +68,10 @@ export default defineConfig({
         'scripts/gen-headers.mjs',
         'scripts/gen-env-hdr.mjs',
         'scripts/copy-decoders.mjs',
-        // Same category, added 2026-09-05: reads index.html, drives sharp, writes
-        // three files. Its ONE decision — the .ico byte layout, where a wrong offset
-        // yields a file browsers silently refuse to draw — lives in scripts/ico.mjs
-        // and IS counted, with a test that rebuilds the committed favicon and
-        // compares it byte for byte.
+        // Same category, added 2026-09-05 (updated 2026-12-11, D57): writes
+        // favicon.svg from index.html and copies three raster icons from
+        // apps/cms/public/ without sharp. The .ico byte-layout helper in
+        // scripts/ico.mjs stays counted and tested.
         'scripts/gen-favicon.mjs',
       ],
       /**
