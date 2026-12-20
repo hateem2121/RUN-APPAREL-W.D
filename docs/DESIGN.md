@@ -1629,8 +1629,8 @@ for an existing custom property before writing a new fluid value.
   clears contrast in both — except on the site's dark surfaces, which take volt in both
   themes: the footer's links and, since 2026-09, everything in the menu bar (volt-deep
   measured 3.16:1 on the bar's ink).
-- `.visually-hidden` for screen-reader-only text: `clip-path: inset(50%)`, with the deprecated
-  `clip` kept beside it for browsers older than `clip-path`.
+- `.visually-hidden` for screen-reader-only text: `clip-path: inset(50%)` (without the deprecated
+  `clip` fallback).
 - Forced colours (Windows High Contrast): backgrounds are replaced and shadows removed, so a
   surface whose edge is a fill or a shadow gets a `1px solid CanvasText` border inside
   `@media (forced-colors: active)`: the light label chip (`base.css`), the menu bar, its open
