@@ -7,6 +7,10 @@ import {
   type ViewerMediaAsset,
 } from '@run-apparel/shared'
 import { isAddressableColourway } from '../lib/colourwayAccess'
+import {
+  russianCustomisationIntroHtml,
+  russianCustomisationSteps,
+} from '../lib/productCustomisation.ru'
 import { russianDescription } from '../lib/productDescriptions.ru'
 import { projectFooter } from '../lib/projectPublic'
 import { onSiteMedia } from '../lib/siteMedia'
@@ -212,6 +216,18 @@ export function buildViewerResponse(
     garmentFit: String(product.garmentFit ?? ''),
   }
 
+  const customisationIntroHtml = deps.richTextToHtml(product.customisationIntro)
+  const customisationSteps = Array.isArray(buildSteps)
+    ? buildSteps.map((step) => {
+        const s = step as { number?: unknown; title?: unknown; body?: unknown }
+        return {
+          number: Number(s.number ?? 0),
+          title: String(s.title ?? ''),
+          body: String(s.body ?? ''),
+        }
+      })
+    : []
+
   return {
     product: {
       productCode: String(product.productCode),
@@ -240,17 +256,13 @@ export function buildViewerResponse(
         String(product.shortDescription ?? ''),
       ),
       garmentType: String(product.garmentType ?? '').trim(),
-      customisationIntroHtml: deps.richTextToHtml(product.customisationIntro),
-      customisationSteps: Array.isArray(buildSteps)
-        ? buildSteps.map((step) => {
-            const s = step as { number?: unknown; title?: unknown; body?: unknown }
-            return {
-              number: Number(s.number ?? 0),
-              title: String(s.title ?? ''),
-              body: String(s.body ?? ''),
-            }
-          })
-        : [],
+      customisationIntroHtml,
+      customisationIntroHtmlRu: russianCustomisationIntroHtml(
+        String(product.slug),
+        customisationIntroHtml,
+      ),
+      customisationSteps,
+      customisationStepsRu: russianCustomisationSteps(String(product.slug), customisationSteps),
       camera: {
         frontCameraOrbit: String(product.frontCameraOrbit ?? '0deg 82deg 105%'),
         backCameraOrbit: String(product.backCameraOrbit ?? '180deg 82deg 105%'),

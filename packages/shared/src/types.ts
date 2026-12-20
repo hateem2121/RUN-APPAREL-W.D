@@ -38,7 +38,7 @@ export interface ViewerMediaAsset {
   mimeType: string | null
 }
 
-interface ViewerCustomisationStep {
+export interface ViewerCustomisationStep {
   number: number
   title: string
   body: string
@@ -148,7 +148,20 @@ export interface ViewerProduct {
    * the switch is entirely inside apps/cms/src/endpoints/projectViewer.ts.
    */
   customisationIntroHtml: string
+  /**
+   * The same customisation intro in Russian, for `/ru/products/…`. Empty when no approved Russian
+   * matches the English above word for word (`productCustomisation.ru.ts` in the CMS), so the
+   * Russian page falls back to the English tagged `lang="en"`. OPTIONAL: an answer cached before
+   * the field existed has none.
+   */
+  customisationIntroHtmlRu?: string
   customisationSteps: ViewerCustomisationStep[]
+  /**
+   * The same customisation steps in Russian, for `/ru/products/…`. Empty when no approved Russian
+   * matches the English steps word for word (`productCustomisation.ru.ts` in the CMS). OPTIONAL:
+   * an answer cached before the field existed has none.
+   */
+  customisationStepsRu?: ViewerCustomisationStep[]
   camera: ViewerCameraConfig
   // No `catalogueUrl` since 2026-10-25: retired in place, no longer sent (projectViewer.ts). An
   // answer cached before then still carries it, and nothing reads it.

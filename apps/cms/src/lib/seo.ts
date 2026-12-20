@@ -131,13 +131,16 @@ export function buildMetadata({
   // Russian pages serve their own Cyrillic share card under /share/ru/ with Russian alt text.
   const picture = image ? { ...image } : shareImage(path, locale)
   /*
-   * hreflang (Russian section, 2026-11-15). BOTH twins carry the same pair, as Google and Yandex
-   * require: a one-way pair is ignored. `x-default` is English, the site's language for everyone
-   * who is neither.
+   * hreflang (Russian section, 2026-11-15; editorial articles updated 2026-12-20).
+   * Bilingual twins carry the full en + ru + x-default set. English-only editorial routes
+   * (/journal/* and /case-studies/*, per locale.ts hub-only decision) emit self-referencing
+   * en + x-default alternates instead of omitting hreflang, while og:locale:alternate remains
+   * emitted only when a Russian twin exists.
    */
-  const languages = hasRussianTwin(path)
+  const hasTwin = hasRussianTwin(path)
+  const languages = hasTwin
     ? { en: at(path), ru: at(ruPath(path)), 'x-default': at(path) }
-    : undefined
+    : { en: at(path), 'x-default': at(path) }
   /*
    * A buyer guide is an Open Graph `article` (guides audit, 2026-11-24: all 60 guide pages said
    * `website`). ogp.me, read 2026-11-24: `article:published_time` is "when the article was first
@@ -177,9 +180,7 @@ export function buildMetadata({
   return {
     title: branded.length <= PAGE_TITLE_MAX ? title : { absolute: title },
     description,
-    alternates: languages
-      ? { canonical: url, languages, types: LLMS_TXT_ALTERNATE }
-      : { canonical: url, types: LLMS_TXT_ALTERNATE },
+    alternates: { canonical: url, languages, types: LLMS_TXT_ALTERNATE },
     openGraph: {
       ...kind,
       siteName: SITE_NAME,
@@ -197,7 +198,7 @@ export function buildMetadata({
       locale: locale === 'ru' ? 'ru_RU' : 'en_US',
       // The other language, where there is one (ogp.me: `og:locale:alternate`, "other locales this
       // page is available in"; the language audit of 2026-11-15 found it on no page).
-      ...(languages ? { alternateLocale: locale === 'ru' ? 'en_US' : 'ru_RU' } : {}),
+      ...(hasTwin ? { alternateLocale: locale === 'ru' ? 'en_US' : 'ru_RU' } : {}),
       images: [picture],
     },
     twitter: {

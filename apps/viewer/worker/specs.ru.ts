@@ -1,3 +1,4 @@
+import { translateFabricCompositionRu as translateSharedFabricCompositionRu } from '@run-apparel/shared'
 import type { TranslatedText } from './colourNames.ru'
 
 /**
@@ -89,122 +90,13 @@ export function translateFitRu(fit: string): TranslatedText {
   return { text: trimmed, translated: !hasEnglishWords(trimmed) }
 }
 
-/** Optional fabric-layer prefixes before a colon ("Shell:", "Lining:", etc.). */
-const FABRIC_PREFIX_RU: Readonly<Record<string, string>> = {
-  shell: 'Верх',
-  lining: 'Подкладка',
-  body: 'Основная часть',
-  outer: 'Внешний слой',
-  inner: 'Внутренний слой',
-  panels: 'Вставки',
-  mesh: 'Сетка',
-  trim: 'Отделка',
-  insulation: 'Утеплитель',
-  padding: 'Наполнитель',
-  collar: 'Воротник',
-  cuffs: 'Манжеты',
-  waistband: 'Пояс',
-}
-
-/** Fibre and material lookup table (all 12 `FIBRE_NOTES_RU` keys + common fibres). */
-const FIBRE_RU: Readonly<Record<string, string>> = {
-  polyester: 'полиэстер',
-  poly: 'полиэстер',
-  'recycled polyester': 'переработанный полиэстер',
-  spandex: 'спандекс',
-  'spandex stretch': 'эластичный спандекс',
-  elastane: 'эластан',
-  lycra: 'лайкра',
-  nylon: 'нейлон',
-  'nylon (polyamide)': 'нейлон (полиамид)',
-  polyamide: 'полиамид',
-  'recycled nylon': 'переработанный нейлон',
-  cotton: 'хлопок',
-  'organic cotton': 'органический хлопок',
-  'recycled cotton': 'переработанный хлопок',
-  'combed cotton': 'гребенной хлопок',
-  'ring-spun cotton': 'хлопок кольцевого прядения',
-  'genuine leather (cowhide)': 'натуральная коровья кожа',
-  'cowhide leather': 'коровья кожа',
-  leather: 'натуральная кожа',
-  polychloroprene: 'полихлоропрен (неопрен)',
-  neoprene: 'неопрен',
-  'textured woven polyester': 'фактурный тканый полиэстер',
-  'polyester taffeta': 'тафта из полиэстера',
-  taffeta: 'тафта',
-  viscose: 'вискоза',
-  rayon: 'вискоза',
-  modal: 'модал',
-  lyocell: 'лиоцелл',
-  wool: 'шерсть',
-  'merino wool': 'шерсть мериноса',
-  acrylic: 'акрил',
-  fleece: 'флис',
-  'brushed fleece': 'флис с начёсом',
-  'french terry': 'футер',
-  mesh: 'сетка',
-  'polyester mesh': 'сетка из полиэстера',
-  interlock: 'интерлок',
-  jersey: 'джерси',
-  pique: 'пике',
-  piqué: 'пике',
-  ripstop: 'рипстоп',
-  softshell: 'эластичная ветрозащитная ткань',
-  microfiber: 'микрофибра',
-  microfibre: 'микрофибра',
-  polyurethane: 'полиуретан',
-  polypropylene: 'полипропилен',
-  bamboo: 'бамбук',
-  linen: 'лён',
-  silk: 'шёлк',
-}
-
-function translateFabricPartRu(part: string): TranslatedText {
-  let rest = part.trim()
-  if (!rest) return { text: '', translated: true }
-
-  let prefixRu = ''
-  const prefixMatch = /^([a-z]+):\s*(.*)$/i.exec(rest)
-  if (prefixMatch) {
-    const rawPrefix = prefixMatch[1]!.toLowerCase()
-    const mappedPrefix = FABRIC_PREFIX_RU[rawPrefix]
-    if (!mappedPrefix) return { text: part.trim(), translated: false }
-    prefixRu = `${mappedPrefix}: `
-    rest = prefixMatch[2]!.trim()
-  }
-
-  let percentPrefix = ''
-  const pctMatch = /^(\d+(?:[.,]\d+)?\s*%)\s*(.*)$/.exec(rest)
-  if (pctMatch) {
-    percentPrefix = `${pctMatch[1]!.replace(/\s+%/, '%')} `
-    rest = pctMatch[2]!.trim()
-  }
-
-  const mappedFibre = FIBRE_RU[normalizeKey(rest)]
-  if (!mappedFibre) return { text: part.trim(), translated: false }
-  return { text: `${prefixRu}${percentPrefix}${mappedFibre}`, translated: true }
-}
-
 /**
- * Translates a fabric composition string (e.g. `"80% recycled polyester / 20% elastane"`).
- * Only returns `translated: true` when every part translates cleanly; otherwise returns the
- * original string with `translated: false` so `buildCrawlerBody` can tag it `lang="en"`.
+ * Translates a fabric composition string (e.g. `"80% recycled polyester / 20% elastane"`,
+ * `"100% Recycled Polyester"`, or soccer-ball material lines). Delegates to the shared table
+ * in `@run-apparel/shared` so crawler HTML and hydrated `/ru/products/*` DOM stay in sync.
  */
 export function translateFabricCompositionRu(composition: string): TranslatedText {
-  const trimmed = composition.trim()
-  if (!trimmed) return { text: '', translated: true }
-  const parts = trimmed
-    .split(/\s\/\s/)
-    .map((part) => part.trim())
-    .filter(Boolean)
-  if (parts.length === 0) return { text: '', translated: true }
-  const translatedParts: string[] = []
-  for (const part of parts) {
-    const result = translateFabricPartRu(part)
-    if (!result.translated) return { text: trimmed, translated: false }
-    translatedParts.push(result.text)
-  }
-  return { text: translatedParts.join(' / '), translated: true }
+  return translateSharedFabricCompositionRu(composition)
 }
 
 /**

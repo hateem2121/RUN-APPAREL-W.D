@@ -2,6 +2,8 @@ import type { SpecGroup, ViewerProduct } from '@run-apparel/shared'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { registerRussian } from '../lib/locale'
+import { RU_PACK } from '../lib/ru'
 import { SPEC_NOTES_NAME, SpecGroups } from './SpecGroups'
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -217,5 +219,52 @@ describe('memoization', () => {
     act(() => root.render(<SpecGroupsHost tick={3} specProduct={stableProduct} placement="list" />))
     expect(specsGetter).toHaveBeenCalledTimes(2)
     for (const spy of itemMapSpies) expect(spy).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Russian fabric composition translation on /ru routes', () => {
+  afterEach(() => {
+    window.history.replaceState({}, '', '/')
+    registerRussian(null)
+  })
+
+  it('translates common fabric composition bullets into Russian without lang="en"', () => {
+    window.history.replaceState({}, '', '/ru/products/r-prs/black')
+    registerRussian(RU_PACK)
+    mount(
+      product({
+        fabricComposition: '100% recycled polyester',
+        specs: [
+          {
+            key: 'fabric',
+            heading: 'Fabric',
+            items: [{ text: '100% recycled polyester', note: null }],
+          },
+        ],
+      }),
+    )
+    const item = host.querySelector('.spec-group--fabric .spec-item__text')
+    expect(item?.textContent).toBe('100% переработанный полиэстер')
+    expect(item?.getAttribute('lang')).toBeNull()
+  })
+
+  it('keeps unmatched fabric strings in English tagged with lang="en"', () => {
+    window.history.replaceState({}, '', '/ru/products/r-prs/black')
+    registerRussian(RU_PACK)
+    mount(
+      product({
+        fabricComposition: '100% Unmapped Exotic Fiber',
+        specs: [
+          {
+            key: 'fabric',
+            heading: 'Fabric',
+            items: [{ text: '100% Unmapped Exotic Fiber', note: null }],
+          },
+        ],
+      }),
+    )
+    const item = host.querySelector('.spec-group--fabric .spec-item__text')
+    expect(item?.textContent).toBe('100% Unmapped Exotic Fiber')
+    expect(item?.getAttribute('lang')).toBe('en')
   })
 })

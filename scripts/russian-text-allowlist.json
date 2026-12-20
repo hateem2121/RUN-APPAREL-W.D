@@ -1,13 +1,18 @@
 [
   {
     "tool": "grammar",
+    "word": "\n,",
+    "reason": "A template piece: «${name}, расцветка ${colour}» begins with its comma after a ${…} value, and the checker joins strings with a blank line, so it sees a line break before the comma (garmentColour.ts and words.ru.ts, 29 Nov 2026)."
+  },
+  {
+    "tool": "grammar",
     "word": " «\n",
     "reason": "A template piece: the quotes enclose a ${…} value («Файл «${check.name}» пустой»), so the checker sees a space inside them."
   },
   {
     "tool": "grammar",
-    "word": "\n,",
-    "reason": "A template piece: «${name}, расцветка ${colour}» begins with its comma after a ${…} value, and the checker joins strings with a blank line, so it sees a line break before the comma (garmentColour.ts and words.ru.ts, 29 Nov 2026)."
+    "word": "(\n",
+    "reason": "A template piece: the brackets enclose a ${…} value («запрос (${ref})» in the receipt), so the checker sees a break after the opening bracket."
   },
   {
     "tool": "grammar",
@@ -56,6 +61,11 @@
   },
   {
     "tool": "grammar",
+    "word": "айдентику",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "Беспористые",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
@@ -86,6 +96,16 @@
   },
   {
     "tool": "grammar",
+    "word": "брифу",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "брючин",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "Бундесману",
     "reason": "A proper name in Russian (a university, city, region or person), spelled as Russian sources write it."
   },
@@ -106,13 +126,38 @@
   },
   {
     "tool": "grammar",
+    "word": "веловетровки",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "велокомбинезон",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
   {
     "tool": "grammar",
+    "word": "велокомбинезонах",
+    "reason": "Prepositional plural of «велокомбинезон» (already listed since 2026-11-15); read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "grammar",
+    "word": "велокомбинезоны",
+    "reason": "Plural of «велокомбинезон» (already listed since 2026-11-15); read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "grammar",
+    "word": "велолинейке",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "велотрусы",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "Велоформа",
+    "reason": "Nominative capitalised form of «велоформу» (already listed since 2026-11-15); read in its sentence 2026-12-18 in familyPages.ru.ts."
   },
   {
     "tool": "grammar",
@@ -123,6 +168,11 @@
     "tool": "grammar",
     "word": "велошорты",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "ветро-",
+    "reason": "The first half of a shared-ending pair («ветро- и влагозащитного»), correct Russian."
   },
   {
     "tool": "grammar",
@@ -141,13 +191,28 @@
   },
   {
     "tool": "grammar",
+    "word": "влагоотводящая",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
     "word": "Влагоотводящая",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
   {
     "tool": "grammar",
+    "word": "влагоотводящего",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
     "word": "влагоотводящие",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "Влагоотводящий",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
   },
   {
     "tool": "grammar",
@@ -196,8 +261,18 @@
   },
   {
     "tool": "grammar",
+    "word": "Воротник-поло",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "воротник-стойка",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "воротник-стойку",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
   },
   {
     "tool": "grammar",
@@ -206,8 +281,53 @@
   },
   {
     "tool": "grammar",
+    "word": "воротником-стойкой",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "гольф-поле",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "градируется",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "гриппера",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "грипперам",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "грипперов",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "грипперы",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "грэвела",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
     "word": "две-три",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "двусторонок",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
   },
   {
     "tool": "grammar",
@@ -233,6 +353,11 @@
     "tool": "grammar",
     "word": "децитексы",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "джоггеры",
+    "reason": "A sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-06 (the football kit page and the casual page's streetwear block)."
   },
   {
     "tool": "grammar",
@@ -331,6 +456,11 @@
   },
   {
     "tool": "grammar",
+    "word": "интерлока",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
     "word": "интернет-покупатели",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
@@ -338,6 +468,56 @@
     "tool": "grammar",
     "word": "интернет-преступления",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "йога-студии",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "йога-студия",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "йога-тайтсы",
+    "reason": "A sportswear term and hyphenated compound («компрессионные и йога-тайтсы») that the checker's dictionary lacks; read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "grammar",
+    "word": "Кант-шнур",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "капюшон-скуба",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "капюшоном-скуба",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "кастомизируется",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "Кастомное",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "кастомной",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "кастомную",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
   },
   {
     "tool": "grammar",
@@ -371,6 +551,21 @@
   },
   {
     "tool": "grammar",
+    "word": "кокетка-шеврон",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "кокетки-шеврона",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "комплект-ориентир",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "контент-команда",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
@@ -383,6 +578,21 @@
     "tool": "grammar",
     "word": "Корнеллского",
     "reason": "A proper name in Russian (a university, city, region or person), spelled as Russian sources write it."
+  },
+  {
+    "tool": "grammar",
+    "word": "кортовую",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "кортовые",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "костюм-дождевик",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
   },
   {
     "tool": "grammar",
@@ -466,6 +676,11 @@
   },
   {
     "tool": "grammar",
+    "word": "критериума",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "кроп-топ",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
@@ -481,6 +696,16 @@
   },
   {
     "tool": "grammar",
+    "word": "кроссфита",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "кулирная",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
     "word": "Кулирная",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
@@ -491,13 +716,33 @@
   },
   {
     "tool": "grammar",
+    "word": "кулирную",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "кулиски",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
   {
     "tool": "grammar",
+    "word": "кулиской",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
     "word": "куртка-утилити",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "куртка-шерпа",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "куртку-пуховик",
+    "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-10."
   },
   {
     "tool": "grammar",
@@ -531,8 +776,18 @@
   },
   {
     "tool": "grammar",
+    "word": "лайфстайл-",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "леггинсов",
     "reason": "An ordinary Russian word form, correct in its sentence (read 2026-11-15); the checker flags it out of context."
+  },
+  {
+    "tool": "grammar",
+    "word": "легинсов",
+    "reason": "Genitive plural of «легинсы» (single «г» matches modern Russian orthographic norm and garmentTypes.ru.ts; «леггинсов» is also listed); read in its sentence 2026-12-18 in familyPages.ru.ts."
   },
   {
     "tool": "grammar",
@@ -553,6 +808,36 @@
     "tool": "grammar",
     "word": "маслоотталкивания",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "мерчандайзер",
+    "reason": "The dictionary spelling: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «мерчанда́йзер, -а», and Грамота.ру answers «Правильно: мерчандайзинг, мерчандайзер» (read on gramota.ru 2026-11-15). The checkers lack the word."
+  },
+  {
+    "tool": "grammar",
+    "word": "Мерчандайзер",
+    "reason": "The dictionary spelling: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «мерчанда́йзер, -а», and Грамота.ру answers «Правильно: мерчандайзинг, мерчандайзер» (read on gramota.ru 2026-11-15). The checkers lack the word."
+  },
+  {
+    "tool": "grammar",
+    "word": "мерчандайзером",
+    "reason": "The dictionary spelling: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «мерчанда́йзер, -а», and Грамота.ру answers «Правильно: мерчандайзинг, мерчандайзер» (read on gramota.ru 2026-11-15). The checkers lack the word."
+  },
+  {
+    "tool": "grammar",
+    "word": "Мерчандайзеры",
+    "reason": "The dictionary spelling: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «мерчанда́йзер, -а», and Грамота.ру answers «Правильно: мерчандайзинг, мерчандайзер» (read on gramota.ru 2026-11-15). The checkers lack the word."
+  },
+  {
+    "tool": "grammar",
+    "word": "мерчандайзинг",
+    "reason": "The dictionary spelling: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «мерчанда́йзер, -а», and Грамота.ру answers «Правильно: мерчандайзинг, мерчандайзер» (read on gramota.ru 2026-11-15). The checkers lack the word."
+  },
+  {
+    "tool": "grammar",
+    "word": "Мерчандайзинг",
+    "reason": "The dictionary spelling: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «мерчанда́йзер, -а», and Грамота.ру answers «Правильно: мерчандайзинг, мерчандайзер» (read on gramota.ru 2026-11-15). The checkers lack the word."
   },
   {
     "tool": "grammar",
@@ -586,6 +871,11 @@
   },
   {
     "tool": "grammar",
+    "word": "многоплотностный",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "модакрила",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
@@ -606,8 +896,28 @@
   },
   {
     "tool": "grammar",
+    "word": "Модели-образцы",
+    "reason": "A hyphenated compound («Модели-образцы», parallel to «Изделие-образец») that the checker's dictionary lacks; read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "grammar",
     "word": "Монгкута",
     "reason": "A proper name in Russian (a university, city, region or person), spelled as Russian sources write it."
+  },
+  {
+    "tool": "grammar",
+    "word": "мудборд",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "Мудборд",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "Мультиспортивная",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
   },
   {
     "tool": "grammar",
@@ -648,6 +958,11 @@
     "tool": "grammar",
     "word": "Нортумберленда",
     "reason": "A proper name in Russian (a university, city, region or person), spelled as Russian sources write it."
+  },
+  {
+    "tool": "grammar",
+    "word": "образец-ориентир",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
   },
   {
     "tool": "grammar",
@@ -708,6 +1023,16 @@
     "tool": "grammar",
     "word": "оверлочными",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "оверсайз",
+    "reason": "A sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-06 (the football kit page and the casual page's streetwear block)."
+  },
+  {
+    "tool": "grammar",
+    "word": "оверсайз-футболки",
+    "reason": "Lowercase form of «Оверсайз-футболки» (already listed since 2026-12-04); read in its sentence 2026-12-18 in familyPages.ru.ts."
   },
   {
     "tool": "grammar",
@@ -776,8 +1101,33 @@
   },
   {
     "tool": "grammar",
+    "word": "отстрочки",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "отстрочку",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "пара-ориентир",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "паропроницанию",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "пауэр-меш",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "пауэр-трикотажа",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
   },
   {
     "tool": "grammar",
@@ -836,6 +1186,11 @@
   },
   {
     "tool": "grammar",
+    "word": "платье-ориентир",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "Плоскошовная",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
@@ -886,8 +1241,18 @@
   },
   {
     "tool": "grammar",
+    "word": "подкладка справляются",
+    "reason": "Three subjects joined by «и» («молнии, манжеты и подкладка») take a plural verb: correct Russian; the checker pairs the verb with the last noun only (read 2026-11-21)."
+  },
+  {
+    "tool": "grammar",
     "word": "Подтрусники",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "поли-стрейч",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
   },
   {
     "tool": "grammar",
@@ -916,6 +1281,11 @@
   },
   {
     "tool": "grammar",
+    "word": "полиэстерового",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "полиэстеровой",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
@@ -923,6 +1293,26 @@
     "tool": "grammar",
     "word": "полиэстеровые",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "полиэстеровый",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "поло-ориентир",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "полумолнии",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "полумолнию",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
   },
   {
     "tool": "grammar",
@@ -1016,6 +1406,16 @@
   },
   {
     "tool": "grammar",
+    "word": "пуловер-ориентир",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "пури",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
     "word": "размерники",
     "reason": "A textile, trade or customs term (size labels) that the checker's dictionary lacks; read in its sentence 2026-12-18."
   },
@@ -1066,6 +1466,16 @@
   },
   {
     "tool": "grammar",
+    "word": "реглан-панели",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "реглан-панелями",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
     "word": "резиноподобный",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
@@ -1091,6 +1501,41 @@
   },
   {
     "tool": "grammar",
+    "word": "рендеры",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "Ретро-программы",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "Референсная",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "Референсное",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "референсную",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "референсные",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "Референсные",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "рибана",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
@@ -1098,6 +1543,26 @@
     "tool": "grammar",
     "word": "Рибана",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "рибаной",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "рибану",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "рибаны",
+    "reason": "A knitwear trade term (rib knit), the genitive of «рибана», already allowlisted and used in the site's Russian glossary; not in Русский орфографический словарь (gramota.ru search 2026-11-16: no exact match), so a trade term the checker's dictionary lacks, read in its sentence."
+  },
+  {
+    "tool": "grammar",
+    "word": "рипстоп",
+    "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-11 («ткани рипстоп», Matrix-Puff Jacket; «рипстопа» is listed since 2026-11-15)."
   },
   {
     "tool": "grammar",
@@ -1111,6 +1576,16 @@
   },
   {
     "tool": "grammar",
+    "word": "рукава-колокол",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "рукава-реглан",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
     "word": "свитшоте",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
@@ -1118,6 +1593,11 @@
     "tool": "grammar",
     "word": "свитшотов",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "свитшотом",
+    "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-10."
   },
   {
     "tool": "grammar",
@@ -1156,6 +1636,16 @@
   },
   {
     "tool": "grammar",
+    "word": "ската-манту",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "ската-манты",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
     "word": "скачался",
     "reason": "A correct Russian verb form («скачаться»), missing from the checker’s dictionary; the form’s refusal notice, reviewed 2026-11-15."
   },
@@ -1171,8 +1661,18 @@
   },
   {
     "tool": "grammar",
+    "word": "софтшелл-куртки",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "софтшелла",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "Спандекс-интерлок",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
   },
   {
     "tool": "grammar",
@@ -1183,6 +1683,11 @@
     "tool": "grammar",
     "word": "Спецэффектные",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "спорт-бра",
+    "reason": "Hyphenated sportswear compound in everyday Russian retail use (like «кроп-топ» and «топа-бра»); read in its sentence 2026-12-18 in familyPages.ru.ts and shareImages.ts."
   },
   {
     "tool": "grammar",
@@ -1201,13 +1706,53 @@
   },
   {
     "tool": "grammar",
+    "word": "стрейч-ткани",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "стрейч-трикотаж",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "стрейча",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "стритвир",
+    "reason": "A sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-06 (the football kit page and the casual page's streetwear block)."
+  },
+  {
+    "tool": "grammar",
+    "word": "Стритвир",
+    "reason": "A sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-06 (the football kit page and the casual page's streetwear block)."
+  },
+  {
+    "tool": "grammar",
+    "word": "стритвира",
+    "reason": "Genitive of «стритвир» (already listed since 2026-12-06); read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "grammar",
     "word": "Строчка-закрепка",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
   {
     "tool": "grammar",
+    "word": "тайтсов",
+    "reason": "Genitive plural of «тайтсы» (already listed); read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "grammar",
     "word": "тайтсы",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "тактильность",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
   },
   {
     "tool": "grammar",
@@ -1231,6 +1776,31 @@
   },
   {
     "tool": "grammar",
+    "word": "тек-куртка",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "тек-пике",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "тек-спортивный",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "тек-флис",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "тек-флиса",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
     "word": "термобелья",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
@@ -1238,6 +1808,11 @@
     "tool": "grammar",
     "word": "термоклеевой",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "термоподкладка",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
   },
   {
     "tool": "grammar",
@@ -1336,6 +1911,36 @@
   },
   {
     "tool": "grammar",
+    "word": "термотрансфером",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "термофлиса",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "термофлисом",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "техпак",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "Техпак",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "техпака",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "техпакет",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
@@ -1376,6 +1981,11 @@
   },
   {
     "tool": "grammar",
+    "word": "техпаку",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "ткани-основе",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
@@ -1391,6 +2001,26 @@
   },
   {
     "tool": "grammar",
+    "word": "Топ-жилет",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "топ-ориентир",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "топа-бра",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
+    "word": "тревел-брендов",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "трекеры",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
@@ -1401,6 +2031,11 @@
   },
   {
     "tool": "grammar",
+    "word": "укрывистым",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "Ультрабыстрая",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
@@ -1408,6 +2043,11 @@
     "tool": "grammar",
     "word": "ультрабыстрой",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "ультралёгкой",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
   },
   {
     "tool": "grammar",
@@ -1428,6 +2068,11 @@
     "tool": "grammar",
     "word": "филаменты",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "фитнес-брендов",
+    "reason": "Hyphenated sportswear compound in everyday Russian B2B use that the checker's dictionary lacks; read in its sentence 2026-12-18 in familyPages.ru.ts."
   },
   {
     "tool": "grammar",
@@ -1453,6 +2098,11 @@
     "tool": "grammar",
     "word": "Флисовая",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "флисом",
+    "reason": "The dictionary word: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «флис, -а» (read on gramota.ru 2026-11-16); «флисом» is its instrumental case. The checker lacks the word."
   },
   {
     "tool": "grammar",
@@ -1521,6 +2171,11 @@
   },
   {
     "tool": "grammar",
+    "word": "футболка-ориентир",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
     "word": "футзала",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
@@ -1536,6 +2191,11 @@
   },
   {
     "tool": "grammar",
+    "word": "худи-пуловер",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
+  },
+  {
+    "tool": "grammar",
     "word": "Цукубы",
     "reason": "A proper name in Russian (a university, city, region or person), spelled as Russian sources write it."
   },
@@ -1548,6 +2208,16 @@
     "tool": "grammar",
     "word": "чт",
     "reason": "A standard abbreviation: weekday (пн, чт, пт), ЕС, ИИ, or the unit м²."
+  },
+  {
+    "tool": "grammar",
+    "word": "Шестипанельная",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
+  },
+  {
+    "tool": "grammar",
+    "word": "шестипанельную",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
   },
   {
     "tool": "grammar",
@@ -1588,6 +2258,11 @@
     "tool": "grammar",
     "word": "экодизайне",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "эластановых",
+    "reason": "A textile, apparel production or sports term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-20."
   },
   {
     "tool": "grammar",
@@ -1646,6 +2321,16 @@
   },
   {
     "tool": "speller",
+    "word": "держат",
+    "reason": "An ordinary Russian word form, correct in its sentence (read 2026-11-21 in the owner-approved product descriptions); the checker flags it out of context."
+  },
+  {
+    "tool": "speller",
+    "word": "дорого",
+    "reason": "Correct Russian/trade word in context (checked 2026-12-20); Yandex Speller flags it as a false positive."
+  },
+  {
+    "tool": "speller",
     "word": "доступная",
     "reason": "An ordinary Russian word form, correct in its sentence (read 2026-11-15); the checker flags it out of context."
   },
@@ -1668,6 +2353,11 @@
     "tool": "speller",
     "word": "Запросите",
     "reason": "An ordinary Russian word form, correct in its sentence (read 2026-11-15); the checker flags it out of context."
+  },
+  {
+    "tool": "speller",
+    "word": "засчитывается",
+    "reason": "An ordinary Russian word form («стоимость засчитывается в заказ»), correct in its sentence (read 2026-12-18 in guides.ru.ts); the checker flags it out of context."
   },
   {
     "tool": "speller",
@@ -1701,6 +2391,16 @@
   },
   {
     "tool": "speller",
+    "word": "корте",
+    "reason": "Correct Russian/trade word in context (checked 2026-12-20); Yandex Speller flags it as a false positive."
+  },
+  {
+    "tool": "speller",
+    "word": "кортовую",
+    "reason": "Correct Russian/trade word in context (checked 2026-12-20); Yandex Speller flags it as a false positive."
+  },
+  {
+    "tool": "speller",
     "word": "крашения",
     "reason": "An ordinary Russian word form, correct in its sentence (read 2026-11-15); the checker flags it out of context."
   },
@@ -1721,6 +2421,11 @@
   },
   {
     "tool": "speller",
+    "word": "легинсов",
+    "reason": "Genitive plural of «легинсы» (single «г» matches modern Russian orthographic norm and garmentTypes.ru.ts); read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "speller",
     "word": "Лекала",
     "reason": "An ordinary Russian word form, correct in its sentence (read 2026-11-15); the checker flags it out of context."
   },
@@ -1728,6 +2433,21 @@
     "tool": "speller",
     "word": "м²",
     "reason": "A standard abbreviation: weekday (пн, чт, пт), ЕС, ИИ, or the unit м²."
+  },
+  {
+    "tool": "speller",
+    "word": "мерчандайзер",
+    "reason": "The dictionary spelling: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «мерчанда́йзер, -а», and Грамота.ру answers «Правильно: мерчандайзинг, мерчандайзер» (read on gramota.ru 2026-11-15). The checkers lack the word."
+  },
+  {
+    "tool": "speller",
+    "word": "Мерчандайзер",
+    "reason": "The dictionary spelling: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «мерчанда́йзер, -а», and Грамота.ру answers «Правильно: мерчандайзинг, мерчандайзер» (read on gramota.ru 2026-11-15). The checkers lack the word."
+  },
+  {
+    "tool": "speller",
+    "word": "мерчандайзером",
+    "reason": "The dictionary spelling: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «мерчанда́йзер, -а», and Грамота.ру answers «Правильно: мерчандайзинг, мерчандайзер» (read on gramota.ru 2026-11-15). The checkers lack the word."
   },
   {
     "tool": "speller",
@@ -1743,6 +2463,16 @@
     "tool": "speller",
     "word": "мячам",
     "reason": "An ordinary Russian word form, correct in its sentence (read 2026-11-15); the checker flags it out of context."
+  },
+  {
+    "tool": "speller",
+    "word": "наносит",
+    "reason": "Correct Russian/trade word in context (checked 2026-12-20); Yandex Speller flags it as a false positive."
+  },
+  {
+    "tool": "speller",
+    "word": "не",
+    "reason": "Correct Russian/trade word in context (checked 2026-12-20); Yandex Speller flags it as a false positive."
   },
   {
     "tool": "speller",
@@ -1778,6 +2508,11 @@
     "tool": "speller",
     "word": "паковках",
     "reason": "An ordinary Russian word form, correct in its sentence (read 2026-11-15); the checker flags it out of context."
+  },
+  {
+    "tool": "speller",
+    "word": "пауэр-меш",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
   },
   {
     "tool": "speller",
@@ -1823,6 +2558,11 @@
     "tool": "speller",
     "word": "пиллингуются",
     "reason": "The textile term with double «л», as ГОСТ Р ИСО 12945-2 writes «пиллинг» and «пиллингуемость»."
+  },
+  {
+    "tool": "speller",
+    "word": "плотного",
+    "reason": "Correct Russian/trade word in context (checked 2026-12-20); Yandex Speller flags it as a false positive."
   },
   {
     "tool": "speller",
@@ -1878,6 +2618,11 @@
     "tool": "speller",
     "word": "пряже",
     "reason": "An ordinary Russian word form, correct in its sentence (read 2026-11-15); the checker flags it out of context."
+  },
+  {
+    "tool": "speller",
+    "word": "размера",
+    "reason": "An ordinary Russian word form («мячи размера 5»), correct in its sentence (read 2026-12-18 in familyPages.ru.ts); the checker flags it out of context."
   },
   {
     "tool": "speller",
@@ -1946,6 +2691,21 @@
   },
   {
     "tool": "speller",
+    "word": "стёжка",
+    "reason": "Quilting (the stitched pattern of a puffer jacket), correct Russian: «Двухцветная стёжка волнами» on Matrix-Puff Jacket; the speller suggests «стяжка», a tie-rod. Read in its sentence 2026-12-11."
+  },
+  {
+    "tool": "speller",
+    "word": "СТМ",
+    "reason": "Standard Russian B2B procurement acronym for «собственная торговая марка» (private label); read in its sentence 2026-12-12 in familyPages.ru.ts."
+  },
+  {
+    "tool": "speller",
+    "word": "стритвира",
+    "reason": "Genitive of «стритвир», a sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "speller",
     "word": "строит",
     "reason": "An ordinary Russian word form, correct in its sentence (read 2026-11-15); the checker flags it out of context."
   },
@@ -1953,6 +2713,11 @@
     "tool": "speller",
     "word": "сублимацию",
     "reason": "An ordinary Russian word form, correct in its sentence (read 2026-11-15); the checker flags it out of context."
+  },
+  {
+    "tool": "speller",
+    "word": "тек-пике",
+    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
   },
   {
     "tool": "speller",
@@ -1996,6 +2761,11 @@
   },
   {
     "tool": "speller",
+    "word": "техпаку",
+    "reason": "Correct Russian/trade word in context (checked 2026-12-20); Yandex Speller flags it as a false positive."
+  },
+  {
+    "tool": "speller",
     "word": "уведомлении",
     "reason": "An ordinary Russian word form, correct in its sentence (read 2026-11-15); the checker flags it out of context."
   },
@@ -2018,6 +2788,11 @@
     "tool": "speller",
     "word": "фтору.",
     "reason": "Speller misplaced its offsets: the words it names are not in the text («стандарты», «программах», «по AQL»); the sentence was read and is correct."
+  },
+  {
+    "tool": "speller",
+    "word": "холод",
+    "reason": "An ordinary Russian word form, correct in its sentence (read 2026-11-21 in the owner-approved product descriptions); the checker flags it out of context."
   },
   {
     "tool": "speller",
@@ -2071,6 +2846,11 @@
   },
   {
     "tool": "speller",
+    "word": "aero liner",
+    "reason": "A fabric name kept in Latin letters, as the Russian files keep brand and fabric names (owner-approved product descriptions, 2026-11-21)."
+  },
+  {
+    "tool": "speller",
     "word": "amfori",
     "reason": "A Latin name kept as the English writes it: a company, standard, certificate, file type or person."
   },
@@ -2113,6 +2893,11 @@
     "tool": "speller",
     "word": "CMA",
     "reason": "A Latin name kept as the English writes it: a company, standard, certificate, file type or person."
+  },
+  {
+    "tool": "speller",
+    "word": "Core Align",
+    "reason": "Product name kept in Latin letters («Core Align», compression yoga tights in the catalog); read in its sentence 2026-12-18 in familyPages.ru.ts."
   },
   {
     "tool": "speller",
@@ -2196,6 +2981,26 @@
   },
   {
     "tool": "speller",
+    "word": "Kaizen",
+    "reason": "A Latin name kept as the English writes it: RUN APPAREL's soccer ball model name in familyPages.ru.ts."
+  },
+  {
+    "tool": "speller",
+    "word": "KURA",
+    "reason": "A Latin name kept as the English writes it: RUN APPAREL's soccer ball model name in familyPages.ru.ts."
+  },
+  {
+    "tool": "speller",
+    "word": "label",
+    "reason": "Correct Russian/trade word in context (checked 2026-12-20); Yandex Speller flags it as a false positive."
+  },
+  {
+    "tool": "speller",
+    "word": "MaxFly",
+    "reason": "A Latin name kept as the English writes it: RUN APPAREL's soccer ball model name in familyPages.ru.ts."
+  },
+  {
+    "tool": "speller",
     "word": "PFAS",
     "reason": "A Latin name kept as the English writes it: a company, standard, certificate, file type or person."
   },
@@ -2263,430 +3068,5 @@
     "tool": "speller",
     "word": "ZPRJ",
     "reason": "A Latin name kept as the English writes it: a company, standard, certificate, file type or person."
-  },
-  {
-    "tool": "grammar",
-    "word": "(\n",
-    "reason": "A template piece: the brackets enclose a ${…} value («запрос (${ref})» in the receipt), so the checker sees a break after the opening bracket."
-  },
-  {
-    "tool": "grammar",
-    "word": "Мерчандайзер",
-    "reason": "The dictionary spelling: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «мерчанда́йзер, -а», and Грамота.ру answers «Правильно: мерчандайзинг, мерчандайзер» (read on gramota.ru 2026-11-15). The checkers lack the word."
-  },
-  {
-    "tool": "grammar",
-    "word": "Мерчандайзеры",
-    "reason": "The dictionary spelling: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «мерчанда́йзер, -а», and Грамота.ру answers «Правильно: мерчандайзинг, мерчандайзер» (read on gramota.ru 2026-11-15). The checkers lack the word."
-  },
-  {
-    "tool": "grammar",
-    "word": "Мерчандайзинг",
-    "reason": "The dictionary spelling: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «мерчанда́йзер, -а», and Грамота.ру answers «Правильно: мерчандайзинг, мерчандайзер» (read on gramota.ru 2026-11-15). The checkers lack the word."
-  },
-  {
-    "tool": "grammar",
-    "word": "мерчандайзер",
-    "reason": "The dictionary spelling: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «мерчанда́йзер, -а», and Грамота.ру answers «Правильно: мерчандайзинг, мерчандайзер» (read on gramota.ru 2026-11-15). The checkers lack the word."
-  },
-  {
-    "tool": "grammar",
-    "word": "мерчандайзером",
-    "reason": "The dictionary spelling: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «мерчанда́йзер, -а», and Грамота.ру answers «Правильно: мерчандайзинг, мерчандайзер» (read on gramota.ru 2026-11-15). The checkers lack the word."
-  },
-  {
-    "tool": "grammar",
-    "word": "мерчандайзинг",
-    "reason": "The dictionary spelling: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «мерчанда́йзер, -а», and Грамота.ру answers «Правильно: мерчандайзинг, мерчандайзер» (read on gramota.ru 2026-11-15). The checkers lack the word."
-  },
-  {
-    "tool": "speller",
-    "word": "Мерчандайзер",
-    "reason": "The dictionary spelling: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «мерчанда́йзер, -а», and Грамота.ру answers «Правильно: мерчандайзинг, мерчандайзер» (read on gramota.ru 2026-11-15). The checkers lack the word."
-  },
-  {
-    "tool": "speller",
-    "word": "мерчандайзер",
-    "reason": "The dictionary spelling: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «мерчанда́йзер, -а», and Грамота.ру answers «Правильно: мерчандайзинг, мерчандайзер» (read on gramota.ru 2026-11-15). The checkers lack the word."
-  },
-  {
-    "tool": "speller",
-    "word": "мерчандайзером",
-    "reason": "The dictionary spelling: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «мерчанда́йзер, -а», and Грамота.ру answers «Правильно: мерчандайзинг, мерчандайзер» (read on gramota.ru 2026-11-15). The checkers lack the word."
-  },
-  {
-    "tool": "grammar",
-    "word": "флисом",
-    "reason": "The dictionary word: Русский орфографический словарь (ред. В. В. Лопатин, О. Е. Иванова) gives «флис, -а» (read on gramota.ru 2026-11-16); «флисом» is its instrumental case. The checker lacks the word."
-  },
-  {
-    "tool": "grammar",
-    "word": "рибаны",
-    "reason": "A knitwear trade term (rib knit), the genitive of «рибана», already allowlisted and used in the site's Russian glossary; not in Русский орфографический словарь (gramota.ru search 2026-11-16: no exact match), so a trade term the checker's dictionary lacks, read in its sentence."
-  },
-  {
-    "tool": "grammar",
-    "word": "Влагоотводящий",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "Кант-шнур",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "Мультиспортивная",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "Спандекс-интерлок",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "ветро-",
-    "reason": "The first half of a shared-ending pair («ветро- и влагозащитного»), correct Russian."
-  },
-  {
-    "tool": "grammar",
-    "word": "влагоотводящая",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "влагоотводящего",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "воротником-стойкой",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "грипперы",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "грэвела",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "интерлока",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "йога-студии",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "капюшон-скуба",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "капюшоном-скуба",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "кокетка-шеврон",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "кроссфита",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "кулирная",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "кулиской",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "куртка-шерпа",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "пауэр-меш",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "пауэр-трикотажа",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "подкладка справляются",
-    "reason": "Three subjects joined by «и» («молнии, манжеты и подкладка») take a plural verb: correct Russian; the checker pairs the verb with the last noun only (read 2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "поли-стрейч",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "пури",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "реглан-панелями",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "рибаной",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "рукава-колокол",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "рукава-реглан",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "ската-манты",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "стрейч-ткани",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "стрейч-трикотаж",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "тек-куртка",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "тек-пике",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "тек-спортивный",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "тек-флиса",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "термоподкладка",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "термофлиса",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "термофлисом",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "топа-бра",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "grammar",
-    "word": "худи-пуловер",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "speller",
-    "word": "aero liner",
-    "reason": "A fabric name kept in Latin letters, as the Russian files keep brand and fabric names (owner-approved product descriptions, 2026-11-21)."
-  },
-  {
-    "tool": "speller",
-    "word": "держат",
-    "reason": "An ordinary Russian word form, correct in its sentence (read 2026-11-21 in the owner-approved product descriptions); the checker flags it out of context."
-  },
-  {
-    "tool": "speller",
-    "word": "пауэр-меш",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "speller",
-    "word": "тек-пике",
-    "reason": "A textile, sportswear or trade term, or a hyphenated compound of one, that the checker’s dictionary lacks; read in its sentence in the owner-approved product descriptions (2026-11-21)."
-  },
-  {
-    "tool": "speller",
-    "word": "холод",
-    "reason": "An ordinary Russian word form, correct in its sentence (read 2026-11-21 in the owner-approved product descriptions); the checker flags it out of context."
-  },
-  {
-    "tool": "grammar",
-    "word": "стритвир",
-    "reason": "A sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-06 (the football kit page and the casual page's streetwear block)."
-  },
-  {
-    "tool": "grammar",
-    "word": "Стритвир",
-    "reason": "A sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-06 (the football kit page and the casual page's streetwear block)."
-  },
-  {
-    "tool": "grammar",
-    "word": "оверсайз",
-    "reason": "A sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-06 (the football kit page and the casual page's streetwear block)."
-  },
-  {
-    "tool": "grammar",
-    "word": "джоггеры",
-    "reason": "A sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-06 (the football kit page and the casual page's streetwear block)."
-  },
-  {
-    "tool": "grammar",
-    "word": "куртку-пуховик",
-    "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-10."
-  },
-  {
-    "tool": "grammar",
-    "word": "свитшотом",
-    "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-10."
-  },
-  {
-    "tool": "speller",
-    "word": "стёжка",
-    "reason": "Quilting (the stitched pattern of a puffer jacket), correct Russian: «Двухцветная стёжка волнами» on Matrix-Puff Jacket; the speller suggests «стяжка», a tie-rod. Read in its sentence 2026-12-11."
-  },
-  {
-    "tool": "grammar",
-    "word": "рипстоп",
-    "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-11 («ткани рипстоп», Matrix-Puff Jacket; «рипстопа» is listed since 2026-11-15)."
-  },
-  {
-    "tool": "speller",
-    "word": "СТМ",
-    "reason": "Standard Russian B2B procurement acronym for «собственная торговая марка» (private label); read in its sentence 2026-12-12 in familyPages.ru.ts."
-  },
-  {
-    "tool": "speller",
-    "word": "Core Align",
-    "reason": "Product name kept in Latin letters («Core Align», compression yoga tights in the catalog); read in its sentence 2026-12-18 in familyPages.ru.ts."
-  },
-  {
-    "tool": "speller",
-    "word": "легинсов",
-    "reason": "Genitive plural of «легинсы» (single «г» matches modern Russian orthographic norm and garmentTypes.ru.ts); read in its sentence 2026-12-18 in familyPages.ru.ts."
-  },
-  {
-    "tool": "grammar",
-    "word": "легинсов",
-    "reason": "Genitive plural of «легинсы» (single «г» matches modern Russian orthographic norm and garmentTypes.ru.ts; «леггинсов» is also listed); read in its sentence 2026-12-18 in familyPages.ru.ts."
-  },
-  {
-    "tool": "grammar",
-    "word": "велокомбинезоны",
-    "reason": "Plural of «велокомбинезон» (already listed since 2026-11-15); read in its sentence 2026-12-18 in familyPages.ru.ts."
-  },
-  {
-    "tool": "grammar",
-    "word": "велокомбинезонах",
-    "reason": "Prepositional plural of «велокомбинезон» (already listed since 2026-11-15); read in its sentence 2026-12-18 in familyPages.ru.ts."
-  },
-  {
-    "tool": "grammar",
-    "word": "Велоформа",
-    "reason": "Nominative capitalised form of «велоформу» (already listed since 2026-11-15); read in its sentence 2026-12-18 in familyPages.ru.ts."
-  },
-  {
-    "tool": "speller",
-    "word": "стритвира",
-    "reason": "Genitive of «стритвир», a sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-18 in familyPages.ru.ts."
-  },
-  {
-    "tool": "grammar",
-    "word": "стритвира",
-    "reason": "Genitive of «стритвир» (already listed since 2026-12-06); read in its sentence 2026-12-18 in familyPages.ru.ts."
-  },
-  {
-    "tool": "grammar",
-    "word": "тайтсов",
-    "reason": "Genitive plural of «тайтсы» (already listed); read in its sentence 2026-12-18 in familyPages.ru.ts."
-  },
-  {
-    "tool": "grammar",
-    "word": "спорт-бра",
-    "reason": "Hyphenated sportswear compound in everyday Russian retail use (like «кроп-топ» and «топа-бра»); read in its sentence 2026-12-18 in familyPages.ru.ts and shareImages.ts."
-  },
-  {
-    "tool": "grammar",
-    "word": "фитнес-брендов",
-    "reason": "Hyphenated sportswear compound in everyday Russian B2B use that the checker's dictionary lacks; read in its sentence 2026-12-18 in familyPages.ru.ts."
-  },
-  {
-    "tool": "grammar",
-    "word": "оверсайз-футболки",
-    "reason": "Lowercase form of «Оверсайз-футболки» (already listed since 2026-12-04); read in its sentence 2026-12-18 in familyPages.ru.ts."
-  },
-  {
-    "tool": "speller",
-    "word": "размера",
-    "reason": "An ordinary Russian word form («мячи размера 5»), correct in its sentence (read 2026-12-18 in familyPages.ru.ts); the checker flags it out of context."
-  },
-  {
-    "tool": "speller",
-    "word": "Kaizen",
-    "reason": "A Latin name kept as the English writes it: RUN APPAREL's soccer ball model name in familyPages.ru.ts."
-  },
-  {
-    "tool": "speller",
-    "word": "MaxFly",
-    "reason": "A Latin name kept as the English writes it: RUN APPAREL's soccer ball model name in familyPages.ru.ts."
-  },
-  {
-    "tool": "speller",
-    "word": "KURA",
-    "reason": "A Latin name kept as the English writes it: RUN APPAREL's soccer ball model name in familyPages.ru.ts."
-  },
-  {
-    "tool": "speller",
-    "word": "засчитывается",
-    "reason": "An ordinary Russian word form («стоимость засчитывается в заказ»), correct in its sentence (read 2026-12-18 in guides.ru.ts); the checker flags it out of context."
-  },
-  {
-    "tool": "grammar",
-    "word": "йога-тайтсы",
-    "reason": "A sportswear term and hyphenated compound («компрессионные и йога-тайтсы») that the checker's dictionary lacks; read in its sentence 2026-12-18 in familyPages.ru.ts."
-  },
-  {
-    "tool": "grammar",
-    "word": "Модели-образцы",
-    "reason": "A hyphenated compound («Модели-образцы», parallel to «Изделие-образец») that the checker's dictionary lacks; read in its sentence 2026-12-18 in familyPages.ru.ts."
   }
 ]

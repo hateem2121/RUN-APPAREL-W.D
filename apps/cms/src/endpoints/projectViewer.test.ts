@@ -6,6 +6,7 @@ import {
   weightNote,
 } from '@run-apparel/shared'
 import { describe, expect, it } from 'vitest'
+import { PRODUCT_CUSTOMISATION_RU } from '../lib/productCustomisation.ru'
 import { PRODUCT_DESCRIPTIONS_RU } from '../lib/productDescriptions.ru'
 import {
   absolutize,
@@ -373,7 +374,9 @@ describe('buildViewerResponse', () => {
         // The same four fields grouped, with the glossary's public notes (polish D10).
         'specs',
         'customisationIntroHtml',
+        'customisationIntroHtmlRu',
         'customisationSteps',
+        'customisationStepsRu',
         'camera',
         'retiredMessage',
         'shortDescription',
@@ -721,5 +724,48 @@ describe('what the projection works out or fills in', () => {
     ])
     // NEGATIVE CONTROL: a garment keeps the garment headings.
     expect(headings({})).toEqual(['Fabric', 'Weight', 'Fit', 'Performance'])
+  })
+
+  it('projects customisationIntroHtmlRu and customisationStepsRu only when English matches verbatim', () => {
+    const entry = PRODUCT_CUSTOMISATION_RU.rxps!
+    const matchingSteps = entry.steps.map((s, idx) => ({
+      number: idx + 1,
+      title: s.titleEn,
+      body: s.bodyEn,
+    }))
+    const matched = buildViewerResponse(
+      product({ slug: 'rxps', customisationSteps: matchingSteps }),
+      [colourway()],
+      {},
+      origin,
+      'navy',
+      { richTextToHtml: () => `<div class="payload-richtext"><p>${entry.intro.en}</p></div>` },
+    )!
+    expect(matched.product.customisationIntroHtmlRu).toContain(entry.intro.ru)
+    expect(matched.product.customisationStepsRu).toEqual(
+      entry.steps.map((s, idx) => ({
+        number: idx + 1,
+        title: s.titleRu,
+        body: s.bodyRu,
+      })),
+    )
+
+    const drifted = buildViewerResponse(
+      product({
+        slug: 'rxps',
+        customisationSteps: matchingSteps.map((s, idx) =>
+          idx === 0 ? { ...s, body: `${s.body} edited` } : s,
+        ),
+      }),
+      [colourway()],
+      {},
+      origin,
+      'navy',
+      {
+        richTextToHtml: () => `<div class="payload-richtext"><p>${entry.intro.en} edited</p></div>`,
+      },
+    )!
+    expect(drifted.product.customisationIntroHtmlRu).toBeUndefined()
+    expect(drifted.product.customisationStepsRu).toBeUndefined()
   })
 })

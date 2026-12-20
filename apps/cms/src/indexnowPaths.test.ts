@@ -46,6 +46,7 @@ const NON_INDEXNOW_LIB_MODULES = new Set([
   'garmentTypes.ru.ts',
   'inquiryEmail.ru.ts',
   'inquiryForm.ru.ts',
+  'productCustomisation.ru.ts',
   'productDescriptions.ru.ts',
   'templateDownload.ru.ts',
   'templateRequest.ru.ts',

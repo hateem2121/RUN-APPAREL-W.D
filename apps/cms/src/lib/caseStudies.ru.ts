@@ -89,3 +89,32 @@ export const CASE_STUDIES_HUB_RU: Widen<typeof CASE_STUDIES_HUB> = {
   description:
     'Кейсы RUN APPAREL из Сиалкота: что сшили, для кого, сколько, когда и что мы сделали. Статьи на английском.',
 }
+
+/** Russian caption under a case study's studio renders on `/ru/case-studies`. */
+export const CASE_RENDERS_NOTE_RU =
+  'Студийные рендеры похожих изделий из нашего каталога, не заказ клиента.'
+
+/**
+ * Russian summary teasers for published case-study cards on `/ru/case-studies`, guarded by exact
+ * English match so edited CMS descriptions never display stale Russian summaries.
+ */
+export const CASE_STUDY_SUMMARIES_RU: Readonly<
+  Record<string, { readonly en: string; readonly ru: string }>
+> = {
+  'dutch-sports-club-team-kits-and-windbreakers': {
+    en: 'Team kits and windbreakers for a sports club in the Netherlands: sizing fixed at sampling, delivered on time for the season, then re-ordered.',
+    ru: 'Командная форма и ветровки для спортивного клуба в Нидерландах: посадка и размеры скорректированы на этапе образцов, партия доставлена к началу сезона, клиент оформил повторный заказ.',
+  },
+  'us-activewear-brand-hoodies-and-t-shirts': {
+    en: 'Hoodies and T-shirts, screen printed, for an independent US sportswear brand: a print colour mismatch caught at sampling, delivered on time, re-ordered.',
+    ru: 'Худи и футболки с шелкографией для независимого бренда спортивной одежды из США: расхождение цвета печати выявили на образцах, партию отгрузили в срок, бренд вернулся за повторным заказом.',
+  },
+}
+
+/** Returns the Russian summary teaser for a case study when its English description matches exactly. */
+export function russianCaseStudySummary(slug: string, englishDescription: string): string {
+  const entry = Object.hasOwn(CASE_STUDY_SUMMARIES_RU, slug)
+    ? CASE_STUDY_SUMMARIES_RU[slug]
+    : undefined
+  return entry && entry.en === englishDescription.trim() ? entry.ru : ''
+}
