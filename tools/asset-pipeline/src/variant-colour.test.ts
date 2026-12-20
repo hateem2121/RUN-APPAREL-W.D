@@ -1,9 +1,10 @@
 import { Document } from '@gltf-transform/core'
 import { KHRMaterialsVariants } from '@gltf-transform/extensions'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import sharp from 'sharp'
 import {
   BUSY_TEXTURE_NOTE,
+  dominantFabricByVariant,
   readVariantColours,
   readVariantColoursSampled,
   SHARED_TEXTURE_NOTE,
@@ -510,5 +511,181 @@ describe('readVariantColoursSampled — the fabric picture behind a white factor
     const [colour] = await readVariantColoursSampled(document)
     expect(colour).toMatchObject({ name: 'Navy', sampledFrom: 'factor' })
     expect(colour?.note).toBeUndefined()
+  })
+
+  it('scans the document once when dominantFabrics is omitted and zero times when precomputed', async () => {
+    const document = await build([await solid(27, 42, 74), await solid(232, 180, 184)])
+    const prims = document
+      .getRoot()
+      .listMeshes()
+      .flatMap((m) => m.listPrimitives())
+    const posSpies = prims.map((prim) => vi.spyOn(prim, 'getAttribute'))
+
+    const fromScan = await readVariantColoursSampled(document)
+    for (const spy of posSpies) {
+      const positionReads = spy.mock.calls.filter(([name]) => name === 'POSITION')
+      expect(positionReads).toHaveLength(1)
+      spy.mockClear()
+    }
+
+    const dominantFabrics = dominantFabricByVariant(document)
+    for (const spy of posSpies) spy.mockClear()
+
+    const fromPrecomputed = await readVariantColoursSampled(document, { dominantFabrics })
+    for (const spy of posSpies) {
+      const positionReads = spy.mock.calls.filter(([name]) => name === 'POSITION')
+      expect(positionReads).toHaveLength(0)
+    }
+    expect(fromPrecomputed).toEqual(fromScan)
+  })
+})
+
+describe('primitiveArea accessor paths (indexed, non-indexed, normalized)', () => {
+  const bind = (
+    document: Document,
+    ext: KHRMaterialsVariants,
+    variant: ReturnType<KHRMaterialsVariants['createVariant']>,
+    prim: ReturnType<Document['createPrimitive']>,
+    name: string,
+    rgb: [number, number, number],
+  ) => {
+    const material = document.createMaterial(name).setBaseColorFactor(linear(...rgb))
+    prim.setExtension(
+      'KHR_materials_variants',
+      ext
+        .createMappingList()
+        .addMapping(ext.createMapping().setMaterial(material).addVariant(variant)),
+    )
+    const mesh = document.createMesh().addPrimitive(prim)
+    document.createScene().addChild(document.createNode().setMesh(mesh))
+    return material
+  }
+
+  it('computes accurate surface area for non-indexed Float32Array positions', () => {
+    const document = new Document()
+    const buffer = document.createBuffer()
+    const ext = document.createExtension(KHRMaterialsVariants)
+    const variant = ext.createVariant('Colorway 1')
+
+    // Non-indexed quad of area 3 * 3 = 9 (two triangles, 6 vertices, no indices).
+    const bigNonIndexed = document.createPrimitive().setAttribute(
+      'POSITION',
+      document
+        .createAccessor()
+        .setType('VEC3')
+        .setArray(new Float32Array([0, 0, 0, 3, 0, 0, 0, 0, 3, 3, 0, 0, 3, 0, 3, 0, 0, 3]))
+        .setBuffer(buffer),
+    )
+    // Indexed quad of area 2.5 * 2.5 = 6.25.
+    const smallerIndexed = addQuad(document, 2.5)
+
+    bind(document, ext, variant, bigNonIndexed, 'FABRIC_NON_INDEXED', [27, 42, 74])
+    smallerIndexed.setExtension(
+      'KHR_materials_variants',
+      ext.createMappingList().addMapping(
+        ext
+          .createMapping()
+          .setMaterial(
+            document.createMaterial('FABRIC_INDEXED').setBaseColorFactor(linear(179, 34, 47)),
+          )
+          .addVariant(variant),
+      ),
+    )
+
+    expect(readVariantColours(document)[0]).toMatchObject({
+      sampledMaterial: 'FABRIC_NON_INDEXED',
+      name: 'Navy',
+    })
+  })
+
+  it('dequantizes normalized Int16Array POSITION accessors when computing surface area', () => {
+    const document = new Document()
+    const buffer = document.createBuffer()
+    const ext = document.createExtension(KHRMaterialsVariants)
+    const variant = ext.createVariant('Colorway 1')
+
+    // Normalized Int16 unit quad: [0..32767] decodes to [0..1], so surface area is 1.0.
+    // Without dequantization, raw int16 area would be 32767^2 (~1.07e9) and falsely win.
+    const normalizedUnit = document
+      .createPrimitive()
+      .setAttribute(
+        'POSITION',
+        document
+          .createAccessor()
+          .setType('VEC3')
+          .setNormalized(true)
+          .setArray(new Int16Array([0, 0, 0, 32767, 0, 0, 0, 0, 32767, 32767, 0, 32767]))
+          .setBuffer(buffer),
+      )
+      .setIndices(
+        document
+          .createAccessor()
+          .setType('SCALAR')
+          .setArray(new Uint16Array([0, 1, 2, 1, 3, 2]))
+          .setBuffer(buffer),
+      )
+
+    bind(document, ext, variant, normalizedUnit, 'FABRIC_NORM_UNIT', [179, 34, 47])
+
+    // Float32 quad of area 2 * 2 = 4.0 must beat the normalized area-1.0 quad.
+    const floatQuad = addQuad(document, 2)
+    floatQuad.setExtension(
+      'KHR_materials_variants',
+      ext.createMappingList().addMapping(
+        ext
+          .createMapping()
+          .setMaterial(
+            document.createMaterial('FABRIC_FLOAT_BIGGER').setBaseColorFactor(linear(27, 42, 74)),
+          )
+          .addVariant(variant),
+      ),
+    )
+
+    expect(readVariantColours(document)[0]).toMatchObject({
+      sampledMaterial: 'FABRIC_FLOAT_BIGGER',
+      name: 'Navy',
+    })
+
+    // Conversely, a normalized unit quad (area 1.0) must beat a smaller Float32 quad (area 0.25).
+    const doc2 = new Document()
+    const buf2 = doc2.createBuffer()
+    const ext2 = doc2.createExtension(KHRMaterialsVariants)
+    const v2 = ext2.createVariant('Colorway 1')
+    const normQuad2 = doc2
+      .createPrimitive()
+      .setAttribute(
+        'POSITION',
+        doc2
+          .createAccessor()
+          .setType('VEC3')
+          .setNormalized(true)
+          .setArray(new Int16Array([0, 0, 0, 32767, 0, 0, 0, 0, 32767, 32767, 0, 32767]))
+          .setBuffer(buf2),
+      )
+      .setIndices(
+        doc2
+          .createAccessor()
+          .setType('SCALAR')
+          .setArray(new Uint16Array([0, 1, 2, 1, 3, 2]))
+          .setBuffer(buf2),
+      )
+    bind(doc2, ext2, v2, normQuad2, 'FABRIC_NORM_WINNER', [0, 77, 36])
+    const tinyFloat = addQuad(doc2, 0.5)
+    tinyFloat.setExtension(
+      'KHR_materials_variants',
+      ext2.createMappingList().addMapping(
+        ext2
+          .createMapping()
+          .setMaterial(
+            doc2.createMaterial('FABRIC_FLOAT_TINY').setBaseColorFactor(linear(179, 34, 47)),
+          )
+          .addVariant(v2),
+      ),
+    )
+
+    expect(readVariantColours(doc2)[0]).toMatchObject({
+      sampledMaterial: 'FABRIC_NORM_WINNER',
+      name: 'Forest Green',
+    })
   })
 })

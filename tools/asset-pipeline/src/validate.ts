@@ -14,7 +14,7 @@ import {
   summariseUvSets,
   TextureProbeCache,
 } from './textures'
-import { readVariantColoursSampled } from './variant-colour'
+import { type DominantFabric, readVariantColoursSampled } from './variant-colour'
 
 // The report's shape and the size limit live in glb-report.ts since 2026-10-03, so the
 // shrink Worker can import them without its typecheck reaching this file's Node calls
@@ -86,6 +86,8 @@ export interface InspectGlbOptions {
   bytes?: Uint8Array
   /** Shared per-job texture probe cache; creates a local cache when omitted. */
   probeCache?: TextureProbeCache | undefined
+  /** Precomputed dominant fabric per variant for `document`; skips rescanning when provided. */
+  dominantFabrics?: readonly DominantFabric[] | undefined
 }
 
 export interface VariantCheck {
@@ -254,7 +256,10 @@ export async function inspectGlb(file: string, options?: InspectGlbOptions): Pro
     crushedArtwork,
     artworkAlphaProblems,
     artworkSoftOnBlend,
-    variantColours: await readVariantColoursSampled(document, { probeCache }),
+    variantColours: await readVariantColoursSampled(document, {
+      probeCache,
+      dominantFabrics: options?.dominantFabrics,
+    }),
     spec: loadedBytes ? await checkGltfSpec(loadedBytes) : await checkGltfSpecFile(file),
     warnings,
   }

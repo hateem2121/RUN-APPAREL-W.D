@@ -81,26 +81,80 @@ function primitiveArea(prim: Primitive): number {
   const indices = prim.getIndices()
   if (!position) return 0
   const count = indices ? indices.getCount() : position.getCount()
-  const at = (i: number): [number, number, number] => {
-    const index = indices ? indices.getScalar(i) : i
-    const out = [0, 0, 0]
-    position.getElement(index, out)
-    return out as [number, number, number]
+  const posArray = position.getArray()
+  const idxArray = indices ? indices.getArray() : null
+
+  let doubleArea = 0
+  if (
+    !position.getNormalized() &&
+    !position.getSparse() &&
+    position.getElementSize() === 3 &&
+    posArray !== null &&
+    (!indices || (!indices.getSparse() && idxArray !== null))
+  ) {
+    if (idxArray) {
+      for (let i = 0; i + 2 < count; i += 3) {
+        const o0 = idxArray[i]! * 3
+        const o1 = idxArray[i + 1]! * 3
+        const o2 = idxArray[i + 2]! * 3
+        const ax = posArray[o0]!
+        const ay = posArray[o0 + 1]!
+        const az = posArray[o0 + 2]!
+        const ux = posArray[o1]! - ax
+        const uy = posArray[o1 + 1]! - ay
+        const uz = posArray[o1 + 2]! - az
+        const vx = posArray[o2]! - ax
+        const vy = posArray[o2 + 1]! - ay
+        const vz = posArray[o2 + 2]! - az
+        const cx = uy * vz - uz * vy
+        const cy = uz * vx - ux * vz
+        const cz = ux * vy - uy * vx
+        doubleArea += Math.sqrt(cx * cx + cy * cy + cz * cz)
+      }
+    } else {
+      for (let i = 0; i + 2 < count; i += 3) {
+        const o0 = i * 3
+        const o1 = o0 + 3
+        const o2 = o0 + 6
+        const ax = posArray[o0]!
+        const ay = posArray[o0 + 1]!
+        const az = posArray[o0 + 2]!
+        const ux = posArray[o1]! - ax
+        const uy = posArray[o1 + 1]! - ay
+        const uz = posArray[o1 + 2]! - az
+        const vx = posArray[o2]! - ax
+        const vy = posArray[o2 + 1]! - ay
+        const vz = posArray[o2 + 2]! - az
+        const cx = uy * vz - uz * vy
+        const cy = uz * vx - ux * vz
+        const cz = ux * vy - uy * vx
+        doubleArea += Math.sqrt(cx * cx + cy * cy + cz * cz)
+      }
+    }
+    return 0.5 * doubleArea
   }
-  let area = 0
+
+  // Fallback for normalized or sparse accessors: hoisted scratch buffers preserve
+  // glTF dequantization semantics without allocating inside the triangle loop.
+  const a: [number, number, number] = [0, 0, 0]
+  const b: [number, number, number] = [0, 0, 0]
+  const c: [number, number, number] = [0, 0, 0]
   for (let i = 0; i + 2 < count; i += 3) {
-    const [a, b, c] = [at(i), at(i + 1), at(i + 2)]
-    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
-    const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]
-    area +=
-      0.5 *
-      Math.hypot(
-        u[1]! * v[2]! - u[2]! * v[1]!,
-        u[2]! * v[0]! - u[0]! * v[2]!,
-        u[0]! * v[1]! - u[1]! * v[0]!,
-      )
+    position.getElement(indices ? indices.getScalar(i) : i, a)
+    position.getElement(indices ? indices.getScalar(i + 1) : i + 1, b)
+    position.getElement(indices ? indices.getScalar(i + 2) : i + 2, c)
+    const ux = b[0] - a[0]
+    const uy = b[1] - a[1]
+    const uz = b[2] - a[2]
+    const vx = c[0] - a[0]
+    const vy = c[1] - a[1]
+    const vz = c[2] - a[2]
+    const cx = uy * vz - uz * vy
+    const cy = uz * vx - ux * vz
+    const cz = ux * vy - uy * vx
+    doubleArea += Math.sqrt(cx * cx + cy * cy + cz * cz)
   }
-  return area
+  return 0.5 * doubleArea
 }
 
 /**
@@ -260,14 +314,17 @@ function fabricsByVariant(
   return out
 }
 
+export interface DominantFabric {
+  variantId: string
+  material: Material
+}
+
 /**
  * The single largest fabric per colourway — the one whose colour names the colourway.
  * Unchanged in behaviour since 2026-08; now a thin read over `fabricsByVariant`.
  */
-export function dominantFabricByVariant(
-  document: Document,
-): { variantId: string; material: Material }[] {
-  const out: { variantId: string; material: Material }[] = []
+export function dominantFabricByVariant(document: Document): DominantFabric[] {
+  const out: DominantFabric[] = []
   for (const { variantId, fabrics } of fabricsByVariant(document)) {
     const dominant = fabrics[0]
     if (dominant) out.push({ variantId, material: dominant.material })
@@ -275,9 +332,9 @@ export function dominantFabricByVariant(
   return out
 }
 
-export function readVariantColours(document: Document): VariantColour[] {
+function variantColoursFromDominant(picked: readonly DominantFabric[]): VariantColour[] {
   const colours: VariantColour[] = []
-  for (const { variantId, material } of dominantFabricByVariant(document)) {
+  for (const { variantId, material } of picked) {
     const linear = baseColourLinear(material)
     const hex = linearRgbToHex(linear)
     const named = nameColour(hex)
@@ -309,6 +366,10 @@ export function readVariantColours(document: Document): VariantColour[] {
     })
   }
   return colours
+}
+
+export function readVariantColours(document: Document): VariantColour[] {
+  return variantColoursFromDominant(dominantFabricByVariant(document))
 }
 
 /**
@@ -345,11 +406,14 @@ export const BUSY_TEXTURE_NOTE =
  */
 export async function readVariantColoursSampled(
   document: Document,
-  options: { probeCache?: TextureProbeCache | undefined } = {},
+  options: {
+    probeCache?: TextureProbeCache | undefined
+    dominantFabrics?: readonly DominantFabric[] | undefined
+  } = {},
 ): Promise<VariantColour[]> {
   const probeCache = options.probeCache ?? new TextureProbeCache()
-  const picked = dominantFabricByVariant(document)
-  const colours = readVariantColours(document)
+  const picked = options.dominantFabrics ?? dominantFabricByVariant(document)
+  const colours = variantColoursFromDominant(picked)
   const textures = picked.map(({ material }) => material.getBaseColorTexture())
   const shared = colours.length > 1 && new Set(textures.filter(Boolean)).size === 1
   const statsOf = (texture: Texture) => {
