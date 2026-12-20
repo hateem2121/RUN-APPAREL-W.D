@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { DETECTOR_VERSION, annotateGlbOverlays, type OverlayOverride } from './overlay-annotate'
 import type { PrimitiveReading } from './overlay-depth'
 
@@ -10,11 +10,11 @@ import type { PrimitiveReading } from './overlay-depth'
  */
 const BIN = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
 
-function buildGlb(json: unknown, bin: Uint8Array = BIN): Uint8Array {
+function buildGlb(json: unknown, bin: Uint8Array | null = BIN): Uint8Array {
   const jsonBytes = new TextEncoder().encode(JSON.stringify(json))
   const jsonPad = (4 - (jsonBytes.length % 4)) % 4
-  const binPad = (4 - (bin.length % 4)) % 4
-  const total = 12 + 8 + jsonBytes.length + jsonPad + 8 + bin.length + binPad
+  const binPad = bin ? (4 - (bin.length % 4)) % 4 : 0
+  const total = 12 + 8 + jsonBytes.length + jsonPad + (bin ? 8 + bin.length + binPad : 0)
   const out = new Uint8Array(total)
   const view = new DataView(out.buffer)
   view.setUint32(0, 0x46546c67, true)
@@ -24,10 +24,12 @@ function buildGlb(json: unknown, bin: Uint8Array = BIN): Uint8Array {
   view.setUint32(16, 0x4e4f534a, true)
   out.set(jsonBytes, 20)
   out.fill(0x20, 20 + jsonBytes.length, 20 + jsonBytes.length + jsonPad)
-  const at = 20 + jsonBytes.length + jsonPad
-  view.setUint32(at, bin.length + binPad, true)
-  view.setUint32(at + 4, 0x004e4942, true)
-  out.set(bin, at + 8)
+  if (bin) {
+    const at = 20 + jsonBytes.length + jsonPad
+    view.setUint32(at, bin.length + binPad, true)
+    view.setUint32(at + 4, 0x004e4942, true)
+    out.set(bin, at + 8)
+  }
   return out
 }
 
@@ -299,6 +301,161 @@ describe('annotateGlbOverlays', () => {
         factor: 0,
         units: -64,
       })
+    })
+  })
+
+  describe('no-op, dryRun, and zero-copy BIN verification', () => {
+    it('returns the exact input Uint8Array reference on no-op calls without rebuilding', () => {
+      const input = buildGlb(SCENE)
+      const body = reading({ verdict: { overlay: false, confidence: 0, reason: 'UNDERNEATH' } })
+      const { bytes, result } = annotateGlbOverlays(input, [body])
+      expect(bytes).toBe(input)
+      expect(result.binIdentical).toBe(true)
+      expect(result.bytesIn).toBe(input.length)
+      expect(result.bytesOut).toBe(input.length)
+      expect(result.flagged).toEqual([])
+      expect(result.clones).toBe(0)
+    })
+
+    it('returns the exact input Uint8Array reference when chosen primitives resolve to no materials', () => {
+      const noMatScene = {
+        asset: { version: '2.0' },
+        materials: [],
+        meshes: [{ primitives: [{}] }],
+      }
+      const input = buildGlb(noMatScene)
+      const { bytes, result } = annotateGlbOverlays(input, [reading({ materialName: '' })])
+      expect(bytes).toBe(input)
+      expect(result.flagged).toEqual([])
+      expect(result.clones).toBe(0)
+      expect(result.overlayPrimitives).toBe(1)
+      expect(result.binIdentical).toBe(true)
+      expect(result.bytesOut).toBe(input.length)
+    })
+
+    it('returns the exact input Uint8Array reference on dryRun: true while reporting exact bytesOut', () => {
+      const input = buildGlb(SCENE)
+      const dry = annotateGlbOverlays(input, [reading()], { dryRun: true })
+      const real = annotateGlbOverlays(input, [reading()])
+      expect(dry.bytes).toBe(input)
+      expect(real.bytes).not.toBe(input)
+      expect(dry.result).toEqual(real.result)
+    })
+
+    it('still throws on drifted primitive order and invalid overrides when dryRun: true', () => {
+      const drifted = reading({ materialName: 'Something Else' })
+      expect(() => annotateGlbOverlays(buildGlb(SCENE), [drifted], { dryRun: true })).toThrow(
+        /primitive order drifted/,
+      )
+      expect(() =>
+        annotateGlbOverlays(buildGlb(SCENE), [reading()], {
+          dryRun: true,
+          garment: 'Minecut Motion',
+          overrides: [
+            {
+              garment: 'Minecut Motion',
+              material: 'Material_Graphic_330411',
+              force: 'bias',
+              factor: 1,
+              note: 'out of band',
+            },
+          ],
+        }),
+      ).toThrow(/override factor .* outside the/)
+    })
+
+    it('still throws on invalid GLB inputs on the chosen.length === 0 fast path', () => {
+      const body = reading({ verdict: { overlay: false, confidence: 0, reason: 'UNDERNEATH' } })
+      expect(() => annotateGlbOverlays(new Uint8Array([0, 1, 2, 3]), [body])).toThrow(
+        /not a GLB: bad magic/,
+      )
+      // Valid GLB magic header (12 bytes) with no chunks at all -> missing JSON chunk.
+      const noJson = new Uint8Array(12)
+      const view = new DataView(noJson.buffer)
+      view.setUint32(0, 0x46546c67, true)
+      view.setUint32(4, 2, true)
+      view.setUint32(8, 12, true)
+      expect(() => annotateGlbOverlays(noJson, [body])).toThrow(/GLB has no JSON chunk/)
+    })
+
+    it('returns binIdentical: true for GLBs without a BIN chunk on all paths', () => {
+      const input = buildGlb(SCENE, null)
+      const body = reading({ verdict: { overlay: false, confidence: 0, reason: 'UNDERNEATH' } })
+
+      const noop = annotateGlbOverlays(input, [body])
+      expect(noop.bytes).toBe(input)
+      expect(noop.result.binIdentical).toBe(true)
+      expect(noop.result.bytesOut).toBe(input.length)
+
+      const dry = annotateGlbOverlays(input, [reading()], { dryRun: true })
+      const real = annotateGlbOverlays(input, [reading()])
+      expect(dry.bytes).toBe(input)
+      expect(dry.result.binIdentical).toBe(true)
+      expect(real.result.binIdentical).toBe(true)
+      expect(dry.result).toEqual(real.result)
+    })
+
+    it('keeps the same binIdentical padding check when an input BIN chunk is not 4-byte aligned', () => {
+      const jsonBytes = new TextEncoder().encode(JSON.stringify(SCENE))
+      const jsonPad = (4 - (jsonBytes.length % 4)) % 4
+      const unalignedBin = new Uint8Array([1, 2, 3, 4, 5]) // 5 bytes, not 4-byte aligned
+      const total = 12 + 8 + jsonBytes.length + jsonPad + 8 + unalignedBin.length
+      const glb = new Uint8Array(total)
+      const view = new DataView(glb.buffer)
+      view.setUint32(0, 0x46546c67, true)
+      view.setUint32(4, 2, true)
+      view.setUint32(8, total, true)
+      view.setUint32(12, jsonBytes.length + jsonPad, true)
+      view.setUint32(16, 0x4e4f534a, true)
+      glb.set(jsonBytes, 20)
+      glb.fill(0x20, 20 + jsonBytes.length, 20 + jsonBytes.length + jsonPad)
+      const at = 20 + jsonBytes.length + jsonPad
+      view.setUint32(at, unalignedBin.length, true)
+      view.setUint32(at + 4, 0x004e4942, true)
+      glb.set(unalignedBin, at + 8)
+
+      const { result } = annotateGlbOverlays(glb, [reading()])
+      expect(result.binIdentical).toBe(false)
+    })
+
+    it('never reparses JSON or copies BIN buffers during equality checks', () => {
+      const largeBin = new Uint8Array(1024 * 1024)
+      largeBin[0] = 42
+      largeBin[largeBin.length - 1] = 99
+      const input = buildGlb(SCENE, largeBin)
+      const body = reading({ verdict: { overlay: false, confidence: 0, reason: 'UNDERNEATH' } })
+
+      const jsonParseSpy = vi.spyOn(JSON, 'parse')
+      const bufferFromSpy = vi.spyOn(Buffer, 'from')
+      try {
+        // 1. No-op path: zero JSON.parse calls, zero Buffer.from calls.
+        annotateGlbOverlays(input, [body])
+        expect(jsonParseSpy).toHaveBeenCalledTimes(0)
+        expect(bufferFromSpy).toHaveBeenCalledTimes(0)
+
+        // 2. dryRun path: exactly one JSON.parse call, zero Buffer.from calls.
+        jsonParseSpy.mockClear()
+        bufferFromSpy.mockClear()
+        annotateGlbOverlays(input, [reading()], { dryRun: true })
+        expect(jsonParseSpy).toHaveBeenCalledTimes(1)
+        expect(bufferFromSpy).toHaveBeenCalledTimes(0)
+
+        // 3. Annotated write path: exactly one JSON.parse call (no reparse of output),
+        //    and Buffer.from is only called as a zero-copy ArrayBuffer view (3 args).
+        jsonParseSpy.mockClear()
+        bufferFromSpy.mockClear()
+        const { result } = annotateGlbOverlays(input, [reading()])
+        expect(result.binIdentical).toBe(true)
+        expect(jsonParseSpy).toHaveBeenCalledTimes(1)
+        expect(bufferFromSpy).toHaveBeenCalledTimes(2)
+        for (const call of bufferFromSpy.mock.calls) {
+          expect(call).toHaveLength(3)
+          expect(call[0]).toBeInstanceOf(ArrayBuffer)
+        }
+      } finally {
+        jsonParseSpy.mockRestore()
+        bufferFromSpy.mockRestore()
+      }
     })
   })
 })
