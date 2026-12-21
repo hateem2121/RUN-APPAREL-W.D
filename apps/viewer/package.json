@@ -31,9 +31,9 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@cloudflare/workers-types": "5.20261207.1",
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.0",
     "@sentry/vite-plugin": "11.24.0",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
@@ -41,8 +41,8 @@
     "jsdom": "31.0.1",
     "three": "0.183.2",
     "typescript": "7.0.2",
-    "vite": "8.4.2",
+    "vite": "8.4.3",
     "vitest": "5.1.2",
-    "wrangler": "4.172.1"
+    "wrangler": "4.173.1"
   }
 }
