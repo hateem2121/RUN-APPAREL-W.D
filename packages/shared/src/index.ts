@@ -122,12 +122,8 @@ export {
   TEMPLATE_DOWNLOADED_EVENT,
   trackerEvent,
   forgetTrackers,
-  acceptTrackers,
-  declineTrackers,
-  restoreTrackers,
-  followOtherTab,
 } from './consent.ts'
-export type { TrackerWindow, CookieJar } from './consent.ts'
+export type { TrackerWindow } from './consent.ts'
 export {
   BOOKING_URL,
   ALLOWED_PLACES,
@@ -190,17 +186,7 @@ export { checkModelTextures } from './modelTextureSafety.ts'
 export { LOOM_MARK_VIEWBOX, LOOM_MARK_PATHS, LOOM_MARK_BANDS } from './loomMark.ts'
 export { RU_PREFIX, ruPath, localeOf, isRussianPath, ruHref, CHROME_EN } from './siteChrome.ts'
 export type { Locale, ChromeWords } from './siteChrome.ts'
-export {
-  LANGUAGE_NOTE_STORAGE_KEY,
-  offeredLanguage,
-  LANGUAGE_NOTE_WORDS,
-  hasLanguageChoice,
-  rememberLanguageChoice,
-  LANGUAGE_NOTE_EVENTS,
-  liftClearOfNote,
-  stepNoteBelow,
-  startLanguageNote,
-} from './languageNote.ts'
+export { LANGUAGE_NOTE_WORDS, liftClearOfNote, stepNoteBelow } from './languageNote.ts'
 export { GARMENT_TYPE_RU, garmentTypeRuTitle } from './garmentTypes.ru.ts'
 export {
   RU_NAV_LINKS,
@@ -222,7 +208,6 @@ export {
   stepFieldOfView,
   fieldOfViewBounds,
 } from './viewerCamera.ts'
-export type { SphericalOrbit } from './viewerCamera.ts'
 export {
   boundingRadius,
   installAdaptiveNearPlane,

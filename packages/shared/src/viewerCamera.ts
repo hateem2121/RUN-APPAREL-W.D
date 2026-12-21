@@ -13,7 +13,7 @@ const DEFAULT_FOV_STEP_RATIO = 0.8
 
 type ZoomDirection = 'in' | 'out'
 
-export interface SphericalOrbit {
+interface SphericalOrbit {
   /** Azimuth in radians (`getCameraOrbit().theta`). */
   theta: number
   /** Polar angle in radians (`getCameraOrbit().phi`). */
