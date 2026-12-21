@@ -1,12 +1,14 @@
-import { mkdtemp, writeFile } from 'node:fs/promises'
+import { mkdtemp, open, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createIO, readGlb } from './io'
 import { PLACEHOLDER_COLOURWAYS, buildPlaceholderTee } from './placeholders'
 import {
+  readGlbBytesRepaired,
   readJsonChunk,
   repairDeadTextures,
+  scanForDeadTextures,
   stripDeadTextureReferences,
 } from './repair-dead-textures'
 
@@ -145,6 +147,101 @@ describe('repairDeadTextures', () => {
     // no longer holds apps/cms and apps/viewer back until this package finishes, so
     // all three share one runner. Two of these timed out on the 5 s default.
   }, 60_000)
+
+  it('leaves the caller input Uint8Array byte-identical by default', async () => {
+    const broken = await buildGarmentWithDeadTexture()
+    const snapshot = broken.slice()
+
+    const { bytes, repair } = repairDeadTextures(broken)
+
+    expect(repair.referencesRemoved).toBe(1)
+    expect(bytes.buffer).not.toBe(broken.buffer)
+    expect(Buffer.from(broken).equals(Buffer.from(snapshot))).toBe(true)
+  }, 60_000)
+
+  it('mutates the buffer in place when { inPlace: true } is passed', async () => {
+    const broken = await buildGarmentWithDeadTexture()
+    const before = readJsonChunk(broken)!
+    const binBefore = broken.slice(before.start + before.length)
+    const originalByteLength = broken.byteLength
+
+    const { bytes, repair } = repairDeadTextures(broken, { inPlace: true })
+    const after = readJsonChunk(bytes)!
+
+    expect(repair.referencesRemoved).toBe(1)
+    expect(bytes).toBe(broken)
+    expect(bytes.buffer).toBe(broken.buffer)
+    expect(bytes.byteLength).toBe(originalByteLength)
+    expect(after.start).toBe(before.start)
+    expect(after.length).toBe(before.length)
+    // BIN chunk stays untouched.
+    const binAfter = bytes.subarray(after.start + after.length)
+    expect(Buffer.from(binAfter).equals(Buffer.from(binBefore))).toBe(true)
+    // Subsequent scan sees no remaining dead references.
+    expect(stripDeadTextureReferences(after.json).referencesRemoved).toBe(0)
+  }, 60_000)
+})
+
+describe('readGlbBytesRepaired', () => {
+  it('repairs a damaged GLB on disk without extra full-file ArrayBuffer copies', async () => {
+    const binPayloadBytes = 32 * 1024 * 1024
+    const jsonObj = {
+      asset: { version: '2.0' },
+      textures: [{ name: 'Texture', sampler: 0 }],
+      samplers: [{ magFilter: 9729, minFilter: 9987 }],
+      materials: [
+        { pbrMetallicRoughness: { metallicFactor: 0, metallicRoughnessTexture: { index: 0 } } },
+      ],
+    }
+    let jsonBytes = new TextEncoder().encode(JSON.stringify(jsonObj))
+    if (jsonBytes.byteLength % 4 !== 0) {
+      const padded = new Uint8Array(jsonBytes.byteLength + (4 - (jsonBytes.byteLength % 4)))
+      padded.fill(0x20)
+      padded.set(jsonBytes)
+      jsonBytes = padded
+    }
+    const totalLength = 12 + 8 + jsonBytes.byteLength + 8 + binPayloadBytes
+    const header = new Uint8Array(20 + jsonBytes.byteLength + 8)
+    const view = new DataView(header.buffer)
+    view.setUint32(0, 0x46546c67, true)
+    view.setUint32(4, 2, true)
+    view.setUint32(8, totalLength, true)
+    view.setUint32(12, jsonBytes.byteLength, true)
+    view.setUint32(16, 0x4e4f534a, true)
+    header.set(jsonBytes, 20)
+    view.setUint32(20 + jsonBytes.byteLength, binPayloadBytes, true)
+    view.setUint32(24 + jsonBytes.byteLength, 0x004e4942, true)
+
+    const dir = await mkdtemp(join(tmpdir(), 'repair-zero-copy-'))
+    const file = join(dir, 'damaged-32mb.glb')
+    const sliceSpy = vi.spyOn(Uint8Array.prototype, 'slice')
+    try {
+      const handle = await open(file, 'w')
+      try {
+        await handle.write(header, 0, header.byteLength, 0)
+        await handle.truncate(totalLength)
+      } finally {
+        await handle.close()
+      }
+
+      const beforeArrayBuffers = process.memoryUsage().arrayBuffers
+      const { bytes, repair } = await readGlbBytesRepaired(file)
+      const afterArrayBuffers = process.memoryUsage().arrayBuffers
+
+      expect(repair.referencesRemoved).toBe(1)
+      expect(bytes.byteLength).toBe(totalLength)
+      // No full-file Uint8Array.prototype.slice() copy occurred.
+      expect(sliceSpy).not.toHaveBeenCalled()
+      // Only ~1x file size of ArrayBuffer memory was allocated (not 2x or 3x).
+      const allocated = afterArrayBuffers - beforeArrayBuffers
+      expect(allocated).toBeLessThan(totalLength * 1.5)
+      // Source file on disk remains unmodified (still contains the dead reference).
+      expect((await scanForDeadTextures(file)).referencesRemoved).toBe(1)
+    } finally {
+      sliceSpy.mockRestore()
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
 })
 
 describe('readGlb', () => {
