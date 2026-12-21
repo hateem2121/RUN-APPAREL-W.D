@@ -878,17 +878,3 @@
   margin-top: 24px;
   padding-top: 16px;
 }
-
-.inquiry-form__cv {
-  padding-block: 8px;
-}
-
-.inquiry-form__cv::file-selector-button {
-  margin-inline-end: 12px;
-  padding: 6px 12px;
-  font: inherit;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--line-control);
-  border-radius: var(--radius-button);
-}
