@@ -790,7 +790,11 @@ const ATTRIBUTION_STORAGE_KEY = 'run-attribution'
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as const
 const AUTOMATION_UA_RE = new RegExp(AUTOMATION_UA)
 
-type PostHogCaptureFn = (name: string, props: Record<string, unknown>) => void
+type PostHogCaptureFn = (
+  name: string,
+  props: Record<string, unknown>,
+  options?: { transport?: 'sendBeacon' },
+) => void
 
 function isInternalReferrerHost(refHost: string, currentHost: string | undefined): boolean {
   const host = refHost.toLowerCase()
@@ -1169,7 +1173,11 @@ function posthogCapture(
   if (capture) {
     flushPostHogQueue(win)
     try {
-      capture(name, props)
+      if (beacon) {
+        capture(name, props, { transport: 'sendBeacon' })
+      } else {
+        capture(name, props)
+      }
     } catch {
       /* never let a third-party tracker failure crash callers */
     }
@@ -1191,25 +1199,27 @@ export const TEMPLATE_DOWNLOADED_EVENT = 'template_downloaded'
 
 /**
  * Lead events that skip the rest of `TRACKERS_DELAY_MS` when they fire after Accept while trackers
- * are still waiting: a buyer who just sent an inquiry, tapped WhatsApp/phone/email, or requested a
- * template may leave the page before 3 s elapses. Still strictly after Accept (`runTrackersPending`
- * is only set by `startTrackers`).
+ * are still waiting: a buyer who just sent an inquiry, tapped WhatsApp/phone/email, requested a
+ * template, or clicked Ask about this garment may leave the page before 3 s elapses. Still strictly
+ * after Accept (`runTrackersPending` is only set by `startTrackers`).
  */
 const IMMEDIATE_BOOT_EVENTS: readonly string[] = [
   'inquiry_sent',
   'contact_click',
   TEMPLATE_DOWNLOADED_EVENT,
+  'ask_about_garment',
 ]
 
 /**
  * The site's events PostHog hears: the three that mean a buyer reached out (owner, 10 Dec 2026,
  * "Count leads in PostHog"; the media report found PostHog had page views but no lead event), plus
- * the two viewer garment events (`garment_3d_engaged`, `ask_about_garment`, owner-approved fix #2).
- * Google's names, sent by the same path (`trackerEvent`, and the queue `startGoogle` empties), so
- * ⚠️ ONLY AFTER ACCEPT, like everything here. PostHog adds the page and the visit, which is what
- * shows the page a lead came from. Nothing typed is sent: the only values are a contact `method`
- * / `place`, a template's id, or a garment code, colour and engagement `trigger` (`dwell` or
- * `colourway_selected`). The privacy page's "records how you use our pages" covers it.
+ * the viewer garment events (`garment_3d_engaged`, `ask_about_garment`, `spec_sheet_printed`,
+ * `garment_link_shared`). Google's names, sent by the same path (`trackerEvent`, and the queue
+ * `startGoogle` empties), so ⚠️ ONLY AFTER ACCEPT, like everything here. PostHog adds the page and
+ * the visit, which is what shows the page a lead came from. Nothing typed is sent: the only values
+ * are a contact `method` / `place`, a template's id, or a garment code, colour, share `method`
+ * (`share` or `clipboard`), and engagement `trigger` (`dwell` or `colourway_selected`). The privacy
+ * page's "records how you use our pages" covers it.
  */
 export const POSTHOG_LEAD_EVENTS: readonly string[] = [
   'inquiry_sent',
@@ -1217,6 +1227,8 @@ export const POSTHOG_LEAD_EVENTS: readonly string[] = [
   TEMPLATE_DOWNLOADED_EVENT,
   'garment_3d_engaged',
   'ask_about_garment',
+  'spec_sheet_printed',
+  'garment_link_shared',
 ]
 
 /**
