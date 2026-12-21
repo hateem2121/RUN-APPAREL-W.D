@@ -141,7 +141,7 @@ Four things that bit while building it:
   first frame seen off content, not the last seen on it) needs its own timer tick: the bus
   publishes only while the ring moves, so without one a hand-off caught inside the window stayed
   lit over empty ground for good. The browser suite found that on its first run. Why 300 and why
-  that start: the comments in `apps/cms/src/components/site/FooterGlow.tsx`.
+  that start: the comments in `packages/ui/src/footer/live.tsx`.
 
 🟡 Two gates to know about here: `navbar.spec.ts` measures every link on every page against
 the 44px touch floor (the first footer shipped 16px rows — real 44px rows, never a

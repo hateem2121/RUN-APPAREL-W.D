@@ -7,28 +7,7 @@ import {
   SITE_FOOTER_WORDS,
   worksClock,
 } from '@run-apparel/shared'
-import { useEffect, useState } from 'react'
-
-/**
- * A live Sialkot clock and, when the owner has set hours, an open/closed light derived
- * from them. Renders `--:--` and no light on the server and on the first client render,
- * so the markup hydrates without a mismatch and JavaScript-off readers see an honest
- * placeholder rather than a frozen time.
- *
- * "HQ & works": the owner confirmed 2026-09-05 that HQ, office and factory are all at
- * the one Daska Road address.
- */
-function useNow(): Date | null {
-  const [now, setNow] = useState<Date | null>(null)
-
-  useEffect(() => {
-    setNow(new Date())
-    const id = window.setInterval(() => setNow(new Date()), 30_000)
-    return () => window.clearInterval(id)
-  }, [])
-
-  return now
-}
+import { useNow } from '@run-apparel/ui/footer-live'
 
 /**
  * The Russian section's clock words (2026-11-15). The shared `opensLabel` writes English
@@ -61,39 +40,6 @@ const ENGLISH_CLOCK: ClockWords = {
   clockCity: SITE_FOOTER_WORDS.clockCity,
   openNow: SITE_FOOTER_WORDS.openNow,
   lang: 'en',
-}
-
-export function FooterClock({
-  hours,
-  words = ENGLISH_CLOCK,
-}: {
-  hours: FooterHours | null
-  words?: ClockWords
-}) {
-  const opens = (label: string) => (words.lang === 'ru' ? russianOpens(label) : label)
-  const now = useNow()
-  const open = now && hours ? isOpenAt(hours, now) : null
-
-  return (
-    <>
-      <span className="footer-clock">
-        <i aria-hidden="true" />
-        <span className="footer-clock__city">{words.clockCity}</span>
-        <span className="footer-clock__time">
-          <span>{now ? worksClock(now) : '--:--'}</span>
-          <small>{SITE_FOOTER_WORDS.clockZone}</small>
-        </span>
-      </span>
-      {open === null || !hours || !now ? null : (
-        // `data-state`, NOT `data-open`: publicSite.test.ts forbids `data-open` in the
-        // site's CSS so a state attribute can never hide the nav links again. This is a
-        // status light, not a disclosure, and it does not need that name.
-        <span className="footer-status" data-state={open ? 'open' : 'closed'}>
-          {open ? words.openNow : opens(opensLabel(hours, now))}
-        </span>
-      )}
-    </>
-  )
 }
 
 /**

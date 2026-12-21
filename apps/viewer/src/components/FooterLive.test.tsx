@@ -2,7 +2,7 @@ import { publishCursor, resetCursorBus } from '@run-apparel/shared'
 import { act } from 'react'
 import { type Root, createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { FooterGlow, FooterWordmark } from './FooterLive'
+import { FooterGlow, FooterWordmark } from '@run-apparel/ui/footer-live'
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 /**

@@ -17,7 +17,24 @@
     "./fallback-faces.css": "./src/fallback-faces.css",
     "./dye.css": "./src/dye.css",
     "./viewer-controls.css": "./src/viewer-controls.css",
-    "./fonts/*": "./fonts/*"
+    "./fonts/*": "./fonts/*",
+    "./footer": "./src/footer/SiteFooterShell.tsx",
+    "./footer-live": "./src/footer/live.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@run-apparel/shared": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "react": "19.3.1",
+    "typescript": "7.0.2"
   },
   "files": [
     "src",

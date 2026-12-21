@@ -342,14 +342,23 @@ describe('Footer', () => {
     }
   })
 
-  it('localizes the climate commitment badge alt text on Russian garment pages (WCAG 3.1.2)', () => {
+  it('localizes the climate commitment badge alt text, coordinates, and lang="en" slogan on Russian garment pages (WCAG 3.1.2)', () => {
     const before = window.location.pathname
     registerRussian(RU_PACK)
     try {
       window.history.pushState({}, '', '/ru/products/n001/wine')
-      render(<Footer settings={settings} />)
+      render(
+        <Footer
+          settings={{
+            ...settings,
+            footer: { ...EMPTY_FOOTER, worksCoordinates: '32.41° N · 74.46° E' },
+          }}
+        />,
+      )
       const ruAlt = FOOTER_RU[CLIMATE_COMMITMENT.logo.alt]
+      const ruCoords = FOOTER_RU['32.41° N · 74.46° E']
       expect(ruAlt).toBeDefined()
+      expect(ruCoords).toBeDefined()
       const marks = [...host.querySelectorAll<HTMLImageElement>('.footer-marks img')]
       expect(marks.map((img) => img.alt)).toEqual([ruAlt])
       const wa = links().find((a) => (a.getAttribute('href') ?? '').includes('wa.me'))
@@ -357,9 +366,20 @@ describe('Footer', () => {
       expect(decodeURIComponent(wa?.getAttribute('href') ?? '')).toContain(
         'Здравствуйте, RUN APPAREL!',
       )
+      expect(host.querySelector('.footer-block__sub')?.textContent).toBe(ruCoords)
+      const footerLineSpan = [...host.querySelectorAll('.footer-legal span')].find(
+        (el) => el.textContent === settings.footerLine,
+      )
+      expect(footerLineSpan?.getAttribute('lang')).toBe('en')
     } finally {
       registerRussian(null)
       window.history.pushState({}, '', before)
     }
+
+    render(<Footer settings={settings} />)
+    const enFooterLineSpan = [...host.querySelectorAll('.footer-legal span')].find(
+      (el) => el.textContent === settings.footerLine,
+    )
+    expect(enFooterLineSpan?.getAttribute('lang')).toBeNull()
   })
 })
