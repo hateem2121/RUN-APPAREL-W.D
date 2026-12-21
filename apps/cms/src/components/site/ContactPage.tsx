@@ -453,7 +453,7 @@ export async function ContactPageView({
 
               {/*
                * Required fields come first in DOM order: Name + Email in the first pair (side by
-               * side from 28rem container width, stacked on phones), followed by Code + Phone and
+               * side from 28rem container width, stacked on phones), followed by Phone and
                * Message. Extra context (Company, Country, Job title, Subject) lives below Message
                * in a collapsed native `<details className="inquiry-form__more">` disclosure so
                * mobile buyers reach every required box and Send inquiry without scrolling past
@@ -527,66 +527,35 @@ export async function ContactPageView({
               </div>
 
               {/*
-               * ONE PHONE BOX (D7): the code and the number side by side inside one frame, the code
-               * filled from the country and still the buyer's to change (owner, 2026-09-29). Two
-               * fields to the route, which joins them (`joinPhone`, lib/inquiry.ts).
+               * Single international phone input: required since 2026-11-10 (owner) because the
+               * team calls and WhatsApps buyers. Uses `autoComplete="tel"` for single-tap mobile
+               * autofill, while `#inquiry-country` (inside collapsed details) only prefills a dial
+               * code when this field is still empty and untouched.
                */}
               <div className="inquiry-form__field">
-                {/*
-                 * "Code" over the code, "Phone" over the number (owner, 2026-10-26, site check
-                 * I-09: the code box looked empty and nameless). Its spoken name stays "Country
-                 * code", which holds the word a sighted reader sees (WCAG 2.5.3).
-                 */}
-                <div className="inquiry-form__phone-labels">
-                  <label
-                    className="inquiry-form__label"
-                    htmlFor="inquiry-phone-code"
-                    aria-hidden="true"
-                  >
-                    <span id="inquiry-phone-code-name">
-                      {ru ? (
-                        <>
-                          Код<span className="visually-hidden"> страны</span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="visually-hidden">Country </span>Code
-                        </>
-                      )}
-                    </span>
-                  </label>
-                  {/* Required since 2026-11-10 (owner): the team calls and WhatsApps buyers. */}
-                  <label className="inquiry-form__label" htmlFor="inquiry-phone" aria-hidden="true">
-                    <span id="inquiry-phone-name">{t(locale, 'Phone')}</span>{' '}
-                    <span className="inquiry-form__req" aria-hidden="true">
-                      *
-                    </span>
-                  </label>
-                </div>
-                <div className="inquiry-form__phone">
+                {/* Required since 2026-11-10 (owner): the team calls and WhatsApps buyers. */}
+                <label className="inquiry-form__label" htmlFor="inquiry-phone" aria-hidden="true">
+                  <span id="inquiry-phone-name">{t(locale, 'Phone')}</span>{' '}
+                  <span className="inquiry-form__req" aria-hidden="true">
+                    *
+                  </span>
+                </label>
+                <div className="inquiry-form__control">
                   <input
-                    className="inquiry-form__code"
-                    id="inquiry-phone-code"
-                    aria-labelledby="inquiry-phone-code-name"
-                    type="tel"
-                    name="phoneCode"
-                    inputMode="tel"
-                    autoComplete="tel-country-code"
-                    maxLength={5}
-                  />
-                  <input
-                    className="inquiry-form__number"
+                    className="inquiry-form__input"
                     id="inquiry-phone"
                     aria-labelledby="inquiry-phone-name"
                     aria-describedby="inquiry-phone-note"
                     type="tel"
+                    inputMode="tel"
                     name="phone"
                     required
                     pattern={PHONE_INPUT_PATTERN}
-                    autoComplete="tel-national"
+                    autoComplete="tel"
                     maxLength={MAX_LENGTHS.phone}
                     data-check
                   />
+                  <Tick />
                 </div>
                 <p className="inquiry-form__note" id="inquiry-phone-note">
                   {ru ? PHONE_FIELD_NOTE_RU : PHONE_FIELD_NOTE}
@@ -680,8 +649,9 @@ export async function ContactPageView({
                     {/*
                      * ⚠️ A BOX THAT SUGGESTS AS THE BUYER TYPES, WHERE A LIST WAS (D7, X6): the browser's
                      * grey list was one of the two plain grey controls left on the site. Without scripting
-                     * it is a text box with the same suggestions; with it, a whole country name fills the
-                     * phone's code (InquiryFormEnhancer, `countryByName`).
+                     * it is a text box with the same suggestions; with it, a whole country name prefills
+                     * the phone dial code when `#inquiry-phone` is still empty and untouched
+                     * (InquiryFormEnhancer, `countryByName`).
                      */}
                     <div className="inquiry-form__field">
                       <label

@@ -81,7 +81,7 @@ test.describe("the contact form in the owner's layout (D7)", () => {
             'productCategory',
             'targetDelivery',
           ].map((name) => form.querySelector(`[name="${name}"]`) as Element),
-          form.querySelector('.inquiry-form__phone') as Element,
+          form.querySelector('#inquiry-phone') as Element,
           ...form.querySelectorAll('.inquiry-form__answer'),
           ...form.querySelectorAll('.site-actions .btn'),
         ]
@@ -243,11 +243,11 @@ test.describe("the contact form in the owner's layout (D7)", () => {
     const tick = form.locator('[name="name"] ~ .inquiry-form__tick')
     await expect(tick).toBeHidden()
     await name.fill('Dana Okafor')
-    await form.locator('[name="phoneCode"]').focus()
+    await form.locator('[name="phone"]').focus()
     await expect(tick).toBeVisible()
     // Negative control: an email left wrong gets no tick.
     await form.locator('[name="email"]').fill('dana@')
-    await form.locator('[name="phoneCode"]').focus()
+    await form.locator('[name="phone"]').focus()
     await expect(form.locator('[name="email"] ~ .inquiry-form__tick')).toBeHidden()
 
     const send = form.locator('button[type="submit"]')
@@ -381,7 +381,7 @@ test.describe("the contact form in the owner's layout (D7)", () => {
         return {
           name: topOf('#inquiry-name'),
           email: topOf('#inquiry-email'),
-          phone: topOf('.inquiry-form__phone'),
+          phone: topOf('#inquiry-phone'),
           message: topOf('#inquiry-message'),
           summary: topOf('.inquiry-form__more-summary'),
           send: topOf('button[type="submit"]'),
@@ -393,7 +393,7 @@ test.describe("the contact form in the owner's layout (D7)", () => {
       expect(tops.summary).toBeGreaterThan(tops.message)
       expect(tops.send).toBeGreaterThan(tops.summary)
 
-      // Expand via keyboard Enter and verify optional fields appear and Country auto-fills phoneCode.
+      // Expand via keyboard Enter and verify optional fields appear and Country prefills empty #inquiry-phone.
       await summary.focus()
       await page.keyboard.press('Enter')
       await expect(disclosure).toHaveAttribute('open', '')
@@ -402,7 +402,7 @@ test.describe("the contact form in the owner's layout (D7)", () => {
       await expect(page.locator('#inquiry-job')).toBeVisible()
 
       await page.locator('#inquiry-country').fill(path.startsWith('/ru') ? 'Пакистан' : 'Pakistan')
-      await expect(page.locator('#inquiry-phone-code')).toHaveValue('+92')
+      await expect(page.locator('#inquiry-phone')).toHaveValue('+92 ')
     })
   }
 

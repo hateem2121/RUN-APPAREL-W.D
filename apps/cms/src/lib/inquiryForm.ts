@@ -376,8 +376,9 @@ export function pickProblem(files: readonly { size: number }[]): string | null {
 export const ACCEPTED_KINDS =
   'photos (JPG, PNG, WebP, HEIC), PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), Keynote, Illustrator and Photoshop files'
 
-/** Short usage note under the required phone box, linked via `aria-describedby`. */
-export const PHONE_FIELD_NOTE = 'Used only for your quote and WhatsApp follow-up.'
+/** Short format and usage note under the required phone box, linked via `aria-describedby`. */
+export const PHONE_FIELD_NOTE =
+  'Include country code (e.g. +44 7700 900123). Used only for your quote and WhatsApp follow-up.'
 
 /** Persistent guidance under the message textarea (never a disappearing placeholder). */
 export const MESSAGE_FIELD_NOTE =
