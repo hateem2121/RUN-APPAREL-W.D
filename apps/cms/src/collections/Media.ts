@@ -173,27 +173,82 @@ export const Media: CollectionConfig = {
        * the product would take a live page down without anyone being told.
        */
       async ({ id, req }) => {
-        const inUse = await req.payload.find({
-          collection: 'products',
-          where: {
-            and: [
-              { status: { equals: 'published' } },
-              {
-                or: [
-                  { glbAsset: { equals: id } },
-                  { posterFallback: { equals: id } },
-                  { 'colourways.posterPreview': { equals: id } },
-                  { 'colourways.glbAsset': { equals: id } },
-                  { 'colourways.renderImage': { equals: id } },
-                  { 'colourways.renderScreen': { equals: id } },
-                ],
-              },
-            ],
-          },
-          limit: 5,
-          depth: 0,
-          req,
-        })
+        // Run all five reference checks in one parallel wave with pagination and joins
+        // disabled and minimal field projections: removes COUNT(*) queries, the
+        // products.rawUploads join, and the serial journal-posts pagination loop
+        // (11+ serial D1 round trips -> 1 parallel wave of 5 single-trip queries).
+        const [inUse, journalRefs, journalPosts, caseStudyRefs, authorRefs] = await Promise.all([
+          req.payload.find({
+            collection: 'products',
+            where: {
+              and: [
+                { status: { equals: 'published' } },
+                {
+                  or: [
+                    { glbAsset: { equals: id } },
+                    { posterFallback: { equals: id } },
+                    { 'colourways.posterPreview': { equals: id } },
+                    { 'colourways.glbAsset': { equals: id } },
+                    { 'colourways.renderImage': { equals: id } },
+                    { 'colourways.renderScreen': { equals: id } },
+                  ],
+                },
+              ],
+            },
+            limit: 5,
+            depth: 0,
+            pagination: false,
+            joins: false,
+            select: { productName: true },
+            req,
+          }),
+          // Payload types `joins` as `never` on collections without current join fields;
+          // passing `joins: false` at runtime keeps all five queries join-free even if
+          // a join field is added later.
+          req.payload.find({
+            collection: 'journal-posts',
+            where: {
+              or: [{ heroImage: { equals: id } }, { shareImage: { equals: id } }],
+            },
+            limit: 5,
+            depth: 0,
+            pagination: false,
+            joins: false as never,
+            select: { title: true },
+            req,
+          }),
+          req.payload.find({
+            collection: 'journal-posts',
+            depth: 0,
+            pagination: false,
+            joins: false as never,
+            select: { title: true, body: true },
+            req,
+          }),
+          req.payload.find({
+            collection: 'case-studies',
+            where: {
+              or: [{ images: { in: [id] } }, { shareImage: { equals: id } }],
+            },
+            limit: 5,
+            depth: 0,
+            pagination: false,
+            joins: false as never,
+            select: { title: true },
+            req,
+          }),
+          req.payload.find({
+            collection: 'authors',
+            where: { photo: { equals: id } },
+            limit: 5,
+            depth: 0,
+            pagination: false,
+            joins: false as never,
+            select: { name: true },
+            req,
+          }),
+        ])
+
         if (inUse.docs.length > 0) {
           const names = inUse.docs.map((doc) => `“${String(doc.productName)}”`).join(', ')
           throw new APIError(
@@ -204,15 +259,6 @@ export const Media: CollectionConfig = {
           )
         }
 
-        const journalRefs = await req.payload.find({
-          collection: 'journal-posts',
-          where: {
-            or: [{ heroImage: { equals: id } }, { shareImage: { equals: id } }],
-          },
-          limit: 5,
-          depth: 0,
-          req,
-        })
         if (journalRefs.docs.length > 0) {
           const titles = journalRefs.docs
             .map((doc) => `“${String((doc as { title?: unknown }).title ?? doc.id)}”`)
@@ -224,40 +270,21 @@ export const Media: CollectionConfig = {
           )
         }
 
-        for (let page = 1; ; page++) {
-          const journalPage = await req.payload.find({
-            collection: 'journal-posts',
-            limit: 100,
-            page,
-            depth: 0,
-            req,
-          })
-          const bodyMatches = journalPage.docs.filter((doc) =>
-            hasRichTextMediaReference((doc as { body?: unknown }).body, id),
+        const bodyMatches = journalPosts.docs.filter((doc) =>
+          hasRichTextMediaReference((doc as { body?: unknown }).body, id),
+        )
+        if (bodyMatches.length > 0) {
+          const titles = bodyMatches
+            .slice(0, 5)
+            .map((doc) => `“${String((doc as { title?: unknown }).title ?? doc.id)}”`)
+            .join(', ')
+          throw new APIError(
+            `This file is still embedded in the body of Journal ${bodyMatches.length === 1 ? 'post' : 'posts'} ${titles}. ` +
+              'Remove it from the post body before deleting this file.',
+            400,
           )
-          if (bodyMatches.length > 0) {
-            const titles = bodyMatches
-              .slice(0, 5)
-              .map((doc) => `“${String((doc as { title?: unknown }).title ?? doc.id)}”`)
-              .join(', ')
-            throw new APIError(
-              `This file is still embedded in the body of Journal ${bodyMatches.length === 1 ? 'post' : 'posts'} ${titles}. ` +
-                'Remove it from the post body before deleting this file.',
-              400,
-            )
-          }
-          if (!journalPage.hasNextPage) break
         }
 
-        const caseStudyRefs = await req.payload.find({
-          collection: 'case-studies',
-          where: {
-            or: [{ images: { in: [id] } }, { shareImage: { equals: id } }],
-          },
-          limit: 5,
-          depth: 0,
-          req,
-        })
         if (caseStudyRefs.docs.length > 0) {
           const titles = caseStudyRefs.docs
             .map((doc) => `“${String((doc as { title?: unknown }).title ?? doc.id)}”`)
@@ -269,13 +296,6 @@ export const Media: CollectionConfig = {
           )
         }
 
-        const authorRefs = await req.payload.find({
-          collection: 'authors',
-          where: { photo: { equals: id } },
-          limit: 5,
-          depth: 0,
-          req,
-        })
         if (authorRefs.docs.length > 0) {
           const names = authorRefs.docs
             .map((doc) => `“${String((doc as { name?: unknown }).name ?? doc.id)}”`)
