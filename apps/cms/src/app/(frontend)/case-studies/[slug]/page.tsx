@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { CaseStudyPage } from '../../../../components/site/CaseStudyPage'
-import { getCaseStudy, getProductCards, getSiteSettings } from '../../../../lib/content'
+import { getCaseStudy, getProductCardsBySlugs, getSiteSettings } from '../../../../lib/content'
 import { buildArticleMetadata } from '../../../../lib/seo'
 
 /** Rendered per request, like every page here (the layout reads the site settings). */
@@ -40,6 +40,7 @@ export default async function CaseStudyRoute({ params }: Props) {
   const study = await load((await params).slug)
   // The garment cards, for the related garments' studio renders (10 Dec 2026); a database wobble
   // gives none, and the page draws its garment links without pictures.
-  const cards = study.garments.length > 0 ? await getProductCards() : []
+  const garmentSlugs = [...new Set(study.garments.map((garment) => garment.slug))]
+  const cards = garmentSlugs.length > 0 ? await getProductCardsBySlugs(garmentSlugs) : []
   return <CaseStudyPage study={study} cards={cards} />
 }

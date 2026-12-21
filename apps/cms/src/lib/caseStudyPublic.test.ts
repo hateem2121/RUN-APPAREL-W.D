@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   caseStudiesQuery,
+  caseStudiesWithGarmentsQuery,
   caseStudyQuery,
   clientQuotes,
   clientQuotesQuery,
   readPublishedCaseStudies,
+  readPublishedCaseStudiesWithGarments,
   readPublishedCaseStudy,
   readPublishedClientQuotes,
   toCaseStudy,
@@ -118,6 +120,20 @@ describe('the case-study queries and readers', () => {
       pagination: false,
     })
     expect(detailQuery.select).toBeUndefined()
+
+    const indexQuery = caseStudiesWithGarmentsQuery()
+    expect(indexQuery).toEqual({
+      ...listQuery,
+      select: {
+        ...listQuery.select,
+        relatedProducts: true,
+      },
+    })
+    expect(Object.keys(indexQuery.select ?? {})).toHaveLength(18)
+    expect(indexQuery.select).toHaveProperty('relatedProducts', true)
+    for (const excluded of ['challenge', 'whatWeDid', 'result']) {
+      expect(indexQuery.select).not.toHaveProperty(excluded)
+    }
   })
 
   it('list the published case study and not the planted draft, whatever the database does', async () => {
@@ -217,6 +233,35 @@ describe('the case-study queries and readers', () => {
         updatedAt: '2026-10-09T10:00:00.000Z',
       },
     ])
+  })
+
+  it('readPublishedCaseStudiesWithGarments hydrates published garments in one query while excluding story and drafts', async () => {
+    const anonymous = { ...published, id: 1, clientPermission: true, clientNamed: false }
+    const unpermitted = { ...published, id: 4, slug: 'no-permission', clientPermission: false }
+    const rows = [anonymous, unpermitted, plantedDraft]
+
+    const selectingFind = vi.fn(async (args: FindArgs) => {
+      const { docs } = await honestFind(rows)(args)
+      if (!args.select) return { docs }
+      const keys = Object.keys(args.select)
+      return {
+        docs: docs.map((doc) => {
+          const row = doc as Record<string, unknown>
+          return Object.fromEntries(keys.filter((k) => k in row).map((k) => [k, row[k]]))
+        }),
+      }
+    })
+
+    const studies = await readPublishedCaseStudiesWithGarments(selectingFind)
+    expect(selectingFind).toHaveBeenCalledTimes(1)
+    expect(selectingFind.mock.calls[0]?.[0]).toEqual(caseStudiesWithGarmentsQuery())
+    expect(studies.map((s) => s.slug)).toEqual(['cycling-club-kit', 'no-permission'])
+    expect(studies[0]?.garments).toEqual([
+      { name: 'Velocity Performance Tee', href: '/products/rxps/wine', slug: 'rxps' },
+    ])
+    expect(studies[0]?.story).toEqual([])
+    expect(studies[1]?.clientName).toBeNull()
+    expect(studies[1]?.quote).toBeNull()
   })
 })
 

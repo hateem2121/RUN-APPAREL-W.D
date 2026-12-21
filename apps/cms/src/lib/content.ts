@@ -7,6 +7,7 @@ import {
   type CaseStudyView,
   type ClientQuote,
   readPublishedCaseStudies,
+  readPublishedCaseStudiesWithGarments,
   readPublishedCaseStudy,
   readPublishedClientQuotes,
 } from './caseStudyPublic'
@@ -151,6 +152,37 @@ export async function getSiteSettings(): Promise<PublicSiteSettings> {
   })
 }
 
+/** Only the fields read by `toProductCard` and `isAddressableColourway`. */
+const PRODUCT_CARD_SELECT = {
+  slug: true,
+  productName: true,
+  productCode: true,
+  category: true,
+  garmentType: true,
+  shortDescription: true,
+  fabricComposition: true,
+  gsm: true,
+  garmentFit: true,
+  performanceFeatures: { feature: true },
+  posterFallback: true,
+  updatedAt: true,
+  variantMode: true,
+  glbAsset: true,
+  frontCameraOrbit: true,
+  cameraTarget: true,
+  defaultFieldOfView: true,
+  colourways: {
+    active: true,
+    slug: true,
+    displayName: true,
+    hexSwatch: true,
+    variantId: true,
+    renderImage: true,
+    posterPreview: true,
+    glbAsset: true,
+  },
+} as const
+
 /** Every product the viewer can actually serve, in the order the CMS orders them. */
 export async function getProductCards(): Promise<ProductCard[]> {
   if (!drawingToKeep() && productsCache && productsCache.expires > Date.now()) {
@@ -172,35 +204,7 @@ export async function getProductCards(): Promise<ProductCard[]> {
         pagination: false,
         joins: false,
         // Only the fields read by `toProductCard` and `isAddressableColourway`.
-        select: {
-          slug: true,
-          productName: true,
-          productCode: true,
-          category: true,
-          garmentType: true,
-          shortDescription: true,
-          fabricComposition: true,
-          gsm: true,
-          garmentFit: true,
-          performanceFeatures: { feature: true },
-          posterFallback: true,
-          updatedAt: true,
-          variantMode: true,
-          glbAsset: true,
-          frontCameraOrbit: true,
-          cameraTarget: true,
-          defaultFieldOfView: true,
-          colourways: {
-            active: true,
-            slug: true,
-            displayName: true,
-            hexSwatch: true,
-            variantId: true,
-            renderImage: true,
-            posterPreview: true,
-            glbAsset: true,
-          },
-        },
+        select: PRODUCT_CARD_SELECT,
       })
       const value = res.docs
         .map((doc) => toProductCard(doc as unknown as Record<string, unknown>))
@@ -222,6 +226,52 @@ export async function getProductCards(): Promise<ProductCard[]> {
   })
 }
 
+/**
+ * Targeted subset of published product cards for pages that only need specific linked garments
+ * (e.g. case-study index and detail routes). Filters from the warm `productsCache` in memory when
+ * available and not drawing a kept page; otherwise issues one bounded depth-1 query for only those
+ * slugs instead of hydrating up to 200 published products.
+ */
+export async function getProductCardsBySlugs(slugs: readonly string[]): Promise<ProductCard[]> {
+  const uniqueSlugs = [...new Set(slugs.map((slug) => slug.trim()).filter(Boolean))]
+  if (uniqueSlugs.length === 0) return []
+  if (!drawingToKeep() && productsCache && productsCache.expires > Date.now()) {
+    const wanted = new Set(uniqueSlugs)
+    return productsCache.value.filter((card) => wanted.has(card.slug))
+  }
+  const key = `product-cards-by-slugs:${[...uniqueSlugs].sort().join(',')}`
+  return perRender(key, async () => {
+    try {
+      const payload = await client()
+      const res = await payload.find({
+        collection: 'products',
+        where: {
+          and: [{ status: { equals: 'published' } }, { slug: { in: uniqueSlugs } }],
+        },
+        sort: 'sortOrder',
+        limit: uniqueSlugs.length,
+        depth: 1,
+        pagination: false,
+        joins: false,
+        select: PRODUCT_CARD_SELECT,
+      })
+      return res.docs
+        .map((doc) => toProductCard(doc as unknown as Record<string, unknown>))
+        .filter((card): card is ProductCard => card !== null)
+    } catch (err) {
+      void reportCaught('content.products', err)
+      spoilKeptRender()
+      evictPerRender(key)
+      console.error(
+        '[content] products by slugs unavailable:',
+        err,
+        err instanceof Error ? err.cause : undefined,
+      )
+      return []
+    }
+  })
+}
+
 /*
  * The Journal and the case studies (PLAN.md E6), on the same policy as the products above: 60
  * seconds in memory, skipped while drawing a kept page, a failure never cached and never
@@ -233,6 +283,7 @@ export async function getProductCards(): Promise<ProductCard[]> {
 
 let journalCache: Cached<JournalPostView[]> | null = null
 let caseStudiesCache: Cached<CaseStudyView[]> | null = null
+let caseStudiesWithGarmentsCache: Cached<CaseStudyView[]> | null = null
 let clientQuotesCache: Cached<ClientQuote[]> | null = null
 const journalPostCache = new Map<string, Cached<JournalPostView>>()
 const caseStudyCache = new Map<string, Cached<CaseStudyView>>()
@@ -367,15 +418,29 @@ export async function getCaseStudy(slug: string): Promise<Lookup<CaseStudyView>>
 
 /**
  * The case-study list with each study's garments, for the index cards' renders (visual audit,
- * 17 Dec 2026). The list query leaves `relatedProducts` out (#790, kept light for eight routes),
- * so each study comes from its own cached read; a study that read fails keeps its list entry.
+ * 17 Dec 2026). Uses the dedicated single-query index projection (`readPublishedCaseStudiesWithGarments`)
+ * with its own 60-second in-process cache and per-render coalescing key, avoiding the N+1
+ * `getCaseStudy` fan-out while keeping `getCaseStudies()` light for sitemap and other list callers.
  */
 export async function getCaseStudiesWithGarments(): Promise<CaseStudyView[]> {
-  const studies = await getCaseStudies()
-  return Promise.all(
-    studies.map(async (study) => {
-      const own = await getCaseStudy(study.slug)
-      return own.status === 'found' ? own.value : study
-    }),
-  )
+  if (
+    !drawingToKeep() &&
+    caseStudiesWithGarmentsCache &&
+    caseStudiesWithGarmentsCache.expires > Date.now()
+  ) {
+    return caseStudiesWithGarmentsCache.value
+  }
+  return perRender('case-studies-with-garments', async () => {
+    try {
+      const value = await readPublishedCaseStudiesWithGarments(await finder())
+      caseStudiesWithGarmentsCache = { value, expires: Date.now() + TTL_MS }
+      return value
+    } catch (err) {
+      void reportCaught('content.case-studies', err)
+      spoilKeptRender()
+      evictPerRender('case-studies-with-garments')
+      console.error('[content] case studies with garments unavailable:', err)
+      return []
+    }
+  })
 }
