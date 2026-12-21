@@ -91,6 +91,11 @@ export interface AnnotateOptions {
   overrides?: readonly OverlayOverride[]
   /** Garment key the overrides are matched against (usually the file's basename). */
   garment?: string
+  /**
+   * Skip serialising the output GLB and return the input `bytes` unchanged.
+   * Validation, material lookup, and `bytesOut` calculation still run.
+   */
+  dryRun?: boolean
 }
 
 export interface AnnotateResult {
@@ -128,10 +133,53 @@ interface Chunks {
   bin: Uint8Array | null
 }
 
+function assertGlbHeader(bytes: Uint8Array): void {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  if (bytes.byteLength < 12 || view.getUint32(0, true) !== MAGIC_GLTF)
+    throw new Error('not a GLB: bad magic')
+  const total = Math.min(view.getUint32(8, true), bytes.byteLength)
+  let offset = 12
+  while (offset + 8 <= total) {
+    const length = view.getUint32(offset, true)
+    const type = view.getUint32(offset + 4, true)
+    const start = offset + 8
+    if (type === CHUNK_JSON) return
+    offset = start + length + ((4 - (length % 4)) % 4)
+  }
+  throw new Error('GLB has no JSON chunk')
+}
+
+function readBinChunk(bytes: Uint8Array): Uint8Array | null {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  if (bytes.byteLength < 12 || view.getUint32(0, true) !== MAGIC_GLTF)
+    throw new Error('not a GLB: bad magic')
+  const total = Math.min(view.getUint32(8, true), bytes.byteLength)
+  let offset = 12
+  while (offset + 8 <= total) {
+    const length = view.getUint32(offset, true)
+    const type = view.getUint32(offset + 4, true)
+    const start = offset + 8
+    if (type === CHUNK_BIN) return bytes.subarray(start, start + length)
+    offset = start + length + ((4 - (length % 4)) % 4)
+  }
+  return null
+}
+
+function asBufferView(bytes: Uint8Array): Buffer {
+  return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+}
+
+function glbByteLength(jsonBytesLength: number, bin: Uint8Array | null): number {
+  const jsonPad = (4 - (jsonBytesLength % 4)) % 4
+  const binPad = bin ? (4 - (bin.length % 4)) % 4 : 0
+  return 12 + 8 + jsonBytesLength + jsonPad + (bin ? 8 + bin.length + binPad : 0)
+}
+
 function readGlb(bytes: Uint8Array): Chunks {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  if (view.getUint32(0, true) !== MAGIC_GLTF) throw new Error('not a GLB: bad magic')
-  const total = view.getUint32(8, true)
+  if (bytes.byteLength < 12 || view.getUint32(0, true) !== MAGIC_GLTF)
+    throw new Error('not a GLB: bad magic')
+  const total = Math.min(view.getUint32(8, true), bytes.byteLength)
   let offset = 12
   let json: Record<string, unknown> | null = null
   let bin: Uint8Array | null = null
@@ -152,7 +200,7 @@ function writeGlb(json: Record<string, unknown>, bin: Uint8Array | null): Uint8A
   const jsonBytes = new TextEncoder().encode(JSON.stringify(json))
   const jsonPad = (4 - (jsonBytes.length % 4)) % 4
   const binPad = bin ? (4 - (bin.length % 4)) % 4 : 0
-  const total = 12 + 8 + jsonBytes.length + jsonPad + (bin ? 8 + bin.length + binPad : 0)
+  const total = glbByteLength(jsonBytes.length, bin)
   const out = new Uint8Array(total)
   const view = new DataView(out.buffer)
   view.setUint32(0, MAGIC_GLTF, true)
@@ -199,9 +247,7 @@ export function annotateGlbOverlays(
   const alphaModes = options.alphaModes ?? ALL_ALPHA_MODES
   const overrides = options.overrides ?? []
   const garment = options.garment ?? ''
-  const { json, bin } = readGlb(bytes)
-  const materials = (json.materials as GltfMaterial[] | undefined) ?? []
-  const meshes = (json.meshes as GltfMesh[] | undefined) ?? []
+  const dryRun = options.dryRun ?? false
 
   const overrideFor = (name: string): OverlayOverride | undefined =>
     overrides.find((o) => o.material === name && (!o.garment || o.garment === garment))
@@ -242,6 +288,35 @@ export function annotateGlbOverlays(
     }
     chosen.push(reading)
   }
+
+  const staleOverrides = overrides.filter(
+    (o) => !used.has(o) && (!o.garment || o.garment === garment),
+  )
+
+  if (chosen.length === 0) {
+    assertGlbHeader(bytes)
+    return {
+      bytes,
+      result: {
+        flagged: [],
+        overlayPrimitives: 0,
+        measured: readings.length,
+        overlayReadings,
+        skippedByAlphaMode,
+        threadIgnored,
+        review,
+        staleOverrides,
+        clones: 0,
+        binIdentical: true,
+        bytesIn: bytes.length,
+        bytesOut: bytes.length,
+      },
+    }
+  }
+
+  const { json, bin } = readGlb(bytes)
+  const materials = (json.materials as GltfMaterial[] | undefined) ?? []
+  const meshes = (json.meshes as GltfMesh[] | undefined) ?? []
 
   // Map each chosen primitive to its raw-JSON primitive, and assert the two agree.
   // gltf-transform preserves mesh and primitive ORDER, but "preserves" is exactly the
@@ -356,13 +431,54 @@ export function annotateGlbOverlays(
     })
   }
 
+  if (flagged.length === 0 && clones === 0) {
+    return {
+      bytes,
+      result: {
+        flagged,
+        overlayPrimitives: overlayPrimitives.length,
+        measured: readings.length,
+        overlayReadings,
+        skippedByAlphaMode,
+        threadIgnored,
+        review,
+        staleOverrides,
+        clones,
+        binIdentical: true,
+        bytesIn: bytes.length,
+        bytesOut: bytes.length,
+      },
+    }
+  }
+
+  if (dryRun) {
+    const jsonBytesLength = Buffer.byteLength(JSON.stringify(json), 'utf8')
+    return {
+      bytes,
+      result: {
+        flagged,
+        overlayPrimitives: overlayPrimitives.length,
+        measured: readings.length,
+        overlayReadings,
+        skippedByAlphaMode,
+        threadIgnored,
+        review,
+        staleOverrides,
+        clones,
+        binIdentical: true,
+        bytesIn: bytes.length,
+        bytesOut: glbByteLength(jsonBytesLength, bin),
+      },
+    }
+  }
+
   const out = writeGlb(json, bin)
-  const after = readGlb(out)
+  const afterBin = readBinChunk(out)
   const binIdentical =
     !bin ||
-    (!!after.bin &&
-      after.bin.length === bin.length &&
-      Buffer.from(after.bin).equals(Buffer.from(bin)))
+    (!!afterBin &&
+      afterBin.length === bin.length &&
+      asBufferView(afterBin).equals(asBufferView(bin)))
 
   return {
     bytes: out,
@@ -374,9 +490,7 @@ export function annotateGlbOverlays(
       skippedByAlphaMode,
       threadIgnored,
       review,
-      staleOverrides: overrides.filter(
-        (o) => !used.has(o) && (!o.garment || o.garment === garment),
-      ),
+      staleOverrides,
       clones,
       binIdentical,
       bytesIn: bytes.length,

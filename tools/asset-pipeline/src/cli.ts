@@ -441,6 +441,7 @@ async function main(): Promise<void> {
         ;({ bytes, result } = annotateGlbOverlays(new Uint8Array(await readFile(file)), readings, {
           garment: name,
           overrides,
+          dryRun: outDir === undefined,
           ...(alphaModes ? { alphaModes } : {}),
         }))
       } catch (error) {
