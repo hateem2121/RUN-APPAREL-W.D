@@ -160,7 +160,11 @@ describe("the first screen drawn by the Worker says and links what the app's pag
     const img = copy.querySelector('img.stage__placeholder')
     expect(img?.getAttribute('src')).toBe(`${POSTER}?seam=1`)
     expect(img?.getAttribute('crossorigin')).toBe('anonymous')
+    expect(copy.querySelectorAll('h1')).toHaveLength(1)
     expect(copy.querySelector('h1')?.textContent).toBe('kaizen <Match> Ball & Co')
+    expect(copy.querySelector('.content .product-info p.display.display--hero')?.textContent).toBe(
+      'kaizen <Match> Ball & Co',
+    )
     expect(copy.querySelectorAll('script')).toHaveLength(0)
     expect(firstScreenMarkup(payload({ glbUrl: null }), 'en')).toBe('')
     expect(firstScreenMarkup(payload({ poster: null }), 'en')).toBe('')

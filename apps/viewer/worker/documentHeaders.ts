@@ -29,6 +29,9 @@ export const DOCUMENT_ISOLATION: Readonly<Record<string, string>> = {
   'cross-origin-resource-policy': 'same-origin',
 }
 
+/** Machine-readable site index discovery header (RFC 8288), matching `apps/cms/next.config.mjs`. */
+export const LLMS_TXT_LINK = '</llms.txt>; rel="alternate"; type="text/markdown"'
+
 /** 200 or the branded 404, and HTML. A 304 has no body and is returned untouched. */
 export function isDocumentResponse(response: Response): boolean {
   return (
@@ -42,5 +45,6 @@ export function withDocumentIsolation(response: Response): Response {
   // `new Response(body, response)` copies every header `_headers` applied (noTransform.ts).
   const next = new Response(response.body, response)
   for (const [key, value] of Object.entries(DOCUMENT_ISOLATION)) next.headers.set(key, value)
+  next.headers.append('Link', LLMS_TXT_LINK)
   return next
 }

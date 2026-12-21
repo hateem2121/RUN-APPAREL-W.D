@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ViewerApiSuccess } from '@run-apparel/shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { LLMS_TXT_LINK } from './documentHeaders'
 import worker from './index'
 import { RU_SHELL, SHELL_SELECTORS } from './pageLanguage'
 import { RUSSIAN_ASSETS } from './russianAssets'
@@ -641,15 +642,25 @@ describe('crawler garment fetch handler', () => {
         | { '@type': string; itemListElement: Array<{ item: string }> }
         | undefined
       expect(breadcrumb?.itemListElement.at(-1)?.item).toBe(expectedCanonical)
-      const webPage = parsedJsonLd.find((node) => node['@type'] === 'WebPage')
+      const graphBlock = parsedJsonLd.find((node) => Array.isArray(node['@graph'])) as
+        | { '@context': string; '@graph': Array<Record<string, unknown>> }
+        | undefined
+      expect(graphBlock?.['@context']).toBe('https://schema.org')
+      const webPage = graphBlock?.['@graph'].find((node) => node['@type'] === 'WebPage')
       expect(webPage).toMatchObject({
-        '@context': 'https://schema.org',
         '@type': 'WebPage',
         '@id': `${expectedCanonical}#page`,
         url: expectedCanonical,
         inLanguage: reqUrl.includes('/ru/') ? 'ru' : 'en',
         publisher: { '@id': 'https://wear-run.com/#organization' },
         about: { '@id': 'https://wear-run.com/#organization' },
+      })
+      const org = graphBlock?.['@graph'].find((node) => node['@type'] === 'Organization')
+      expect(org).toEqual({
+        '@type': 'Organization',
+        '@id': 'https://wear-run.com/#organization',
+        name: 'RUN APPAREL',
+        url: 'https://wear-run.com',
       })
       // Plain-text colourways list with no sibling <a href> links (#871); translated on /ru (#884).
       expect(html).toContain(
@@ -662,6 +673,54 @@ describe('crawler garment fetch handler', () => {
       expect(res.headers.get('cache-control')).toContain('no-transform')
     }
   })
+
+  it.each([
+    ['Google-Extended', 'Google-Extended'],
+    [
+      'Claude-Agent',
+      'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-Agent/1.0)',
+    ],
+  ])(
+    'serves full crawler SSR HTML with public cache, canonical, hreflang, JSON-LD @graph, and llms.txt discovery to %s on EN and RU pages',
+    async (_label, ua) => {
+      for (const reqUrl of [
+        'https://wear-run.com/products/rxps/wine',
+        'https://wear-run.com/ru/products/rxps/wine',
+      ]) {
+        const res = await worker.fetch(
+          new Request(reqUrl, { headers: { 'user-agent': ua } }),
+          realHtmlEnv(multiColourPayload('wine')) as never,
+          stubCtx(),
+        )
+        const html = await res.text()
+        const doc = new DOMParser().parseFromString(html, 'text/html')
+
+        expect(res.status).toBe(200)
+        expect(res.headers.get('cache-control')).toContain('public')
+        expect(res.headers.get('vary')).toContain('User-Agent')
+        expect(res.headers.get('link')).toContain(LLMS_TXT_LINK)
+        expect(doc.querySelector('title')?.textContent).toContain('X-MILO PRO SKIN-SUIT')
+        expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(reqUrl)
+        expect(doc.querySelectorAll('link[rel="alternate"][hreflang]')).toHaveLength(3)
+        expect(
+          doc.querySelector('link[rel="alternate"][type="text/markdown"]')?.getAttribute('href'),
+        ).toBe('/llms.txt')
+        const jsonLdScripts = Array.from(doc.querySelectorAll('script[type="application/ld+json"]'))
+        expect(jsonLdScripts).toHaveLength(2)
+        const graphBlock = jsonLdScripts
+          .map((s) => JSON.parse(s.textContent ?? '{}') as Record<string, unknown>)
+          .find((node) => Array.isArray(node['@graph'])) as
+          | { '@graph': Array<Record<string, unknown>> }
+          | undefined
+        expect(graphBlock?.['@graph'].find((n) => n['@type'] === 'Organization')).toEqual({
+          '@type': 'Organization',
+          '@id': 'https://wear-run.com/#organization',
+          name: 'RUN APPAREL',
+          url: 'https://wear-run.com',
+        })
+      }
+    },
+  )
 
   it('emits default canonical and hreflang on retired-colourway fallback crawler GET', async () => {
     const res = await worker.fetch(
@@ -1045,6 +1104,29 @@ describe('visitor garment fetch handler (Russian preloads and single-pass HTMLRe
     const inTime = await (await page(makeEnv())).text()
     expect(inTime).toMatch(/<div id="root"><div class="page first-screen" data-first-screen="">/)
     expect(inTime).toContain('X-MILO PRO SKIN-SUIT')
+    const inTimeDoc = new DOMParser().parseFromString(inTime, 'text/html')
+    expect(inTimeDoc.querySelectorAll('h1')).toHaveLength(1)
+    expect(inTimeDoc.querySelector('h1')?.textContent).toContain('SKIN-SUIT')
+
+    // Non-poster garment: firstScreenMarkup returns '', so withPersonPayload appends one fallback <h1>.
+    const noPosterPayload = samplePayload()
+    noPosterPayload.selectedColourway.poster = null
+    noPosterPayload.colourways[0]!.poster = null
+    const noPosterHtml = await (
+      await page(
+        makeEnv({
+          cmsResponse: new Response(JSON.stringify(noPosterPayload), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+        }),
+      )
+    ).text()
+    expect(noPosterHtml).not.toContain('data-first-screen')
+    const noPosterDoc = new DOMParser().parseFromString(noPosterHtml, 'text/html')
+    expect(noPosterDoc.querySelectorAll('h1')).toHaveLength(1)
+    expect(noPosterDoc.querySelector('h1')?.textContent).toBe('X-MILO PRO SKIN-SUIT')
+
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const late = await (
       await page(makeEnv({ cmsResponse: new Response('Unavailable', { status: 503 }) }))
@@ -1079,7 +1161,8 @@ describe('visitor garment fetch handler (Russian preloads and single-pass HTMLRe
     expect(res.headers.get('last-modified')).toBeNull()
     expect(res.headers.get('cache-control')).toBe('private, max-age=0, no-transform')
     expect(res.headers.get('vary')).toContain('User-Agent')
-    expect(res.headers.get('link')).toBeNull()
+    expect(res.headers.get('link')).toBe(LLMS_TXT_LINK)
+    expect(res.headers.get('link')).not.toContain('/api/public/viewer/')
     expect(res.headers.get('content-security-policy')).toBe("default-src 'self'")
   })
 
@@ -1100,6 +1183,7 @@ describe('visitor garment fetch handler (Russian preloads and single-pass HTMLRe
     expect(appended).toContain(RUSSIAN_ASSETS.css)
     expect(appended).not.toContain('viewer-payload')
     expect(res.headers.get('link')).toContain('/api/public/viewer/rxps/wine')
+    expect(res.headers.get('link')).toContain(LLMS_TXT_LINK)
     expect(res.headers.get('cache-control')).toContain('no-transform')
   })
 
@@ -1199,7 +1283,8 @@ describe('visitor garment fetch handler (Russian preloads and single-pass HTMLRe
       expect(appended).toContain('rel="preload" as="image"')
       expect(appended).toContain('id="viewer-payload"')
       expect(appended).toContain('data-for="person"')
-      expect(res.headers.get('link')).toBeNull()
+      expect(res.headers.get('link')).toBe(LLMS_TXT_LINK)
+      expect(res.headers.get('link')).not.toContain('/api/public/viewer/')
       expect(res.headers.get('etag')).toBeNull()
       expect(res.headers.get('last-modified')).toBeNull()
     } finally {

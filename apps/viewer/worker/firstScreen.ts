@@ -74,14 +74,20 @@ export function firstScreenMarkup(payload: ViewerApiSuccess, lang: Locale): stri
 
   // ProductIdentityFields. Beside the garment, index.html's first script measures where the three
   // lines end and adds "Read more" (its words here), as ProductIdentity.tsx will.
-  const identity = (clamped: boolean) =>
-    '<div class="product-info__labels">' +
-    `<span class="label">[ ${text(category.toUpperCase())} / <span translate="no">${text(product.productCode)}</span> ]</span>` +
-    `<span class="label product-info__colour">[ ${text(w.colourwayCount)} ${String(index + 1).padStart(2, '0')} / ${text(colour.displayName.toUpperCase())} ]</span>` +
-    '</div>' +
-    `<h1 class="display display--hero" translate="no">${accentFirst(product.productName)}</h1>` +
-    `<p class="product-info__statement"${clamped ? ` id="first-screen-statement" data-clamped="" data-more="${attr(w.readMore)}"` : ''}>${text(description)}</p>` +
-    `<p class="product-info__colour-note">${text(w.colourwaysAreExamples)}</p>`
+  // Only the aside copy emits <h1> so the document has a single h1; the stacked copy uses <p>
+  // with the same `.display.display--hero` class.
+  const identity = (clamped: boolean) => {
+    const titleTag = clamped ? 'h1' : 'p'
+    return (
+      '<div class="product-info__labels">' +
+      `<span class="label">[ ${text(category.toUpperCase())} / <span translate="no">${text(product.productCode)}</span> ]</span>` +
+      `<span class="label product-info__colour">[ ${text(w.colourwayCount)} ${String(index + 1).padStart(2, '0')} / ${text(colour.displayName.toUpperCase())} ]</span>` +
+      '</div>' +
+      `<${titleTag} class="display display--hero" translate="no">${accentFirst(product.productName)}</${titleTag}>` +
+      `<p class="product-info__statement"${clamped ? ` id="first-screen-statement" data-clamped="" data-more="${attr(w.readMore)}"` : ''}>${text(description)}</p>` +
+      `<p class="product-info__colour-note">${text(w.colourwaysAreExamples)}</p>`
+    )
+  }
   // ColourwayTabs as a picture of itself: choosing a colour needs the app.
   const colours =
     '<section class="colourways is-inview" aria-hidden="true">' +

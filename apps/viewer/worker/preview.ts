@@ -690,14 +690,24 @@ function buildWebPageJsonLd(context: {
   const organization = { '@id': `${SITE_ORIGIN}/#organization` }
   const data = {
     '@context': 'https://schema.org',
-    '@type': 'WebPage',
-    '@id': `${context.url}#page`,
-    url: context.url,
-    name: context.name,
-    description: context.description,
-    inLanguage: context.lang,
-    publisher: organization,
-    about: organization,
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        '@id': `${context.url}#page`,
+        url: context.url,
+        name: context.name,
+        description: context.description,
+        inLanguage: context.lang,
+        publisher: organization,
+        about: organization,
+      },
+      {
+        '@type': 'Organization',
+        '@id': `${SITE_ORIGIN}/#organization`,
+        name: 'RUN APPAREL',
+        url: SITE_ORIGIN,
+      },
+    ],
   }
   return JSON.stringify(data).replace(/</g, '\\u003c')
 }

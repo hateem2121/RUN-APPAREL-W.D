@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CRAWLER } from '../../viewer/worker/crawlerAgents'
-import { AI_CRAWLER_UAS } from '../htmlLimitedBots.mjs'
+import { AI_CRAWLER_UAS, GOOGLE_EXTENDED } from '../htmlLimitedBots.mjs'
 
 /**
  * Every AI agent the website names must also get the garment pages' robot copy.
@@ -16,7 +16,7 @@ import { AI_CRAWLER_UAS } from '../htmlLimitedBots.mjs'
  * to sit elsewhere in its full string.
  */
 describe('the garment pages recognise every AI agent the website names', () => {
-  it.each(AI_CRAWLER_UAS)('%s', (agent) => {
+  it.each([...AI_CRAWLER_UAS, GOOGLE_EXTENDED, 'Claude-Agent'])('%s', (agent) => {
     expect(CRAWLER.test(agent)).toBe(true)
   })
 })

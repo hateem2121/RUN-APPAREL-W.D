@@ -403,6 +403,19 @@ function withPersonPayload(
         el.setInnerContent(firstScreen, { html: true })
       },
     })
+  } else {
+    // Garments without a 3D model or poster keep the opening screen, so emit a single visually
+    // hidden <h1> inside #root (replaced when React mounts) to preserve one-H1 document semantics.
+    const productName = payload.product.productName.trim()
+    if (productName) {
+      rewriter.on('div#root', {
+        element(el) {
+          el.append(`<h1 class="visually-hidden" translate="no">${attr(productName)}</h1>`, {
+            html: true,
+          })
+        },
+      })
+    }
   }
   const transformed = rewriter.transform(asset)
   return new Response(transformed.body, {

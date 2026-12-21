@@ -55,6 +55,7 @@ export const CRAWLER = new RegExp(
     // triggers by asking a question come first.
     'chatgpt-user',
     'claude-user',
+    'claude-agent',
     'perplexity-user',
     'amzn-user',
     'mistralai-user',
@@ -66,6 +67,9 @@ export const CRAWLER = new RegExp(
     // before only because its help link reads `.../crawlers-fetchers/google-agent`: the word
     // "crawler" inside a URL. Google may change that link, and the name is the stable part.
     'google-agent',
+    // Explicitly allowed for Gemini app grounding under owner decisions D54 and D56
+    // (`apps/cms/htmlLimitedBots.mjs` exports it as `GOOGLE_EXTENDED`).
+    'google-extended',
     // Indexers and the rest.
     'mistralai-index',
     'meta-webindexer',
