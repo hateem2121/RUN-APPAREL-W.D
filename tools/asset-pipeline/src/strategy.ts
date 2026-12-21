@@ -50,7 +50,7 @@ import type { GlbDescription, GlbFamily } from './describe'
  * different at normal viewing distance and visible only at a 5-degree macro crop.
  * Artwork keeps its own higher cap and quality, so fabric pays and graphics do not.
  */
-const TEXTURE_FAMILY_FLAGS: readonly string[] = [
+export const TEXTURE_FAMILY_FLAGS: readonly string[] = [
   '--max-texture',
   '2048',
   // A cut-out's picture is spared the 2048 above (2026-09-27): the X-MILO PRO BIB's

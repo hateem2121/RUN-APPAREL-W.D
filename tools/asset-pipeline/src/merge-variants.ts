@@ -4,15 +4,8 @@ import type { Document, Material, Primitive } from '@gltf-transform/core'
 import { KHRMaterialsVariants } from '@gltf-transform/extensions'
 import { copyToDocument } from '@gltf-transform/functions'
 import { createIO, readGlb } from './io'
-import {
-  DEFAULT_ARTWORK_MAX_TEXTURE,
-  DEFAULT_ARTWORK_TEXTURE_QUALITY,
-  DEFAULT_MAX_TEXTURE,
-  DEFAULT_TEXTURE_QUALITY,
-  type OptimizeOptions,
-  finiteNumber,
-  optimizeDocument,
-} from './optimize'
+import { type OptimizeOptions, optimizeDocument } from './optimize'
+import { parseOptimizeFlags } from './optimize-flags'
 
 export interface MergeInput {
   /** Path to one raw per-colourway GLB (e.g. n001-navy.glb). */
@@ -64,91 +57,46 @@ export interface ParsedMergeArgs {
  * `--meshopt`. `--no-webp` disables texture re-encoding.
  */
 export function parseMergeArgs(rest: string[]): ParsedMergeArgs {
+  // Shared with parseOptimizeArgs via optimize-flags.ts: the two commands share one
+  // compression policy, so a flag that works on `optimize` has to work here too.
+  //
+  // Until 2026-08-29 this function kept its own copy of the flag loop while SIX flags
+  // were missing — --artwork-quality, --artwork-max-texture, --stitch, --stitch-error,
+  // --data-max-texture and --no-pbr-normalize — and later drifted by four more
+  // (--cutout-max-texture, --normal-scale, --decimate-artwork, --no-uv-remap). The
+  // failure is silent-looking and confusing: an unrecognised token falls through to the
+  // positional branch below and is reported as a malformed <file>=<VARIANT-ID>, or
+  // silently pushed into `inputs` under --from-cms. Delegating to parseOptimizeFlags
+  // eliminates the duplicate loop; parity is pinned in pipeline.test.ts from the
+  // exported flag lists.
+  const { options, out, unconsumed } = parseOptimizeFlags(rest)
   const inputs: MergeInput[] = []
-  let out: string | null = null
   // Resolved before the main loop, not inside it: otherwise
   // `merge a.glb b.glb --from-cms n001` would reject "a.glb" for having no
   // `=VARIANT-ID` simply because the flag had not been reached yet. Flag order
   // on a command line should never change what it means.
-  const fromCmsIndex = rest.indexOf('--from-cms')
-  const fromCms = fromCmsIndex === -1 ? null : (rest[fromCmsIndex + 1] ?? null)
-  let texture: OptimizeOptions['texture'] = 'webp'
-  let geometry: OptimizeOptions['geometry'] = 'none'
-  let maxTextureSize = DEFAULT_MAX_TEXTURE
-  let textureQuality = DEFAULT_TEXTURE_QUALITY
-  // Solid fabric is the safe default for apparel; sheer garments opt out.
-  let opaque = true
-  let artworkTextureQuality = DEFAULT_ARTWORK_TEXTURE_QUALITY
-  let artworkMaxTextureSize = DEFAULT_ARTWORK_MAX_TEXTURE
-  let normalizePbrOption: boolean | undefined
-  let simplify: number | undefined
-  // Must stay in step with parseOptimizeArgs: the two commands share one
-  // compression policy, so a flag that works on `optimize` has to work here too.
-  //
-  // This comment made exactly that claim until 2026-08-29 while SIX flags were
-  // missing — --artwork-quality, --artwork-max-texture, --stitch, --stitch-error,
-  // --data-max-texture and --no-pbr-normalize. The failure is silent-looking and
-  // confusing: an unrecognised token falls through to the positional branch below
-  // and is reported as a malformed <file>=<VARIANT-ID>, so the error names the
-  // wrong thing entirely. Three of the six are in shrinkFlagsFor('fidelity'), so
-  // the flag list every production shrink job uses could not be passed to `merge`.
-  // Pinned now by a per-flag table in pipeline.test.ts with parseOptimizeArgs as
-  // its positive control.
-  let simplifyError: number | undefined
-  let simplifyUvWeight: number | undefined
-  let simplifyNormalWeight: number | undefined
-  let stitch: number | undefined
-  let stitchError: number | undefined
-  let dataMaxTextureSize: number | undefined
+  const fromCmsIndex = unconsumed.indexOf('--from-cms')
+  const fromCms = fromCmsIndex === -1 ? null : (unconsumed[fromCmsIndex + 1] ?? null)
 
-  for (let i = 0; i < rest.length; i++) {
-    const arg = rest[i]!
-    if (arg === '--out') out = rest[++i] ?? null
-    else if (arg === '--from-cms')
+  for (let i = 0; i < unconsumed.length; i++) {
+    const arg = unconsumed[i]!
+    if (arg === '--from-cms') {
       i++ // value already read above
-    else if (arg === '--draco') geometry = 'draco'
-    else if (arg === '--meshopt') geometry = 'meshopt'
-    else if (arg === '--no-webp' || arg === '--no-textures') texture = 'none'
-    else if (arg === '--webp') texture = 'webp'
-    else if (arg === '--ktx2') texture = 'ktx2'
-    // finiteNumber, not Number(): 390ff27 fixed exactly this in parseOptimizeArgs
-    // and left merge behind, so `--quality garbage` became NaN and was used as a
-    // real value. The old `?? DEFAULT_MAX_TEXTURE` spelling looked like a guard
-    // and was not — it only caught a MISSING token, never a malformed one, and it
-    // silently turned a typo into a default nobody asked for.
-    else if (arg === '--max-texture') maxTextureSize = finiteNumber(rest[++i], '--max-texture')
-    else if (arg === '--quality') textureQuality = finiteNumber(rest[++i], '--quality')
-    else if (arg === '--artwork-quality')
-      artworkTextureQuality = finiteNumber(rest[++i], '--artwork-quality')
-    else if (arg === '--artwork-max-texture')
-      artworkMaxTextureSize = finiteNumber(rest[++i], '--artwork-max-texture')
-    else if (arg === '--simplify') simplify = finiteNumber(rest[++i], '--simplify')
-    else if (arg === '--simplify-error') simplifyError = finiteNumber(rest[++i], '--simplify-error')
-    else if (arg === '--uv-weight') simplifyUvWeight = finiteNumber(rest[++i], '--uv-weight')
-    else if (arg === '--normal-weight')
-      simplifyNormalWeight = finiteNumber(rest[++i], '--normal-weight')
-    else if (arg === '--stitch') stitch = finiteNumber(rest[++i], '--stitch')
-    else if (arg === '--stitch-error') stitchError = finiteNumber(rest[++i], '--stitch-error')
-    else if (arg === '--data-max-texture')
-      dataMaxTextureSize = finiteNumber(rest[++i], '--data-max-texture')
-    else if (arg === '--opaque') opaque = true
-    else if (arg === '--no-opaque' || arg === '--keep-transparency') opaque = false
-    else if (arg === '--no-pbr-normalize') normalizePbrOption = false
-    else {
-      const eq = arg.lastIndexOf('=')
-      if (eq === -1) {
-        if (!fromCms) {
-          throw new Error(
-            `Expected <file.glb>=<VARIANT-ID>, got "${arg}". ` +
-              'Either add "=<VARIANT-ID>", or pass --from-cms <product-slug> and list the files ' +
-              'in the same order as that product’s colours.',
-          )
-        }
-        // Name filled in positionally from the CMS plan by the caller.
-        inputs.push({ file: arg, variantName: '' })
-      } else {
-        inputs.push({ file: arg.slice(0, eq), variantName: arg.slice(eq + 1) })
+      continue
+    }
+    const eq = arg.lastIndexOf('=')
+    if (eq === -1) {
+      if (!fromCms) {
+        throw new Error(
+          `Expected <file.glb>=<VARIANT-ID>, got "${arg}". ` +
+            'Either add "=<VARIANT-ID>", or pass --from-cms <product-slug> and list the files ' +
+            'in the same order as that product’s colours.',
+        )
       }
+      // Name filled in positionally from the CMS plan by the caller.
+      inputs.push({ file: arg, variantName: '' })
+    } else {
+      inputs.push({ file: arg.slice(0, eq), variantName: arg.slice(eq + 1) })
     }
   }
 
@@ -156,23 +104,7 @@ export function parseMergeArgs(rest: string[]): ParsedMergeArgs {
     inputs,
     out,
     fromCms,
-    options: {
-      texture,
-      geometry,
-      maxTextureSize,
-      textureQuality,
-      artworkTextureQuality,
-      artworkMaxTextureSize,
-      opaque,
-      normalizePbr: normalizePbrOption,
-      simplify,
-      simplifyError,
-      simplifyUvWeight,
-      simplifyNormalWeight,
-      stitch,
-      stitchError,
-      dataMaxTextureSize,
-    },
+    options,
   }
 }
 

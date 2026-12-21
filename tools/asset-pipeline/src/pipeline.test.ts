@@ -23,6 +23,8 @@ import {
   parseOptimizeArgs,
   solidifyMaterials,
 } from './optimize'
+import { OPTIMIZE_BOOLEAN_FLAGS, OPTIMIZE_VALUE_FLAGS } from './optimize-flags'
+import { TEXTURE_FAMILY_FLAGS, refineFlagsForFamily } from './strategy'
 import { shrinkFlagsFor } from '../../../packages/shared/src/shrink'
 import { uvRemapOf } from './uv-remap'
 import {
@@ -1177,27 +1179,102 @@ describe('parseMergeArgs — compression flags', () => {
   // production actually uses. `shrinkFlagsFor('fidelity')` contains --stitch,
   // --stitch-error and --data-max-texture, so the exact arguments every shrink
   // job runs could not be passed to `merge` at all.
-  const OPTIMIZE_VALUE_FLAGS: readonly (readonly [string, string])[] = [
-    ['--max-texture', '4096'],
-    ['--quality', '75'],
-    ['--artwork-quality', '95'],
-    ['--artwork-max-texture', '4096'],
-    ['--simplify', '0.05'],
-    ['--simplify-error', '0.0002'],
-    ['--uv-weight', '2'],
-    ['--normal-weight', '1'],
-    ['--stitch', '0.03'],
-    ['--stitch-error', '0.0005'],
-    ['--data-max-texture', '2048'],
-  ]
+  //
+  // Driven directly from the canonical exported lists in optimize-flags.ts so a
+  // newly added flag is covered here automatically without updating a static copy.
+  const SAMPLE_VALUE_FOR_FLAG: Record<(typeof OPTIMIZE_VALUE_FLAGS)[number], string> = {
+    '--out': 'out.glb',
+    '--max-texture': '4096',
+    '--quality': '75',
+    '--artwork-quality': '95',
+    '--artwork-max-texture': '4096',
+    '--simplify': '0.05',
+    '--simplify-error': '0.0002',
+    '--uv-weight': '2',
+    '--normal-weight': '1',
+    '--stitch': '0.03',
+    '--stitch-error': '0.0005',
+    '--data-max-texture': '2048',
+    '--cutout-max-texture': '4096',
+    '--normal-scale': '0.5',
+  }
 
-  it.each(OPTIMIZE_VALUE_FLAGS)('accepts %s, exactly as optimize does', (flag, value) => {
-    // parseOptimizeArgs is the positive control: if IT rejects the flag the
-    // table is wrong, not the parser under test.
-    expect(() => parseOptimizeArgs(['in.glb', flag, value])).not.toThrow()
-    const parsed = parseMergeArgs([flag, value, 'a.glb=N001-A'])
-    expect(parsed.inputs).toHaveLength(1)
-    expect(parsed.inputs[0]).toEqual({ file: 'a.glb', variantName: 'N001-A' })
+  it.each(OPTIMIZE_VALUE_FLAGS)('accepts value flag %s, exactly as optimize does', (flag) => {
+    const value = SAMPLE_VALUE_FOR_FLAG[flag]
+    expect(() => assertFlagsOnly([flag, value])).not.toThrow()
+    const optimized = parseOptimizeArgs(['in.glb', flag, value])
+    const merged = parseMergeArgs([flag, value, 'a.glb=N001-A'])
+    expect(merged.inputs).toEqual([{ file: 'a.glb', variantName: 'N001-A' }])
+    expect(merged.out).toBe(optimized.out)
+    expect(merged.options).toEqual(optimized.options)
+
+    const mergedFromCms = parseMergeArgs(['--from-cms', 'n001', flag, value, 'a.glb'])
+    expect(mergedFromCms.inputs).toEqual([{ file: 'a.glb', variantName: '' }])
+    expect(mergedFromCms.options).toEqual(optimized.options)
+  })
+
+  it.each(OPTIMIZE_BOOLEAN_FLAGS)('accepts boolean flag %s, exactly as optimize does', (flag) => {
+    expect(() => assertFlagsOnly([flag])).not.toThrow()
+    const optimized = parseOptimizeArgs(['in.glb', flag])
+    const merged = parseMergeArgs([flag, 'a.glb=N001-A'])
+    expect(merged.inputs).toEqual([{ file: 'a.glb', variantName: 'N001-A' }])
+    expect(merged.options).toEqual(optimized.options)
+
+    const mergedFromCms = parseMergeArgs(['--from-cms', 'n001', flag, 'a.glb'])
+    expect(mergedFromCms.inputs).toEqual([{ file: 'a.glb', variantName: '' }])
+    expect(mergedFromCms.options).toEqual(optimized.options)
+  })
+
+  it('accepts TEXTURE_FAMILY_FLAGS and refineFlagsForFamily("texture") identically to optimize', () => {
+    const refined = refineFlagsForFamily(shrinkFlagsFor('balanced'), 'texture')
+    for (const flags of [TEXTURE_FAMILY_FLAGS, refined]) {
+      const optimized = parseOptimizeArgs(['in.glb', ...flags])
+      const merged = parseMergeArgs([...flags, 'a.glb=N001-A', 'b.glb=N001-B'])
+      expect(merged.inputs).toEqual([
+        { file: 'a.glb', variantName: 'N001-A' },
+        { file: 'b.glb', variantName: 'N001-B' },
+      ])
+      expect(merged.options).toEqual(optimized.options)
+      expect(merged.options.cutoutMaxTextureSize).toBe(4096)
+    }
+  })
+
+  it('enforces the same --normal-scale (0, 1] range check as optimize', () => {
+    for (const bad of ['0', '-0.5', '1.5']) {
+      expect(() => parseOptimizeArgs(['in.glb', '--normal-scale', bad])).toThrow(
+        /--normal-scale must be above 0 and at most 1/,
+      )
+      expect(() => parseMergeArgs(['--normal-scale', bad, 'a.glb=N001-A'])).toThrow(
+        /--normal-scale must be above 0 and at most 1/,
+      )
+    }
+    expect(parseMergeArgs(['--normal-scale', '1', 'a.glb=N001-A']).options.normalScale).toBe(1)
+    expect(parseMergeArgs(['--normal-scale', '0.5', 'a.glb=N001-A']).options.normalScale).toBe(0.5)
+  })
+
+  it('handles --from-cms in any order alongside A/B control flags without polluting inputs', () => {
+    const flags = [
+      '--normal-scale',
+      '0.75',
+      '--decimate-artwork',
+      '--no-uv-remap',
+      '--cutout-max-texture',
+      '4096',
+    ]
+    const before = parseMergeArgs(['--from-cms', 'n001', ...flags, 'a.glb', 'b.glb'])
+    const after = parseMergeArgs(['a.glb', 'b.glb', ...flags, '--from-cms', 'n001'])
+    expect(before).toEqual(after)
+    expect(before.fromCms).toBe('n001')
+    expect(before.inputs).toEqual([
+      { file: 'a.glb', variantName: '' },
+      { file: 'b.glb', variantName: '' },
+    ])
+    expect(before.options).toMatchObject({
+      normalScale: 0.75,
+      decimateArtwork: true,
+      uvRemap: false,
+      cutoutMaxTextureSize: 4096,
+    })
   })
 
   it('accepts the production flag list verbatim', () => {
@@ -1243,7 +1320,7 @@ describe('parseMergeArgs — compression flags', () => {
   // merge used bare Number(), so "--quality garbage" became NaN and was used as a
   // real value. The `?? DEFAULT` spellings made it worse by looking deliberate —
   // they only catch a MISSING token, never a malformed one.
-  it.each(['--max-texture', '--quality', '--simplify', '--stitch', '--data-max-texture'])(
+  it.each(OPTIMIZE_VALUE_FLAGS.filter((flag) => flag !== '--out'))(
     'refuses garbage after %s instead of silently using NaN',
     (flag) => {
       expect(() => parseMergeArgs([flag, 'garbage', 'a.glb=N001-A'])).toThrow(/needs a number/)
