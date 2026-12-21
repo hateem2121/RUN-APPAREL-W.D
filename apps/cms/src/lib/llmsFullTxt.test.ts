@@ -349,6 +349,43 @@ describe('Russian section (/ru) discovery links in llms-full.txt', () => {
       expect(textWithoutProducts, page.path).toContain(`](${SITE}${ruPath(page.path)})`)
     }
     expect(textWithoutProducts).toContain(`${SITE}/ru/products/<product-code>/<colorway>`)
+    expect(textWithoutProducts).toContain(`${SITE}/ru/llms.txt`)
+  })
+
+  it('uses native Russian Cyrillic titles on every Russian URL with zero (Russian) suffixes', () => {
+    const ruLines = textWithoutProducts
+      .split('\n')
+      .filter((line) => line.startsWith('- [') && line.includes(`](${SITE}/ru`))
+    expect(ruLines.length).toBeGreaterThanOrEqual(74)
+    for (const line of ruLines) {
+      expect(line, `missing Cyrillic in ${line}`).toMatch(/[\u0400-\u04FF]/)
+      expect(line, `contains English (Russian) suffix: ${line}`).not.toContain('(Russian)')
+    }
+    expect(textWithoutProducts).not.toContain('(Russian)')
+  })
+
+  it('keeps /llms-full.txt under 200 KB UTF-8 with structured guide summaries and .md twin links', () => {
+    const withProducts = buildLlmsFullTxt(SITE, SAMPLE_PRODUCTS)
+    const sections = [...withProducts.matchAll(/^## .+$/gm)]
+    const breakdown = sections
+      .map((m, i) => {
+        const end = i + 1 < sections.length ? sections[i + 1]!.index! : withProducts.length
+        return `${m[0]}: ${Buffer.byteLength(withProducts.slice(m.index!, end), 'utf8')}B`
+      })
+      .join(', ')
+    expect(Buffer.byteLength(withProducts, 'utf8'), breakdown).toBeLessThan(200_000)
+    for (const guide of GUIDES) {
+      expect(withProducts, `missing HTML URL for ${guide.path}`).toContain(`${SITE}${guide.path}`)
+      expect(withProducts, `missing .md twin for ${guide.path}`).toContain(
+        `${SITE}${guide.path}.md`,
+      )
+      expect(withProducts, `missing lede for ${guide.path}`).toContain(guide.lede)
+      const byline = BYLINES[guide.path]
+      expect(byline, `missing byline for ${guide.path}`).toBeDefined()
+      expect(withProducts, `missing check date for ${guide.path}`).toContain(
+        byline!.changed.on.slice(0, 10),
+      )
+    }
   })
 
   it('lists 100% of non-product Russian twin URLs present in sitemap.xml', () => {

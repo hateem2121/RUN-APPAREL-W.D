@@ -31,7 +31,7 @@ import { WorkerEntrypoint } from 'cloudflare:workers'
 import openNext from './.open-next/worker.js'
 import { filmResponse, servesFilm } from './filmRange.mjs'
 import {
-  KEPT_FILES,
+  isKeptFile,
   KEPT_TAGS,
   keepableFile,
   keepablePage,
@@ -102,7 +102,7 @@ export class SitePages extends WorkerEntrypoint {
       return new Response(text, { ...init, headers })
     }
     const { pathname } = new URL(request.url)
-    const file = KEPT_FILES.includes(pathname)
+    const file = isKeptFile(pathname)
     const init = { status: response.status, statusText: response.statusText }
     if (!(file ? keepableFile(response) : keepablePage(response))) {
       return new Response(response.body, { ...init, headers: unkeptHeaders(response.headers) })

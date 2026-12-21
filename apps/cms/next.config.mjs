@@ -80,11 +80,6 @@ const SECURITY_HEADERS = [
   },
 ]
 
-/** Machine-readable site index discovery header (RFC 8288). */
-const DISCOVERY_HEADERS = [
-  { key: 'Link', value: '</llms.txt>; rel="alternate"; type="text/markdown"' },
-]
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // L3, 2026-08-18. Next sets `x-powered-by: Next.js` by default and Payload
@@ -208,7 +203,7 @@ const nextConfig = {
     defineServer: { 'process.env.CMS_RELEASE': process.env.GITHUB_SHA ?? '' },
   },
   async headers() {
-    return [{ source: '/:path*', headers: [...SECURITY_HEADERS, ...DISCOVERY_HEADERS] }]
+    return [{ source: '/:path*', headers: [...SECURITY_HEADERS] }]
   },
   /*
    * ONE ADDRESS. www -> the main address; the cms host's public pages -> the main

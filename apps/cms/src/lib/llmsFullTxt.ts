@@ -19,18 +19,7 @@ import { FILM_WATCH_PAGES, filmWatchWords } from './filmWatch'
 import { FOOTBALL_KIT_MINIMUM_SENTENCE } from './footballKit'
 import { GLOSSARY_CATEGORIES, termsIn } from './glossary'
 import { authorName, bylineFor } from './bylines'
-import {
-  GUIDES,
-  GUIDES_INDEX,
-  type Guide,
-  type GuideBlock,
-  type GuideTool,
-  guideLegalDate,
-  legalBlocksShown,
-  legalLine,
-} from './guides'
-import { DIAGRAM_WORDS } from './guideDiagrams'
-import { BALL_WORDS, CBM_WORDS, GSM_WORDS, YARN_WORDS } from './guideTools'
+import { GUIDES, GUIDES_INDEX, type Guide } from './guides'
 import { JOURNAL_HUB, JOURNAL_PATH } from './journal'
 import type { JournalPostView } from './journalPublic'
 import { buildRussianTwinLines, type LlmsDynamicContent } from './llmsTxt'
@@ -45,112 +34,31 @@ const SAMPLE_DAYS = FACTS.find((fact) => fact.label.startsWith('Working days'))?
 const SPORTS_ACCESSORIES_CATEGORY =
   FAMILIES.find((family) => family.slug === 'sports-accessories')?.name ?? ''
 
-const TOOL_WORDS: Record<GuideTool, { heading: string; lead: string; notes: readonly string[] }> = {
-  'gsm-converter': {
-    heading: GSM_WORDS.heading,
-    lead: GSM_WORDS.lead,
-    notes: [GSM_WORDS.rounding, GSM_WORDS.credit],
-  },
-  'cbm-calculator': {
-    heading: CBM_WORDS.heading,
-    lead: CBM_WORDS.lead,
-    notes: [CBM_WORDS.rounding, CBM_WORDS.closing, CBM_WORDS.credit],
-  },
-  'ball-size-lookup': {
-    heading: BALL_WORDS.heading,
-    lead: BALL_WORDS.lead,
-    notes: [BALL_WORDS.range, BALL_WORDS.credit],
-  },
-  'yarn-count-converter': {
-    heading: YARN_WORDS.heading,
-    lead: YARN_WORDS.lead,
-    notes: [YARN_WORDS.rounding, YARN_WORDS.credit],
-  },
-}
-
 /**
- * Render a guide block into clean Markdown for language models.
+ * Render a compact, structured summary of a Buyer Guide for `/llms-full.txt` Section 10, pointing
+ * to both the canonical HTML guide and its full standalone `.md` twin.
  */
-function renderBlock(block: GuideBlock): string {
-  switch (block.kind) {
-    case 'text':
-      return `${block.text}\n`
-    case 'legal':
-      return `*${legalLine(block.checked)}*\n`
-    case 'label':
-      return `\n*${block.text}*\n`
-    case 'point':
-      return `- **${block.title}:** ${block.text}`
-    case 'list':
-      return block.items
-        .map((item, index) => (block.ordered ? `${index + 1}. ${item}` : `- ${item}`))
-        .join('\n')
-    case 'orderSteps':
-      return ORDER_PHASES.flatMap((phase) => [
-        `\n#### Phase: ${phase.name}`,
-        ...phase.steps.map((step) => `- [${step.actor}] **${step.title}:** ${step.body}`),
-      ]).join('\n')
-    // The form is a thing to do on the page; the guide's own words already point to it.
-    case 'download':
-      return ''
-    // The chart draws the table after it (C7); the table is its text alternative.
-    case 'chart':
-      return ''
-    // A diagram's words (owner, 10 Dec 2026): each panel's name and what it shows, then how to read it.
-    case 'diagram': {
-      const words = DIAGRAM_WORDS[block.diagram]
-      const panels = words.panels.map(
-        (panel) =>
-          `- **${[panel.tag, ...panel.heading].filter(Boolean).join(' ')}:** ${panel.note.join(' ')}`,
-      )
-      return `\n${panels.join('\n')}\n\n*${words.caption}*\n`
-    }
-    // A tool's approved words: what it does and how it rounds, without the controls.
-    case 'tool': {
-      const words = TOOL_WORDS[block.tool]
-      return `\n**${words.heading}.** ${words.lead}\n\n${words.notes.join(' ')}\n`
-    }
-    case 'table': {
-      const header = `| ${block.columns.join(' | ')} |`
-      const divider = `| ${block.columns.map(() => '---').join(' | ')} |`
-      const rows = block.rows.map((row) => `| ${row.join(' | ')} |`).join('\n')
-      return `\n**${block.caption}**\n\n${header}\n${divider}\n${rows}\n`
-    }
-  }
-}
-
-/**
- * Render an entire Buyer Guide into Markdown format.
- */
-function renderGuide(guide: Guide, siteOrigin: string): string {
-  // The guide's one legal line sits under its title; a section checked on another day keeps its own.
-  const legalDate = guideLegalDate(guide)
-  const sections = guide.sections
-    .map((section) => {
-      const blocksText = legalBlocksShown(section.blocks, legalDate).map(renderBlock).join('\n')
-      return `### ${section.heading}\n\n${blocksText}`
-    })
-    .join('\n\n')
-
-  // Who wrote it and when its words last changed, as the page shows them (2026-10-08, `bylines.ts`),
-  // and the official pages it quotes, as links an answer engine can cite.
+function renderGuideSummary(guide: Guide, siteOrigin: string): string {
   const byline = bylineFor(guide.path)
   const writtenBy = byline
     ? `\nWritten by: ${authorName(byline.author)} · last checked ${byline.changed.on.slice(0, 10)}`
     : ''
-  const legalNote = legalDate ? `*${legalLine(legalDate)}*\n\n` : ''
+  const headings = guide.sections.map((section) => section.heading).join('; ')
   const sources = guide.sources?.length
-    ? `\n\n### Sources\n\n${guide.sources
-        .map((source) => `- [${source.name}](${source.url}) (${source.kind} ${source.date})`)
-        .join('\n')}`
+    ? guide.path === '/guides/pakistan-vs-china-vs-turkey'
+      ? `\n- **Sources:**\n${guide.sources
+          .map((source) => `  - [${source.name}](${source.url}) (${source.kind} ${source.date})`)
+          .join('\n')}`
+      : `\n- **Sources:** ${guide.sources.length} cited primary sources (full list in [${guide.path}.md](${siteOrigin}${guide.path}.md))`
     : ''
 
-  return `## Guide: ${guide.title}
+  return `### ${guide.title}
 URL: ${siteOrigin}${guide.path}${writtenBy}
+Markdown: ${siteOrigin}${guide.path}.md
 
-${legalNote}> ${guide.lede}
+> ${guide.lede}
 
-${sections}${sources}`
+- **Sections:** ${headings}${sources}`
 }
 
 /**
@@ -308,7 +216,7 @@ ${page.questions.map((q) => `  - *Q: ${q.question}* -> A: ${q.answer}`).join('\n
     return `### Phase: ${phase.name}\n${steps}`
   }).join('\n\n')
 
-  const fullGuides = GUIDES.map((g) => renderGuide(g, siteOrigin)).join('\n\n---\n\n')
+  const guideSummaries = GUIDES.map((g) => renderGuideSummary(g, siteOrigin)).join('\n\n')
 
   const productCatalog = renderProducts(products, siteOrigin)
 
@@ -329,7 +237,7 @@ ${page.questions.map((q) => `  - *Q: ${q.question}* -> A: ${q.answer}`).join('\n
         .join('\n'),
   ).join('\n\n')
 
-  const ruPages = buildRussianTwinLines(siteOrigin)
+  const ruPages = buildRussianTwinLines(siteOrigin, { includeDescriptions: false })
   const caseStudiesSection = renderCaseStudies(publishedCaseStudies, siteOrigin)
   const journalSection = renderJournalPosts(publishedPosts, siteOrigin)
 
@@ -457,6 +365,8 @@ ${journalSection}
 
 ## 9. Russian Section (/ru)
 
+Russian-language index: [Индекс на русском языке (/ru/llms.txt)](${siteOrigin}/ru/llms.txt).
+
 Russian-language pages mirror the English site under /ru with the same Latin slugs and confirmed facts:
 
 ${ruPages}
@@ -468,6 +378,8 @@ ${ruPages}
 
 Hub: [${GUIDES_INDEX.title}](${siteOrigin}${GUIDES_INDEX.path}) — ${GUIDES_INDEX.description}
 
-${fullGuides}
+Each guide below links to its HTML page and its full standalone Markdown twin (\`.md\`) for single-guide retrieval:
+
+${guideSummaries}
 `
 }

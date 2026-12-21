@@ -589,19 +589,35 @@ describe('the key a request is kept under, and its off switch', () => {
   })
 })
 
-describe('the six generated files', () => {
+describe('the seven generated files and explicit Markdown twins', () => {
   const CSV_PATH = '/guides/what-sportswear-buyers-ask/buyer-questions.csv'
 
-  it('keeps the sitemap, llms.txt, robots.txt, llms-full.txt, journal RSS and buyer-questions CSV', () => {
+  it('keeps the sitemap, llms.txt, /ru/llms.txt, robots.txt, llms-full.txt, journal RSS, buyer-questions CSV, and explicit .md twins', () => {
     expect([...KEPT_FILES].sort()).toEqual([
       CSV_PATH,
       '/journal/rss.xml',
       '/llms-full.txt',
       '/llms.txt',
       '/robots.txt',
+      '/ru/llms.txt',
       '/sitemap.xml',
     ])
     for (const path of KEPT_FILES) expect(keptFileRequest(page(path)), path).toBe(true)
+    for (const mdPath of [
+      '/about.md',
+      '/products.md',
+      '/inside-the-factory.md',
+      '/custom-teamwear-manufacturer.md',
+      '/guides/aql-inspection.md',
+      '/ru/about.md',
+      '/ru/products.md',
+      '/ru/guides/aql-inspection.md',
+    ]) {
+      expect(keptFileRequest(page(mdPath)), mdPath).toBe(true)
+    }
+    expect(keptFileRequest(page('/unknown-page.md'))).toBe(false)
+    expect(keptFileRequest(page('/about.md?x=1'))).toBe(false)
+    expect(keptFileRequest(page('/about.md', { method: 'HEAD' }))).toBe(false)
   })
 
   // The AI catalogue address is a deliberate 404 (apps/viewer/worker/notFound.ts).
@@ -673,6 +689,13 @@ describe('the six generated files', () => {
     expect(wholeFile(CSV_PATH, 'All inquiries counted,20,100 percent\r\n')).toBe(false)
     expect(wholeFile(CSV_PATH, '')).toBe(false)
 
+    expect(wholeFile('/ru/llms.txt', '# RUN APPAREL\n\n> Производитель спортивной одежды')).toBe(
+      true,
+    )
+    expect(wholeFile('/ru/llms.txt', '')).toBe(false)
+    expect(wholeFile('/about.md', '# About RUN APPAREL\n\n> Summary')).toBe(true)
+    expect(wholeFile('/about.md', 'no heading')).toBe(false)
+    expect(wholeFile('/ru/guides/aql-inspection.md', '# Инспекция AQL\n\nТекст')).toBe(true)
     expect(wholeFile('/products', sitemap)).toBe(false)
   })
 
@@ -682,6 +705,8 @@ describe('the six generated files', () => {
     for (const type of [
       'text/plain',
       'text/plain; charset=utf-8',
+      'text/markdown',
+      'text/markdown; charset=utf-8',
       'application/xml',
       'application/xml; charset=utf-8',
       'text/xml',

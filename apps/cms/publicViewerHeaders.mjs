@@ -253,6 +253,43 @@ export const PUBLIC_PAGE_SOURCES = [
 ]
 
 /**
+ * English HTML routes that expose an explicit `.md` twin (`<path>.md`) and a Russian `.md` twin
+ * (`/ru<path>.md`). Shared by `publicViewerHeaders.mjs` (scoped `Link` discovery headers),
+ * `siteHostRules.mjs` (`afterFiles` rewrites), and `pageCache.mjs` (Workers Cache).
+ */
+export const MD_TWIN_BASE_PATHS = [
+  '/about',
+  '/products',
+  '/inside-the-factory',
+  ...FAMILY_PAGE_SOURCES,
+  ...GUIDE_PAGE_SOURCES.filter((source) => source !== '/guides'),
+]
+
+/** Every EN and RU HTML route with an explicit `.md` twin, mapped to its `.md` twin path. */
+const MD_TWIN_FOR_HTML = new Map([
+  ...MD_TWIN_BASE_PATHS.map((path) => [path, `${path}.md`]),
+  ...MD_TWIN_BASE_PATHS.map((path) => [ruSourcePath(path), `${ruSourcePath(path)}.md`]),
+])
+
+/** All explicit `.md` twin URL paths (EN + RU). */
+export const MD_TWIN_PATHS = Object.freeze([...MD_TWIN_FOR_HTML.values()])
+
+/**
+ * RFC 8288 `Link` discovery header for an HTML page: points to its `.md` twin (when one exists)
+ * and the locale-appropriate `llms.txt` index (`/ru/llms.txt` for Russian pages, `/llms.txt` for
+ * English pages). Scoped strictly to HTML pages in `publicPageCspRules`.
+ */
+function linkHeaderForPage(source) {
+  const isRu = source === '/ru' || source.startsWith('/ru/')
+  const llmsIndex = isRu ? '/ru/llms.txt' : '/llms.txt'
+  const mdTwin = MD_TWIN_FOR_HTML.get(source)
+  const links = []
+  if (mdTwin) links.push(`<${mdTwin}>; rel="alternate"; type="text/markdown"`)
+  links.push(`<${llmsIndex}>; rel="alternate"; type="text/markdown"`)
+  return links.join(', ')
+}
+
+/**
  * ⚠️ THIS IS NOW THE FALLBACK, and the script guard's TRIGGER (SE-04, decided 2026-09-18).
  * worker.mjs rewrites every HTML response carrying EXACTLY this string. On that response it
  * swaps script-src's 'unsafe-inline' for a fresh 'nonce-…' and stamps the nonce on every
@@ -374,6 +411,7 @@ export const publicPageCspRules = PUBLIC_PAGE_SOURCES.map((source) => ({
     { key: 'Content-Security-Policy', value: PUBLIC_PAGE_CSP },
     ...PUBLIC_PAGE_ISOLATION,
     NO_CRITICAL_CLIENT_HINTS,
+    { key: 'Link', value: linkHeaderForPage(source) },
   ],
 }))
 
@@ -445,12 +483,12 @@ export const notFoundCspRule = {
 }
 
 /**
- * Explicit header rules for the dynamic text/XML feeds (`/llms-full.txt` and `/journal/rss.xml`).
- * Appended AFTER `publicPageCspRules` so `/journal/rss.xml` overrides the `same-origin` CORP
- * inherited from `/journal/:slug` with `cross-origin` for RSS readers, and both feeds drop
+ * Explicit header rules for the dynamic text/XML feeds (`/llms-full.txt`, `/ru/llms.txt`, and
+ * `/journal/rss.xml`). Appended AFTER `publicPageCspRules` so `/journal/rss.xml` overrides the
+ * `same-origin` CORP and `Link` header inherited from `/journal/:slug`, and all feeds drop
  * Payload's `Critical-CH` hint (`NO_CRITICAL_CLIENT_HINTS`).
  */
-export const PUBLIC_FEED_SOURCES = ['/llms-full.txt', '/journal/rss.xml']
+export const PUBLIC_FEED_SOURCES = ['/llms-full.txt', '/ru/llms.txt', '/journal/rss.xml']
 
 const publicFeedHeaderRules = PUBLIC_FEED_SOURCES.map((source) => ({
   source,
@@ -458,6 +496,7 @@ const publicFeedHeaderRules = PUBLIC_FEED_SOURCES.map((source) => ({
     { key: 'Content-Security-Policy', value: PUBLIC_PAGE_CSP },
     ...OTHER_PATH_ISOLATION,
     NO_CRITICAL_CLIENT_HINTS,
+    ...(source === '/journal/rss.xml' ? [{ key: 'Link', value: '' }] : []),
   ],
 }))
 

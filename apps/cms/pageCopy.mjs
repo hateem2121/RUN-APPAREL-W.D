@@ -23,7 +23,7 @@
  * COPY_READ_TIMEOUT_MS all read as "no copy", and the page is drawn as before the copy existed.
  */
 
-import { KEPT_FILES, KEPT_TAGS, keptHeaders, STALE_SECONDS } from './pageCache.mjs'
+import { isKeptFile, KEPT_TAGS, keptHeaders, STALE_SECONDS } from './pageCache.mjs'
 
 /** Longer than this, drawing the page is no worse than waiting for R2. */
 export const COPY_READ_TIMEOUT_MS = 400
@@ -86,7 +86,7 @@ export function copyBuckets(env) {
 function copyable(request, env) {
   if (!copyOn(env) || !request.headers.get(COPY_KEY_HEADER)) return false
   if (request.headers.get('rsc') === '1') return false
-  return !KEPT_FILES.includes(new URL(request.url).pathname)
+  return !isKeptFile(new URL(request.url).pathname)
 }
 
 /** One Workers Logs line per copy decision: state and milliseconds only (the repo is public). */

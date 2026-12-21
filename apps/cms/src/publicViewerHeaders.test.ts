@@ -126,9 +126,9 @@ describe('public pages: no Critical-CH retry', () => {
 })
 
 describe('public feeds: cross-origin CORP and no Critical-CH', () => {
-  it('sets empty Critical-CH and cross-origin CORP on /llms-full.txt and /journal/rss.xml', async () => {
+  it('sets empty Critical-CH and cross-origin CORP on /llms-full.txt, /ru/llms.txt, and /journal/rss.xml', async () => {
     const rules = await rulesOf(withPublicViewerVary(withPayload(appConfig())))
-    expect(PUBLIC_FEED_SOURCES).toEqual(['/llms-full.txt', '/journal/rss.xml'])
+    expect(PUBLIC_FEED_SOURCES).toEqual(['/llms-full.txt', '/ru/llms.txt', '/journal/rss.xml'])
     for (const feed of PUBLIC_FEED_SOURCES) {
       expect(effectiveHeader(rules, feed, 'Critical-CH'), feed).toBe('')
       expect(effectiveHeader(rules, feed, 'Cross-Origin-Resource-Policy'), feed).toBe(
@@ -143,6 +143,56 @@ describe('public feeds: cross-origin CORP and no Critical-CH', () => {
     expect(
       effectiveHeader(rules, '/journal/sialkot-production', 'Cross-Origin-Resource-Policy'),
     ).toBe('same-origin')
+  })
+})
+
+describe('scoped Link headers: HTML pages only, never feeds/robots/sitemap/md twins', () => {
+  it('emits locale-appropriate llms.txt and .md twin links on HTML pages', async () => {
+    const rules = await rulesOf(withPublicViewerVary(withPayload(appConfig())))
+    expect(effectiveHeader(rules, '/about', 'Link')).toBe(
+      '</about.md>; rel="alternate"; type="text/markdown", </llms.txt>; rel="alternate"; type="text/markdown"',
+    )
+    expect(effectiveHeader(rules, '/custom-teamwear-manufacturer', 'Link')).toBe(
+      '</custom-teamwear-manufacturer.md>; rel="alternate"; type="text/markdown", </llms.txt>; rel="alternate"; type="text/markdown"',
+    )
+    expect(effectiveHeader(rules, '/guides/aql-inspection', 'Link')).toBe(
+      '</guides/aql-inspection.md>; rel="alternate"; type="text/markdown", </llms.txt>; rel="alternate"; type="text/markdown"',
+    )
+    expect(effectiveHeader(rules, '/ru/about', 'Link')).toBe(
+      '</ru/about.md>; rel="alternate"; type="text/markdown", </ru/llms.txt>; rel="alternate"; type="text/markdown"',
+    )
+    expect(effectiveHeader(rules, '/ru/guides/aql-inspection', 'Link')).toBe(
+      '</ru/guides/aql-inspection.md>; rel="alternate"; type="text/markdown", </ru/llms.txt>; rel="alternate"; type="text/markdown"',
+    )
+    expect(effectiveHeader(rules, '/', 'Link')).toBe(
+      '</llms.txt>; rel="alternate"; type="text/markdown"',
+    )
+    expect(effectiveHeader(rules, '/ru', 'Link')).toBe(
+      '</ru/llms.txt>; rel="alternate"; type="text/markdown"',
+    )
+    expect(effectiveHeader(rules, '/contact', 'Link')).toBe(
+      '</llms.txt>; rel="alternate"; type="text/markdown"',
+    )
+    expect(effectiveHeader(rules, '/ru/contact', 'Link')).toBe(
+      '</ru/llms.txt>; rel="alternate"; type="text/markdown"',
+    )
+  })
+
+  it('never emits Link headers on robots.txt, sitemap.xml, llms files, RSS, or .md twins', async () => {
+    const rules = await rulesOf(withPublicViewerVary(withPayload(appConfig())))
+    for (const nonHtml of [
+      '/robots.txt',
+      '/sitemap.xml',
+      '/llms.txt',
+      '/llms-full.txt',
+      '/ru/llms.txt',
+      '/about.md',
+      '/ru/about.md',
+      '/guides/aql-inspection.md',
+    ]) {
+      expect(effectiveHeader(rules, nonHtml, 'Link'), nonHtml).toBeUndefined()
+    }
+    expect(effectiveHeader(rules, '/journal/rss.xml', 'Link')).toBe('')
   })
 })
 

@@ -48,7 +48,7 @@
 import { CLEANUP_DELETES, CLEANUP_SWITCH_KEY, liveNames, runCopyCleanup } from './copyCleanup.mjs'
 import {
   CONTENT_VERSION_KEY,
-  KEPT_FILES,
+  isKeptFile,
   lastKvValue,
   memoKvGet,
   NEVER_KEPT_PATHS,
@@ -276,7 +276,7 @@ const FILE_EXTENSION = /\.[a-z0-9]{1,11}$/i
 const EXTENSIONLESS_FILES = Object.freeze(['/BUILD_ID'])
 export function isStaticFile(pathname) {
   if (EXTENSIONLESS_FILES.includes(pathname)) return true
-  return FILE_EXTENSION.test(pathname) && !KEPT_FILES.includes(pathname)
+  return FILE_EXTENSION.test(pathname) && !isKeptFile(pathname)
 }
 
 /** What this copy of the Worker last read from the site's static files, and when. */

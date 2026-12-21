@@ -7,8 +7,10 @@ import {
   FAMILY_PAGE_SOURCES,
   GUIDE_PAGE_SOURCES,
   JOURNAL_PAGE_SOURCES,
+  MD_TWIN_BASE_PATHS,
   POLICY_PAGE_SOURCES,
   RU_PAGE_SOURCES,
+  ruSourcePath,
   sourceMatches,
 } from './publicViewerHeaders.mjs'
 import { escapeRegExp } from './regexEscape.mjs'
@@ -90,6 +92,7 @@ export const CMS_PUBLIC_PATHS = [
   // deliberate exception and stays on this host.
   '/llms.txt',
   '/llms-full.txt',
+  '/ru/llms.txt',
   // The buyer pages (2026-09-30): pages of the site, so the admin host hands them over too.
   ...FAMILY_PAGE_SOURCES,
   ...GUIDE_PAGE_SOURCES,
@@ -194,6 +197,18 @@ export function siteRewrites() {
       has: onHost(SITE_HOST),
       destination: `${BLOCKED_PREFIX}${source}`,
     })),
+    // afterFiles: route explicit `.md` twin paths to the shared `/md/[...segments]` handler
+    // without touching HTML routes or branded 404s.
+    afterFiles: [
+      ...MD_TWIN_BASE_PATHS.map((path) => ({
+        source: `${path}.md`,
+        destination: `/md/en${path}`,
+      })),
+      ...MD_TWIN_BASE_PATHS.map((path) => ({
+        source: `${ruSourcePath(path)}.md`,
+        destination: `/md/ru${path}`,
+      })),
+    ],
   }
 }
 

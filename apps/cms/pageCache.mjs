@@ -69,6 +69,7 @@
  */
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { nonceable } from './cspNonce.mjs'
+import { MD_TWIN_PATHS } from './publicViewerHeaders.mjs'
 
 /** The only host whose pages are kept. The others redirect, or serve the admin. */
 export const SITE_HOST = 'wear-run.com'
@@ -392,6 +393,7 @@ export function sharedCacheKey(url, deployVersion, contentVersion) {
 const WHOLE_FILE = Object.freeze({
   '/sitemap.xml': (text) => /<\/urlset>\s*$/.test(text) && text.includes('<loc>'),
   '/llms.txt': (text) => text.startsWith('# '),
+  '/ru/llms.txt': (text) => text.startsWith('# '),
   '/robots.txt': (text) => /^User-agent:/im.test(text) && /^Sitemap:/im.test(text),
   '/llms-full.txt': (text) =>
     text.startsWith('# RUN APPAREL') && text.includes('## 10. Complete Technical Buyer Guides'),
@@ -401,24 +403,33 @@ const WHOLE_FILE = Object.freeze({
     /^All inquiries counted,/m.test(text),
 })
 
+const MD_TWIN_PATH_SET = new Set(MD_TWIN_PATHS)
+
 export const KEPT_FILES = Object.freeze(Object.keys(WHOLE_FILE))
+
+/** Is this pathname a generated non-HTML file kept in Workers Cache (named files or `.md` twins)? */
+export function isKeptFile(pathname) {
+  return Object.hasOwn(WHOLE_FILE, pathname) || MD_TWIN_PATH_SET.has(pathname)
+}
 
 /** May this request for one of the generated files be answered from the shared store? */
 export function keptFileRequest(request) {
   if (request.method !== 'GET') return false
   const url = new URL(request.url)
   if (url.hostname !== SITE_HOST || url.search !== '') return false
-  if (!Object.hasOwn(WHOLE_FILE, url.pathname)) return false
+  if (!isKeptFile(url.pathname)) return false
   if (REQUEST_HEADERS_NEVER_KEPT.some((name) => request.headers.has(name))) return false
   return !SIGNED_IN_OR_DRAFT.test(request.headers.get('cookie') ?? '')
 }
 
 /** Did this generated file arrive whole? A cut-off sitemap must not be served for a day. */
 export function wholeFile(pathname, text) {
-  return Object.hasOwn(WHOLE_FILE, pathname) && WHOLE_FILE[pathname](text)
+  if (Object.hasOwn(WHOLE_FILE, pathname)) return WHOLE_FILE[pathname](text)
+  if (MD_TWIN_PATH_SET.has(pathname)) return text.startsWith('# ')
+  return false
 }
 
-/** May this generated file's answer be kept? Same rules as a page, but text, XML, RSS or CSV. */
+/** May this generated file's answer be kept? Same rules as a page, but text, Markdown, XML, RSS or CSV. */
 export function keepableFile(response) {
   if (response.status !== 200 || response.body === null) return false
   if (response.headers.has('set-cookie')) return false
@@ -427,7 +438,7 @@ export function keepableFile(response) {
   const type = response.headers.get('content-type') ?? ''
   return (
     encoding === 'identity' &&
-    /^(?:text\/plain|application\/xml|text\/xml|application\/rss\+xml|text\/csv)(?:\s*;|$)/i.test(
+    /^(?:text\/plain|text\/markdown|application\/xml|text\/xml|application\/rss\+xml|text\/csv)(?:\s*;|$)/i.test(
       type,
     )
   )
