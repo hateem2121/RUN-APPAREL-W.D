@@ -24,44 +24,26 @@
  *
  * It never deletes, and never edits a document it did not create.
  */
-import { readFileSync } from 'node:fs'
-import {
-  createCmsClient,
-  defaultCmsBase,
-  explainPayloadError,
-  resolveCmsKey,
-} from './cms-client.mjs'
+import { explainPayloadError } from './cms-client.mjs'
 import { lexical, plainText } from './journal-post-lexical.mjs'
+import {
+  assertSlugAvailable,
+  ensureSharePicture,
+  fail,
+  idOf,
+  initPublishCli,
+  q,
+  SITE,
+  verifyLivePage,
+} from './publish-content-lib.mjs'
 
-const args = process.argv.slice(2)
-const APPLY = args.includes('--apply')
-const file = args.find((arg) => !arg.startsWith('--'))
-if (!file) {
-  console.error('Usage: node scripts/publish-journal-post.mjs <post.json> [--apply]')
-  process.exit(2)
-}
-const { author: authorIn, post } = JSON.parse(readFileSync(file, 'utf8'))
-const SITE = 'https://wear-run.com'
-/** The CMS's own minimum (`requireShareImageSize`). */
-const SHARE_MIN = { width: 1200, height: 630 }
-
-const KEY = resolveCmsKey({ keychain: true })
-if (!KEY) {
-  console.error(
-    'No CMS key: set CMS_API_KEY or store it in the Keychain (run-apparel-cms-api-key).',
-  )
-  process.exit(2)
-}
-const client = createCmsClient({ base: defaultCmsBase(), key: KEY, apply: APPLY })
-const q = (field, value) =>
-  `where%5B${field}%5D%5Bequals%5D=${encodeURIComponent(value)}&depth=0&limit=2`
-
-function fail(message) {
-  console.error(`✗ ${message}`)
-  process.exit(1)
-}
-
-const idOf = (value) => (value && typeof value === 'object' ? value.id : value)
+const {
+  apply: APPLY,
+  data: { author: authorIn, post },
+  client,
+} = initPublishCli({
+  usage: 'node scripts/publish-journal-post.mjs <post.json> [--apply]',
+})
 
 // ---- 1. The author ----
 const authors = await client.get(`/api/authors?${q('name', authorIn.name)}`)
@@ -80,46 +62,21 @@ if (authorId) {
 }
 
 // ---- 2. The address is free (checked before any upload, so a taken address uploads nothing) ----
-const existing = await client.get(`/api/journal-posts?${q('slug', post.slug)}&draft=true`)
-if (!existing.ok) fail(`could not read journal posts: ${existing.status}`)
-if (existing.json.docs.length > 0) fail(`a post at /journal/${post.slug} already exists`)
-console.log(`✓ /journal/${post.slug} is free`)
+await assertSlugAvailable(client, {
+  collection: 'journal-posts',
+  slug: post.slug,
+  routePrefix: '/journal',
+  label: 'journal posts',
+  itemLabel: 'a post',
+})
 
 // ---- 3. The picture: found by its filename, or uploaded from `pictureFile` the first time ----
-const media = await client.get(`/api/media?${q('filename', post.picture)}`)
-if (!media.ok) fail(`could not read the media library: ${media.status}`)
-if (media.json.docs.length > 1) fail(`two media items are named "${post.picture}"`)
-let picture = media.json.docs[0]
-if (!picture) {
-  if (!post.pictureFile || !post.pictureAlt) {
-    fail(`no media item "${post.picture}", and no pictureFile + pictureAlt to upload it from`)
-  }
-  const bytes = readFileSync(post.pictureFile)
-  const uploaded = await client.uploadMedia({
-    filename: post.picture,
-    bytes,
-    type: 'image/webp',
-    fields: { alt: post.pictureAlt },
-    // The size too: the post's share-picture hook reads it, and 0 × 0 would refuse the post.
-    verifyDoc: (stored) => [
-      ...(stored?.alt === post.pictureAlt ? [] : [`alt: stored "${stored?.alt}"`]),
-      ...(stored?.filename === post.picture ? [] : [`filename: stored "${stored?.filename}"`]),
-      ...(stored?.width >= SHARE_MIN.width && stored?.height >= SHARE_MIN.height
-        ? []
-        : [`size: stored ${stored?.width} × ${stored?.height}`]),
-    ],
-    expectServed: { byteLength: bytes.length },
-  })
-  console.log(`${APPLY ? '' : '[dry run] '}picture upload → ${uploaded.stage}`)
-  if (!uploaded.ok) fail(`picture: ${uploaded.error || explainPayloadError(uploaded.json)}`)
-  picture = uploaded.dryRun
-    ? { id: '(new picture)', width: SHARE_MIN.width, height: SHARE_MIN.height }
-    : uploaded.stored
-}
-if (!(picture.width >= SHARE_MIN.width && picture.height >= SHARE_MIN.height)) {
-  fail(`${post.picture} is ${picture.width} × ${picture.height}, under the share minimum`)
-}
-console.log(`✓ picture ${post.picture} (id ${picture.id}, ${picture.width} × ${picture.height})`)
+const picture = await ensureSharePicture(client, {
+  filename: post.picture,
+  filePath: post.pictureFile,
+  alt: post.pictureAlt,
+  apply: APPLY,
+})
 
 // ---- 4. The post ----
 const body = lexical(post.body)
@@ -170,11 +127,9 @@ if (!made.ok) fail(`post: ${made.error || explainPayloadError(made.json)}`)
 console.log(`✓ stored and read back (id ${idOf(made.stored)})`)
 
 // ---- 5. The live page ----
-const page = await client.fetchServed(`${SITE}/journal/${post.slug}`)
-const html = new TextDecoder().decode(page.bytes)
-const shown = html.includes(post.title)
-console.log(
-  `live page ${SITE}/journal/${post.slug} → ${page.status}${shown ? ', title shown' : ''}`,
-)
-if (!page.ok || !shown) fail('the live page does not show the post yet')
-console.log('✓ live')
+await verifyLivePage(client, {
+  url: `${SITE}/journal/${post.slug}`,
+  expectedTexts: [post.title],
+  shownLabel: 'title shown',
+  failureMessage: 'the live page does not show the post yet',
+})
