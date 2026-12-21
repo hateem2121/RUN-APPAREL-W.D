@@ -34,7 +34,7 @@
 import { resolveTxt } from 'node:dns/promises'
 import { SECURITY_TXT, securityTxtProblems } from '../packages/shared/src/securityTxt.ts'
 import { AI_TRAINING_TOKEN, TRAINING_ONLY_UAS } from '../apps/cms/htmlLimitedBots.mjs'
-import { RU_PAGE_SOURCES, VIDEO_PAGE_SOURCES } from '../apps/cms/publicViewerHeaders.mjs'
+import { PUBLIC_PAGE_SOURCES } from '../apps/cms/publicViewerHeaders.mjs'
 import { agentsOf, lower, robotsTxtGroups } from '../apps/cms/src/lib/robotsTxtParse.ts'
 import { realpathSync } from 'node:fs'
 
@@ -84,102 +84,19 @@ export const TARGETS = [
   { name: 'old site redirect', url: 'https://wear-run.help/', kind: 'redirect' },
   { name: 'old www. redirect', url: 'https://www.wear-run.help/', kind: 'redirect' },
   { name: 'cms. redirect', url: 'https://cms.wear-run.help/', kind: 'redirect' },
-  // The script guard (SE-04, decided 2026-09-18). Every public page type, and / twice so that
-  // a reused nonce is visible. The admin's own policy must stay exactly as it was.
-  // The four buyer pages joined on 2026-09-30, AFTER they went live (#103): a page added
-  // here before its deploy fails this probe on the real site. The first seven guides joined
-  // after #104, #105 and #107 went live. The policies hub, seven policies, careers and
-  // community joined on 2026-10-07, after #141 went live (csp-nonce-edge passed them live).
+  // The script guard (SE-04, decided 2026-09-18). Every fixed public page from
+  // PUBLIC_PAGE_SOURCES (skipping parameterized `:slug` patterns), and `/` twice so that a
+  // reused nonce is visible. The admin's own policy must stay exactly as it was.
   // ⚠️ The cost and country guides went live with #152 (2026-10-08) and were missed here for
-  // sixteen days: the lists in publicSecurityProbe.test.ts were copied from this one, so they
-  // agreed with it. That test now also checks this list against PUBLIC_PAGE_SOURCES, the
-  // site's own list of public pages, so the next page cannot slip past the same way.
-  ...[
-    '/',
-    '/products',
-    '/contact',
-    '/privacy',
-    '/terms',
-    '/custom-teamwear-manufacturer',
-    '/custom-activewear-manufacturer',
-    '/custom-outerwear-manufacturer',
-    '/private-label-casual-wear-manufacturer',
-    '/custom-sports-accessories-manufacturer',
-    '/custom-soccer-ball-manufacturer',
-    '/custom-football-kit-manufacturer',
-    '/custom-american-football-uniform-manufacturer',
-    '/custom-leggings-and-sports-bra-manufacturer',
-    '/custom-hoodie-and-tracksuit-manufacturer',
-    '/custom-sublimation-sportswear-manufacturer',
-    '/low-moq-sportswear-manufacturer',
-    '/guides',
-    '/guides/how-a-private-label-order-works',
-    '/guides/3d-garment-reference',
-    '/guides/minimum-order-and-samples',
-    '/guides/garment-printing-methods',
-    '/guides/sportswear-fabrics-and-weights',
-    '/guides/private-label-packaging',
-    '/guides/shipping-and-import-duties',
-    '/guides/cost-to-start-an-activewear-brand',
-    '/guides/pakistan-vs-china-vs-turkey',
-    '/guides/how-soccer-balls-are-made',
-    '/guides/how-we-write-our-guides',
-    '/guides/how-to-vet-a-clothing-manufacturer',
-    '/guides/clothing-labels',
-    '/guides/apparel-trims',
-    '/guides/sportswear-fibers',
-    '/guides/yarn-count-and-denier',
-    '/guides/sportswear-pattern-making',
-    '/guides/stitch-and-seam-types',
-    '/guides/outerwear-and-waterproof-fabrics',
-    '/guides/dyeing-and-color-matching',
-    '/guides/garment-cutting',
-    '/guides/sportswear-compliance-by-market',
-    '/guides/apparel-manufacturing-machinery',
-    '/guides/apparel-design-software',
-    '/guides/how-to-order-team-kits',
-    '/guides/apparel-manufacturing-technology',
-    '/guides/tech-pack-template',
-    '/guides/aql-inspection',
-    '/guides/fabric-and-garment-testing',
-    '/guides/what-sportswear-buyers-ask',
-    '/policies',
-    '/policies/workplace-conduct',
-    '/policies/health-and-safety',
-    '/policies/health-and-vaccination',
-    '/policies/equal-opportunity',
-    '/policies/labor-rights',
-    '/policies/quality',
-    '/policies/environmental',
-    '/careers',
-    '/community',
-    // The Learn pages, the Journal and case-study hubs and the press page join with the PR that
-    // makes them (2026-10-07): this probe runs after that PR's deploy, so they are live by then.
-    '/faq',
-    '/faq/orders-and-samples',
-    '/faq/quality-and-certifications',
-    '/faq/shipping-and-importing',
-    '/faq/fabrics-and-printing',
-    '/faq/working-with-us',
-    '/glossary',
-    '/journal',
-    '/case-studies',
-    '/press',
-    // The about and factory pages, live since #154 (2026-10-10).
-    '/about',
-    '/inside-the-factory',
-    // The soccer balls' film watch pages (2026-12-11), from the site's own list, with the PR that
-    // makes them.
-    ...VIDEO_PAGE_SOURCES,
-    // The Russian section (2026-11-15), read from the site's own list: it joins with the PR that
-    // makes it, which is one PR merged only when every page is built, so they are live by then.
-    ...RU_PAGE_SOURCES,
-    '/',
-  ].map((pathname, i, all) => ({
-    name: i === all.length - 1 ? 'site / again' : `site ${pathname}`,
-    url: `https://wear-run.com${pathname}`,
-    kind: /** @type {const} */ ('page-csp'),
-  })),
+  // sixteen days when this list was hand-maintained separately from PUBLIC_PAGE_SOURCES.
+  // Reading PUBLIC_PAGE_SOURCES directly keeps the probe in lockstep with the site's own list.
+  ...[...PUBLIC_PAGE_SOURCES.filter((path) => !path.includes(':')), '/'].map(
+    (pathname, i, all) => ({
+      name: i === all.length - 1 ? 'site / again' : `site ${pathname}`,
+      url: `https://wear-run.com${pathname}`,
+      kind: /** @type {const} */ ('page-csp'),
+    }),
+  ),
   {
     name: 'site 404',
     url: 'https://wear-run.com/definitely-not-a-page',
