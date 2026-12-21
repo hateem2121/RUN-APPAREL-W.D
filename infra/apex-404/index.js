@@ -179,15 +179,16 @@ function isPrefetch(request) {
 }
 
 /**
- * HEAD gets the same status and headers with no body.
+ * HEAD gets the same status and headers with no body. Any opened body stream is
+ * cancelled before being discarded so an isolate never holds an unconsumed R2 stream.
  *
  * @param {string} method
  * @param {Response} response
  */
-function finish(method, response) {
-  return method === 'HEAD'
-    ? new Response(null, { status: response.status, headers: response.headers })
-    : response
+export function finish(method, response) {
+  if (method !== 'HEAD') return response
+  response.body?.cancel()?.catch(() => {})
+  return new Response(null, { status: response.status, headers: response.headers })
 }
 
 /**
@@ -488,14 +489,18 @@ export function createHandler({
       }
       // A whole 200, never this Worker's own partial response, and never the request's
       // Range passed to R2: Workers Caching stores the whole body and slices at the edge.
-      const object = await env.ASSETS.get(doc.pdfKey)
+      // HEAD only needs object.httpEtag, so use a metadata-only head() read instead of
+      // opening the 54 MB PDF body stream.
+      const object =
+        method === 'HEAD' ? await env.ASSETS.head(doc.pdfKey) : await env.ASSETS.get(doc.pdfKey)
       if (!object) return finish(method, unavailable())
       const headers = baseHeaders(CACHE_CONTROL.download)
       headers.set('content-type', 'application/pdf')
       headers.set('content-disposition', `attachment; filename="${doc.downloadName}"`)
       headers.set('etag', object.httpEtag)
       headers.set('accept-ranges', 'bytes')
-      return finish(method, new Response(object.body, { status: 200, headers }))
+      const body = method === 'HEAD' || !('body' in object) ? null : object.body
+      return finish(method, new Response(body, { status: 200, headers }))
     }
 
     // No log line here: the health address says why (health.js).
@@ -517,13 +522,14 @@ export function createHandler({
 
     const key = pictureKey(manifest, rest[1], rest[2])
     if (key === null) return finish(method, await messagePage(404))
-    const object = await env.ASSETS.get(key)
+    const object = method === 'HEAD' ? await env.ASSETS.head(key) : await env.ASSETS.get(key)
     if (!object) return finish(method, unavailable())
     const headers = baseHeaders(CACHE_CONTROL.picture)
     headers.set('content-type', 'image/webp')
     headers.set('etag', object.httpEtag)
     headers.set('cross-origin-resource-policy', 'same-origin')
-    return finish(method, new Response(object.body, { status: 200, headers }))
+    const body = method === 'HEAD' || !('body' in object) ? null : object.body
+    return finish(method, new Response(body, { status: 200, headers }))
   }
 }
 
