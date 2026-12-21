@@ -119,7 +119,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('resolveCmsBase — one name, the old two still work', () => {
+describe('resolveCmsBase — one name: CMS_API_BASE', () => {
   const notes = () => {
     const lines: string[] = []
     return { lines, note: (line: string) => lines.push(line) }
@@ -198,40 +198,19 @@ describe('resolveCmsBase — one name, the old two still work', () => {
   })
 
   it.each([['CMS_ORIGIN'], ['CMS_URL']])(
-    'still honours the old name %s, with exactly one "renamed, use CMS_API_BASE" line',
-    (old) => {
+    'ignores retired variable %s and prints no notes',
+    (retired) => {
       const { lines, note } = notes()
-      expect(resolveCmsBase({ env: { [old]: 'https://old.example' }, note })).toBe(
-        'https://old.example',
+      expect(resolveCmsBase({ env: { [retired]: 'https://old.example' }, argv: [], note })).toBe(
+        CMS_DEFAULT_BASE,
       )
-      expect(lines).toHaveLength(1)
-      expect(lines[0]).toContain(old)
-      expect(lines[0]).toContain('renamed, use CMS_API_BASE')
+      expect(lines).toEqual([])
     },
   )
 
-  it('the new name wins when an old one is set beside it, and the note says the old one is ignored', () => {
-    const { lines, note } = notes()
-    const env = { CMS_API_BASE: 'https://new.example', CMS_ORIGIN: 'https://old.example' }
-    expect(resolveCmsBase({ env, note })).toBe('https://new.example')
-    expect(lines).toHaveLength(1)
-    expect(lines[0]).toContain('CMS_ORIGIN')
-    expect(lines[0]).toContain('ignored')
-  })
-
-  it('with both old names and no new one, CMS_ORIGIN wins and CMS_URL is named as ignored', () => {
-    const { lines, note } = notes()
-    const env = { CMS_ORIGIN: 'https://o.example', CMS_URL: 'https://u.example' }
-    expect(resolveCmsBase({ env, note })).toBe('https://o.example')
-    expect(lines).toHaveLength(2)
-    expect(lines.join(' ')).toContain('CMS_URL is renamed to CMS_API_BASE and is ignored')
-  })
-
   it('treats an empty value as not set', () => {
     const { lines, note } = notes()
-    expect(resolveCmsBase({ env: { CMS_API_BASE: '  ', CMS_ORIGIN: '' }, argv: [], note })).toBe(
-      CMS_DEFAULT_BASE,
-    )
+    expect(resolveCmsBase({ env: { CMS_API_BASE: '  ' }, argv: [], note })).toBe(CMS_DEFAULT_BASE)
     expect(lines).toEqual([])
   })
 })

@@ -278,9 +278,9 @@ async function main() {
   // Resolve the product by slug. Never hardcode the id.
   const apiKey = resolveCmsKey()
   if (!apiKey) throw new Error('CMS_API_KEY is required to create the raw-upload document')
-  // The CMS address is CMS_API_BASE (this script's old name, CMS_ORIGIN, still works), through
-  // scripts/cms-client.mjs. Reached only here, once the upload above has finished: --list,
-  // --dry-run and --upload-only never need it. The write below is read back by the client.
+  // The CMS address is CMS_API_BASE, through scripts/cms-client.mjs. Reached only here, once the
+  // upload above has finished: --list, --dry-run and --upload-only never need it. The write below
+  // is read back by the client.
   const client = createCmsClient({ base: defaultCmsBase(), key: apiKey, apply: true })
   const looked = await client.productBySlug(garment.slug)
   if (!looked.ok) {

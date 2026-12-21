@@ -45,14 +45,14 @@ describe('fetchCmsPlan', () => {
     })
   })
 
-  it('prefers CMS_API_BASE over CMS_URL and prints one notice that CMS_URL is ignored', async () => {
+  it('ignores retired CMS_URL and CMS_ORIGIN variables and defaults to CMS_PRODUCTION_BASE', async () => {
     const fakeFetch = makeFakeFetch(200, SAMPLE_PLAN)
     const notes: string[] = []
 
     await fetchCmsPlan('rxps', {
       env: {
-        CMS_API_BASE: 'http://localhost:4174',
-        CMS_URL: 'https://legacy.example',
+        CMS_URL: 'https://staging.wear-run.help/',
+        CMS_ORIGIN: 'https://legacy.example/',
         CMS_API_KEY: TEST_KEY,
       },
       argv: ['node', 'cli.ts'],
@@ -60,25 +60,8 @@ describe('fetchCmsPlan', () => {
       fetchImpl: fakeFetch,
     })
 
-    expect(fakeFetch.mock.calls[0]![0]).toBe('http://localhost:4174/api/pipeline/plan/rxps')
-    expect(notes).toHaveLength(1)
-    expect(notes[0]).toContain('CMS_URL is renamed to CMS_API_BASE and is ignored')
-  })
-
-  it('falls back to CMS_URL when CMS_API_BASE is unset and prints one deprecation notice', async () => {
-    const fakeFetch = makeFakeFetch(200, SAMPLE_PLAN)
-    const notes: string[] = []
-
-    await fetchCmsPlan('rxps', {
-      env: { CMS_URL: 'https://staging.wear-run.help/', CMS_API_KEY: TEST_KEY },
-      argv: ['node', 'cli.ts'],
-      note: (msg) => notes.push(msg),
-      fetchImpl: fakeFetch,
-    })
-
-    expect(fakeFetch.mock.calls[0]![0]).toBe('https://staging.wear-run.help/api/pipeline/plan/rxps')
-    expect(notes).toHaveLength(1)
-    expect(notes[0]).toContain('CMS_URL is renamed, use CMS_API_BASE')
+    expect(fakeFetch.mock.calls[0]![0]).toBe(`${CMS_PRODUCTION_BASE}/api/pipeline/plan/rxps`)
+    expect(notes).toEqual([])
   })
 
   it('defaults to CMS_PRODUCTION_BASE when no CMS address variable is set', async () => {
@@ -111,7 +94,7 @@ describe('fetchCmsPlan', () => {
     expect(fakeFetch).not.toHaveBeenCalled()
   })
 
-  it('throws a helpful error naming CMS_API_BASE and CMS_URL when CMS_API_KEY is missing', async () => {
+  it('throws a helpful error naming CMS_API_BASE when CMS_API_KEY is missing', async () => {
     const fakeFetch = makeFakeFetch(200, SAMPLE_PLAN)
 
     await expect(
@@ -121,7 +104,7 @@ describe('fetchCmsPlan', () => {
         note: () => {},
         fetchImpl: fakeFetch,
       }),
-    ).rejects.toThrow(/CMS_API_KEY is not set[\s\S]*CMS_API_BASE[\s\S]*CMS_URL/)
+    ).rejects.toThrow(/CMS_API_KEY is not set[\s\S]*CMS_API_BASE/)
 
     expect(fakeFetch).not.toHaveBeenCalled()
   })

@@ -73,8 +73,7 @@ const APPLY = process.argv.includes('--apply')
 /**
  * The shared client (scripts/cms-client.mjs, 2026-10-25), made where it is used so nothing
  * reads the environment at import (a test imports this file). `key` empty is a public,
- * read-only client: the dry run needs none. The address is CMS_API_BASE; CMS_ORIGIN and
- * CMS_URL still work with a "renamed" note.
+ * read-only client: the dry run needs none. The address is CMS_API_BASE.
  * @param {{ key?: string, apply?: boolean }} [options]
  */
 const clientFor = ({ key = '', apply = false } = {}) =>

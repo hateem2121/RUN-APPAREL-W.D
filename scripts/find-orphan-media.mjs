@@ -7,9 +7,9 @@
  *   CMS_API_KEY=... node scripts/find-orphan-media.mjs [--delete] [--yes]
  *                                                      [--url https://cms.wear-run.help]
  *
- * The address is `--url`, else CMS_API_BASE (CMS_URL, its old name, still works), else
- * `--production` for the live CMS, else the CMS on this machine (http://localhost:4174, since
- * 30 Nov 2026) — through scripts/cms-client.mjs, which reads every delete back (2026-10-25).
+ * The address is `--url`, else CMS_API_BASE, else `--production` for the live CMS, else the
+ * CMS on this machine (http://localhost:4174, since 30 Nov 2026) — through scripts/cms-client.mjs,
+ * which reads every delete back (2026-10-25).
  *
  * WHY THIS EXISTS. Until this session, every re-run of a shrink job created a
  * brand-new Media document and overwrote the raw upload's `resultGlb`, leaving
@@ -95,7 +95,7 @@ const CONTENT_RICH_TEXT = {
 
 function parseArgs(argv) {
   // `url` stays unset unless `--url` is given: the shared client then takes the address from
-  // CMS_API_BASE (CMS_URL, this script's old name, still works with a "renamed" note).
+  // CMS_API_BASE.
   const options = { delete: false, yes: false, url: undefined }
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--delete') options.delete = true

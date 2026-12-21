@@ -35,7 +35,7 @@ USAGE
       e.g. pnpm pipeline merge --from-cms n001 --out output/n001.glb \\
              raw/navy.glb raw/black.glb raw/crimson.glb
       Needs CMS_API_KEY (an editor API key). CMS_API_BASE defaults to
-      https://cms.wear-run.help (CMS_URL is still accepted as a deprecated fallback).
+      https://cms.wear-run.help.
 
   pnpm pipeline merge --out <merged.glb> [flags] <file.glb>=<VARIANT-ID> [...]
       The same thing with the names given explicitly. Still supported for
