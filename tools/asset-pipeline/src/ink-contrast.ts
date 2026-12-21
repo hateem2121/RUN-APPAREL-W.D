@@ -35,7 +35,7 @@ import { linearRgbToHex } from './colour-name'
 import type { PrimitiveReading } from './overlay-depth'
 import { isArtworkMaterialByName } from './texture-artwork'
 import { TextureProbeCache } from './texture-probe-cache'
-import { dominantFabricByVariant, variantBindings } from './variant-colour'
+import { type DominantFabric, dominantFabricByVariant, variantBindings } from './variant-colour'
 
 /**
  * Below this the print reads as bare cloth. Measured on the live skinsuit (audit LIVE-12):
@@ -151,7 +151,10 @@ function materialFor(prim: Primitive, variantId: string | null): Material | null
 export async function measureInkContrast(
   document: Document,
   readings: readonly PrimitiveReading[],
-  options: { probeCache?: TextureProbeCache | undefined } = {},
+  options: {
+    probeCache?: TextureProbeCache | undefined
+    dominantFabrics?: readonly DominantFabric[] | undefined
+  } = {},
 ): Promise<InkContrastReport> {
   const probeCache = options.probeCache ?? new TextureProbeCache()
   const root = document.getRoot()
@@ -173,7 +176,12 @@ export async function measureInkContrast(
         if (!colourways.includes(variant)) colourways.push(variant)
   const variantIds: (string | null)[] = colourways.length ? colourways : [null]
 
-  const dominant = new Map(dominantFabricByVariant(document).map((d) => [d.variantId, d.material]))
+  const dominant = new Map(
+    (options.dominantFabrics ?? dominantFabricByVariant(document)).map((d) => [
+      d.variantId,
+      d.material,
+    ]),
+  )
 
   // Every fabric factor per colourway, so a print can be matched to ANY panel's colour.
   const fabricsByVariant = new Map<string, Material[]>()

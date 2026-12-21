@@ -8,6 +8,7 @@ const readFileCalls: string[] = []
 const readGltfJsonCalls: string[] = []
 let measureOverlaysCalls = 0
 let checkModelTexturesCalls = 0
+let dominantFabricByVariantCalls = 0
 let throwInAnnotate = false
 
 vi.mock('node:fs/promises', async (importOriginal) => {
@@ -62,6 +63,17 @@ vi.mock('../../../packages/shared/src/modelTextureSafety', async (importOriginal
     checkModelTextures: vi.fn((...args: Parameters<typeof actual.checkModelTextures>) => {
       checkModelTexturesCalls++
       return actual.checkModelTextures(...args)
+    }),
+  }
+})
+
+vi.mock('./variant-colour', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./variant-colour')>()
+  return {
+    ...actual,
+    dominantFabricByVariant: vi.fn((...args: Parameters<typeof actual.dominantFabricByVariant>) => {
+      dominantFabricByVariantCalls++
+      return actual.dominantFabricByVariant(...args)
     }),
   }
 })
@@ -179,6 +191,7 @@ describe('shrinkFile post-optimize reuse', () => {
     readGltfJsonCalls.length = 0
     measureOverlaysCalls = 0
     checkModelTexturesCalls = 0
+    dominantFabricByVariantCalls = 0
     throwInAnnotate = false
     lastInspectReport = undefined
   })
@@ -195,6 +208,7 @@ describe('shrinkFile post-optimize reuse', () => {
     expect(readGltfJsonCalls.filter((p) => p === outPath)).toHaveLength(0)
     expect(measureOverlaysCalls).toBe(1)
     expect(checkModelTexturesCalls).toBe(1)
+    expect(dominantFabricByVariantCalls).toBe(1)
 
     // Returned bytes match the file on disk byte-for-byte.
     const diskBytes = await realReadFile(outPath)
@@ -235,10 +249,11 @@ describe('shrinkFile post-optimize reuse', () => {
     expect(overlays.clones).toBeGreaterThan(0)
     expect(overlays.flagged).toBeGreaterThan(0)
 
-    // Still only one disk read of outPath, one measureOverlays pass, and one texture check.
+    // Still only one disk read of outPath, one measureOverlays pass, one dominantFabricByVariant scan, and one texture check.
     expect(readFileCalls.filter((p) => p === outPath)).toHaveLength(1)
     expect(measureOverlaysCalls).toBe(1)
     expect(checkModelTexturesCalls).toBe(1)
+    expect(dominantFabricByVariantCalls).toBe(1)
 
     // Returned bytes match the annotated file written to disk and carry valid BIN + __overlay material.
     const diskBytes = await realReadFile(outPath)
@@ -276,5 +291,6 @@ describe('shrinkFile post-optimize reuse', () => {
     // measureOverlays ran once inside scanOverlays and its readings were reused by scanInk.
     expect(measureOverlaysCalls).toBe(1)
     expect(checkModelTexturesCalls).toBe(1)
+    expect(dominantFabricByVariantCalls).toBe(1)
   })
 })

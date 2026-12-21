@@ -41,6 +41,10 @@ import {
 import { describeSpecIssues } from '../../../tools/asset-pipeline/src/gltf-spec'
 import { TextureProbeCache } from '../../../tools/asset-pipeline/src/texture-probe-cache'
 import { inspectGlb } from '../../../tools/asset-pipeline/src/validate'
+import {
+  type DominantFabric,
+  dominantFabricByVariant,
+} from '../../../tools/asset-pipeline/src/variant-colour'
 import { buildReportText, suggestedFilename } from './report'
 
 type InkScan =
@@ -91,10 +95,14 @@ async function scanInk(
   document: GlbDocument,
   readings?: readonly PrimitiveReading[],
   probeCache?: TextureProbeCache,
+  dominantFabrics?: readonly DominantFabric[],
 ): Promise<InkScan> {
   try {
     const overlayReadings = readings ?? measureOverlays(document)
-    const report = await measureInkContrast(document, overlayReadings, { probeCache })
+    const report = await measureInkContrast(document, overlayReadings, {
+      probeCache,
+      dominantFabrics,
+    })
     return {
       prints: report.prints,
       colourways: report.colourways.length,
@@ -243,11 +251,17 @@ export async function shrinkFile(
       document = await io.readBinary(asUint8Array(bytes))
     }
   }
-  const ink = await scanInk(document, overlayStep.readings, probeCache)
+  const dominantFabrics = dominantFabricByVariant(document)
+  const ink = await scanInk(document, overlayStep.readings, probeCache, dominantFabrics)
 
   // 3. Validate the result for the report (variants, warnings, translucency).
   const finalBytesView = asUint8Array(bytes)
-  const glb = await inspectGlb(outPath, { document, bytes: finalBytesView, probeCache })
+  const glb = await inspectGlb(outPath, {
+    document,
+    bytes: finalBytesView,
+    probeCache,
+    dominantFabrics,
+  })
   const textureCheck = glb.textureCheck ?? checkModelTextures(finalBytesView)
   if (!textureCheck.ok) throw new ModelImageRefusal(textureCheck.problems)
 
