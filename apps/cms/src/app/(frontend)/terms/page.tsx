@@ -1,8 +1,10 @@
 import '../company.css'
 import type { Metadata } from 'next'
+import { JsonLd } from '../../../components/site/JsonLd'
 import { OnThisPage, type PageSection } from '../../../components/site/OnThisPage'
 import { getSiteSettings } from '../../../lib/content'
 import { buildMetadata } from '../../../lib/seo'
+import { webPageJsonLd } from '../../../lib/structuredData'
 import { HeadlineFonts } from '../../../components/site/HeadlineFonts'
 
 export const dynamic = 'force-dynamic'
@@ -55,6 +57,14 @@ export default async function TermsPage() {
 
   return (
     <>
+      <JsonLd
+        data={webPageJsonLd({
+          title: 'Website and 3D Reference Terms',
+          description:
+            'The terms on which RUN APPAREL publishes this site and its 3D garment references. A reference is indicative; color is confirmed against a physical sample.',
+          path: '/terms',
+        })}
+      />
       <section className="site-hero">
         <div className="blueprint site-hero__grid" aria-hidden="true" />
         <div className="site-container">

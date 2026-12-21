@@ -11,11 +11,12 @@ import '../../../(frontend)/company.css'
 // review both before either carries any weight.
 import type { Metadata } from 'next'
 import { ConsentChange } from '../../../../components/site/ConsentChange'
+import { JsonLd } from '../../../../components/site/JsonLd'
 import { OnThisPage, type PageSection } from '../../../../components/site/OnThisPage'
 import { TranslationNotice } from '../../../../components/site/TranslationNotice'
 import { getSiteSettings } from '../../../../lib/content'
 import { buildMetadata } from '../../../../lib/seo'
-import { formatAddress } from '../../../../lib/structuredData'
+import { formatAddress, webPageJsonLd } from '../../../../lib/structuredData'
 import { HeadlineFonts } from '../../../../components/site/HeadlineFonts'
 
 export const dynamic = 'force-dynamic'
@@ -60,6 +61,17 @@ export default async function RussianPrivacyPage() {
 
   return (
     <>
+      <JsonLd
+        data={webPageJsonLd(
+          {
+            title: 'Конфиденциальность: что мы собираем и зачем',
+            description:
+              'Что RUN APPAREL делает с персональными данными. На вашем устройстве ничего не сохраняется и никакие трекеры не запускаются, пока вы сами этого не выберете.',
+            path: '/privacy',
+          },
+          'ru',
+        )}
+      />
       <section className="site-hero">
         <div className="blueprint site-hero__grid" aria-hidden="true" />
         <div className="site-container">
