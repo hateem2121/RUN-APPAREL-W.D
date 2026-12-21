@@ -147,9 +147,6 @@ li {
   margin: -1px;
   padding: 0;
   overflow: hidden;
-  /* `clip` is deprecated (MDN) and kept only for browsers older than `clip-path`'s
-     January 2020 baseline; `clip-path` is the one current engines read. */
-  clip: rect(0 0 0 0);
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
