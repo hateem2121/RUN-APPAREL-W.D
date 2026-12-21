@@ -1601,6 +1601,67 @@
 /* The phone's one button for the whole bar (CatalogFilterBar.tsx): only under 560px. */
 .catalog-filter__toggle {
   display: none;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.catalog-filter__toggle[data-active] {
+  background: var(--volt);
+  border-color: var(--dimension);
+  color: var(--ink);
+}
+
+.catalog-filter__toggle[data-active] .filter-chip__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 20px;
+  padding-inline: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--volt);
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-filter__summary {
+  display: none;
+}
+
+.catalog-filter__pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.catalog-filter__pill {
+  flex-shrink: 0;
+  max-inline-size: 100%;
+  padding-inline: 12px;
+  border-color: var(--line-control);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.catalog-filter__pill-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.catalog-filter__pill-remove {
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+  line-height: 1;
+}
+
+.catalog-filter__summary-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
 }
 
 /* The filter's button and the family chips: one row on a phone, nothing of its own on a computer. */
@@ -1622,8 +1683,13 @@
     margin-block-end: 0;
   }
 
-  /* Open, the bar takes the whole width and the chips go to the next line. */
-  .catalog-head > .catalog-filter:has(.catalog-filter__bar[data-shown]) {
+  /* Open bar, collapsed summary strip, or empty state takes full width so chips wrap cleanly below. */
+  .catalog-head
+    > .catalog-filter:has(
+      .catalog-filter__bar[data-shown],
+      .catalog-filter__summary,
+      .catalog-filter__empty
+    ) {
     flex-basis: 100%;
   }
 
@@ -1639,6 +1705,14 @@
 
   .catalog-filter__toggle {
     display: inline-flex;
+  }
+
+  .catalog-filter__summary {
+    display: grid;
+    gap: 8px;
+    margin-block-start: 12px;
+    padding-block: 12px;
+    border-block: 1px solid var(--line);
   }
 
   .catalog-filter__bar:not([data-shown]) {
@@ -1785,7 +1859,8 @@
   gap: 12px;
 }
 
-.catalog-filter__count {
+.catalog-filter__count,
+.catalog-filter__summary-count {
   margin: 0;
   font-family: var(--font-mono);
   font-size: var(--text-mono-lg);
@@ -1817,6 +1892,8 @@
   scale: 0.97;
 }
 
+.catalog-filter__toggle:focus-visible,
+.catalog-filter__pill:focus-visible,
 .catalog-filter__chip:focus-visible,
 .catalog-filter__clear:focus-visible,
 .catalog-filter__clear-search:focus-visible {
@@ -1829,6 +1906,7 @@
     color: var(--text);
   }
 
+  .catalog-filter__toggle[data-active]:hover,
   .catalog-filter__chip[data-pressed]:hover {
     color: var(--ink);
     border-color: var(--dimension);
@@ -1840,6 +1918,7 @@
 }
 
 @media (forced-colors: active) {
+  .catalog-filter__toggle[data-active],
   .catalog-filter__chip[data-pressed] {
     outline: 2px solid Highlight;
     outline-offset: 2px;
