@@ -17,7 +17,14 @@ import { expect, type Page, test } from '@playwright/test'
  * visit in the owner's real reports. The request is still made, which is what is asserted.
  */
 
-import { META_HOSTS, META_SCRIPT, metaCalls, openAsLiveSite, serveAsLiveSite } from './asLiveSite'
+import {
+  capturedBeacons,
+  META_HOSTS,
+  META_SCRIPT,
+  metaCalls,
+  openAsLiveSite,
+  serveAsLiveSite,
+} from './asLiveSite'
 import { stageFallsBack } from './stage'
 
 const TRACKER_HOSTS = [
@@ -1268,6 +1275,28 @@ test.describe('as the live site: the Meta Pixel on a garment page', () => {
       ),
       'the policy blocked something on the live-site garment page',
     ).toEqual([])
+  })
+
+  test('pagehide after garment engagement intercepts garment_3d_engaged beacon in memory without network egress', async ({
+    page,
+  }) => {
+    const seen = await watchTrackers(page)
+    await openLiveGarment(page)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await expect.poll(() => seen, { timeout: 15_000 }).toContain(META_SCRIPT)
+
+    // Selecting another colourway immediately queues `garment_3d_engaged` with `beacon: true`.
+    await page.locator('.colourway-tab[aria-selected="false"]').first().click()
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+
+    const beacons = (await capturedBeacons(page)).filter((entry) => entry.url === '/rw/capture/')
+    expect(beacons.map((entry) => entry.transport)).toContain('beacon')
+    const events = beacons
+      .map((entry) => (entry.body ? (JSON.parse(entry.body) as { event?: string }).event : null))
+      .filter(Boolean)
+    expect(events).toContain('garment_3d_engaged')
+    expect(seen.filter((entry) => entry.startsWith('/rw/capture'))).toEqual([])
+    assertNothingReal(seen)
   })
 })
 
