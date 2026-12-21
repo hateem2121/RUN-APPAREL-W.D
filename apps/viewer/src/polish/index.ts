@@ -68,8 +68,14 @@ export function startPolish(): void {
    * `smooth-scroll.ts` keeps its own internal guard. That is defence in depth, not
    * duplication: this call site can be reached from a test, and the module must
    * refuse on its own terms as well.
+   *
+   * Touch-only devices (`isCoarsePointer()`) are gated here too: Lenis keeps touch
+   * scrolling native (`syncTouch` is off), yet `lenis@1.3.30` still attaches non-passive
+   * `touchstart`/`touchmove`/`touchend` listeners on `window` and adds 22,161 B minified
+   * (6,241 B gzipped) to mobile garment loads. Hybrid touchscreen laptops keep
+   * `(any-pointer: fine)` so `isCoarsePointer()` returns false and wheel glide stays active.
    */
-  if (!navigator.webdriver && !prefersReducedMotion()) {
+  if (!isCoarsePointer() && !navigator.webdriver && !prefersReducedMotion()) {
     // Both dynamic imports here go through `reloadOnChunkFailure` (owner, 2026-10-22): a chunk a
     // deploy deleted asks for the page's one automatic reload, then fails quietly as before.
     void reloadOnChunkFailure('polish-smooth-scroll', import('./smooth-scroll'))

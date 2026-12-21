@@ -2271,8 +2271,9 @@ test.describe('bundle weight on a phone', () => {
     ).toEqual([])
   })
 
-  test('a human with motion allowed DOES download the Lenis chunk (the control)', async ({
+  test('a human with motion allowed DOES download the Lenis chunk on desktop (the control)', async ({
     page,
+    isMobile,
   }) => {
     const asAHuman = `Object.defineProperty(Navigator.prototype, 'webdriver', {
   get: () => false,
@@ -2289,6 +2290,25 @@ test.describe('bundle weight on a phone', () => {
     await page.goto('/n001/wine')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
+    if (isMobile) {
+      await expect
+        .poll(() => page.locator('[data-reveal].is-inview').count(), {
+          message: 'the polish layer never ran on mobile, so the absence of Lenis proves nothing',
+          timeout: 10_000,
+        })
+        .toBeGreaterThan(0)
+      await page.waitForTimeout(1500)
+      expect(
+        requested,
+        `mobile Safari downloaded the Lenis chunk (${requested.join(', ')})`,
+      ).toEqual([])
+      expect(
+        await page.evaluate(() => document.documentElement.classList.contains('lenis')),
+        'html.lenis was added on mobile Safari',
+      ).toBe(false)
+      return
+    }
+
     await expect
       .poll(() => requested.length, {
         message:
@@ -2298,6 +2318,73 @@ test.describe('bundle weight on a phone', () => {
         timeout: 10_000,
       })
       .toBeGreaterThan(0)
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.classList.contains('lenis')), {
+        message: 'Lenis chunk arrived on desktop but html.lenis was never added',
+        timeout: 10_000,
+      })
+      .toBe(true)
+  })
+
+  test('a touch-only phone does not download the Lenis chunk or mount Lenis', async ({
+    browser,
+    browserName,
+  }) => {
+    test.skip(browserName === 'firefox', 'Playwright does not support isMobile on Firefox')
+    const asAHuman = `Object.defineProperty(Navigator.prototype, 'webdriver', {
+  get: () => false,
+  configurable: true,
+})`
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: 'no-preference',
+    })
+    try {
+      const page = await context.newPage()
+      const requested: string[] = []
+      page.on('request', (request) => {
+        const file = request.url().split('/').pop() ?? ''
+        if (/^lenis-.*\.js$/.test(file)) requested.push(file)
+      })
+
+      await page.addInitScript(asAHuman)
+      await page.goto('/n001/wine')
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+      expect(
+        await page.evaluate(() => ({
+          webdriver: navigator.webdriver,
+          reduce: matchMedia('(prefers-reduced-motion: reduce)').matches,
+          coarse: matchMedia('(pointer: coarse)').matches,
+          anyFine: matchMedia('(any-pointer: fine)').matches,
+        })),
+        'touch-only phone preconditions did not reach the page, so this would measure another gate',
+      ).toEqual({ webdriver: false, reduce: false, coarse: true, anyFine: false })
+
+      // Confirm startPolish() actually ran (startReveals() is unconditional).
+      await expect
+        .poll(() => page.locator('[data-reveal].is-inview').count(), {
+          message: 'the polish layer never ran, so the absence of Lenis proves nothing',
+          timeout: 10_000,
+        })
+        .toBeGreaterThan(0)
+      // Give an unrefused dynamic import time to reach the network.
+      await page.waitForTimeout(1500)
+
+      expect(
+        requested,
+        `a touch-only phone downloaded the Lenis chunk (${requested.join(', ')}). ` +
+          'polish/index.ts must gate ./smooth-scroll on !isCoarsePointer() before the import.',
+      ).toEqual([])
+      expect(
+        await page.evaluate(() => document.documentElement.classList.contains('lenis')),
+        'html.lenis was added on a touch-only phone',
+      ).toBe(false)
+    } finally {
+      await context.close()
+    }
   })
 })
 

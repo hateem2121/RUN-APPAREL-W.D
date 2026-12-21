@@ -132,6 +132,34 @@ describe('startPolish and a reduced-motion change mid-visit', () => {
     expect(mocks.mountCursor).not.toHaveBeenCalled()
     expect(mocks.startSmoothScroll).not.toHaveBeenCalled()
   })
+
+  it('skips smooth-scroll and cursor on a touch-only coarse-pointer device while still running reveals', async () => {
+    window.matchMedia = ((query: string) =>
+      query.includes('prefers-reduced-motion')
+        ? reduced
+        : new FakeMediaQueryList(
+            query.includes('pointer: coarse') && !query.includes('any-pointer'),
+          )) as unknown as typeof window.matchMedia
+    const { startPolish } = await import('./index')
+    startPolish()
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(mocks.startReveals).toHaveBeenCalledTimes(1)
+    expect(mocks.startSmoothScroll).not.toHaveBeenCalled()
+    expect(mocks.mountCursor).not.toHaveBeenCalled()
+  })
+
+  it('still loads smooth-scroll and cursor on a hybrid touchscreen laptop with a fine pointer', async () => {
+    window.matchMedia = ((query: string) =>
+      query.includes('prefers-reduced-motion')
+        ? reduced
+        : new FakeMediaQueryList(
+            query.includes('pointer: coarse') || query.includes('any-pointer: fine'),
+          )) as unknown as typeof window.matchMedia
+    await start()
+    expect(mocks.startReveals).toHaveBeenCalledTimes(1)
+    expect(mocks.startSmoothScroll).toHaveBeenCalledTimes(1)
+    expect(mocks.mountCursor).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('startPolish when a deploy deleted one of its chunks (owner, 2026-10-22)', () => {
