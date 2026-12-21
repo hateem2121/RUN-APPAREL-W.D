@@ -25,19 +25,15 @@
  * Pure apart from Web Crypto, so vitest reaches every decision (src/tapStore.test.ts).
  */
 import {
-  CONTENT_VERSION_KEY,
   KEPT_RENDER_HEADERS,
   KEPT_TAGS,
   keptHeaders,
   memoKvGet,
   NEVER_KEPT_PATHS,
-  PER_DEPLOY,
+  resolveStoreKeyParts,
   SIGNED_IN_OR_DRAFT,
   SITE_HOST,
-  STORE_BUILD_KEY,
-  STORE_MODE_KEY,
   servedHeaders,
-  VERSIONED_MODE,
 } from './pageCache.mjs'
 
 /** KV off switch: 'off' sends tap data around the store within VERSION_CACHE_SECONDS. */
@@ -135,22 +131,13 @@ export async function tapDrawRequest(request, cf) {
 
 /** The shared store's key for a drawing: like pageCache.mjs keptStoreKey, with the code. */
 export async function keptTapStoreKey(drawUrl, build, kv, deployId) {
-  const [mode, contentResult, keying] = await Promise.all([
-    // Through the per-isolate memo (pageCache.mjs memoKvGet, 10 Nov 2026: KV at its free limit).
-    memoKvGet(kv, STORE_MODE_KEY).catch(() => null),
-    memoKvGet(kv, CONTENT_VERSION_KEY).then(
-      (value) => ({ ok: true, value }),
-      (error) => ({ ok: false, error }),
-    ),
-    deployId ? memoKvGet(kv, STORE_BUILD_KEY).catch(() => null) : null,
-  ])
-  const versioned = mode === VERSIONED_MODE
-  if (versioned && !contentResult.ok) throw contentResult.error
+  // Through the per-isolate memo (pageCache.mjs memoKvGet, 10 Nov 2026: KV at its free limit).
+  const { named, keyVersion } = await resolveStoreKeyParts(build, kv, deployId)
   const { hostname, pathname, searchParams } = new URL(drawUrl)
   // The same build as the pages (pageCache.mjs keptBuild): a tap answer names the build ID, so a
   // kept tap from another build would make Next load the whole page instead.
-  const deploy = encodeURIComponent(keying === PER_DEPLOY && deployId ? deployId : build)
-  const version = encodeURIComponent(versioned ? (contentResult.value ?? 'none') : 'live')
+  const deploy = encodeURIComponent(named)
+  const version = encodeURIComponent(keyVersion)
   return `/__kept-rsc/${hostname}/${deploy}/${version}${pathname}?_rsc=${searchParams.get('_rsc') ?? ''}`
 }
 

@@ -303,6 +303,39 @@ export function lastKvValue(key) {
 }
 
 /**
+ * Resolves the shared KV switches (`STORE_MODE_KEY`, `CONTENT_VERSION_KEY`, and when `deployId` is
+ * given, `STORE_BUILD_KEY`) into the build name and version segment used by both page and tap
+ * store keys (`keptStoreKeys` and `tapStore.mjs keptTapStoreKey`).
+ *
+ * In default `live` mode (`mode !== VERSIONED_MODE`), a failed `CONTENT_VERSION_KEY` read (KV
+ * outage or 100,000 reads/day quota exhaustion on a cold isolate) fails open with
+ * `contentVersionKnown: false` and `keyVersion: 'live'`, so callers skip R2 copy reads/writes
+ * instead of keying on `'none'`. In `versioned` mode, the error is rethrown so callers fail closed
+ * and never serve stale or `'none'`-keyed copies.
+ *
+ * @param {string} build
+ * @param {{ get: (key: string, options: { cacheTtl: number }) => Promise<string | null> }} kv
+ * @param {string} [deployId]
+ * @returns {Promise<{ named: string, contentVersion: string | null, contentVersionKnown: boolean, keyVersion: string }>}
+ */
+export async function resolveStoreKeyParts(build, kv, deployId) {
+  const [mode, contentResult, keying] = await Promise.all([
+    memoKvGet(kv, STORE_MODE_KEY).catch(() => null),
+    memoKvGet(kv, CONTENT_VERSION_KEY).then(
+      (value) => ({ ok: true, value }),
+      (error) => ({ ok: false, error }),
+    ),
+    deployId ? memoKvGet(kv, STORE_BUILD_KEY).catch(() => null) : null,
+  ])
+  const versioned = mode === VERSIONED_MODE
+  if (versioned && !contentResult.ok) throw contentResult.error
+  const contentVersion = contentResult.ok ? (contentResult.value ?? null) : null
+  const named = keying === PER_DEPLOY && deployId ? deployId : build
+  const keyVersion = versioned ? (contentVersion ?? 'none') : 'live'
+  return { named, contentVersion, contentVersionKnown: contentResult.ok, keyVersion }
+}
+
+/**
  * keptStoreKey, plus what it read on the way: the content version, whether that KV read succeeded
  * (`contentVersionKnown`), and the name it keyed by. The shared page copy (pageCopy.mjs, 10 Nov
  * 2026) names its object from these, so it costs no extra KV read: KV was at its free limit of
@@ -321,20 +354,13 @@ export function lastKvValue(key) {
  * @returns {Promise<{ cacheKey: string, contentVersion: string | null, named: string, contentVersionKnown: boolean }>}
  */
 export async function keptStoreKeys(url, build, kv, deployId) {
-  const [mode, contentResult, keying] = await Promise.all([
-    memoKvGet(kv, STORE_MODE_KEY).catch(() => null),
-    memoKvGet(kv, CONTENT_VERSION_KEY).then(
-      (value) => ({ ok: true, value }),
-      (error) => ({ ok: false, error }),
-    ),
-    deployId ? memoKvGet(kv, STORE_BUILD_KEY).catch(() => null) : null,
-  ])
-  const versioned = mode === VERSIONED_MODE
-  if (versioned && !contentResult.ok) throw contentResult.error
-  const contentVersion = contentResult.ok ? (contentResult.value ?? null) : null
-  const named = keying === PER_DEPLOY && deployId ? deployId : build
-  const cacheKey = sharedCacheKey(url, named, versioned ? (contentVersion ?? 'none') : 'live')
-  return { cacheKey, contentVersion, named, contentVersionKnown: contentResult.ok }
+  const { named, contentVersion, contentVersionKnown, keyVersion } = await resolveStoreKeyParts(
+    build,
+    kv,
+    deployId,
+  )
+  const cacheKey = sharedCacheKey(url, named, keyVersion)
+  return { cacheKey, contentVersion, named, contentVersionKnown }
 }
 
 /**
