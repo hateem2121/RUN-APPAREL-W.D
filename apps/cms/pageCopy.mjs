@@ -161,10 +161,18 @@ export async function raceCopy(copy, drawing, ctx) {
  */
 export function keepCopy(request, env, ctx, headers, text) {
   if (!copyable(request, env)) return false
+  const buckets = copyBuckets(env)
+  if (buckets.length === 0) return false
+  let body
+  try {
+    body = serializeCopy(headers, text)
+  } catch {
+    return false
+  }
   const key = request.headers.get(COPY_KEY_HEADER)
-  for (const { name, bucket } of copyBuckets(env)) {
+  for (const { name, bucket } of buckets) {
     ctx.waitUntil(
-      writeCopy(bucket, key, headers, text).then((written) => {
+      putCopy(bucket, key, body).then((written) => {
         console.log(copyLog(written ? 'written' : 'write-failed', 0, name))
       }),
     )
@@ -205,35 +213,63 @@ export function copyOn(env) {
 }
 
 /**
+ * Read one bucket's copy, cancelling its body stream without draining or parsing if the race or
+ * timeout has already settled.
+ *
+ * @param {{ get: (key: string) => Promise<{ body?: { cancel?: () => Promise<unknown> }, text: () => Promise<string> } | null> }} bucket
+ * @param {string} key
+ * @param {() => boolean} isSettled
+ * @returns {Promise<{ headers: Headers, text: string } | null>}
+ */
+async function readBucketCopy(bucket, key, isSettled) {
+  try {
+    const object = await bucket.get(key)
+    if (!object) return null
+    if (isSettled()) {
+      object.body?.cancel?.()?.catch?.(() => {})
+      return null
+    }
+    const raw = await object.text()
+    if (isSettled()) return null
+    const stored = JSON.parse(raw)
+    if (stored?.v !== COPY_FORMAT || typeof stored.text !== 'string') return null
+    return { headers: new Headers(stored.headers), text: stored.text }
+  } catch {
+    return null
+  }
+}
+
+/**
  * The copy for this key, or null.
  *
- * @param {{ get: (key: string) => Promise<{ text: () => Promise<string> } | null> }} bucket
+ * @param {{ get: (key: string) => Promise<{ body?: { cancel?: () => Promise<unknown> }, text: () => Promise<string> } | null> }} bucket
  * @param {string} key
  * @param {number} [timeoutMs]
  * @returns {Promise<{ headers: Headers, text: string } | null>}
  */
 export async function readCopy(bucket, key, timeoutMs = COPY_READ_TIMEOUT_MS) {
+  let settled = false
   let timer
   const late = new Promise((resolve) => {
-    timer = setTimeout(() => resolve(null), timeoutMs)
+    timer = setTimeout(() => {
+      settled = true
+      resolve(null)
+    }, timeoutMs)
   })
-  const read = (async () => {
-    const object = await bucket.get(key)
-    if (!object) return null
-    const stored = JSON.parse(await object.text())
-    if (stored?.v !== COPY_FORMAT || typeof stored.text !== 'string') return null
-    return { headers: new Headers(stored.headers), text: stored.text }
-  })().catch(() => null)
+  const read = readBucketCopy(bucket, key, () => settled)
   try {
     return await Promise.race([read, late])
   } finally {
+    settled = true
     clearTimeout(timer)
   }
 }
 
 /**
  * The first copy any bucket answers with, or null when every bucket says "no copy" or the wait
- * runs out. A bucket that fails or holds nothing never ends the wait for the others.
+ * runs out. A bucket that fails or holds nothing never ends the wait for the others. Once a bucket
+ * answers or the shared wait expires, losing bucket reads cancel their R2 body stream instead of
+ * draining and parsing it.
  *
  * @param {Array<{ name: string, bucket: any }>} buckets copyBuckets(env)
  * @param {string} key
@@ -242,14 +278,58 @@ export async function readCopy(bucket, key, timeoutMs = COPY_READ_TIMEOUT_MS) {
  */
 export async function readFirstCopy(buckets, key, timeoutMs = COPY_READ_TIMEOUT_MS) {
   if (buckets.length === 0) return null
+  let settled = false
+  let timer
+  const late = new Promise((resolve) => {
+    timer = setTimeout(() => {
+      settled = true
+      resolve(null)
+    }, timeoutMs)
+  })
   const reads = buckets.map(({ name, bucket }) =>
-    readCopy(bucket, key, timeoutMs).then((copy) => {
+    readBucketCopy(bucket, key, () => settled).then((copy) => {
       if (!copy) throw new Error('no copy')
+      settled = true
       return { ...copy, from: name }
     }),
   )
   // Promise.any: the first bucket that HAS the copy; all of them empty-handed is null.
-  return Promise.any(reads).catch(() => null)
+  const first = Promise.any(reads).catch(() => null)
+  try {
+    return await Promise.race([first, late])
+  } finally {
+    settled = true
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * Serialize filtered headers and page text once for R2 storage.
+ *
+ * @param {HeadersInit} headers the drawn page's own headers, before the store's are added
+ * @param {string} text
+ * @returns {string}
+ */
+function serializeCopy(headers, text) {
+  const kept = [...new Headers(headers)].filter(([name]) => !NEVER_COPIED.includes(name))
+  return JSON.stringify({ v: COPY_FORMAT, headers: kept, text })
+}
+
+/**
+ * Put an already-serialized copy body into one bucket. True when R2 took it; false on any failure.
+ *
+ * @param {{ put: (key: string, value: string, options?: object) => Promise<unknown> }} bucket
+ * @param {string} key
+ * @param {string} body
+ * @returns {Promise<boolean>}
+ */
+async function putCopy(bucket, key, body) {
+  try {
+    await bucket.put(key, body, { httpMetadata: { contentType: 'application/json' } })
+    return true
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -262,10 +342,7 @@ export async function readFirstCopy(buckets, key, timeoutMs = COPY_READ_TIMEOUT_
  */
 export async function writeCopy(bucket, key, headers, text) {
   try {
-    const kept = [...new Headers(headers)].filter(([name]) => !NEVER_COPIED.includes(name))
-    const body = JSON.stringify({ v: COPY_FORMAT, headers: kept, text })
-    await bucket.put(key, body, { httpMetadata: { contentType: 'application/json' } })
-    return true
+    return await putCopy(bucket, key, serializeCopy(headers, text))
   } catch {
     return false
   }

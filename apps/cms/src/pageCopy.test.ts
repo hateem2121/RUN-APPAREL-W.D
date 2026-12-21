@@ -589,3 +589,187 @@ describe('copies in two buckets', () => {
     }
   })
 })
+
+describe('losing R2 read cancellation and single-pass cache fill serialization', () => {
+  const stored = JSON.stringify({
+    v: 1,
+    headers: [['content-type', 'text/html; charset=utf-8']],
+    text: `<!doctype html><style>${'a{color:#000}'.repeat(5769)}</style><p>kept</p>`,
+  })
+
+  function trackedBucket(delayMs: number, { rejectCancel = false, omitBody = false } = {}) {
+    const cancel = vi.fn(() =>
+      rejectCancel ? Promise.reject(new Error('cancel failed')) : Promise.resolve(),
+    )
+    const text = vi.fn(async () => stored)
+    const get = vi.fn(
+      () =>
+        new Promise<{ body?: { cancel: () => Promise<void> }; text: () => Promise<string> }>(
+          (resolve) =>
+            setTimeout(() => resolve(omitBody ? { text } : { body: { cancel }, text }), delayMs),
+        ),
+    )
+    const put = vi.fn(async (_key: string, _value: string, _options?: object) => undefined)
+    return { bucket: { get, put }, cancel, text, get, put }
+  }
+
+  it('cancels losing R2 streams and skips object.text() and JSON.parse() once one bucket wins', async () => {
+    vi.useFakeTimers()
+    const parseSpy = vi.spyOn(JSON, 'parse')
+    const apac = trackedBucket(200)
+    const enam = trackedBucket(250, { rejectCancel: true })
+    const eeur = trackedBucket(5)
+
+    try {
+      const pending = readFirstCopy(
+        copyBuckets({
+          PAGE_COPIES: apac.bucket,
+          PAGE_COPIES_ENAM: enam.bucket,
+          PAGE_COPIES_EEUR: eeur.bucket,
+        }),
+        'pages/wear-run.com/b/1/guides',
+        1_000,
+      )
+
+      await vi.advanceTimersByTimeAsync(10)
+      const copy = await pending
+      expect(copy?.from).toBe('eeur')
+      expect(eeur.text).toHaveBeenCalledTimes(1)
+      expect(eeur.cancel).not.toHaveBeenCalled()
+      expect(parseSpy).toHaveBeenCalledTimes(1)
+
+      // Let the two slower buckets resolve after settlement.
+      await vi.advanceTimersByTimeAsync(300)
+      expect(apac.cancel).toHaveBeenCalledTimes(1)
+      expect(enam.cancel).toHaveBeenCalledTimes(1)
+      expect(apac.text).not.toHaveBeenCalled()
+      expect(enam.text).not.toHaveBeenCalled()
+      expect(parseSpy).toHaveBeenCalledTimes(1)
+    } finally {
+      parseSpy.mockRestore()
+    }
+  })
+
+  it('handles losing test doubles without a body property without throwing or calling text()', async () => {
+    vi.useFakeTimers()
+    const slowNoBody = trackedBucket(200, { omitBody: true })
+    const fast = trackedBucket(5)
+
+    const pending = readFirstCopy(
+      copyBuckets({ PAGE_COPIES: slowNoBody.bucket, PAGE_COPIES_ENAM: fast.bucket }),
+      'pages/k',
+      1_000,
+    )
+
+    await vi.advanceTimersByTimeAsync(10)
+    expect((await pending)?.from).toBe('enam')
+
+    await vi.advanceTimersByTimeAsync(250)
+    expect(slowNoBody.text).not.toHaveBeenCalled()
+  })
+
+  it('cancels late R2 body and skips object.text() when readCopy times out', async () => {
+    vi.useFakeTimers()
+    const slow = trackedBucket(COPY_READ_TIMEOUT_MS + 100)
+
+    const pending = readCopy(slow.bucket, 'pages/k', COPY_READ_TIMEOUT_MS)
+    await vi.advanceTimersByTimeAsync(COPY_READ_TIMEOUT_MS + 1)
+    expect(await pending).toBeNull()
+
+    await vi.advanceTimersByTimeAsync(150)
+    expect(slow.cancel).toHaveBeenCalledTimes(1)
+    expect(slow.text).not.toHaveBeenCalled()
+  })
+
+  it('cancels all late R2 bodies and skips object.text() when readFirstCopy times out', async () => {
+    vi.useFakeTimers()
+    const apac = trackedBucket(500)
+    const enam = trackedBucket(600)
+    const eeur = trackedBucket(700)
+
+    const pending = readFirstCopy(
+      copyBuckets({
+        PAGE_COPIES: apac.bucket,
+        PAGE_COPIES_ENAM: enam.bucket,
+        PAGE_COPIES_EEUR: eeur.bucket,
+      }),
+      'pages/k',
+      100,
+    )
+
+    await vi.advanceTimersByTimeAsync(101)
+    expect(await pending).toBeNull()
+
+    await vi.advanceTimersByTimeAsync(700)
+    for (const loser of [apac, enam, eeur]) {
+      expect(loser.cancel).toHaveBeenCalledTimes(1)
+      expect(loser.text).not.toHaveBeenCalled()
+    }
+  })
+
+  it('serializes once in keepCopy across three buckets and writes identical payloads even if one fails', async () => {
+    const html75kb = `<!doctype html><style>${'a{color:#000}'.repeat(5769)}</style><p>page</p>`
+    const apacPut = vi.fn(async (_key: string, _value: string, _options?: object) => undefined)
+    const enamPut = vi.fn(async (_key: string, _value: string, _options?: object) => {
+      throw new Error('R2 down')
+    })
+    const eeurPut = vi.fn(async (_key: string, _value: string, _options?: object) => undefined)
+    const stringifySpy = vi.spyOn(JSON, 'stringify')
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+
+    try {
+      const waits: Promise<unknown>[] = []
+      const request = new Request('https://wear-run.com/guides', {
+        headers: { [COPY_KEY_HEADER]: 'pages/wear-run.com/b/1/guides' },
+      })
+      const started = keepCopy(
+        request,
+        {
+          PAGE_COPIES: { put: apacPut },
+          PAGE_COPIES_ENAM: { put: enamPut },
+          PAGE_COPIES_EEUR: { put: eeurPut },
+        },
+        { waitUntil: (p: Promise<unknown>) => void waits.push(p) },
+        {
+          'content-type': 'text/html; charset=utf-8',
+          'set-cookie': 'session=secret',
+          etag: '"abc"',
+        },
+        html75kb,
+      )
+
+      expect(started).toBe(true)
+      expect(stringifySpy).toHaveBeenCalledTimes(1)
+
+      await Promise.all(waits)
+      expect(apacPut).toHaveBeenCalledTimes(1)
+      expect(enamPut).toHaveBeenCalledTimes(1)
+      expect(eeurPut).toHaveBeenCalledTimes(1)
+
+      const apacPayload = apacPut.mock.calls[0]?.[1]
+      const enamPayload = enamPut.mock.calls[0]?.[1]
+      const eeurPayload = eeurPut.mock.calls[0]?.[1]
+      expect(apacPayload).toBe(enamPayload)
+      expect(apacPayload).toBe(eeurPayload)
+      expect(apacPut.mock.calls[0]?.[2]).toEqual({
+        httpMetadata: { contentType: 'application/json' },
+      })
+
+      const parsed = JSON.parse(apacPayload ?? '') as {
+        v: number
+        headers: [string, string][]
+        text: string
+      }
+      expect(parsed.v).toBe(1)
+      expect(parsed.text).toBe(html75kb)
+      expect(parsed.headers).toEqual([['content-type', 'text/html; charset=utf-8']])
+
+      expect(logSpy).toHaveBeenCalledWith({ pageCopy: 'written', ms: 0, from: 'apac' })
+      expect(logSpy).toHaveBeenCalledWith({ pageCopy: 'write-failed', ms: 0, from: 'enam' })
+      expect(logSpy).toHaveBeenCalledWith({ pageCopy: 'written', ms: 0, from: 'eeur' })
+    } finally {
+      stringifySpy.mockRestore()
+      logSpy.mockRestore()
+    }
+  })
+})
