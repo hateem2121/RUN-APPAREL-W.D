@@ -2,7 +2,6 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import {
   PRODUCT_FILM_ORIGIN,
-  PRODUCT_FILM_SIZE,
   PRODUCT_FILM_TYPES,
   PRODUCT_FILMS,
   productFilmFor,
@@ -490,24 +489,27 @@ describe('the sitemap and llms.txt', () => {
   })
 })
 
-describe('video watch page social metadata uses each ball’s dedicated studio still', () => {
-  it('sets OpenGraph and Twitter images to the 1080×1080 still for all 4 balls in both languages', () => {
+describe('video watch page social metadata uses dedicated 1200×630 JPEG share cards', () => {
+  it('sets OpenGraph and Twitter images to each ball’s JPEG share card in both languages', () => {
     for (const page of FILM_WATCH_PAGES) {
       for (const locale of ['en', 'ru'] as const) {
-        const words = filmWatchWords(page, locale)
         const meta = filmWatchMetadata(page, locale)
+        const expectedFile =
+          locale === 'ru'
+            ? `https://wear-run.com/share/ru/videos-${page.slug}-360.jpg`
+            : `https://wear-run.com/share/videos-${page.slug}-360.jpg`
         expect(meta.openGraph?.images, `${page.path} ${locale}`).toEqual([
-          {
-            url: page.film.still,
-            width: PRODUCT_FILM_SIZE,
-            height: PRODUCT_FILM_SIZE,
-            alt: words.title,
-          },
+          expect.objectContaining({
+            url: expectedFile,
+            width: 1200,
+            height: 630,
+            type: 'image/jpeg',
+          }),
         ])
         expect(meta.twitter?.images, `${page.path} ${locale}`).toEqual([
-          { url: page.film.still, alt: words.title },
+          expect.objectContaining({ url: expectedFile }),
         ])
-        expect(JSON.stringify(meta.openGraph?.images)).not.toContain('/share/')
+        expect(JSON.stringify(meta.openGraph?.images)).not.toContain('.webp')
       }
     }
   })
@@ -529,17 +531,12 @@ describe('video watch page social metadata uses each ball’s dedicated studio s
     }
   })
 
-  // NEGATIVE CONTROL: without the still override, buildMetadata falls back to the Home share card.
-  it('negative control: plain buildMetadata on a video path still falls back to /share/home.jpg', async () => {
-    const { buildMetadata } = await import('./seo')
-    const plain = buildMetadata({
-      title: filmWatchWords(KAIZEN).title,
-      description: filmWatchWords(KAIZEN).description,
-      path: KAIZEN.path,
-    })
-    expect(JSON.stringify(plain.openGraph?.images)).toContain('/share/home.jpg')
+  it('keeps .webp stills for <video poster> and VideoObject while og:image uses .jpg', () => {
+    const html = draw(KAIZEN)
+    expect(html).toContain(`poster="${KAIZEN.film.still}"`)
+    expect(videoObject(html)?.thumbnailUrl).toEqual([KAIZEN.film.still])
     expect(JSON.stringify(filmWatchMetadata(KAIZEN).openGraph?.images)).toContain(
-      'kaizen-360-still.webp',
+      '/share/videos-kaizen-360.jpg',
     )
   })
 })

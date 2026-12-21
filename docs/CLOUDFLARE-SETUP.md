@@ -662,6 +662,25 @@ never be listed here (`apps/cms/src/workerConfigs.test.ts`).
 `run-domain-edge` → Settings → Domains & Routes), which restores the old forward exactly,
 then revert the pull request.
 
+**Single-hop `www.wear-run.com` redirect (Redirect Rule).** Handling `www.wear-run.com` only
+inside the CMS Worker (`apps/cms/siteHostRules.mjs`) produces a two-hop chain on plain HTTP
+(`http://www.wear-run.com/*` → `301` to `https://www.wear-run.com/*` via Always Use HTTPS →
+`308` to `https://wear-run.com/*` in the Worker). The `wear-run.com` zone carries a Cloudflare
+Redirect Rule (`http_request_dynamic_redirect`) defined in
+`infra/cloudflare/www-redirect.wear-run.com.json`:
+
+| Field | Value |
+|---|---|
+| Expression | `(http.host eq "www.wear-run.com")` |
+| Action | `redirect` (`301`) |
+| Target URL expression | `concat("https://wear-run.com", http.request.uri.path)` |
+| Preserve query string | `true` |
+| Body | `infra/cloudflare/www-redirect.wear-run.com.json` |
+
+This collapses both `http://www.wear-run.com/*` and `https://www.wear-run.com/*` into a single
+`301` edge hop to `https://wear-run.com/*` with path and query string preserved. The matching
+rules in `apps/cms/siteHostRules.mjs` remain in place as a Worker fallback.
+
 **`media.wear-run.com`** is a second custom domain on the SAME bucket
 (`run-apparel-viewer-media`), because the media host answers
 `Cross-Origin-Resource-Policy: same-site` and `wear-run.com` is a different site from

@@ -1,7 +1,5 @@
-import { PRODUCT_FILM_SIZE } from '@run-apparel/shared'
 import { canonicalHrefs } from '../../../scripts/canonical-tags.mjs'
 import { PUBLIC_PAGE_SOURCES } from '../publicViewerHeaders.mjs'
-import { FILM_WATCH_PAGES } from '../src/lib/filmWatch'
 import { THEME_COLOR } from '../src/lib/themeColor'
 import { expect, test } from './offlineMedia'
 
@@ -177,55 +175,9 @@ test.describe('FA-N-07 — the social card resolves and is the right size', () =
    * asks every public page, and the declared type is held to the file's too.
    */
   // A `:slug` source (a Journal post, a case study) is many pages, each sharing its own CMS
-  // picture; `journal.spec.ts` asks a real post for its card. Here, every fixed page.
-  const filmWatchByPath = new Map(
-    FILM_WATCH_PAGES.flatMap((watch) => [
-      [watch.path, watch],
-      [`/ru${watch.path}`, watch],
-    ]),
-  )
+  // picture; `journal.spec.ts` asks a real post for its card. Here, every fixed page (including
+  // the 360° film watch pages, which serve dedicated 1200 × 630 JPEG cards under `/share/`).
   for (const path of PUBLIC_PAGE_SOURCES.filter((source) => !source.includes(':'))) {
-    const filmWatch = filmWatchByPath.get(path)
-    if (filmWatch) {
-      /*
-       * A 360° ball film watch page shares its ball's dedicated 1080 × 1080 studio still on
-       * `media.wear-run.com` (`filmWatchMetadata`) rather than falling back to `/share/home.jpg`.
-       * `offlineMedia.ts` keeps this suite off the live media host, so we assert the exact still
-       * URL, dimensions, alt text, and Twitter card match here without fetching R2.
-       */
-      test(`${path}: its card is the ball's 1080 x 1080 studio still as declared`, async ({
-        page,
-      }) => {
-        await page.goto(path)
-        const declared = await page.evaluate(() => {
-          const meta = (key: string) =>
-            document
-              .querySelector(`meta[property="${key}"], meta[name="${key}"]`)
-              ?.getAttribute('content') ?? ''
-          return {
-            url: meta('og:image'),
-            width: meta('og:image:width'),
-            height: meta('og:image:height'),
-            alt: meta('og:image:alt'),
-            twitter: meta('twitter:image'),
-            twitterAlt: meta('twitter:image:alt'),
-          }
-        })
-        expect(declared.url, 'watch page does not share its studio still').toBe(
-          filmWatch.film.still,
-        )
-        expect(declared.alt, 'the card has no alt text').toBeTruthy()
-        expect(declared.twitter, 'X is shown another picture').toBe(declared.url)
-        expect(declared.twitterAlt, 'X is told another alt text').toBe(declared.alt)
-        expect(Number(declared.width), 'og:image:width disagrees with the studio still').toBe(
-          PRODUCT_FILM_SIZE,
-        )
-        expect(Number(declared.height), 'og:image:height disagrees with the studio still').toBe(
-          PRODUCT_FILM_SIZE,
-        )
-      })
-      continue
-    }
     test(`${path}: its card is there, a JPEG, and 1200 x 630 as declared`, async ({
       page,
       request,

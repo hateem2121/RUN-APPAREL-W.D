@@ -17,6 +17,7 @@ import { FAMILIES } from './families'
 import { FAMILY_PAGES } from './familyPages'
 import { FAMILY_PAGES_RU } from './familyPages.ru'
 import { FAQ_INDEX_RU, FAQ_TOPICS_RU } from './faqs.ru'
+import { FILM_WATCH_PAGES, filmWatchWords } from './filmWatch'
 import { GLOSSARY_INDEX_RU } from './glossary.ru'
 import { LIBRARY_GUIDES_RU } from './guideLibrary.ru'
 import { GUIDES, GUIDES_INDEX } from './guides'
@@ -91,10 +92,7 @@ function jpegSize(bytes: Uint8Array): { width: number; height: number } | null {
 // privacy and terms they share the home page's card, below.
 const OWN_PICTURE = PUBLIC_PAGE_SOURCES.filter(
   (path) =>
-    !['/privacy', '/terms'].includes(path) &&
-    !(VIDEO_PAGE_SOURCES as string[]).includes(path) &&
-    !path.includes(':') &&
-    !/^\/ru(\/|$)/.test(path),
+    !['/privacy', '/terms'].includes(path) && !path.includes(':') && !/^\/ru(\/|$)/.test(path),
 )
 
 const cardWords = (card: ShareCard) => [card.label, card.heading, card.accent].join(' ')
@@ -110,7 +108,8 @@ describe('every website page shares a picture of its own type (X14, Q11)', () =>
     // +15 on 2026-11-06: the buyer library's new guides, waves 2 to 12. +1 the same day: the tech
     // pack guide with its template, C1. +3 on 2026-11-06: the held guides, C2, C3 and C7. +1 on
     // 2026-12-06: the football kit page, four soccer tops. +5 wave-1 product-line/capability pages.)
-    expect(OWN_PICTURE).toHaveLength(68)
+    // + 4 video watch pages (2026-12-20: dedicated JPEG share cards replacing WebP stills).)
+    expect(OWN_PICTURE).toHaveLength(72)
     expect(new Set(files).size, 'two page types share a picture').toBe(OWN_PICTURE.length)
   })
 
@@ -119,9 +118,17 @@ describe('every website page shares a picture of its own type (X14, Q11)', () =>
     expect(shareCardFor('/terms')).toEqual(shareCardFor('/'))
   })
 
-  it('the film watch pages, which the owner did not name, share the home page’s', () => {
+  it('the film watch pages each have their own dedicated JPEG share card', () => {
     expect(VIDEO_PAGE_SOURCES).toHaveLength(4)
-    for (const path of VIDEO_PAGE_SOURCES) expect(shareCardFor(path)).toEqual(shareCardFor('/'))
+    for (const page of FILM_WATCH_PAGES) {
+      const card = shareCardFor(page.path)
+      expect(card.file).toBe(`videos-${page.slug}-360.jpg`)
+      expect(card).toMatchObject({
+        label: '[ 360° film ]',
+        heading: `${page.ball},`,
+        accent: 'turning 360°',
+      })
+    }
   })
 
   for (const path of PUBLIC_PAGE_SOURCES) {
@@ -352,14 +359,20 @@ describe('a card whose picture changed, or LinkedIn kept small, gets a new addre
 })
 
 describe('Russian Cyrillic share cards in public/share/ru/', () => {
-  it('generates one unique Russian card per page type and falls back to ru/home.jpg for legal and video pages', () => {
+  it('generates one unique Russian card per page type and falls back to ru/home.jpg for legal pages', () => {
     expect(SHARE_CARDS_RU).toHaveLength(OWN_PICTURE.length)
     const files = OWN_PICTURE.map((path) => shareCardFor(path, 'ru').file)
     expect(new Set(files).size).toBe(OWN_PICTURE.length)
     expect(shareCardFor('/privacy', 'ru')).toEqual(shareCardFor('/', 'ru'))
     expect(shareCardFor('/terms', 'ru')).toEqual(shareCardFor('/', 'ru'))
-    for (const path of VIDEO_PAGE_SOURCES) {
-      expect(shareCardFor(path, 'ru')).toEqual(shareCardFor('/', 'ru'))
+    for (const page of FILM_WATCH_PAGES) {
+      const words = filmWatchWords(page, 'ru')
+      expect(shareCardFor(page.path, 'ru')).toMatchObject({
+        file: `ru/videos-${page.slug}-360.jpg`,
+        label: `[ ${words.crumbFilm} ]`,
+        heading: `${page.ball}:`,
+        accent: 'обзор 360°',
+      })
     }
   })
 
