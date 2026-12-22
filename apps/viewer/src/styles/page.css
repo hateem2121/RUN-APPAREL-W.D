@@ -1407,7 +1407,7 @@ model-viewer.stage__model {
   min-width: var(--target-min);
   padding-inline: 0;
   font-size: var(--text-body);
-  letter-spacing: 0;
+  letter-spacing: inherit;
 }
 
 .camera-btn:disabled {
