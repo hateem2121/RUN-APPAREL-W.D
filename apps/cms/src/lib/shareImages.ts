@@ -353,6 +353,19 @@ const CARDS: ReadonlyMap<string, ShareCard> = new Map([
       CASE_STUDIES_HUB.headingAccent,
     ),
   ],
+  // The four soccer balls' 360° film watch pages: dedicated 1200×630 JPEG share cards
+  // so social link previewers never receive `.webp` video stills (`filmWatch.ts`).
+  ...(
+    [
+      ['/videos/kaizen-360', 'KAIZEN'],
+      ['/videos/maxfly-360', 'MAXFLY'],
+      ['/videos/kura-360', 'KURA'],
+      ['/videos/orbx-360', 'ORBX'],
+    ] as const
+  ).map(
+    ([path, ball]) =>
+      [path, wordsCard(fileFor(path), '[ 360° film ]', `${ball},`, 'turning 360°')] as const,
+  ),
 ])
 
 const listOfRu = (garments: readonly ShareGarment[]) => {
@@ -721,6 +734,10 @@ const WORDS_CARDS_RU: readonly (readonly [
   ['/glossary', '[ Глоссарий ]', 'Каждый термин —', 'простыми словами.'],
   ['/journal', '[ Журнал ]', 'Заметки', 'с производства.'],
   ['/case-studies', '[ Кейсы ]', 'Доказательства,', 'а не обещания.'],
+  ['/videos/kaizen-360', '[ Видео 360° ]', 'KAIZEN:', 'обзор 360°'],
+  ['/videos/maxfly-360', '[ Видео 360° ]', 'MAXFLY:', 'обзор 360°'],
+  ['/videos/kura-360', '[ Видео 360° ]', 'KURA:', 'обзор 360°'],
+  ['/videos/orbx-360', '[ Видео 360° ]', 'ORBX:', 'обзор 360°'],
 ]
 
 const CARDS_RU: ReadonlyMap<string, ShareCard> = new Map([
