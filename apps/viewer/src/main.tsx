@@ -18,6 +18,7 @@ import '@run-apparel/ui/fallback-faces.css'
 // The colour change's layer, shared with the website (2026-10-26).
 import '@run-apparel/ui/dye.css'
 import './styles/page.css'
+import { noteLanding, type TrackerWindow } from '@run-apparel/shared'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
@@ -33,6 +34,8 @@ import { diagnostic } from './lib/diagnostic'
 import { loadRussian } from './lib/loadRussian'
 import { pageLocale } from './lib/locale'
 
+// Before the app can rewrite the address (a colour tap drops its `utm_…`): see `noteLanding`.
+noteLanding(window as unknown as TrackerWindow)
 initErrorTracking()
 initTelemetry()
 

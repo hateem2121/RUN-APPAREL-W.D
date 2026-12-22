@@ -33,6 +33,17 @@ import type { BrowserContext, Page } from '@playwright/test'
  */
 const LIVE_ORIGIN = 'https://wear-run.com'
 const LOCAL_MARKER = 'x-run-local-test'
+const POSTHOG_CODE_PATHS = ['/rw/static/', '/rw/array/']
+
+const isPostHogIngestionPath = (pathname: string) =>
+  (pathname === '/rw' || pathname.startsWith('/rw/')) &&
+  !POSTHOG_CODE_PATHS.some((prefix) => pathname.startsWith(prefix))
+
+export interface CapturedBeacon {
+  url: string
+  body: string | null
+  transport: 'beacon' | 'fetch'
+}
 
 const ONE_PIXEL_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
@@ -47,8 +58,77 @@ export async function serveAsLiveSite(context: BrowserContext, localOrigin: stri
   const toLive = (text: string) =>
     localNames.reduce((out, name) => out.split(name).join(LIVE_ORIGIN), text)
 
+  /*
+   * ⚠️ BLOCK TEARDOWN BEACONS IN-BROWSER (22 Dec 2026: PostHog held 660
+   * `inquiry_sent` in 30 days, nearly all from our own tests).
+   * When Playwright closes a page, `page.route` and `context.route` detach before `pagehide`
+   * runs `flushPostHogBeacon` (packages/shared/src/consent.ts), so `navigator.sendBeacon` and
+   * `keepalive: true` `fetch` calls to `/rw/capture/` escaped to production `wear-run.com`.
+   * Stubbing `Navigator.prototype.sendBeacon` (returning `true`) and wrapping `window.fetch`
+   * for `/rw/` ingestion paths stops network egress inside the page regardless of route state,
+   * while leaving `GET /rw/static/array.js` untouched so `page.route` tracker stubs still answer.
+   */
+  await context.addInitScript(() => {
+    const captured: CapturedBeacon[] = []
+    ;(window as unknown as { __runCapturedBeacons?: CapturedBeacon[] }).__runCapturedBeacons =
+      captured
+
+    Object.defineProperty(Navigator.prototype, 'sendBeacon', {
+      configurable: true,
+      writable: true,
+      value(url: string | URL, data?: BodyInit | null): boolean {
+        captured.push({
+          url: String(url),
+          body: typeof data === 'string' ? data : null,
+          transport: 'beacon',
+        })
+        return true
+      },
+    })
+
+    const originalFetch = window.fetch.bind(window)
+    const isRwIngestion = (pathname: string) =>
+      (pathname === '/rw' || pathname.startsWith('/rw/')) &&
+      !pathname.startsWith('/rw/static/') &&
+      !pathname.startsWith('/rw/array/')
+
+    window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      try {
+        const rawUrl =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+        const resolved = new URL(rawUrl, window.location.href)
+        const method = (
+          init?.method ?? (input instanceof Request ? input.method : 'GET')
+        ).toUpperCase()
+        const keepalive = Boolean(
+          init?.keepalive ?? (input instanceof Request ? input.keepalive : false),
+        )
+        if (isRwIngestion(resolved.pathname) && (method === 'POST' || keepalive)) {
+          captured.push({
+            url: `${resolved.pathname}${resolved.search}`,
+            body: typeof init?.body === 'string' ? init.body : null,
+            transport: 'fetch',
+          })
+          return Promise.resolve(new Response(null, { status: 204 }))
+        }
+      } catch {
+        // Malformed URL: let the browser's own fetch reject it.
+      }
+      return originalFetch(input, init)
+    }
+  })
+
   await context.route(`${LIVE_ORIGIN}/**`, async (route) => {
     const asked = new URL(route.request().url())
+    // Guard `/rw/` ingestion paths even when a live-site test omits `watch` / `watchTrackers`.
+    // `page.route` runs before `context.route`, and `/rw/static/` + `/rw/array/` stay untouched.
+    if (isPostHogIngestionPath(asked.pathname)) {
+      await route.fulfill({
+        status: 204,
+        headers: { [LOCAL_MARKER]: '1' },
+      })
+      return
+    }
     /*
      * Cloudflare's image resizer lives at `/cdn-cgi/image/<options>/<source>` on the live host only;
      * the local server has none, and WebKit and Firefox waited on it for good (the same debug test, 9 Dec 2026;
@@ -83,6 +163,14 @@ export async function serveAsLiveSite(context: BrowserContext, localOrigin: stri
       await route.abort().catch(() => {})
     }
   })
+}
+
+/** Every beacon or keepalive `/rw/` capture intercepted in memory by `serveAsLiveSite`. */
+export function capturedBeacons(page: Page): Promise<CapturedBeacon[]> {
+  return page.evaluate(
+    () =>
+      (window as unknown as { __runCapturedBeacons?: CapturedBeacon[] }).__runCapturedBeacons ?? [],
+  )
 }
 
 /**

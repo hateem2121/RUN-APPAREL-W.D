@@ -55,7 +55,8 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
     expect(body).not.toContain('Four more services start')
     expect(body).toContain('Google Analytics, from Google, sets cookies named')
     expect(body).toContain(
-      'whether they tap our WhatsApp, phone, email or video-call booking link and where on the page,',
+      'whether they tap our WhatsApp, phone, email or video-call booking link and where on the page, ' +
+        'whether they turn a garment in 3D or ask us about it, which country they are in',
     )
     expect(body).toContain('We have switched off its advertising features.')
     expect(body).toContain(
