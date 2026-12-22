@@ -137,8 +137,8 @@ for (const textSize of [100, 125, 150]) {
     // beside the garment is still re-cut as the app arrives (633 -> 752px at 150% text, CI, 22 Dec 2026).
     const phone = await page.locator('.action-bar:not([aria-hidden])').isVisible()
     if (phone) {
-      // Wait for in-flight webfonts to finish loading and index.html's `loadingdone` recut to settle
-      // while the app's scripts are still held back. Check each FontFace rather than awaiting
+      // Wait for in-flight webfonts to finish loading while the app's scripts are still held back.
+      // Check each FontFace rather than awaiting
       // `document.fonts.ready` or `document.fonts.status`, which stay pending/loading while the
       // held module script keeps the document unfinished in Firefox/WebKit.
       await expect
