@@ -104,6 +104,9 @@ export {
 export { TOKEN_CONTRACT, FOCUS_RING_CONTRACT } from './tokenContract.ts'
 export {
   CONSENT_STORAGE_KEY,
+  ATTRIBUTION_STORAGE_KEY,
+  captureVisitSource,
+  noteLanding,
   POSTHOG_PROJECT_TOKEN,
   POSTHOG_API_HOST,
   TRACKER_CSP,

@@ -8,6 +8,7 @@ function makeProps(overrides: Partial<Parameters<typeof StageControls>[0]> = {})
   return {
     activeView: 'front' as const,
     onSelect: vi.fn(),
+    onZoom: vi.fn(),
     disabled: false,
     showCameras: true,
     extra: (
@@ -45,10 +46,10 @@ const labels = () =>
   [...host.querySelectorAll('button')].map((b) => b.getAttribute('aria-label') ?? b.textContent)
 
 describe('StageControls', () => {
-  // Owner, 17 Dec 2026 (theme B): FRONT, BACK, SIDE and HD IMAGE only; the step buttons are gone.
-  it('renders the three views and HD image, and no step buttons', () => {
+  // Owner, 22 Dec 2026: of the step buttons gone since 17 Dec (theme B), only − and + came back.
+  it('renders the three views, − and +, and HD image, and no other step button', () => {
     renderControls(makeProps())
-    expect(labels()).toEqual(['front', 'back', 'side', 'HD image'])
+    expect(labels()).toEqual(['front', 'back', 'side', 'Zoom out', 'Zoom in', 'HD image'])
     expect(host.querySelector('button[aria-pressed="true"]')?.textContent).toBe('front')
     expect(host.querySelector('#stage-move-tray')).toBeNull()
   })
@@ -63,7 +64,16 @@ describe('StageControls', () => {
 
     renderControls(makeProps({ disabled: true }))
     const views = [...host.querySelectorAll<HTMLButtonElement>('.stage__views button')]
-    expect(views.map((b) => b.disabled)).toEqual([true, true, true])
+    expect(views.map((b) => b.disabled)).toEqual([true, true, true, true, true])
+  })
+
+  it('zooms the way the sign says', () => {
+    const props = makeProps()
+    renderControls(props)
+    const [out, zoomIn] = host.querySelectorAll<HTMLButtonElement>('.camera-btn--zoom')
+    act(() => out?.click())
+    act(() => zoomIn?.click())
+    expect(vi.mocked(props.onZoom).mock.calls).toEqual([['out'], ['in']])
   })
 
   it('keeps HD image alone when there is no camera to point (poster branch)', () => {

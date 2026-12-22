@@ -16,11 +16,17 @@
  * channel labels.
  */
 
-import { effectiveConsent, safeStorage } from '@run-apparel/shared'
+import {
+  ATTRIBUTION_STORAGE_KEY,
+  captureVisitSource,
+  effectiveConsent,
+  safeStorage,
+  type TrackerWindow,
+} from '@run-apparel/shared'
 
 type ConsentStorage = Parameters<typeof effectiveConsent>[0]
 
-export const ATTRIBUTION_STORAGE_KEY = 'run:attribution'
+export { ATTRIBUTION_STORAGE_KEY }
 
 /**
  * AI search referring domains and `utm_source` values — aligned with PostHog project 559300
@@ -325,8 +331,8 @@ export function extractInquiryAttribution(
   const utmMedium = cleanSingleLine(raw.utmMedium, ATTRIBUTION_MAX_LENGTHS.utmMedium)
   const utmCampaign = cleanSingleLine(raw.utmCampaign, ATTRIBUTION_MAX_LENGTHS.utmCampaign)
   // No landing page means no source was recorded (the visitor declined, or never accepted): the
-  // channel stays empty rather than read as 'Direct' (owner, 19 Dec 2026). An accepted capture
-  // always records the landing page.
+  // channel stays empty rather than read as 'Direct' (owner, 19 Dec 2026). An accepted
+  // capture records it on a fresh arrival only, never after a reload, Back or a hop inside the site.
   const acquisitionChannel = landingPage
     ? deriveAcquisitionChannel({ utmSource, utmMedium, referrerDomain })
     : undefined
@@ -371,21 +377,22 @@ const NO_ENTRY: EntryAttribution = Object.freeze({
   utmCampaign: '',
 })
 
-const buildEntryFromWindow = (win: AttributionWindowLike): EntryAttribution => {
-  const params = new URLSearchParams(win.location.search)
+/** The shared record (`captureVisitSource`) as the inquiry's own fields; null without a landing page. */
+function toEntry(record: Record<string, unknown>): EntryAttribution | null {
+  const landingPage = sanitizeAttributionPath(
+    record.landingPage,
+    ATTRIBUTION_MAX_LENGTHS.landingPage,
+  )
+  if (!landingPage) return null
   return {
-    landingPage: sanitizeAttributionPath(
-      win.location.pathname,
-      ATTRIBUTION_MAX_LENGTHS.landingPage,
-    ),
+    landingPage,
     referrerDomain: normalizeReferrerDomain(
-      win.document.referrer,
+      record.$referring_domain,
       ATTRIBUTION_MAX_LENGTHS.referrerDomain,
-      win.location.hostname,
     ),
-    utmSource: cleanSingleLine(params.get('utm_source'), ATTRIBUTION_MAX_LENGTHS.utmSource),
-    utmMedium: cleanSingleLine(params.get('utm_medium'), ATTRIBUTION_MAX_LENGTHS.utmMedium),
-    utmCampaign: cleanSingleLine(params.get('utm_campaign'), ATTRIBUTION_MAX_LENGTHS.utmCampaign),
+    utmSource: cleanSingleLine(record.utm_source, ATTRIBUTION_MAX_LENGTHS.utmSource),
+    utmMedium: cleanSingleLine(record.utm_medium, ATTRIBUTION_MAX_LENGTHS.utmMedium),
+    utmCampaign: cleanSingleLine(record.utm_campaign, ATTRIBUTION_MAX_LENGTHS.utmCampaign),
   }
 }
 
@@ -402,39 +409,18 @@ export function readEntryAttribution(
     if (!raw) return null
     const parsed = JSON.parse(raw) as Record<string, unknown> | null
     if (!parsed || typeof parsed !== 'object') return null
-    const landingPage = sanitizeAttributionPath(
-      parsed.landingPage,
-      ATTRIBUTION_MAX_LENGTHS.landingPage,
-    )
-    if (!landingPage) return null
-    return {
-      landingPage,
-      referrerDomain: normalizeReferrerDomain(
-        parsed.referrerDomain,
-        ATTRIBUTION_MAX_LENGTHS.referrerDomain,
-      ),
-      utmSource: cleanSingleLine(parsed.utmSource, ATTRIBUTION_MAX_LENGTHS.utmSource),
-      utmMedium: cleanSingleLine(parsed.utmMedium, ATTRIBUTION_MAX_LENGTHS.utmMedium),
-      utmCampaign: cleanSingleLine(parsed.utmCampaign, ATTRIBUTION_MAX_LENGTHS.utmCampaign),
-    }
+    return toEntry(parsed)
   } catch {
     return null
   }
 }
 
 /**
- * Captures first-touch entry attribution into ephemeral `sessionStorage` on initial page load.
- * Preserves any existing first-touch record for the tab. Never writes cookies or `localStorage`.
+ * The visit's source for this inquiry, kept for the tab once the visitor has accepted. A page reached
+ * from inside the site with no record, or after a Decline, has no source, so it is never called
+ * `Direct` by guesswork (owner, 19 Dec 2026). Never writes cookies or `localStorage`.
  */
 export function captureEntryAttribution(win: AttributionWindowLike): EntryAttribution {
   if (!attributionAllowed(win)) return NO_ENTRY
-  const existing = readEntryAttribution(win)
-  if (existing) return existing
-  const entry = buildEntryFromWindow(win)
-  try {
-    win.sessionStorage?.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(entry))
-  } catch {
-    // Private browsing or disabled storage: return the in-memory entry without throwing.
-  }
-  return entry
+  return toEntry(captureVisitSource(win as unknown as TrackerWindow)) ?? NO_ENTRY
 }

@@ -44,7 +44,7 @@ const GLOBAL_SLUG = 'site-settings'
  */
 export const FOOTER_FACTS = {
   capacity: {
-    moq: '50 pieces per style',
+    moq: 'from 50 pieces per style',
     leadTime: 'usually 2–4 weeks from order confirmation',
     hoursFirstDay: 'mon',
     hoursLastDay: 'sat',

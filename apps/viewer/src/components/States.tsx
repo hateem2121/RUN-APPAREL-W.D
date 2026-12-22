@@ -1,9 +1,10 @@
-import type { ViewerSiteSettings } from '@run-apparel/shared'
+import type { EnquiryContext, ViewerSiteSettings } from '@run-apparel/shared'
 import { DEFAULT_SITE_SETTINGS, buildMailtoUrl, buildWhatsAppUrl } from '@run-apparel/shared'
 import { useEffect } from 'react'
 import { track } from '../lib/analytics'
 import type { ViewerFetchFailure } from '../lib/api'
 import { russian, sitePath } from '../lib/locale'
+import { currentRoute } from '../lib/router'
 import { SITE_ORIGIN } from '../lib/siteLinks'
 import { OfflineReloadNote, ReloadPageButton, useOnline } from './ReloadPageButton'
 import { headingWithAccent } from './SerifAccent'
@@ -65,11 +66,13 @@ export function UnreachableState({
   }, [])
 
   const ru = russian()
-  const enquiry = ru?.unreachableEnquiry ?? {
-    productName: 'a product reference from your catalog',
-    productCode: 'QR reference unavailable',
-    colourName: 'N/A',
-  }
+  const enquiry = withScannedReference(
+    ru?.unreachableEnquiry ?? {
+      productName: 'a product reference from your catalog',
+      productCode: 'QR reference unavailable',
+      colourName: 'N/A',
+    },
+  )
   const mailto = (ru?.buildMailtoUrl ?? buildMailtoUrl)(site.email, enquiry)
   const whatsapp = (ru?.buildWhatsAppUrl ?? buildWhatsAppUrl)(site.whatsappNumber, enquiry)
 
@@ -130,6 +133,21 @@ export function UnreachableState({
 }
 
 /**
+ * The inquiry a failed page opens with, naming what the tag or link asked for (22 Dec 2026). The team
+ * used to read only "QR reference unavailable" and could not tell which garment the buyer was holding.
+ * The two slugs come from the address through `currentRoute`, which keeps letters, digits and hyphens.
+ */
+function withScannedReference(enquiry: EnquiryContext): EnquiryContext {
+  const route = currentRoute()
+  if (!route) return enquiry
+  return {
+    ...enquiry,
+    productCode: `${enquiry.productCode}: ${route.productSlug}`,
+    colourName: route.colourSlug ?? enquiry.colourName,
+  }
+}
+
+/**
  * The screen for a crash: a part of the page threw while drawing, and `ErrorBoundary`
  * caught it (2026-10-14).
  *
@@ -176,11 +194,13 @@ export function CrashedState({
   // The pre-filled enquiry names a crash, so the team does not read it as a dead QR tag
   // (owner's choice, 2026-10-14).
   const ru = russian()
-  const enquiry = ru?.crashedEnquiry ?? {
-    productName: 'a product reference from your catalog',
-    productCode: 'Page error: reference not shown',
-    colourName: 'N/A',
-  }
+  const enquiry = withScannedReference(
+    ru?.crashedEnquiry ?? {
+      productName: 'a product reference from your catalog',
+      productCode: 'Page error: reference not shown',
+      colourName: 'N/A',
+    },
+  )
   const mailto = (ru?.buildMailtoUrl ?? buildMailtoUrl)(site.email, enquiry)
   const whatsapp = (ru?.buildWhatsAppUrl ?? buildWhatsAppUrl)(site.whatsappNumber, enquiry)
 
@@ -226,11 +246,13 @@ export function UnavailableState({ settings }: { settings?: ViewerSiteSettings }
   }, [])
 
   const ru = russian()
-  const enquiry = ru?.unavailableEnquiry ?? {
-    productName: 'a product reference from your catalog',
-    productCode: 'QR reference unavailable',
-    colourName: 'N/A',
-  }
+  const enquiry = withScannedReference(
+    ru?.unavailableEnquiry ?? {
+      productName: 'a product reference from your catalog',
+      productCode: 'QR reference unavailable',
+      colourName: 'N/A',
+    },
+  )
   const mailto = (ru?.buildMailtoUrl ?? buildMailtoUrl)(site.email, enquiry)
   const whatsapp = (ru?.buildWhatsAppUrl ?? buildWhatsAppUrl)(site.whatsappNumber, enquiry)
 

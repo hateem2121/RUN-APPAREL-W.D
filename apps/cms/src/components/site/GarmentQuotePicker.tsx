@@ -7,9 +7,11 @@ import {
   MAX_QUOTE_GARMENTS,
   type QuoteGarmentContext,
 } from '@run-apparel/shared'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { colourForSearch } from '../../lib/garmentSearch'
 import { GARMENT_PICKER_COPY } from '../../lib/inquiryForm'
 import { GARMENT_PICKER_COPY_RU } from '../../lib/inquiryForm.ru'
+import { kitWhatsAppUrl } from '../../lib/kitWhatsApp'
 import type { Locale } from '../../lib/locale'
 
 export interface PickerCatalogColour {
@@ -32,6 +34,8 @@ export interface PickerInitialItem {
 }
 
 interface SelectedRow {
+  /** Stays with the row when its colour changes, so the colour button keeps the focus. */
+  id: number
   productSlug: string
   colourSlug: string
   quantity: string
@@ -52,7 +56,7 @@ interface SelectedRow {
  * - Never echoes raw user/URL strings: all names and codes come from published `catalog` props.
  */
 function buildContexts(
-  rows: readonly SelectedRow[],
+  rows: readonly Omit<SelectedRow, 'id'>[],
   bySlug: ReadonlyMap<string, PickerCatalogItem>,
 ): QuoteGarmentContext[] {
   return rows.flatMap((row) => {
@@ -74,28 +78,61 @@ function buildContexts(
   })
 }
 
+/** The colour beside its name, drawn as the product cards draw theirs. */
+function Swatch({ colour }: { colour: PickerCatalogColour }) {
+  if (!colour.swatch) return null
+  return (
+    <span
+      className="garment-picker__swatch"
+      style={{ '--swatch': colour.swatch } as CSSProperties}
+      aria-hidden="true"
+    />
+  )
+}
+
+/** Arrow keys, Home and End move between the options of an open colour menu. */
+function moveInMenu(event: KeyboardEvent<HTMLElement>) {
+  const options = [
+    ...event.currentTarget.querySelectorAll<HTMLElement>('[role="option"]:not(:disabled)'),
+  ]
+  const at = options.indexOf(document.activeElement as HTMLElement)
+  const to = { ArrowDown: at + 1, ArrowUp: at < 0 ? -1 : at - 1, Home: 0, End: -1 }[event.key]
+  if (to === undefined || options.length === 0) return
+  event.preventDefault()
+  options.at(to % options.length)?.focus()
+}
+
 export function GarmentQuotePicker({
   catalog,
   initialItems,
   locale,
+  whatsappNumber,
 }: {
   catalog: readonly PickerCatalogItem[]
   initialItems: readonly PickerInitialItem[]
   locale: Locale
+  whatsappNumber: string
 }) {
   const ru = locale === 'ru'
   const copy = ru ? GARMENT_PICKER_COPY_RU : GARMENT_PICKER_COPY
   const [enhanced, setEnhanced] = useState(false)
   const [selected, setSelected] = useState<SelectedRow[]>(() =>
-    initialItems.slice(0, MAX_QUOTE_GARMENTS).map((item) => ({
+    initialItems.slice(0, MAX_QUOTE_GARMENTS).map((item, id) => ({
+      id,
       productSlug: item.productSlug,
       colourSlug: item.colourSlug,
       quantity: item.quantity ? String(item.quantity) : '',
     })),
   )
+  const nextId = useRef(MAX_QUOTE_GARMENTS)
   const [query, setQuery] = useState('')
+  /** The option the arrow keys are on; the focus itself stays in the search box. */
+  const [active, setActive] = useState(-1)
+  const [said, setSaid] = useState('')
+  const list = useRef<HTMLUListElement>(null)
+  const pendingFocus = useRef<number | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [openColourKey, setOpenColourKey] = useState<string | null>(null)
+  const [openColourRow, setOpenColourRow] = useState<number | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const userTouched = useRef(false)
 
@@ -130,7 +167,8 @@ export function GarmentQuotePicker({
       setSelected([])
       setQuery('')
       setPickerOpen(false)
-      setOpenColourKey(null)
+      setOpenColourRow(null)
+      setSaid('')
     }
     form.addEventListener('inquiry-reset', onReset)
     return () => form.removeEventListener('inquiry-reset', onReset)
@@ -151,6 +189,26 @@ export function GarmentQuotePicker({
     }
   }, [bySlug, enhanced, ru, selected])
 
+  // Every WhatsApp link in the page's content opens with the list as it stands; the footer's stays.
+  useEffect(() => {
+    if (!enhanced || !userTouched.current) return
+    const href = kitWhatsAppUrl(whatsappNumber, locale, buildContexts(selected, bySlug))
+    for (const link of document.querySelectorAll<HTMLAnchorElement>(
+      'main a[href^="https://wa.me/"]',
+    ))
+      link.href = href
+  }, [bySlug, enhanced, locale, selected, whatsappNumber])
+
+  // Removing a row takes its focused button away: the focus goes to the next row's, or to the search.
+  useEffect(() => {
+    const index = pendingFocus.current
+    if (index === null) return
+    pendingFocus.current = null
+    const buttons = list.current?.querySelectorAll<HTMLElement>('.garment-picker__remove')
+    const next = buttons?.[Math.min(index, selected.length - 1)] ?? searchRef.current
+    next?.focus()
+  }, [selected])
+
   const selectedKeys = useMemo(
     () => new Set(selected.map((row) => `${row.productSlug}:${row.colourSlug}`)),
     [selected],
@@ -159,23 +217,12 @@ export function GarmentQuotePicker({
   const atLimit = selected.length >= MAX_QUOTE_GARMENTS
 
   const availableMatches = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    const matches: { item: PickerCatalogItem; nextColour: PickerCatalogColour }[] = []
-    for (const item of catalog) {
-      const nextColour = item.colours.find((c) => !selectedKeys.has(`${item.slug}:${c.slug}`))
-      if (!nextColour) continue
-      if (!q) {
-        matches.push({ item, nextColour })
-        continue
-      }
-      const haystack = `${item.productName} ${item.productCode} ${item.slug} ${item.colours
-        .map((c) => c.name)
-        .join(' ')}`.toLowerCase()
-      if (haystack.includes(q)) {
-        matches.push({ item, nextColour })
-      }
-    }
-    return matches
+    return catalog.flatMap((item) => {
+      const free = item.colours.filter((c) => !selectedKeys.has(`${item.slug}:${c.slug}`))
+      const names = `${item.productName} ${item.productCode} ${item.slug}`
+      const nextColour = colourForSearch(names, free, query)
+      return nextColour ? [{ item, nextColour }] : []
+    })
   }, [catalog, query, selectedKeys])
 
   const addItem = (item: PickerCatalogItem, colour: PickerCatalogColour) => {
@@ -185,22 +232,40 @@ export function GarmentQuotePicker({
     userTouched.current = true
     setSelected((prev) => [
       ...prev,
-      { productSlug: item.slug, colourSlug: colour.slug, quantity: '' },
+      { id: nextId.current++, productSlug: item.slug, colourSlug: colour.slug, quantity: '' },
     ])
+    setSaid(
+      selected.length + 1 >= MAX_QUOTE_GARMENTS
+        ? copy.limitReached
+        : copy.addedStatus(`${item.productCode} ${colour.name}`),
+    )
+    setActive(-1)
     setQuery('')
     setPickerOpen(false)
   }
 
-  const addFirstMatch = () => {
-    const first = availableMatches[0]
-    if (!first) return
-    addItem(first.item, first.nextColour)
+  /** The option the arrow keys are on, or the first one. */
+  const addMatch = () => {
+    const match = availableMatches[active] ?? availableMatches[0]
+    if (match) addItem(match.item, match.nextColour)
+  }
+
+  const moveInSearch = (step: number) => {
+    if (atLimit || availableMatches.length === 0) return
+    setPickerOpen(true)
+    const count = availableMatches.length
+    const to = active < 0 ? (step > 0 ? 0 : count - 1) : (active + step + count) % count
+    setActive(to)
+    document.getElementById(`garment-option-${to}`)?.scrollIntoView({ block: 'nearest' })
   }
 
   const removeRow = (index: number) => {
     userTouched.current = true
+    pendingFocus.current = index
+    const code = bySlug.get(selected[index]?.productSlug ?? '')?.productCode
+    if (code) setSaid(copy.removedStatus(code))
     setSelected((prev) => prev.filter((_, i) => i !== index))
-    setOpenColourKey(null)
+    setOpenColourRow(null)
   }
 
   const changeColour = (index: number, nextColourSlug: string) => {
@@ -208,7 +273,7 @@ export function GarmentQuotePicker({
     setSelected((prev) =>
       prev.map((row, i) => (i === index ? { ...row, colourSlug: nextColourSlug } : row)),
     )
-    setOpenColourKey(null)
+    setOpenColourRow(null)
   }
 
   const changeQuantity = (index: number, nextQuantity: string) => {
@@ -294,7 +359,7 @@ export function GarmentQuotePicker({
       </div>
 
       {selected.length > 0 ? (
-        <ul className="garment-picker__list">
+        <ul className="garment-picker__list" ref={list}>
           {selected.map((row, index) => {
             const item = bySlug.get(row.productSlug)
             const colour = item?.colours.find((c) => c.slug === row.colourSlug)
@@ -302,7 +367,7 @@ export function GarmentQuotePicker({
             const pairKey = `${row.productSlug}:${row.colourSlug}`
             const trimmedQty = row.quantity.trim()
             return (
-              <li className="garment-picker__row" key={pairKey}>
+              <li className="garment-picker__row" key={row.id}>
                 <input type="hidden" name="garments" value={pairKey} />
                 {trimmedQty ? (
                   <input type="hidden" name={`garmentQty:${pairKey}`} value={trimmedQty} />
@@ -313,13 +378,14 @@ export function GarmentQuotePicker({
                 <div className="garment-picker__controls">
                   {item.colours.length > 1 ? (
                     <Popover.Root
-                      open={openColourKey === pairKey}
-                      onOpenChange={(open) => setOpenColourKey(open ? pairKey : null)}
+                      open={openColourRow === row.id}
+                      onOpenChange={(open) => setOpenColourRow(open ? row.id : null)}
                     >
                       <Popover.Trigger
                         className="garment-picker__colour-trigger"
-                        aria-label={copy.colourLabel(item.productCode)}
+                        aria-label={`${copy.colourLabel(item.productCode)}: ${colour.name}`}
                       >
+                        <Swatch colour={colour} />
                         <span className="garment-picker__colour-text" translate="no">
                           {colour.name}
                         </span>
@@ -337,6 +403,7 @@ export function GarmentQuotePicker({
                             className="garment-picker__popup"
                             role="listbox"
                             aria-label={copy.colourLabel(item.productCode)}
+                            onKeyDown={moveInMenu}
                           >
                             {item.colours.map((option) => {
                               const isCurrent = option.slug === row.colourSlug
@@ -352,7 +419,10 @@ export function GarmentQuotePicker({
                                   className="garment-picker__option"
                                   onClick={() => changeColour(index, option.slug)}
                                 >
-                                  <span translate="no">{option.name}</span>
+                                  <span className="garment-picker__option-colour" translate="no">
+                                    <Swatch colour={option} />
+                                    {option.name}
+                                  </span>
                                 </button>
                               )
                             })}
@@ -362,6 +432,7 @@ export function GarmentQuotePicker({
                     </Popover.Root>
                   ) : (
                     <span className="garment-picker__colour-static" translate="no">
+                      <Swatch colour={colour} />
                       {colour.name}
                     </span>
                   )}
@@ -434,6 +505,9 @@ export function GarmentQuotePicker({
               aria-expanded={pickerOpen && !atLimit}
               aria-controls="garment-picker-listbox"
               aria-autocomplete="list"
+              aria-activedescendant={
+                pickerOpen && availableMatches[active] ? `garment-option-${active}` : undefined
+              }
               aria-label={copy.searchLabel}
               placeholder={
                 selected.length > 0 ? copy.searchPlaceholderMore : copy.searchPlaceholder
@@ -443,12 +517,16 @@ export function GarmentQuotePicker({
               }}
               onChange={(event) => {
                 setQuery(event.currentTarget.value)
+                setActive(-1)
                 if (!atLimit) setPickerOpen(true)
               }}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                   event.preventDefault()
-                  addFirstMatch()
+                  addMatch()
+                } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                  event.preventDefault()
+                  moveInSearch(event.key === 'ArrowDown' ? 1 : -1)
                 } else if (event.key === 'Escape') {
                   setPickerOpen(false)
                 }
@@ -471,12 +549,14 @@ export function GarmentQuotePicker({
                 initialFocus={false}
               >
                 {availableMatches.length > 0 ? (
-                  availableMatches.map(({ item, nextColour }) => (
+                  availableMatches.map(({ item, nextColour }, index) => (
                     <button
                       key={`${item.slug}:${nextColour.slug}`}
+                      id={`garment-option-${index}`}
                       type="button"
                       role="option"
-                      aria-selected={false}
+                      tabIndex={-1}
+                      aria-selected={index === active}
                       className="garment-picker__option"
                       onClick={() => addItem(item, nextColour)}
                     >
@@ -484,6 +564,7 @@ export function GarmentQuotePicker({
                         {item.productName} ({item.productCode})
                       </span>
                       <span className="garment-picker__option-colour" translate="no">
+                        <Swatch colour={nextColour} />
                         {nextColour.name}
                       </span>
                     </button>
@@ -500,13 +581,16 @@ export function GarmentQuotePicker({
           type="button"
           className="btn btn--ghost garment-picker__add-btn"
           disabled={atLimit || availableMatches.length === 0}
-          onClick={addFirstMatch}
+          onClick={addMatch}
         >
           {copy.addButton}
         </button>
       </div>
 
       {atLimit ? <p className="garment-picker__note">{copy.limitReached}</p> : null}
+      <p className="visually-hidden" role="status">
+        {pickerOpen && query && availableMatches.length === 0 ? copy.noMatches : said}
+      </p>
     </section>
   )
 }
