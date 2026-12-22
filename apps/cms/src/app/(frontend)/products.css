@@ -642,7 +642,7 @@
  * `forced-color-adjust: none` on the painted dot only, as `.colourway-tab__swatch` has it: the button,
  * its focus ring and the ring that marks the chosen one still follow the visitor's palette, and the
  * dot's edge is `CanvasText`, so a swatch near the palette's own background still has an outline.
- * tokens.test.ts holds the list of elements allowed this to three. Written from the specification and shown in an
+ * tokens.test.ts holds the list of elements allowed this to four. Written from the specification and shown in an
  * emulated forced-colours browser (Chromium and Firefox; `e2e/pages.spec.ts`), never on a real
  * Windows machine.
  */

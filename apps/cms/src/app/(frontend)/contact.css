@@ -802,9 +802,16 @@ address.contact-block__value {
   vertical-align: -2px;
   border: 1px solid var(--line-control);
   border-radius: var(--radius-pill);
-  background: var(--swatch);
+  background: var(--swatch, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--paper) 55%, transparent);
-  forced-color-adjust: none;
+}
+
+/* Forced colours: the dot keeps its garment's colour, with a system edge (products.css says why). */
+@media (forced-colors: active) {
+  .garment-picker__swatch {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+  }
 }
 
 .garment-picker__option:focus-visible {
