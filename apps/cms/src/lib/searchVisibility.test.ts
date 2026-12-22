@@ -508,3 +508,94 @@ describe('the Russian section in the sitemap (2026-11-15)', () => {
     expect(sitemapFor('hidden', origin, [garment])).toEqual([])
   })
 })
+
+describe('CMS page images in the sitemap', () => {
+  const origin = 'https://wear-run.com'
+
+  it('lists the pictures a page shows, each once and safe in XML, and never a share card', () => {
+    const garments = [
+      {
+        slug: 'rxps',
+        category: 'Teamwear & Uniforms',
+        defaultColourSlug: 'wine',
+        colours: [
+          { slug: 'wine', image: { url: 'https://media.wear-run.com/rxps-wine.webp' } },
+          { slug: 'navy', image: { url: 'https://media.wear-run.com/rxps-navy.webp' } },
+        ],
+      },
+    ]
+    const entries = sitemapFor('visible', origin, garments, {
+      posts: [
+        {
+          path: '/journal/factory-tour',
+          updatedAt: '2026-12-01T00:00:00.000Z',
+          hero: { url: 'https://media.wear-run.com/journal-hero.webp' },
+        },
+      ],
+      caseStudies: [
+        {
+          path: '/case-studies/club-kit',
+          updatedAt: '2026-12-02T00:00:00.000Z',
+          images: [
+            { url: 'https://media.wear-run.com/case-1.webp' },
+            { url: 'https://media.wear-run.com/case-1.webp' },
+            { url: 'https://media.wear-run.com/bad.webp?w=1&h=2' },
+          ],
+        },
+      ],
+    })
+    const at = (url: string) => entries.find((entry) => entry.url === url)
+
+    // A share card is words on a plain ground, drawn for link previews: no visitor sees it on the page.
+    for (const entry of entries) {
+      if (isGarment(entry.url) || isRussianGarment(entry.url) || !entry.images) continue
+      expect(entry.images.length, entry.url).toBeGreaterThan(0)
+      expect(new Set(entry.images).size, `duplicate images on ${entry.url}`).toBe(
+        entry.images.length,
+      )
+      for (const image of entry.images) {
+        expect(image.startsWith('https://'), `${entry.url}: ${image}`).toBe(true)
+        expect(image, entry.url).not.toContain('/share/')
+        expect(image, `${entry.url}: ${image}`).not.toMatch(/[&<>"'\s]/)
+      }
+    }
+
+    // /inside-the-factory carries factory photos; /about carries hero + archive portraits.
+    expect(at(`${origin}/inside-the-factory`)?.images).toEqual(
+      expect.arrayContaining([
+        `${origin}/factory/exterior-1600.webp`,
+        `${origin}/factory/cutting-1600.webp`,
+      ]),
+    )
+    expect(at(`${origin}/about`)?.images).toEqual(
+      expect.arrayContaining([
+        `${origin}/factory/about-hero-wide-2560.webp`,
+        `${origin}/factory/portrait-ghafuree-1156.webp`,
+      ]),
+    )
+
+    // A product-line page carries its garments.
+    expect(at(`${origin}/custom-teamwear-manufacturer`)?.images).toEqual(
+      expect.arrayContaining([
+        'https://media.wear-run.com/rxps-wine.webp',
+        'https://media.wear-run.com/rxps-navy.webp',
+      ]),
+    )
+
+    // An article lists its own pictures once, and drops the one unsafe in XML (`?w=1&h=2`).
+    expect(at(`${origin}/journal/factory-tour`)?.images).toEqual([
+      'https://media.wear-run.com/journal-hero.webp',
+    ])
+    expect(at(`${origin}/case-studies/club-kit`)?.images).toEqual([
+      'https://media.wear-run.com/case-1.webp',
+    ])
+
+    // A film's page lists its still, in both languages.
+    expect(at(`${origin}/videos/kaizen-360`)?.images).toEqual([
+      'https://media.wear-run.com/kaizen-360-still.webp',
+    ])
+    expect(at(`${origin}/ru/videos/kaizen-360`)?.images).toEqual([
+      'https://media.wear-run.com/kaizen-360-still.webp',
+    ])
+  })
+})

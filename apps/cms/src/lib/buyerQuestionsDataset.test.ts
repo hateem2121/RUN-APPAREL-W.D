@@ -108,7 +108,7 @@ describe('the buyer-questions Dataset', () => {
     )
     expect(enData['@id']).toBe(`${SITE_ORIGIN}${PATH}#dataset`)
     expect(enData.url).toBe(`${SITE_ORIGIN}${PATH}`)
-    expect(enData).not.toHaveProperty('inLanguage')
+    expect(enData).toHaveProperty('inLanguage', 'en')
 
     // The Russian page must pass 'ru' to buyerQuestionsDatasetJsonLd so it does not emit English URLs.
     const ruPageSource = readFileSync(RU_PAGE, 'utf8')
