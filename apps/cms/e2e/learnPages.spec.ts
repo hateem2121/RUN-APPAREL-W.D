@@ -182,6 +182,26 @@ test.describe('the glossary', () => {
     await expect(letterA).not.toHaveAttribute('aria-hidden', 'true')
   })
 
+  for (const [path, words, clear] of [
+    ['/glossary', 'No terms match this search.', 'Clear search'],
+    ['/ru/glossary', 'По этому запросу термины не найдены.', 'Очистить поиск'],
+  ] as const) {
+    test(`${path}: a search with no match says so, and one press brings every term back`, async ({
+      page,
+    }) => {
+      await page.goto(path)
+      const search = page.locator('.glossary-filter__input')
+      await expect(search).toBeEnabled()
+      const total = await page.locator('[data-glossary-term]').count()
+      await search.fill('zzzz')
+      await expect(page.getByText(words)).toBeVisible()
+      await page.getByRole('button', { name: clear }).click()
+      await expect(page.locator('[data-glossary-term]:visible')).toHaveCount(total)
+      await expect(search).toBeFocused()
+      await expect(page.getByText(words)).toHaveCount(0)
+    })
+  }
+
   test('filtering /ru/glossary syncs Cyrillic letter links with visible matches', async ({
     page,
   }) => {

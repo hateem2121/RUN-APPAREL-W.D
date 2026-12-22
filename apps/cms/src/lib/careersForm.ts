@@ -47,6 +47,8 @@ export function careersFieldError(
   if (validity.valid) return null
   // The CV picker explains a refused pick in its own words (`pickedCvProblem`).
   if (name === 'cv') return customMessage || null
+  // The one number box: out of range, a fraction or letters, whichever the browser found.
+  if (name === 'years') return 'Enter your years of experience as a whole number, 0 to 60.'
   if (validity.valueMissing) return MISSING[name] ?? null
   if ((name === 'name' || name === 'roleOther') && validity.customError)
     return MISSING[name] ?? null

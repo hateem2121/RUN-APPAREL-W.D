@@ -75,7 +75,15 @@ function measureClamp(p: HTMLElement, text: string): ClampMeasure {
  * Fitting is measured on a copy of the paragraph that holds each candidate in turn, never on
  * the paragraph itself, because the paragraph's own height changes with the summary chosen.
  */
-function Statement({ text, clamp }: { text: string; clamp: boolean }) {
+function Statement({
+  text,
+  clamp,
+  lang,
+}: {
+  text: string
+  clamp: boolean
+  lang?: 'en' | undefined
+}) {
   const id = useId()
   const paragraph = useRef<HTMLParagraphElement>(null)
   const [expanded, setExpanded] = useState(false)
@@ -116,7 +124,12 @@ function Statement({ text, clamp }: { text: string; clamp: boolean }) {
     }
   }, [clamp, expanded, text])
 
-  if (!clamp) return <p className="product-info__statement">{text}</p>
+  if (!clamp)
+    return (
+      <p className="product-info__statement" lang={lang}>
+        {text}
+      </p>
+    )
   const summary = !expanded && cut !== null
   return (
     <>
@@ -124,6 +137,7 @@ function Statement({ text, clamp }: { text: string; clamp: boolean }) {
         id={id}
         ref={paragraph}
         className="product-info__statement"
+        lang={lang}
         data-clamped={expanded ? undefined : ''}
       >
         {summary ? (
@@ -210,6 +224,12 @@ export function ProductIdentityFields({
           (pageLocale() === 'ru' && product.shortDescriptionRu) ||
           product.shortDescription ||
           standardDescription()
+        }
+        // The owner's English, on a Russian page, until its Russian is approved.
+        lang={
+          pageLocale() === 'ru' && !product.shortDescriptionRu && product.shortDescription
+            ? 'en'
+            : undefined
         }
         clamp={clampDescription}
       />

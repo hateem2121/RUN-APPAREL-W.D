@@ -209,7 +209,7 @@ test.describe('catalog filter bar on /products and /ru/products', () => {
 
       const results = await new AxeBuilder({ page })
         .include('.catalog-filter')
-        .withTags(['wcag2a', 'wcag2aa'])
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze()
 
       expect(

@@ -695,7 +695,7 @@ test.describe('accessibility', () => {
     test(`${page.name} has no automated violations`, async ({ page: browser }) => {
       await browser.goto(page.path)
       const results = await new AxeBuilder({ page: browser })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze()
 
       // Name the offenders in the failure, or a red run says only "expected 0".

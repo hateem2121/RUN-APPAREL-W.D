@@ -51,6 +51,7 @@ export const RU_PROOF_WORDS = {
 /** The glossary's search box (GlossaryFilter, a client island). «из 71 термина», «из 72 терминов». */
 export const RU_GLOSSARY_FILTER = {
   label: 'Найти термин',
+  empty: 'По этому запросу термины не найдены.',
   count: (shown: number, total: number) =>
     `${shown} из ${total} ${new Intl.PluralRules('ru').select(total) === 'one' ? 'термина' : 'терминов'}`,
 }

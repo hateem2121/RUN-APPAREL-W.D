@@ -848,7 +848,7 @@ export interface JournalPost {
   firstPublishedAt?: string | null;
   heroImage: number | Media;
   /**
-   * The picture shown when the post is shared. At least 1200 × 630.
+   * The picture shown when the post is shared. At least 1200 × 630. Upload a JPEG (.jpg) for reliable social link previews; WebP files fall back to the Journal share card.
    */
   shareImage: number | Media;
   body: {

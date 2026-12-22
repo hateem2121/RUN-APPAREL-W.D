@@ -463,6 +463,11 @@ export function InquiryFormEnhancer({
           syncNonBlankValidity(box)
           if (box.getAttribute('aria-invalid') === 'true') refresh(box, { announce: false })
         }
+        // Only a group's first answer carries `data-check` (CareersForm.tsx), so any answer clears it.
+        const watched = fields().find(
+          (each) => each.type === 'radio' && each.name === field.name && each !== field,
+        )
+        if (watched?.getAttribute('aria-invalid') === 'true') refresh(watched, { announce: false })
       }
       if (field.matches?.(CHECKED) && field.type === 'file') {
         touched.add(field)

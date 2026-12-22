@@ -35,7 +35,16 @@
 }
 
 .guide-intro__action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-block-start: 20px;
+}
+
+@media (max-width: 430px) {
+  .guide-intro__action > * {
+    flex: 1 1 100%;
+  }
 }
 
 .guide-toc {
@@ -445,8 +454,8 @@
  */
 
 /*
- * Mid-guide conversion band (`GuideMidCta` in GuidePage.tsx, 2026-12-12): a calm Paper & Ink
- * bordered surface panel halfway through long buyer guides (6+ sections), reusing `SiteClosing`.
+ * Mid-guide conversion band (`GuideMidCta` in GuidePage.tsx): a calm Paper & Ink bordered surface
+ * panel placed after section 2 on buyer guides with 4+ sections, reusing `SiteClosing`.
  * Below 360px (320px and 340px phones), the band uses a full-bleed surface with no extra inline
  * inset so "you're making." keeps the full column width and never splits a word (`e2e/composition.spec.ts`, TY-12).
  */
@@ -980,6 +989,13 @@
   .glossary-filter {
     display: none;
   }
+}
+
+.glossary-filter__empty {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  grid-column: 1 / -1;
 }
 
 .glossary-filter__count {

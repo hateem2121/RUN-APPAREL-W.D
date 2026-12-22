@@ -40,6 +40,8 @@ const CAREERS_MESSAGES_RU: Record<string, string> = {
   'Choose what you do.': 'Выберите, чем вы занимаетесь.',
   'Tell us what you do.': 'Расскажите, чем вы занимаетесь.',
   // careersFieldError: a box filled the wrong way.
+  'Enter your years of experience as a whole number, 0 to 60.':
+    'Укажите стаж целым числом лет, от 0 до 60.',
   'Enter a phone number with its country code, like +92 300 1234567.':
     'Введите номер телефона с кодом страны, например +92 300 1234567.',
   'Enter an email address like name@company.com.':

@@ -251,7 +251,9 @@ export function CareersForm({
             max={60}
             step={1}
             inputMode="numeric"
+            data-check
           />
+          <FieldError id="application-years-error" message={null} politeness="assertive" />
         </div>
 
         <div className="inquiry-form__field">

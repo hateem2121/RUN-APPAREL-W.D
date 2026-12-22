@@ -115,7 +115,7 @@ describe('SiteClosing draws the heading, the lede and one primary button', () =>
 })
 
 describe('every page that ends on the closing block draws its heading', () => {
-  const pages: [string, () => string, number, string][] = [
+  const pages: [string, () => string, number, string, number?][] = [
     [
       'a company page (CompanyClosing)',
       () =>
@@ -139,22 +139,31 @@ describe('every page that ends on the closing block draws its heading', () => {
       '/contact#inquiry',
     ],
     [
-      'a guide (mid-guide CTA + bottom closing)',
+      'a guide (hero CTA + mid-guide CTA + bottom closing)',
       () =>
         renderToStaticMarkup(
           createElement(GuidePage, { guide: guideAt('/guides/minimum-order-and-samples') }),
         ),
       2,
       guideClosingContext('/guides/minimum-order-and-samples').inquiryHref,
+      3,
     ],
   ]
 
-  for (const [name, render, expectedCount, expectedHref] of pages) {
-    it(`${name}: the heading, primary button, and contextual WhatsApp button appear ${expectedCount} time(s), in SiteClosing`, () => {
+  for (const [
+    name,
+    render,
+    expectedCount,
+    expectedHref,
+    expectedPrimaryCount = expectedCount,
+  ] of pages) {
+    it(`${name}: the heading and contextual WhatsApp button appear ${expectedCount} time(s) in SiteClosing`, () => {
       const html = render()
       expect(countOf(html, HEADING)).toBe(expectedCount)
-      expect(countOf(html, `href="${expectedHref}"`)).toBeGreaterThanOrEqual(expectedCount)
-      expect(countOf(html, `class="btn btn--primary" href="${expectedHref}"`)).toBe(expectedCount)
+      expect(countOf(html, `href="${expectedHref}"`)).toBeGreaterThanOrEqual(expectedPrimaryCount)
+      expect(countOf(html, `class="btn btn--primary" href="${expectedHref}"`)).toBe(
+        expectedPrimaryCount,
+      )
       expect(countOf(html, 'href="https://wa.me/923361777313?text=')).toBe(expectedCount)
       expect(html).toContain('<div class="section-head"><h2 class="display display--section">')
     })

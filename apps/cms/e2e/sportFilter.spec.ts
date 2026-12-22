@@ -169,7 +169,7 @@ test.describe('the sport buttons (polish S7)', () => {
       )
       const results = await new AxeBuilder({ page })
         .include('.sport-filter')
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze()
       expect(
         results.violations.map(

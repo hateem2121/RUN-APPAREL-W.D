@@ -155,6 +155,30 @@ describe("the first screen drawn by the Worker says and links what the app's pag
     compare('ru')
   })
 
+  it('a Russian page with no Russian description yet says its English one is English, as the app does', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query }))
+    registerRussian(RU_PACK)
+    window.history.replaceState({}, '', '/ru/products/kaizen/orange')
+    const statements = (data: ViewerApiSuccess) =>
+      [...parse(firstScreenMarkup(data, 'ru')).querySelectorAll('.product-info__statement')].map(
+        (p) => p.getAttribute('lang'),
+      )
+    expect(statements(payload())).toEqual([null, null])
+    const english = payload()
+    english.product.shortDescriptionRu = ''
+    expect(statements(english)).toEqual(['en', 'en'])
+    const app = parse(
+      renderToStaticMarkup(
+        <ProductIdentityFields
+          product={english.product}
+          selected={english.selectedColourway}
+          selectedIndex={0}
+        />,
+      ),
+    )
+    expect(app.querySelector('.product-info__statement')?.getAttribute('lang')).toBe('en')
+  })
+
   it('draws the poster the head preloads, escaped, and nothing where the stage would not', () => {
     const copy = parse(firstScreenMarkup(payload(), 'en'))
     const img = copy.querySelector('img.stage__placeholder')
