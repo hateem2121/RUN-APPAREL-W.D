@@ -792,6 +792,21 @@ address.contact-block__value {
   transition: background-color var(--instant) var(--ease);
 }
 
+/* The colour beside its name, ringed as the product cards ring theirs (products.css says why). */
+.garment-picker__swatch {
+  flex: none;
+  display: inline-block;
+  inline-size: 14px;
+  block-size: 14px;
+  margin-inline-end: 8px;
+  vertical-align: -2px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-pill);
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--paper) 55%, transparent);
+  forced-color-adjust: none;
+}
+
 .garment-picker__option:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;

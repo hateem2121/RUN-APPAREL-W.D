@@ -109,8 +109,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`. Non-copy
   // `ProductsFilm` removed from the /products fingerprint without moving either date.
   '/products': page(
-    '2026-12-20T09:58:00+00:00',
-    '82293a539203',
+    '2026-12-22T21:22:21+05:00',
+    '57dcdfcdbd59',
     '2026-12-16T10:27:17+05:00',
     'e687846c09f7',
   ),
@@ -282,7 +282,14 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // pageDescriptions.ts, which this fingerprint reads whole (theme I).
   // 18 Dec 2026, later: the hero lists every width, 1,440 and 1,600 among them (theme F, markup).
   // 19 Dec 2026: added hidden InquiryAttributionFields inside the contact form (markup).
-  '/contact': page(WAVE_1_MAIN_MERGE, 'ff42b8f922c9', '2026-12-18T01:41:11+05:00', 'bbdac4f6f2aa'),
+  // 20 Dec 2026: consolidated split phone code + number into one international #inquiry-phone input
+  // with international format guidance in PHONE_FIELD_NOTE / PHONE_FIELD_NOTE_RU.
+  '/contact': page(
+    '2026-12-22T21:22:21+05:00',
+    'f089259da9de',
+    '2026-12-20T09:48:33+00:00',
+    'b64366aef5e6',
+  ),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,
   // 2026-12-12T12:40:45+05:00), "a Google tool" at Stitch Loop's first mention, Cloudflare's request

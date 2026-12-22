@@ -188,6 +188,8 @@ export function CatalogFilterBar({
       : activeAudienceEntry.label
     : null
 
+  /** The strip's buttons leave the page when pressed, so the focus goes to the button above them. */
+  const toggle = useRef<HTMLButtonElement>(null)
   const activePills: ActiveFilterPill[] = []
   if (trimmedQuery.length > 0) {
     activePills.push({
@@ -214,6 +216,7 @@ export function CatalogFilterBar({
   return (
     <div className="catalog-filter" data-ready={ready ? '' : undefined}>
       <button
+        ref={toggle}
         type="button"
         className="filter-chip catalog-filter__toggle"
         data-active={hasActiveFilter ? '' : undefined}
@@ -366,7 +369,10 @@ export function CatalogFilterBar({
                     ? RU_CATALOG_FILTER.removeFilter(pill.label)
                     : EN_CATALOG_FILTER.removeFilter(pill.label)
                 }
-                onClick={pill.onRemove}
+                onClick={() => {
+                  pill.onRemove()
+                  toggle.current?.focus()
+                }}
               >
                 <span className="catalog-filter__pill-label">{pill.label}</span>
                 <span className="catalog-filter__pill-remove" aria-hidden="true">
@@ -382,7 +388,10 @@ export function CatalogFilterBar({
             <button
               type="button"
               className="catalog-filter__clear catalog-filter__summary-clear"
-              onClick={clearAll}
+              onClick={() => {
+                clearAll()
+                toggle.current?.focus()
+              }}
             >
               {ru ? RU_CATALOG_FILTER.clearAll : 'Clear filters'}
             </button>

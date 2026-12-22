@@ -216,7 +216,12 @@ describe('ContactPageView validation attributes and repeated query params', () =
       expect(emailTag.toLowerCase()).toContain('autocapitalize="none"')
       expect(emailTag.toLowerCase()).toContain('autocorrect="off"')
       expect(emailTag).toContain(`pattern="${EMAIL_INPUT_PATTERN}"`)
+      expect(phoneTag).toContain('type="tel"')
+      expect(phoneTag).toContain('inputMode="tel"')
+      expect(phoneTag).toContain('autoComplete="tel"')
       expect(phoneTag).toContain(`pattern="${PHONE_INPUT_PATTERN}"`)
+      expect(html).not.toContain('id="inquiry-phone-code"')
+      expect(html).not.toContain('name="phoneCode"')
       expect(nameTag).toContain(`pattern="${NON_BLANK_INPUT_PATTERN}"`)
     })
   }
@@ -454,7 +459,6 @@ describe('ContactPageView required-first order and extra-details disclosure', ()
       expect(fieldOrderOf(form)).toEqual([
         'name',
         'email',
-        'phoneCode',
         'phone',
         'message',
         'garments',
@@ -472,7 +476,7 @@ describe('ContactPageView required-first order and extra-details disclosure', ()
 
       // First .inquiry-form__pair holds Name and Email only, before the Phone box.
       const pairStart = form.indexOf('<div class="inquiry-form__pair">')
-      const phoneStart = form.indexOf('<div class="inquiry-form__phone-labels">')
+      const phoneStart = form.indexOf('id="inquiry-phone"')
       expect(pairStart).toBeGreaterThan(-1)
       expect(phoneStart).toBeGreaterThan(pairStart)
       const firstPair = form.slice(pairStart, phoneStart)

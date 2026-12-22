@@ -61,6 +61,22 @@ export function FilePicker() {
   const [over, setOver] = useState(false)
   const latest = useRef(0)
   const alert = useRef<HTMLParagraphElement>(null)
+  /** What is attached now. The browser empties the field on every pick, so the last list is kept here. */
+  const attached = useRef<File[]>([])
+  const placing = useRef(false)
+
+  // "Send another inquiry" empties the form: nothing kept here may come back with the next pick.
+  useEffect(() => {
+    const form = input.current?.form
+    const forget = () => {
+      attached.current = []
+      setChosen([])
+      setProblem(null)
+      input.current?.setCustomValidity('')
+    }
+    form?.addEventListener('reset', forget)
+    return () => form?.removeEventListener('reset', forget)
+  }, [])
 
   // A refusal is shown where the visitor can see it, not under the screen's edge (audit 28 Nov).
   useEffect(() => {
@@ -91,7 +107,30 @@ export function FilePicker() {
     const data = new DataTransfer()
     for (const file of files) data.items.add(file)
     field.files = data.files
+    placing.current = true
     field.dispatchEvent(new Event('change', { bubbles: true }))
+    placing.current = false
+  }
+
+  /**
+   * ⚠️ A SECOND PICK ADDS TO THE FIRST, AS A DROP ALWAYS DID (22 Dec 2026): it used to replace it
+   * without a word, and a phone, which cannot drop, had no way to attach files from two folders. A
+   * file already refused gives way to the new pick; a cancelled pick changes nothing.
+   */
+  const add = async (picked: readonly File[]) => {
+    const before = attached.current
+    const refused = problem
+      ? await Promise.all(before.map((file) => pickedFileProblem([file])))
+      : []
+    const kept = before.filter((_, index) => !refused[index])
+    const isKept = (file: File) =>
+      kept.some(
+        (one) =>
+          one.name === file.name &&
+          one.size === file.size &&
+          one.lastModified === file.lastModified,
+      )
+    place([...kept, ...picked.filter((file) => !isKept(file))])
   }
 
   /*
@@ -144,6 +183,11 @@ export function FilePicker() {
         onChange={(event) => {
           const field = event.currentTarget
           const picked = [...(field.files ?? [])]
+          if (!placing.current && attached.current.length > 0) {
+            void add(picked)
+            return
+          }
+          attached.current = picked
           const files = picked.map(({ name, size }) => ({ name, size }))
           const pick = ++latest.current
           // Clear prior removal status on non-removal picks or drops so re-attaching and removing
