@@ -8,6 +8,28 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 })
 
+/** The arrow, the dots, and how far their boxes overlap, as the page stands. Runs in the page. */
+const measureArrow = () => {
+  const more = document.querySelector('.stage__more')?.getBoundingClientRect()
+  const tabs = [...document.querySelectorAll('.colourway-tab')].map((tab) =>
+    tab.getBoundingClientRect(),
+  )
+  if (!more) return null
+  const overlap = Math.max(
+    0,
+    ...tabs.map(
+      (tab) =>
+        Math.max(0, Math.min(more.right, tab.right) - Math.max(more.left, tab.left)) &&
+        Math.max(0, Math.min(more.bottom, tab.bottom) - Math.max(more.top, tab.top)),
+    ),
+  )
+  return {
+    overlap,
+    more: { w: more.width, h: more.height },
+    smallestTab: Math.min(...tabs.map((tab) => Math.min(tab.width, tab.height))),
+  }
+}
+
 /*
  * The "More below" arrow sits in the band's reserve under the colours, 2px above the action bar.
  * With a 24px reserve its 44px tap area reached 10px up into the colour dots' 44px tap areas at
@@ -19,31 +41,27 @@ for (const width of [320, 390, 430, 520]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 })
+    // Every frame counts: with reduced motion the arrow once followed the bar's height a frame after
+    // the dots did, 9px over them at 520px (23 Dec 2026).
+    await page.addInitScript(`{
+      const measure = ${measureArrow}
+      window.__worst = 0
+      const everyFrame = () => {
+        window.__worst = Math.max(window.__worst, measure()?.overlap ?? 0)
+        requestAnimationFrame(everyFrame)
+      }
+      requestAnimationFrame(everyFrame)
+    }`)
     await page.goto('/n001/wine')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    const m = await page.evaluate(() => {
-      const more = document.querySelector('.stage__more')?.getBoundingClientRect()
-      const tabs = [...document.querySelectorAll('.colourway-tab')].map((tab) =>
-        tab.getBoundingClientRect(),
-      )
-      if (!more) return null
-      const overlap = Math.max(
-        0,
-        ...tabs.map(
-          (tab) =>
-            Math.max(0, Math.min(more.right, tab.right) - Math.max(more.left, tab.left)) &&
-            Math.max(0, Math.min(more.bottom, tab.bottom) - Math.max(more.top, tab.top)),
-        ),
-      )
-      return {
-        overlap,
-        more: { w: more.width, h: more.height },
-        smallestTab: Math.min(...tabs.map((tab) => Math.min(tab.width, tab.height))),
-      }
-    })
+    const m = await page.evaluate(measureArrow)
     expect(m, 'no "More below" arrow on the page').not.toBeNull()
     if (!m) return
     expect(m.overlap, 'the arrow’s tap area runs into a colour dot’s').toBe(0)
+    expect(
+      await page.evaluate(() => (window as unknown as { __worst: number }).__worst),
+      'the arrow was painted over a colour dot for a moment',
+    ).toBe(0)
     expect(Math.min(m.more.w, m.more.h)).toBeGreaterThanOrEqual(44)
     expect(m.smallestTab).toBeGreaterThanOrEqual(44)
   })
