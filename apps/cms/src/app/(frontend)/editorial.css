@@ -464,7 +464,10 @@
 }
 
 @media (min-width: 360px) {
+  /* 64px, not a section's 72: after a guide's calculator the two made an empty strip of 205px
+     (e2e/emptySpace.spec.ts allows 200), and the panel's own border already sets it apart. */
   .guide-mid-cta {
+    padding-block: 64px;
     background: transparent;
   }
 
