@@ -157,7 +157,10 @@ export const JournalPosts: CollectionConfig = {
       type: 'upload',
       relationTo: 'media',
       required: true,
-      admin: { description: 'The picture shown when the post is shared. At least 1200 × 630.' },
+      admin: {
+        description:
+          'The picture shown when the post is shared. At least 1200 × 630. Upload a JPEG (.jpg) for reliable social link previews; WebP files fall back to the Journal share card.',
+      },
     },
     { name: 'body', type: 'richText', required: true, editor: journalBodyEditor },
     {

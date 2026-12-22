@@ -21,10 +21,19 @@ export const REDIRECT_SECURITY_HEADERS = {
   'x-content-type-options': 'nosniff',
 }
 
+/**
+ * 24-hour cache lifetime for permanent redirects (301, 308), matching the viewer Worker's
+ * trailing-slash/case canonicalization (`apps/viewer/worker/index.ts`).
+ */
+export const PERMANENT_REDIRECT_CACHE_CONTROL = 'public, max-age=86400'
+
 const REDIRECTS = new Set([301, 302, 303, 307, 308])
+const PERMANENT_REDIRECTS = new Set([301, 308])
 
 /**
  * The response with the headers above when it is a redirect; the SAME object otherwise.
+ * Permanent redirects (301, 308) also receive `PERMANENT_REDIRECT_CACHE_CONTROL` when
+ * `Cache-Control` is absent or `no-store` (e.g. from `SitePages` `unkeptHeaders()`).
  *
  * @param {Response} response
  * @returns {Response}
@@ -33,6 +42,12 @@ export function withRedirectHeaders(response) {
   if (!REDIRECTS.has(response.status)) return response
   const headers = new Headers(response.headers)
   for (const [name, value] of Object.entries(REDIRECT_SECURITY_HEADERS)) headers.set(name, value)
+  if (PERMANENT_REDIRECTS.has(response.status)) {
+    const cacheControl = headers.get('cache-control')?.trim().toLowerCase() ?? ''
+    if (!cacheControl || cacheControl === 'no-store') {
+      headers.set('cache-control', PERMANENT_REDIRECT_CACHE_CONTROL)
+    }
+  }
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

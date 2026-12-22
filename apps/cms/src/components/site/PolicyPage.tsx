@@ -2,7 +2,7 @@ import { IntentLink as Link } from './IntentLink'
 import { POLICY_ACTION, POLICY_CLOSING, type Policy } from '../../lib/policies'
 import type { Locale } from '../../lib/locale'
 import { POLICY_ACTION_RU, POLICY_CLOSING_RU } from '../../lib/policies.ru'
-import { breadcrumbTrailJsonLd } from '../../lib/structuredData'
+import { breadcrumbTrailJsonLd, webPageJsonLd } from '../../lib/structuredData'
 import { Breadcrumb } from './Breadcrumb'
 import { Byline } from './Byline'
 import { Block, blockKey } from './GuidePage'
@@ -31,6 +31,7 @@ export function PolicyPage({ policy, locale = 'en' }: { policy: Policy; locale?:
   ]
   return (
     <>
+      <JsonLd data={webPageJsonLd(policy, locale)} />
       <JsonLd data={breadcrumbTrailJsonLd(trail, locale)} />
 
       <section className="site-hero">
