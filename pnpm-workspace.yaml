@@ -57,7 +57,7 @@ overrides:
   sharp: 0.35.6
   # `tmp: ^0.2.4` left on 29 Nov 2026 (AI-mistake audit): no package in the lockfile installed tmp any
   # more, so the pin held nothing, and its reason was in neither file named above (fallow 3.50 flagged it).
-  # vite 8.4.3 declares postcss ^8.5.35; an override REPLACES a dependency's own range, so keeping
+  # vite 8.4.4 declares postcss ^8.5.35; an override REPLACES a dependency's own range, so keeping
   # the floor at ^8.5.30 let the lockfile keep 8.5.31 under it (raised from ^8.5.23 on 2026-10-24,
   # from ^8.5.30 on 2026-12-18 and from ^8.5.34 on 2026-12-22).
   postcss: ^8.5.35
