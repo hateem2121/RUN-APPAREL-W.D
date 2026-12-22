@@ -2,13 +2,25 @@ import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { buildViewerPath, GARMENT_PATH_PREFIX } from '@run-apparel/shared'
 import type { Metadata, MetadataRoute } from 'next'
 import { bylineFor } from './bylines'
-import { FAMILY_PAGES } from './familyPages'
-import { GUIDE_PATHS } from './guides'
 import { COMPANY_PATHS } from './companyPages'
-import { FAQ_PATHS } from './faqs'
-import { GLOSSARY_INDEX } from './glossary'
-import { hasRussianTwin, type Locale, ruPath } from './locale'
+import {
+  ABOUT_HERO_PHOTO,
+  ABOUT_PORTRAITS,
+  aboutHeroSrc,
+  CONTACT_HERO_PHOTO,
+  contactHeroSrc,
+  FACTORY_PHOTOS,
+  type FactoryPhoto,
+  factoryPhotoSrc,
+  factoryPhotoWidths,
+  HERO_PHOTO,
+  heroPhotoSrc,
+  OFF_HOME_PAGE,
+  wholePhoto,
+} from './factoryPhotos'
 import { FAMILIES } from './families'
+import { FAMILY_PAGES, ORDER_PHOTO_BY_FAMILY } from './familyPages'
+import { FAQ_PATHS } from './faqs'
 import {
   FILM_SECONDS,
   FILM_UPLOAD_DATE,
@@ -16,6 +28,9 @@ import {
   type FilmWatch,
   filmWatchWords,
 } from './filmWatch'
+import { GLOSSARY_INDEX } from './glossary'
+import { GUIDE_PATHS } from './guides'
+import { hasRussianTwin, type Locale, ruPath } from './locale'
 import { pageDateFor } from './pageDates'
 import { POLICY_PATHS } from './policies'
 
@@ -129,6 +144,30 @@ function isListablePicture(url: string): boolean {
   return url.startsWith('https://') && !/[&<>"'\s]/.test(url)
 }
 
+function listablePictures(urls: ReadonlyArray<string | null | undefined>): string[] {
+  return [
+    ...new Set(
+      urls.filter((url): url is string => typeof url === 'string' && isListablePicture(url)),
+    ),
+  ]
+}
+
+function withImages(urls: ReadonlyArray<string | null | undefined>): { images?: string[] } {
+  const pictures = listablePictures(urls)
+  return pictures.length > 0 ? { images: pictures } : {}
+}
+
+function widestFactoryPhotoUrl(origin: string, photo: FactoryPhoto): string {
+  const widest = Math.max(...factoryPhotoWidths(photo))
+  return `${origin}${factoryPhotoSrc(photo, widest)}`
+}
+
+function widestWholePhotoUrl(origin: string, slug: string): string {
+  const photo = wholePhoto(slug)
+  const widest = Math.max(...photo.widths)
+  return `${origin}/factory/${photo.slug}-${widest}.webp`
+}
+
 /**
  * A page's `lastModified`: the time its words last changed, from its byline (2026-10-08) or, for a
  * page with none, `pageDates.ts` (2026-10-26), both kept true by their tests. A page that also
@@ -153,17 +192,23 @@ function realDate(value: string | null | undefined): Date | null {
   return Number.isNaN(time) ? null : new Date(time)
 }
 
-/** A published Journal post or case study: its address and the database's date. */
+/** A published Journal post or case study: its address, the database's date, and its pictures. */
 export interface SitemapArticle {
   path: string
   updatedAt?: string | null
+  hero?: { url: string } | null
+  images?: ReadonlyArray<{ url: string } | null>
+}
+
+function articlePictures(article: SitemapArticle): string[] {
+  return listablePictures([article.hero?.url, ...(article.images ?? []).map((image) => image?.url)])
 }
 
 /**
  * ⚠️ THE HUB IS LISTED EVEN EMPTY (owner, 2026-10-07: "Show them right away"). It was listed
  * only with its first published page while an empty hub carried `noindex` (T5); both hubs are
  * indexable from day one now, and a sitemap must list what the pages allow. Each published page
- * carries its own `updatedAt`.
+ * carries its own `updatedAt` and the pictures it shows.
  */
 function articleEntries(
   origin: string,
@@ -179,6 +224,7 @@ function articleEntries(
         hub,
         articles.map((article) => article.updatedAt),
       ),
+      ...withImages(articles.flatMap((article) => articlePictures(article))),
     },
     ...articles.map((article) => {
       const changed = realDate(article.updatedAt)
@@ -187,6 +233,7 @@ function articleEntries(
         changeFrequency: 'monthly' as const,
         priority: 0.6,
         ...(changed ? { lastModified: changed } : {}),
+        ...withImages(articlePictures(article)),
       }
     }),
   ]
@@ -215,6 +262,32 @@ export function sitemapFor(
       .filter((garment) => garment.category === name)
       .map((garment) => garment.updatedAt)
   }
+  const allGarmentPictures = garments.flatMap((garment) =>
+    garment.colours.map((colour) => colour.image?.url),
+  )
+  const familyPictures = (familySlug: string) => {
+    const name = FAMILIES.find((family) => family.slug === familySlug)?.name
+    const orderPhoto = ORDER_PHOTO_BY_FAMILY[familySlug]
+    return [
+      ...(orderPhoto ? [widestWholePhotoUrl(origin, orderPhoto)] : []),
+      ...garments
+        .filter((garment) => garment.category === name)
+        .flatMap((garment) => garment.colours.map((colour) => colour.image?.url)),
+    ]
+  }
+  const homeFactoryPictures = FACTORY_PHOTOS.filter((photo) => !OFF_HOME_PAGE.has(photo.slug)).map(
+    (photo) => widestFactoryPhotoUrl(origin, photo),
+  )
+  const allFactoryPictures = FACTORY_PHOTOS.map((photo) => widestFactoryPhotoUrl(origin, photo))
+  const aboutPictures = [
+    `${origin}${aboutHeroSrc('heroWide', Math.max(...ABOUT_HERO_PHOTO.widths.heroWide))}`,
+    ...ABOUT_PORTRAITS.map((portrait) => widestWholePhotoUrl(origin, portrait.slug)),
+  ]
+  const contactHeroUrl = `${origin}${contactHeroSrc('heroWide', Math.max(...CONTACT_HERO_PHOTO.widths.heroWide))}`
+  const companyPictures = (path: string) => {
+    if (path === '/inside-the-factory') return allFactoryPictures
+    return path === '/about' ? aboutPictures : []
+  }
   const dynamicItems = new Map<string, ReadonlyArray<string | null | undefined>>([
     ['/', [...saved, ...quoted]],
     ['/products', saved],
@@ -241,12 +314,17 @@ export function sitemapFor(
         changeFrequency: 'monthly',
         priority: 1,
         ...wordsChanged('/', dynamicItems.get('/')),
+        ...withImages([
+          `${origin}${heroPhotoSrc('heroWide', Math.max(...HERO_PHOTO.widths.heroWide))}`,
+          ...homeFactoryPictures,
+        ]),
       },
       {
         url: `${origin}/products`,
         changeFrequency: 'weekly',
         priority: 0.8,
         ...wordsChanged('/products', dynamicItems.get('/products')),
+        ...withImages(allGarmentPictures),
       },
       // The buyer pages (2026-09-30), read from the list that holds their words, so a page
       // the owner approves is offered to crawlers in the same change that creates it.
@@ -255,6 +333,7 @@ export function sitemapFor(
         changeFrequency: 'monthly' as const,
         priority: 0.8,
         ...wordsChanged(page.path, dynamicItems.get(page.path)),
+        ...withImages(familyPictures(page.familySlug)),
       })),
       ...GUIDE_PATHS.map((path) => ({
         url: `${origin}${path}`,
@@ -276,6 +355,7 @@ export function sitemapFor(
         changeFrequency: 'monthly' as const,
         priority: 0.6,
         ...wordsChanged(path),
+        ...withImages(companyPictures(path)),
       })),
       // The FAQ and the glossary (2026-10-07), from the lists that hold their words.
       ...[...FAQ_PATHS, GLOSSARY_INDEX.path].map((path) => ({
@@ -293,6 +373,7 @@ export function sitemapFor(
         changeFrequency: 'yearly' as const,
         priority: 0.5,
         ...wordsChanged(page.path, dynamicItems.get(page.path)),
+        ...withImages([page.film.still]),
         videos: filmSitemapVideos(page, 'en'),
       })),
       {
@@ -300,6 +381,7 @@ export function sitemapFor(
         changeFrequency: 'yearly',
         priority: 0.5,
         ...wordsChanged('/contact'),
+        ...withImages([contactHeroUrl]),
       },
       {
         url: `${origin}/privacy`,

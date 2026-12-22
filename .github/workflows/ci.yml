@@ -3197,7 +3197,7 @@ jobs:
           name: sbom-${{ github.sha }}
           path: ${{ runner.temp }}/attest
       - name: Attest Worker bundles (CycloneDX SBOM)
-        uses: actions/attest@v4.2.1
+        uses: actions/attest@v4.2.2
         with:
           subject-checksums: ${{ runner.temp }}/attest/workers.sha256
           sbom-path: ${{ runner.temp }}/attest/sbom.cdx.json
