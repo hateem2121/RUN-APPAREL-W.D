@@ -276,6 +276,15 @@ export const Media: CollectionConfig = {
           depth: 0,
           req,
         })
+        // The browser-tab icon and the logo Google shows. The robot and the orphan script already
+        // asked (apps/shrink/src/cms.ts, scripts/find-orphan-media.mjs); a delete by hand did not.
+        const settings = await req.payload.findGlobal({ slug: 'site-settings', depth: 0, req })
+        if (matchesMediaId(settings.logo, id)) {
+          throw new APIError(
+            'This file is the site logo in Site settings. Choose another logo there before deleting this file.',
+            400,
+          )
+        }
         if (authorRefs.docs.length > 0) {
           const names = authorRefs.docs
             .map((doc) => `“${String((doc as { name?: unknown }).name ?? doc.id)}”`)

@@ -1012,14 +1012,15 @@ describe('location and contrast cues', () => {
     expect(block).toMatch(/\.notch\s*\{[^}]*border: 1px solid CanvasText/)
     // and the brand palette must NOT be forced back over the user's chosen one. The one exception
     // is a colour swatch, whose only job is to show a garment's colour (28 Nov 2026, the product
-    // cards' and home page's dots; apps/viewer/src/styles/tokens.test.ts holds that list): those two
-    // painted dots are taken out, and anything else that opts out still fails here.
+    // cards' and home page's dots; 22 Dec 2026, the quote form's; apps/viewer/src/styles/tokens.test.ts
+    // holds that list): those three painted dots are taken out, and anything else still fails here.
     const swatchRule =
-      /\n {2}\.(card-gallery__dot::before|proof__pill i) \{[^}]*forced-color-adjust:\s*none[^}]*\}/g
+      /\n {2}\.(card-gallery__dot::before|garment-picker__swatch|proof__pill i) \{[^}]*forced-color-adjust:\s*none[^}]*\}/g
     const rest = (css() + barCss()).replace(swatchRule, '')
     expect(rest).not.toMatch(/forced-color-adjust:\s*none/)
     expect([...(css() + barCss()).matchAll(swatchRule)].map((m) => m[1]).sort()).toEqual([
       '.card-gallery__dot::before'.slice(1),
+      '.garment-picker__swatch'.slice(1),
       '.proof__pill i'.slice(1),
     ])
     // Negative control: the same check on a stylesheet with an opt-out on a button fails.

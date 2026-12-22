@@ -188,7 +188,8 @@ export function pickProblemRu(files: readonly { size: number }[]): string | null
 export const ACCEPTED_KINDS_RU =
   'фотографии (JPG, PNG, WebP, HEIC), PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), Keynote, файлы Illustrator и Photoshop'
 
-export const PHONE_FIELD_NOTE_RU = 'Только для расчёта стоимости и связи в WhatsApp.'
+export const PHONE_FIELD_NOTE_RU =
+  'С кодом страны (например, +44 7700 900123). Только для расчёта стоимости и связи в WhatsApp.'
 
 export const MESSAGE_FIELD_NOTE_RU =
   'Укажите тип изделий, примерный тираж и желаемые сроки, если они уже известны.'
@@ -259,6 +260,8 @@ export const GARMENT_PICKER_COPY_RU = {
   quantityLabel: (code: string) => `Количество для ${code}`,
   quantityPlaceholder: 'Кол-во',
   removeLabel: (code: string) => `Удалить ${code}`,
+  addedStatus: (garment: string) => `Добавлено: ${garment}.`,
+  removedStatus: (code: string) => `Удалено: ${code}.`,
 } as const
 
 /** `inquiryNotice` in Russian: the same query, the same cases. */
