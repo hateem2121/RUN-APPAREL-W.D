@@ -1763,8 +1763,10 @@ describe('user preferences the stylesheets answer', () => {
       // The website's two colour dots joined on 28 Nov 2026 (look-and-feel audit): the product
       // cards' and the home page's, the same kind of element as the garment page's swatch, whose
       // only job is to show a garment's colour. Forced colours turned all five into one system
-      // colour. Each is scoped to the painted dot, never the button around it.
+      // colour. Each is scoped to the painted dot, never the button around it. The quote form's
+      // dot joined on 22 Dec 2026, for the same reason: it is how a buyer tells the colours apart.
     ).toEqual([
+      'contact.css .garment-picker__swatch',
       'page.css .colourway-tab__swatch',
       'products.css .card-gallery__dot::before',
       'site.css .proof__pill i',

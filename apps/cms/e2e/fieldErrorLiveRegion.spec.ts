@@ -384,9 +384,9 @@ test.describe('shared FieldError live-region announcer and post-commit focus', (
       )
 
       await email.fill('not-an-email')
-      await page.locator('#inquiry-phone-code').focus()
+      await page.locator('#inquiry-phone').focus()
 
-      await expect(page.locator('#inquiry-phone-code')).toBeFocused()
+      await expect(page.locator('#inquiry-phone')).toBeFocused()
       await expect(emailVisual).toBeVisible()
       await expect(emailVisual).toHaveText(emailError)
       await expect(email).toHaveAttribute('aria-invalid', 'true')
@@ -407,7 +407,7 @@ test.describe('shared FieldError live-region announcer and post-commit focus', (
         observer.observe(node, { childList: true, characterData: true, subtree: true })
       })
       await email.focus()
-      await page.locator('#inquiry-phone-code').focus()
+      await page.locator('#inquiry-phone').focus()
       await expect(emailLive).toHaveText(emailError)
       const history = await page.evaluate(
         () => (window as unknown as { __liveHistory?: string[] }).__liveHistory ?? [],
@@ -420,27 +420,20 @@ test.describe('shared FieldError live-region announcer and post-commit focus', (
       await expect(emailLive).toHaveText('')
       await expect(email).not.toHaveAttribute('aria-invalid', 'true')
 
-      // Phone-code revalidation announces when a code change makes a touched phone invalid and clears when valid.
+      // Unified phone validation announces on blur when too short and clears immediately on valid input.
       const phone = page.locator('#inquiry-phone')
-      const phoneCode = page.locator('#inquiry-phone-code')
       const phoneVisual = page.locator('#inquiry-phone-error')
       const phoneLive = page.locator(
         '#inquiry-form .visually-hidden[role="alert"][data-field-error-live="inquiry-phone-error"]',
       )
-      await phoneCode.fill('+44')
       await phone.fill('12345')
       await email.focus()
-      await expect(phoneVisual).toBeHidden()
-      await expect(phoneLive).toHaveText('')
-
-      // Shortening the country code drops total digits from 7 to 6, triggering phone-code revalidation.
-      await phoneCode.fill('+1')
       await expect(phoneVisual).toBeVisible()
       await expect(phoneVisual).toHaveText(phoneError)
       await expect(phoneLive).toHaveText(phoneError)
 
-      // Restoring a 2-digit country code brings total digits back to 7 and clears both visual and live error.
-      await phoneCode.fill('+44')
+      // Entering a valid international number clears both visual and live error immediately.
+      await phone.fill('+44 7700 900123')
       await expect(phoneVisual).toBeHidden()
       await expect(phoneLive).toHaveText('')
 

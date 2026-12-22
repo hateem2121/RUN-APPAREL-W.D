@@ -35,13 +35,12 @@ import { scriptsHaveRun } from './pageReady'
  * a red * that one sentence at the top explains, and "optional" is written nowhere (Q17). Job
  * title and Subject are back on the page; the route never stopped accepting them.
  */
-// The phone joined the required fields on 2026-11-10 (owner); its code box stays optional.
+// The phone joined the required fields on 2026-11-10 (owner) as one international input.
 const REQUIRED = ['name', 'email', 'message', 'phone'] as const
 const OPTIONAL = [
   'jobTitle',
   'company',
   'country',
-  'phoneCode',
   'productCategory',
   'targetDelivery',
   'files',
@@ -140,7 +139,6 @@ test.describe('the inquiry form', () => {
     expect(order).toEqual([
       'name',
       'email',
-      'phoneCode',
       'phone',
       'message',
       'company',
@@ -591,18 +589,13 @@ test.describe('the inquiry form', () => {
       }
 
       if (path === '/contact') {
-        for (const { code, phone } of [
-          { code: '', phone: '+44 7700 900123' },
-          { code: '+44', phone: '(020) 7946-0958' },
-          { code: '', phone: '+1 (555) 010-0199' },
-        ]) {
-          await form.locator('[name="phoneCode"]').fill(code)
+        for (const phone of ['+44 7700 900123', '+44 (020) 7946-0958', '+1 (555) 010-0199']) {
           await form.locator('[name="phone"]').fill(phone)
           await form.getByRole('button', { name: /^send inquiry$/i }).click()
           expectedSends += 1
           expect(
             await page.evaluate(() => (window as unknown as { sends: number }).sends),
-            `phone ${code} ${phone} was refused by browser validation`,
+            `phone ${phone} was refused by browser validation`,
           ).toBe(expectedSends)
         }
       }
@@ -640,31 +633,29 @@ test.describe('the inquiry form', () => {
     await expect(form.locator('[name="message"]')).toHaveValue('400 training tops.')
     await expect(form.getByText('pack.pdf', { exact: true })).toBeVisible()
 
-    // Fix email, then verify country/phoneCode changes re-evaluate combined phone digit count.
+    // Fix email, then verify unified phone digit count bounds (7 to 15 digits).
     await form.locator('[name="email"]').fill('dana@northfield.example')
     await expect(form.locator('#inquiry-email-error')).toBeHidden()
 
-    // 6-digit national number alone fails (<7 digits), then passes once country fills +92 (8 digits).
+    // 6-digit number fails (<7 digits), then passes with a 7+ digit international number.
     const phone = form.locator('[name="phone"]')
     await phone.fill('123456')
     await phone.blur()
     await expect(form.locator('#inquiry-phone-error')).toContainText('7 to 15 digits')
     expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(false)
 
-    await form.locator('.inquiry-form__more-summary').click()
-    await form.locator('[name="country"]').fill('Pakistan')
-    await expect(form.locator('[name="phoneCode"]')).toHaveValue('+92')
+    await phone.fill('+92 123456')
     await expect(form.locator('#inquiry-phone-error')).toBeHidden()
     expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(true)
 
-    // 14-digit national number + 2-digit country code = 16 digits -> fails (>15 digits).
-    await phone.fill('12345678901234')
+    // 16 digits fails (>15 digits).
+    await phone.fill('+92 12345678901234')
     await phone.blur()
     await expect(form.locator('#inquiry-phone-error')).toContainText('7 to 15 digits')
     expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(false)
 
-    // Clearing the country code drops it back to 14 digits -> passes again.
-    await form.locator('[name="phoneCode"]').fill('')
+    // 14 digits passes again.
+    await phone.fill('12345678901234')
     await expect(form.locator('#inquiry-phone-error')).toBeHidden()
     expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(true)
   })
@@ -827,13 +818,15 @@ test.describe('the inquiry form', () => {
     expect(res.headers().location).toContain('error=')
   })
 
-  test('the country fills the code, and a code the buyer typed survives a change', async ({
+  test('the country prefills an empty phone, and a number the buyer typed survives a change', async ({
     page,
   }) => {
     await page.goto('/contact')
     const form = page.locator('.inquiry-form')
+    const phone = form.locator('[name="phone"]')
+    // Focusing phone without typing keeps it untouched so country prefill still works.
+    await phone.focus()
     await form.locator('.inquiry-form__more-summary').click()
-    const code = form.locator('[name="phoneCode"]')
     const country = form.locator('[name="country"]')
     // A box that suggests as the buyer types (D7, X6), no longer the browser's grey list.
     expect(await country.evaluate((el) => el.tagName)).toBe('INPUT')
@@ -841,14 +834,39 @@ test.describe('the inquiry form', () => {
       await country.evaluate((el) => (el as HTMLInputElement).list?.options.length ?? 0),
     ).toBeGreaterThan(100)
     await country.fill('Pakistan')
-    await expect(code).toHaveValue('+92')
-    // Typed in another case, it is still the country.
+    await expect(phone).toHaveValue('+92 ')
+    // Typed in another case, it still updates the untouched auto-prefilled dial code.
     await country.fill('germany')
-    await expect(code).toHaveValue('+49')
-    // Negative control for the rule: typed by the buyer, it is theirs.
-    await code.fill('+971')
+    await expect(phone).toHaveValue('+49 ')
+    // Negative control for the rule: once typed by the buyer, country changes never overwrite it.
+    await phone.fill('+971 50 1234567')
     await country.fill('Canada')
-    await expect(code).toHaveValue('+971')
+    await expect(phone).toHaveValue('+971 50 1234567')
+  })
+
+  test('a second pick adds to the first, and "send another" forgets them all', async ({ page }) => {
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    const input = page.locator('#inquiry-files')
+    const names = () =>
+      input.evaluate((el) => [...((el as HTMLInputElement).files ?? [])].map((file) => file.name))
+    const pdf = (name: string) => ({
+      name,
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.7\nxref\n%%EOF\n'),
+    })
+    await input.setInputFiles(pdf('front.pdf'))
+    await input.setInputFiles(pdf('back.pdf'))
+    await expect.poll(names).toEqual(['front.pdf', 'back.pdf'])
+    await expect(page.locator('.inquiry-files__item')).toHaveCount(2)
+    // A cancelled pick empties the browser's own field; what was attached stays.
+    await input.setInputFiles([])
+    await expect.poll(names).toEqual(['front.pdf', 'back.pdf'])
+
+    await page.locator('#inquiry-form').evaluate((form) => (form as HTMLFormElement).reset())
+    await expect(page.locator('.inquiry-files__item')).toHaveCount(0)
+    await input.setInputFiles(pdf('new.pdf'))
+    await expect.poll(names).toEqual(['new.pdf'])
   })
 
   test('a sixth file is stopped in the page, before any upload', async ({ page }) => {
@@ -857,9 +875,9 @@ test.describe('the inquiry form', () => {
     // The form's validity is what is asserted, so the required half is filled first.
     await fillRequired(page)
     const pdf = Buffer.from('%PDF-1.7\nxref\n%%EOF\n')
-    const pick = (n: number) =>
+    const pick = (n: number, from = 1) =>
       Array.from({ length: n }, (_, i) => ({
-        name: `pack-${i + 1}.pdf`,
+        name: `pack-${i + from}.pdf`,
         mimeType: 'application/pdf',
         buffer: pdf,
       }))
@@ -869,7 +887,8 @@ test.describe('the inquiry form', () => {
     await expect(form.getByText('pack-2.pdf')).toBeVisible()
     expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(true)
 
-    await input.setInputFiles(pick(6))
+    // Four more on top of the two: a second pick adds to the first since 22 Dec 2026.
+    await input.setInputFiles(pick(4, 3))
     await expect(form.locator('#inquiry-files-error')).toBeVisible()
     await expect(form.locator('#inquiry-files-error')).toContainText(/You chose 6 files/)
     expect(
@@ -1112,8 +1131,7 @@ test.describe('the inquiry form', () => {
       // A subject is a radio inside its label: pressing the words chooses it, with or without
       // scripting.
       await page.locator('.inquiry-form label', { hasText: 'Samples' }).click()
-      await page.fill('.inquiry-form [name="phoneCode"]', '+1')
-      await page.fill('.inquiry-form [name="phone"]', '555 0100')
+      await page.fill('.inquiry-form [name="phone"]', '+1 555 0100')
 
       // Storage is unreadable here by design (see the top of this file), so what is proved is
       // that the browser sent every field, in one multipart POST, and the server accepted it.
@@ -1125,7 +1143,7 @@ test.describe('the inquiry form', () => {
         'Canada',
         'Head of kit',
         'Samples',
-        '555 0100',
+        '+1 555 0100',
         'name="files"',
       ]) {
         expect(body, `the POST did not carry ${value}`).toContain(value)
