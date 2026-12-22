@@ -19,7 +19,7 @@ import { buyerPageRu, guideAtRu } from '../../lib/i18n/ruNames'
 import { t } from '../../lib/i18n/ui'
 import { subjectHref } from '../../lib/inquiryForm'
 import type { Locale } from '../../lib/locale'
-import { breadcrumbTrailJsonLd, faqJsonLd } from '../../lib/structuredData'
+import { breadcrumbTrailJsonLd, faqJsonLd, webPageJsonLd } from '../../lib/structuredData'
 import { SiteClosing } from './ArticleParts'
 import { Breadcrumb } from './Breadcrumb'
 import { JsonLd } from './JsonLd'
@@ -312,6 +312,7 @@ export function FaqHubPage({
   })
   return (
     <>
+      <JsonLd data={webPageJsonLd(index, locale)} />
       <JsonLd data={breadcrumbTrailJsonLd(trail, locale)} />
       <FaqHero
         trail={trail}

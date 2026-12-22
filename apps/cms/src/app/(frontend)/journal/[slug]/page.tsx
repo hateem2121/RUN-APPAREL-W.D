@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { JournalPost } from '../../../../components/site/JournalPost'
 import { getJournalPost, getSiteSettings } from '../../../../lib/content'
 import { JOURNAL_RSS_PATH } from '../../../../lib/journal'
-import { buildArticleMetadata } from '../../../../lib/seo'
+import { buildArticleMetadata, isSocialPreviewImage } from '../../../../lib/seo'
 
 /** Rendered per request, like every page here (the layout reads the site settings). */
 export const dynamic = 'force-dynamic'
@@ -32,7 +32,9 @@ async function load(slug: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const [post, settings] = await Promise.all([load(slug), getSiteSettings()])
-  const picture = post.share ?? post.hero
+  const picture =
+    [post.share, post.hero].find((candidate) => candidate && isSocialPreviewImage(candidate.url)) ??
+    null
   return buildArticleMetadata({
     title: post.title,
     description: post.description,

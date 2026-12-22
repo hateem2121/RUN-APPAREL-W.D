@@ -18,7 +18,7 @@ import {
   pressPhotoSizes,
   pressPhotoDownload,
 } from '../../lib/press'
-import { breadcrumbTrailJsonLd, formatAddress } from '../../lib/structuredData'
+import { breadcrumbTrailJsonLd, formatAddress, webPageJsonLd } from '../../lib/structuredData'
 import { CompanyClosing } from './CompanyPage'
 import { Heading, listOf, CompanyPhotoHero, sectionIn, sentences } from './CompanyParts'
 import { FactoryFigure } from './FactoryFigure'
@@ -76,6 +76,7 @@ export function PressPage({
 
   return (
     <>
+      <JsonLd data={webPageJsonLd(page, locale)} />
       <JsonLd data={breadcrumbTrailJsonLd(trail, locale)} />
       <CompanyPhotoHero
         page={page}

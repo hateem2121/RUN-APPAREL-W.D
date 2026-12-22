@@ -6,6 +6,7 @@ import {
   SITE_ORIGIN,
   buildArticleMetadata,
   buildMetadata,
+  isSocialPreviewImage,
   withFeed,
 } from './seo'
 import { shareCardFor } from './shareImages'
@@ -272,7 +273,7 @@ describe('buildArticleMetadata', () => {
     })
   })
 
-  it('falls back to the page type’s card when the post has no usable picture', () => {
+  it('falls back to the hub’s JPEG share card when the post has no usable picture or only a .webp image', () => {
     const bare = buildArticleMetadata({
       title: 'x',
       description: 'y',
@@ -282,7 +283,70 @@ describe('buildArticleMetadata', () => {
       modifiedTime: '2026-10-08T09:00:00.000Z',
       authors: [],
     })
-    expect(bare.openGraph?.images).toEqual([expect.objectContaining({ width: 1200, height: 630 })])
+    expect(bare.openGraph?.images).toEqual([
+      expect.objectContaining({
+        url: `${SITE_ORIGIN}/share/journal.jpg`,
+        width: 1200,
+        height: 630,
+        type: 'image/jpeg',
+      }),
+    ])
+    expect(bare.twitter?.images).toEqual([
+      expect.objectContaining({ url: `${SITE_ORIGIN}/share/journal.jpg` }),
+    ])
+
+    const webp = buildArticleMetadata({
+      title: 'Factory video call',
+      description: 'See our floor live.',
+      path: '/journal/see-our-factory-floor-on-a-video-call',
+      image: {
+        url: 'https://media.wear-run.com/journal-see-our-factory-floor-on-a-video-call.webp',
+        width: 1200,
+        height: 630,
+        alt: 'Factory floor',
+      },
+      publishedTime: '2026-10-08T09:00:00.000Z',
+      modifiedTime: '2026-10-08T09:00:00.000Z',
+      authors: ['RUN APPAREL'],
+    })
+    expect(webp.openGraph?.images).toEqual([
+      expect.objectContaining({
+        url: `${SITE_ORIGIN}/share/journal.jpg`,
+        width: 1200,
+        height: 630,
+        type: 'image/jpeg',
+      }),
+    ])
+    expect(webp.twitter?.images).toEqual([
+      expect.objectContaining({ url: `${SITE_ORIGIN}/share/journal.jpg` }),
+    ])
+
+    const studyWebp = buildArticleMetadata({
+      title: 'Club kit',
+      description: 'Delivered on time.',
+      path: '/case-studies/club-kit',
+      image: {
+        url: 'https://media.wear-run.com/club-kit.WEBP?v=1',
+        width: 1200,
+        height: 630,
+        alt: 'Club kit',
+      },
+      publishedTime: '2026-10-08T09:00:00.000Z',
+      modifiedTime: '2026-10-08T09:00:00.000Z',
+      authors: ['RUN APPAREL'],
+    })
+    expect(studyWebp.openGraph?.images).toEqual([
+      expect.objectContaining({
+        url: `${SITE_ORIGIN}/share/case-studies.jpg`,
+        width: 1200,
+        height: 630,
+        type: 'image/jpeg',
+      }),
+    ])
+
+    expect(isSocialPreviewImage('https://media.wear-run.com/card.jpg')).toBe(true)
+    expect(isSocialPreviewImage('https://media.wear-run.com/card.webp')).toBe(false)
+    expect(isSocialPreviewImage('https://media.wear-run.com/card.WEBP?v=2')).toBe(false)
   })
 
   it('carries the feed link when asked, for the Journal pages (T9)', () => {

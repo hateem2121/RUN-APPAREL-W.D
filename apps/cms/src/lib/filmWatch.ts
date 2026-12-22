@@ -2,7 +2,6 @@ import {
   askAboutGarmentPath,
   buildViewerPath,
   GARMENT_PATH_PREFIX,
-  PRODUCT_FILM_SIZE,
   type ProductFilm,
   productFilmFor,
   productFilmWatchPath,
@@ -170,9 +169,9 @@ export function filmWatchWords(page: FilmWatch, locale: Locale = 'en'): FilmWatc
 }
 
 /**
- * Page metadata for a 360° film watch page, using the ball's dedicated 1080×1080 studio still
- * (`page.film.still` on media.wear-run.com) instead of falling back to the Home share card.
- * Reuses the existing WebP still without adding binary assets or growing the site-only Worker.
+ * Page metadata for a 360° film watch page, using its dedicated 1200×630 JPEG share card
+ * (`shareImages.ts`) for Open Graph and Twitter previews while `<video poster>` and `VideoObject`
+ * keep the `.webp` studio still (`page.film.still`).
  */
 export function filmWatchMetadata(page: FilmWatch, locale: Locale = 'en'): Metadata {
   const words = filmWatchWords(page, locale)
@@ -181,11 +180,5 @@ export function filmWatchMetadata(page: FilmWatch, locale: Locale = 'en'): Metad
     description: words.description,
     path: page.path,
     locale,
-    image: {
-      url: page.film.still,
-      width: PRODUCT_FILM_SIZE,
-      height: PRODUCT_FILM_SIZE,
-      alt: words.title,
-    },
   })
 }

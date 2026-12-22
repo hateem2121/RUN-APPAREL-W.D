@@ -12,7 +12,7 @@ import { CAREER_PATH_RU, CAREERS_PAGE_RU, ROLE_GROUPS_RU } from '../../lib/compa
 import { factoryPhotoImage } from '../../lib/factoryPhotos'
 import { ruPhoto } from '../../lib/factoryPhotos.ru'
 import type { Locale } from '../../lib/locale'
-import { breadcrumbTrailJsonLd, formatAddress } from '../../lib/structuredData'
+import { breadcrumbTrailJsonLd, formatAddress, webPageJsonLd } from '../../lib/structuredData'
 import { Byline } from './Byline'
 import { CareersRoleList } from './CareersRoleList'
 import { CompanyClosing } from './CompanyPage'
@@ -72,6 +72,7 @@ export function CareersPage({
 
   return (
     <>
+      <JsonLd data={webPageJsonLd(page, locale)} />
       <JsonLd data={breadcrumbTrailJsonLd(trail, locale)} />
 
       <CompanyPhotoHero
