@@ -2,7 +2,7 @@ import { IntentLink as Link } from './IntentLink'
 import { POLICIES, POLICIES_INDEX, POLICY_ACTION, type PolicyGroup } from '../../lib/policies'
 import type { Locale } from '../../lib/locale'
 import { POLICIES_INDEX_RU, POLICIES_RU, POLICY_ACTION_RU } from '../../lib/policies.ru'
-import { breadcrumbTrailJsonLd } from '../../lib/structuredData'
+import { breadcrumbTrailJsonLd, webPageJsonLd } from '../../lib/structuredData'
 import { Breadcrumb } from './Breadcrumb'
 import { JsonLd } from './JsonLd'
 import { HeadlineFonts } from './HeadlineFonts'
@@ -32,6 +32,7 @@ export function PolicyIndex({ locale = 'en' }: { locale?: Locale } = {}) {
   const trail = [{ name: ru ? 'Политики' : 'Policies', path: index.path }]
   return (
     <>
+      <JsonLd data={webPageJsonLd(index, locale)} />
       <JsonLd data={breadcrumbTrailJsonLd(trail, locale)} />
 
       <section className="site-hero">

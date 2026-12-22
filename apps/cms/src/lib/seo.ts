@@ -210,11 +210,31 @@ export function buildMetadata({
 }
 
 /**
+ * Link previewers (WhatsApp, LinkedIn, Slack) require JPEG/PNG rather than WebP
+ * (`shareImages.ts`, `.claude/rules/viewer-headers.md`). Returns false for `.webp` URLs
+ * so article metadata falls back to the hub's committed JPEG share card.
+ */
+export function isSocialPreviewImage(url: string): boolean {
+  try {
+    return !new URL(url, SITE_ORIGIN).pathname.toLowerCase().endsWith('.webp')
+  } catch {
+    return !/\.webp(?:[?#]|$)/i.test(url)
+  }
+}
+
+function articleFallbackPath(path: string): string {
+  if (path.startsWith('/journal/')) return '/journal'
+  if (path.startsWith('/case-studies/')) return '/case-studies'
+  return path
+}
+
+/**
  * A Journal post's or a case study's metadata (PLAN.md T8): `buildMetadata`'s canonical and
  * tags, as an Open Graph `article` with its published and modified times and author (Next's
  * generateMetadata docs, 16.4.0, updated 2026-08-19), sharing its OWN picture — at least
  * 1200 × 630, which the collection enforces — on X's large card. Pinterest's article pins and
- * LinkedIn's previews read exactly these. With no usable picture it keeps the page type's card.
+ * LinkedIn's previews read exactly these. With no usable (non-WebP) picture it falls back to
+ * the hub's committed JPEG share card.
  *
  * `feed` adds `<link rel="alternate" type="application/rss+xml">` (T9).
  */
@@ -238,7 +258,9 @@ export function buildArticleMetadata({
   feed?: { title: string; path: string }
 }): Metadata {
   const base = buildMetadata({ title, description, path })
-  const picture = image ? { ...image } : base.openGraph?.images
+  const usable = image && isSocialPreviewImage(image.url) ? { ...image } : null
+  const fallback = shareImage(articleFallbackPath(path))
+  const picture = usable ?? fallback
   return {
     ...base,
     alternates: {
@@ -258,12 +280,12 @@ export function buildArticleMetadata({
       publishedTime,
       modifiedTime,
       authors,
-      images: Array.isArray(picture) ? picture : picture ? [picture] : [],
+      images: [picture],
     },
     twitter: {
       ...base.twitter,
       card: 'summary_large_image',
-      ...(image ? { images: [{ url: image.url, alt: image.alt }] } : {}),
+      images: [{ url: picture.url, alt: picture.alt }],
     },
   }
 }

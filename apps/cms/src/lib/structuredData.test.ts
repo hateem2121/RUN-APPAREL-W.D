@@ -37,11 +37,14 @@ import {
   guidesCollectionJsonLd,
   guideTemplateJsonLd,
   guideToolJsonLd,
+  journalAuthorJsonLdInput,
   organizationJsonLd,
   POSTAL_ADDRESS,
   productListJsonLd,
+  serviceJsonLd,
   VERIFIED_DIRECTORY_URLS,
   videoObjectJsonLd,
+  webPageJsonLd,
   websiteJsonLd,
 } from './structuredData'
 
@@ -520,7 +523,12 @@ describe('the Journal and case-study data', () => {
       publisher: { '@id': `${SITE_ORIGIN}/#organization` },
     })
     expect(blog.blogPost).toEqual([
-      { '@type': 'BlogPosting', headline: post.headline, url: `${SITE_ORIGIN}${post.path}` },
+      {
+        '@type': 'BlogPosting',
+        headline: post.headline,
+        url: `${SITE_ORIGIN}${post.path}`,
+        inLanguage: 'en',
+      },
     ])
   })
 
@@ -570,9 +578,15 @@ describe('the Journal and case-study data', () => {
       '@id': `${SITE_ORIGIN}/case-studies#page`,
       url: `${SITE_ORIGIN}/case-studies`,
       name: 'Case studies',
+      inLanguage: 'en',
       publisher: { '@id': `${SITE_ORIGIN}/#organization` },
       hasPart: [
-        { '@type': 'Article', headline: 'Club kit', url: `${SITE_ORIGIN}/case-studies/club-kit` },
+        {
+          '@type': 'Article',
+          headline: 'Club kit',
+          url: `${SITE_ORIGIN}/case-studies/club-kit`,
+          inLanguage: 'en',
+        },
       ],
     })
   })
@@ -602,16 +616,19 @@ describe('a buyer guide’s Article data', () => {
 
   it('is by the person when the byline names one', () => {
     const data = guideArticleJsonLd(guide('/guides/3d-garment-reference'))
-    // Name alone, the role as `jobTitle`, and the profile anchor that identifies him (site check S-04).
+    // Name alone, the role as `jobTitle`, canonical `@id`, `worksFor`, and the profile anchor (site check S-04).
     expect(data.author).toEqual({
       '@type': 'Person',
+      '@id': `${SITE_ORIGIN}/about#m-hateem-jamshaid`,
       name: 'M. Hateem Jamshaid',
       jobTitle: 'Business Development Director',
       url: `${SITE_ORIGIN}/about#m-hateem-jamshaid`,
+      worksFor: { '@id': `${SITE_ORIGIN}/#organization` },
     })
+    expect(data.inLanguage).toBe('en')
   })
 
-  it('emits an aligned Person node on /about and /ru/about linked to Organization by @id', () => {
+  it('emits one canonical Person @id across /about and /ru/about linked to Organization by @id', () => {
     expect(aboutPersonJsonLd('en')).toEqual({
       '@context': 'https://schema.org',
       '@type': 'Person',
@@ -624,12 +641,13 @@ describe('a buyer guide’s Article data', () => {
     expect(aboutPersonJsonLd('ru')).toEqual({
       '@context': 'https://schema.org',
       '@type': 'Person',
-      '@id': `${SITE_ORIGIN}/ru/about#m-hateem-jamshaid`,
+      '@id': `${SITE_ORIGIN}/about#m-hateem-jamshaid`,
       name: 'M. Hateem Jamshaid',
       jobTitle: 'Директор по развитию бизнеса',
       url: `${SITE_ORIGIN}/ru/about#m-hateem-jamshaid`,
       worksFor: { '@id': `${SITE_ORIGIN}/#organization` },
     })
+    expect(aboutPersonJsonLd('en')['@id']).toBe(aboutPersonJsonLd('ru')['@id'])
     expect(VERIFIED_DIRECTORY_URLS).toEqual([])
   })
 
@@ -717,7 +735,7 @@ describe('buyer guide WebApplication and DigitalDocument JSON-LD', () => {
         expect(data.offers).toEqual({ '@type': 'Offer', price: '0', priceCurrency: 'USD' })
         expect(data.publisher).toEqual({ '@id': `${SITE_ORIGIN}/#organization` })
         expect(data.isPartOf).toEqual({ '@id': `${SITE_ORIGIN}${entry.path}#article` })
-        expect('inLanguage' in data).toBe(false)
+        expect(data.inLanguage).toBe('en')
       } else {
         expect(data, entry.path).toBeNull()
       }
@@ -765,7 +783,7 @@ describe('buyer guide WebApplication and DigitalDocument JSON-LD', () => {
         expect(data.publisher).toEqual({ '@id': `${SITE_ORIGIN}/#organization` })
         expect(data.isPartOf).toEqual({ '@id': `${SITE_ORIGIN}${entry.path}#article` })
         expect(data.alternateName).toBe(catalogEntry?.fileName)
-        expect('inLanguage' in data).toBe(false)
+        expect(data.inLanguage).toBe('en')
       } else {
         expect(data, entry.path).toBeNull()
       }
@@ -811,7 +829,7 @@ describe('buyer guide WebApplication and DigitalDocument JSON-LD', () => {
       publisher: { '@id': `${SITE_ORIGIN}/#organization` },
       isPartOf: { '@id': `${SITE_ORIGIN}/guides/how-soccer-balls-are-made#article` },
     })
-    expect(enHowTo && 'inLanguage' in enHowTo).toBe(false)
+    expect(enHowTo?.inLanguage).toBe('en')
     expect(enHowTo?.step).toHaveLength(8)
     expect(enHowTo?.step[0]).toMatchObject({ '@type': 'HowToStep', position: 1 })
     expect(enHowTo?.step[7]).toMatchObject({ '@type': 'HowToStep', position: 8 })
@@ -845,7 +863,7 @@ describe('buyer guide WebApplication and DigitalDocument JSON-LD', () => {
       publisher: { '@id': `${SITE_ORIGIN}/#organization` },
       isPartOf: { '@id': `${SITE_ORIGIN}/guides/how-a-private-label-order-works#article` },
     })
-    expect(enOrderHowTo && 'inLanguage' in enOrderHowTo).toBe(false)
+    expect(enOrderHowTo?.inLanguage).toBe('en')
     expect(enOrderHowTo?.step).toEqual(
       enOrderSteps.map((step, index) => ({
         '@type': 'HowToStep',
@@ -1042,10 +1060,14 @@ describe('the about and factory pages’ structured data', () => {
 describe('structured data on Russian pages names its language', () => {
   it('FAQ pages and the glossary', () => {
     expect(faqJsonLd([{ question: 'В?', answer: 'О.' }], 'ru')).toMatchObject({ inLanguage: 'ru' })
-    expect(faqJsonLd([{ question: 'Q?', answer: 'A.' }])).not.toHaveProperty('inLanguage')
+    expect(faqJsonLd([{ question: 'Q?', answer: 'A.' }])).toMatchObject({ inLanguage: 'en' })
     expect(definedTermSetJsonLd({ name: 'Глоссарий', path: '/glossary' }, [], 'ru')).toMatchObject({
       inLanguage: 'ru',
       url: 'https://wear-run.com/ru/glossary',
+    })
+    expect(definedTermSetJsonLd({ name: 'Glossary', path: '/glossary' }, [])).toMatchObject({
+      inLanguage: 'en',
+      url: 'https://wear-run.com/glossary',
     })
   })
 
@@ -1061,8 +1083,8 @@ describe('structured data on Russian pages names its language', () => {
     expect(blog.blogPost[0]).toMatchObject({ inLanguage: 'en' })
     const english = blogJsonLd(posts)
     expect(english.url).toBe('https://wear-run.com/journal')
-    expect(english).not.toHaveProperty('inLanguage')
-    expect(english.blogPost[0]).not.toHaveProperty('inLanguage')
+    expect(english).toMatchObject({ inLanguage: 'en' })
+    expect(english.blogPost[0]).toMatchObject({ inLanguage: 'en' })
     const studies = caseStudiesJsonLd([{ path: '/case-studies/x', headline: 'X' }], {
       name: 'Кейсы',
     })
@@ -1138,15 +1160,17 @@ describe('the Organization node on a Russian page', () => {
     expect(factoryRu).toHaveProperty('inLanguage', 'ru')
   })
 
-  it('localizes person author jobTitle and profile url in Russian guideArticleJsonLd', () => {
+  it('localizes person author jobTitle and profile url in Russian guideArticleJsonLd while keeping canonical @id', () => {
     const guide = GUIDES.find((entry) => entry.path === '/guides/3d-garment-reference')
     if (!guide) throw new Error('missing /guides/3d-garment-reference')
     const ruArticle = guideArticleJsonLd(guide, 'ru')
     expect(ruArticle.author).toEqual({
       '@type': 'Person',
+      '@id': `${SITE_ORIGIN}/about#m-hateem-jamshaid`,
       name: 'M. Hateem Jamshaid',
       jobTitle: 'Директор по развитию бизнеса',
       url: `${SITE_ORIGIN}/ru/about#m-hateem-jamshaid`,
+      worksFor: { '@id': `${SITE_ORIGIN}/#organization` },
     })
   })
 
@@ -1160,21 +1184,21 @@ describe('the Organization node on a Russian page', () => {
     expect(list.itemListElement[0]?.url).toBe(`${SITE_ORIGIN}/ru/products/rxps/wine`)
     expect(list.itemListElement[0]?.name).toBe('Velocity Performance Tee — Футбольное джерси')
     const english = productListJsonLd([card({ garmentType: 'Soccer Jersey' })])
-    expect(english).not.toHaveProperty('inLanguage')
+    expect(english).toHaveProperty('inLanguage', 'en')
     expect(english.itemListElement[0]?.url).toBe(`${SITE_ORIGIN}/products/rxps/wine`)
     expect(english.itemListElement[0]?.name).toBe('Velocity Performance Tee')
   })
 
-  it('emits Russian WebSite url, @id and inLanguage on /ru', () => {
+  it('emits Russian WebSite url, @id and inLanguage on /ru, and inLanguage: "en" on English', () => {
     const ruSite = websiteJsonLd(settings(), 'ru')
     expect(ruSite['@id']).toBe(`${SITE_ORIGIN}/ru#website`)
     expect(ruSite.url).toBe(`${SITE_ORIGIN}/ru`)
     expect(ruSite).toHaveProperty('inLanguage', 'ru')
     expect(ruSite.publisher['@id']).toBe(`${SITE_ORIGIN}/#organization`)
-    expect(websiteJsonLd(settings())).not.toHaveProperty('inLanguage')
+    expect(websiteJsonLd(settings())).toHaveProperty('inLanguage', 'en')
   })
 
-  it('emits inLanguage: "ru" on Russian VideoObject nodes', () => {
+  it('emits inLanguage on both Russian and English VideoObject nodes', () => {
     const video = {
       name: 'Мяч KAIZEN: студийный рендер 360°',
       description: 'Описание видео',
@@ -1187,7 +1211,7 @@ describe('the Organization node on a Russian page', () => {
     const ruVideo = videoObjectJsonLd(video, 'ru')
     expect(ruVideo).toHaveProperty('inLanguage', 'ru')
     expect(ruVideo.url).toBe(`${SITE_ORIGIN}/ru/videos/kaizen-360`)
-    expect(videoObjectJsonLd(video, 'en')).not.toHaveProperty('inLanguage')
+    expect(videoObjectJsonLd(video, 'en')).toHaveProperty('inLanguage', 'en')
   })
 
   it('uses the Russian share card URL in Russian guideArticleJsonLd', () => {
@@ -1215,9 +1239,9 @@ describe('the guides hub CollectionPage and ItemList data', () => {
       url: `${SITE_ORIGIN}/guides`,
       name: metaTitleOf(GUIDES_INDEX),
       description: GUIDES_INDEX.description,
+      inLanguage: 'en',
       publisher: { '@id': `${SITE_ORIGIN}/#organization` },
     })
-    expect(data).not.toHaveProperty('inLanguage')
     expect(data.mainEntity['@type']).toBe('ItemList')
     expect(data.mainEntity.numberOfItems).toBe(30)
     expect(data.mainEntity.itemListElement).toHaveLength(30)
@@ -1262,9 +1286,182 @@ describe('the guides hub CollectionPage and ItemList data', () => {
     const missingOne = guidesCollectionJsonLd(GUIDES_INDEX, enGuides.slice(0, 29))
     expect(missingOne.mainEntity.numberOfItems).not.toBe(GUIDES.length)
     const wrongLocale = guidesCollectionJsonLd(GUIDES_INDEX_RU, ruGuides, 'en')
-    expect(wrongLocale).not.toHaveProperty('inLanguage')
+    expect(wrongLocale.inLanguage).toBe('en')
     expect(wrongLocale.mainEntity.itemListElement[0]?.url.startsWith(`${SITE_ORIGIN}/ru/`)).toBe(
       false,
     )
+  })
+})
+
+describe('unified entity graph, Journal author enrichment, WebPage/Service anchors, and Organization signals', () => {
+  it('links known Journal authors to the canonical founder Person @id and Organization, and preserves unknown authors safely', () => {
+    const known = journalAuthorJsonLdInput({
+      name: 'M. Hateem Jamshaid',
+      role: 'Business Development Director',
+      url: 'https://www.linkedin.com/in/m-hateem-jamshaid',
+    })
+    expect(known).toEqual({
+      '@id': `${SITE_ORIGIN}/about#m-hateem-jamshaid`,
+      name: 'M. Hateem Jamshaid',
+      jobTitle: 'Business Development Director',
+      url: `${SITE_ORIGIN}/about#m-hateem-jamshaid`,
+      worksFor: { '@id': `${SITE_ORIGIN}/#organization` },
+      sameAs: ['https://www.linkedin.com/in/m-hateem-jamshaid'],
+    })
+
+    const post = blogPostingJsonLd({
+      path: '/journal/why-we-started-run-apparel',
+      headline: 'Why we started RUN APPAREL',
+      description: 'Our story.',
+      image: null,
+      datePublished: '2026-10-08T09:00:00.000Z',
+      dateModified: '2026-10-08T09:00:00.000Z',
+      author: known,
+    })
+    expect(post.inLanguage).toBe('en')
+    expect(post.author).toEqual({
+      '@type': 'Person',
+      '@id': aboutPersonJsonLd('en')['@id'],
+      name: 'M. Hateem Jamshaid',
+      jobTitle: 'Business Development Director',
+      url: `${SITE_ORIGIN}/about#m-hateem-jamshaid`,
+      worksFor: { '@id': `${SITE_ORIGIN}/#organization` },
+      sameAs: ['https://www.linkedin.com/in/m-hateem-jamshaid'],
+    })
+
+    const external = journalAuthorJsonLdInput({
+      name: 'Guest Writer',
+      role: 'Textile Engineer',
+      url: 'https://www.linkedin.com/in/guest-writer',
+    })
+    expect(external).toEqual({
+      name: 'Guest Writer',
+      jobTitle: 'Textile Engineer',
+      url: 'https://www.linkedin.com/in/guest-writer',
+    })
+    expect(external).not.toHaveProperty('@id')
+    expect(journalAuthorJsonLdInput(null)).toBeNull()
+  })
+
+  it('emits WebPage and Service anchors for utility and commercial buyer pages without Product or Offer markup', () => {
+    const pressEn = webPageJsonLd({
+      title: 'Press',
+      description: 'Press kit and media facts.',
+      path: '/press',
+    })
+    expect(pressEn).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      '@id': `${SITE_ORIGIN}/press#page`,
+      url: `${SITE_ORIGIN}/press`,
+      name: 'Press',
+      description: 'Press kit and media facts.',
+      inLanguage: 'en',
+      isPartOf: {
+        '@type': 'WebSite',
+        '@id': `${SITE_ORIGIN}/#website`,
+        name: SITE_NAME,
+        url: `${SITE_ORIGIN}/`,
+      },
+      about: { '@id': `${SITE_ORIGIN}/#organization` },
+    })
+
+    const pressRu = webPageJsonLd(
+      { title: 'Прессе', description: 'Материалы для прессы.', path: '/press' },
+      'ru',
+    )
+    expect(pressRu['@id']).toBe(`${SITE_ORIGIN}/ru/press#page`)
+    expect(pressRu.url).toBe(`${SITE_ORIGIN}/ru/press`)
+    expect(pressRu.inLanguage).toBe('ru')
+    expect(pressRu.isPartOf['@id']).toBe(`${SITE_ORIGIN}/ru#website`)
+
+    const buyerPage = {
+      title: 'Custom Teamwear Manufacturer',
+      description: 'Private label teamwear made to order.',
+      path: '/custom-teamwear-manufacturer',
+    }
+    const buyerWebPage = webPageJsonLd(buyerPage, 'en', { mainEntityFragment: 'service' })
+    const buyerService = serviceJsonLd(buyerPage, 'Teamwear', 'en')
+    const buyerFaq = faqJsonLd([{ question: 'MOQ?', answer: '250 pieces.' }], 'en', buyerPage.path)
+    const buyerList = productListJsonLd(
+      [card()],
+      'RUN APPAREL Teamwear in 3D',
+      'en',
+      buyerPage.path,
+    )
+
+    expect(buyerWebPage.mainEntity).toEqual({ '@id': `${SITE_ORIGIN}${buyerPage.path}#service` })
+    expect(buyerService).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'Service',
+      '@id': `${SITE_ORIGIN}${buyerPage.path}#service`,
+      name: buyerPage.title,
+      description: buyerPage.description,
+      serviceType: 'Teamwear',
+      url: `${SITE_ORIGIN}${buyerPage.path}`,
+      inLanguage: 'en',
+      provider: { '@id': `${SITE_ORIGIN}/#organization` },
+      areaServed: 'Worldwide',
+      mainEntityOfPage: { '@id': `${SITE_ORIGIN}${buyerPage.path}#page` },
+    })
+    expect(buyerFaq.isPartOf).toEqual({ '@id': `${SITE_ORIGIN}${buyerPage.path}#page` })
+    expect(buyerFaq.about).toEqual({ '@id': `${SITE_ORIGIN}/#organization` })
+    expect(buyerList.mainEntityOfPage).toEqual({ '@id': `${SITE_ORIGIN}${buyerPage.path}#page` })
+
+    const serialized = JSON.stringify([buyerWebPage, buyerService, buyerFaq, buyerList])
+    expect(serialized).not.toMatch(/"Product"|"Offer"|"offers"|"price"|"availability"/i)
+  })
+
+  it('emits verified visible Organization signals when present and omits missing CMS fields cleanly', () => {
+    const full = organizationJsonLd(
+      settings({
+        whatsappNumber: '+923361777313',
+        footer: {
+          ...EMPTY_FOOTER,
+          worksCoordinates: '32.41° N · 74.46° E',
+          capacity: {
+            moq: '250',
+            leadTime: '2–4 weeks',
+            hours: { firstDay: 1, lastDay: 6, open: '08:00', close: '17:00' },
+          },
+        },
+      }),
+    )
+    // The footer's coordinates have 2 decimal places and Google asks for 5 or more: no `geo`.
+    expect(full).not.toHaveProperty('geo')
+    expect(full.openingHoursSpecification).toEqual([
+      {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+        opens: '08:00',
+        closes: '17:00',
+      },
+    ])
+    expect(full.contactPoint).toEqual([
+      {
+        '@type': 'ContactPoint',
+        contactType: 'sales',
+        email: DEFAULT_SITE_SETTINGS.email,
+        telephone: '+92 336 1777313',
+      },
+    ])
+
+    // Owner legal guardrails: never attach third-party/sister certifications directly to RUN APPAREL.
+    const serialized = JSON.stringify(full)
+    expect(serialized).not.toContain('hasCertification')
+    expect(serialized).not.toContain('foundingDate')
+    expect(serialized).not.toContain('parentOrganization')
+
+    // Settings with no phone and no hours leave those fields out.
+    const fallback = organizationJsonLd(settings({ whatsappNumber: '' }))
+    expect(fallback).not.toHaveProperty('openingHoursSpecification')
+    expect(fallback).not.toHaveProperty('telephone')
+    expect(fallback.contactPoint).toEqual([
+      {
+        '@type': 'ContactPoint',
+        contactType: 'sales',
+        email: DEFAULT_SITE_SETTINGS.email,
+      },
+    ])
   })
 })

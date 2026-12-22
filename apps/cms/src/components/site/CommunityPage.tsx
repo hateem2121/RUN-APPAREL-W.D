@@ -7,7 +7,7 @@ import { COMMUNITY_PAGE_RU } from '../../lib/companyPages.ru'
 import { factoryPhotoImage } from '../../lib/factoryPhotos'
 import { ruPhoto } from '../../lib/factoryPhotos.ru'
 import type { Locale } from '../../lib/locale'
-import { breadcrumbTrailJsonLd } from '../../lib/structuredData'
+import { breadcrumbTrailJsonLd, webPageJsonLd } from '../../lib/structuredData'
 import { CompanyClosing } from './CompanyPage'
 import { CompanyPhotoHero, factoryPhoto, Heading, sectionIn, sentences } from './CompanyParts'
 import { FactoryFigure } from './FactoryFigure'
@@ -40,6 +40,7 @@ export function CommunityPage({ locale = 'en' }: { locale?: Locale } = {}) {
 
   return (
     <>
+      <JsonLd data={webPageJsonLd(page, locale)} />
       <JsonLd data={breadcrumbTrailJsonLd(trail, locale)} />
       <CompanyPhotoHero
         page={page}
