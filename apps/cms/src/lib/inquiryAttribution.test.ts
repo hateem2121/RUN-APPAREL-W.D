@@ -1,4 +1,10 @@
-import { CONSENT_STORAGE_KEY } from '@run-apparel/shared'
+import {
+  ATTRIBUTION_STORAGE_KEY as SHARED_ATTRIBUTION_KEY,
+  captureVisitSource,
+  CONSENT_STORAGE_KEY,
+  noteLanding,
+  type TrackerWindow,
+} from '@run-apparel/shared'
 import { describe, expect, it } from 'vitest'
 import {
   AI_SEARCH_DOMAINS,
@@ -6,6 +12,7 @@ import {
   ATTRIBUTION_STORAGE_KEY,
   type AttributionWindowLike,
   captureEntryAttribution,
+  type EntryAttribution,
   deriveAcquisitionChannel,
   extractInquiryAttribution,
   normalizeReferrerDomain,
@@ -207,6 +214,180 @@ function answered(choice: 'accepted' | 'declined') {
 }
 
 describe('captureEntryAttribution & readEntryAttribution', () => {
+  it('uses the shared run-attribution key and reads viewer-written PostHog fields', () => {
+    expect(ATTRIBUTION_STORAGE_KEY).toBe('run-attribution')
+    expect(ATTRIBUTION_STORAGE_KEY).toBe(SHARED_ATTRIBUTION_KEY)
+
+    const storage = makeMemoryStorage()
+    storage.setItem(
+      ATTRIBUTION_STORAGE_KEY,
+      JSON.stringify({
+        landingPage: '/products/rxps/wine',
+        $referrer: 'https://chatgpt.com/c/thread-42',
+        $referring_domain: 'www.chatgpt.com',
+        $initial_referring_domain: 'www.chatgpt.com',
+        utm_source: 'chatgpt.com',
+        utm_medium: 'referral',
+        utm_campaign: 'garment-3d',
+      }),
+    )
+
+    const contactWin: AttributionWindowLike = {
+      location: { pathname: '/contact', search: '', hostname: 'wear-run.com' },
+      document: { referrer: 'https://wear-run.com/products/rxps/wine' },
+      sessionStorage: storage,
+      localStorage: answered('accepted'),
+    }
+
+    const expected = {
+      landingPage: '/products/rxps/wine',
+      referrerDomain: 'chatgpt.com',
+      utmSource: 'chatgpt.com',
+      utmMedium: 'referral',
+      utmCampaign: 'garment-3d',
+    }
+    expect(readEntryAttribution(contactWin)).toEqual(expected)
+    expect(captureEntryAttribution(contactWin)).toEqual(expected)
+  })
+
+  /** One document, as a browser keeps it: its address moves without a reload, its referrer does not. */
+  const visit = (
+    landing: { pathname: string; search: string },
+    referrer = '',
+    { storage = makeMemoryStorage(), navigation = 'navigate' } = {},
+  ) => {
+    const session = {
+      getItem: storage.getItem.bind(storage),
+      setItem: storage.setItem.bind(storage),
+      removeItem: (key: string) => void storage.store.delete(key),
+    }
+    const win = {
+      location: { ...landing, hostname: 'wear-run.com' },
+      document: { referrer },
+      sessionStorage: session,
+      localStorage: undefined as unknown,
+      performance: { getEntriesByType: () => [{ type: navigation }] },
+    }
+    noteLanding(win as unknown as TrackerWindow)
+    return {
+      win: win as unknown as AttributionWindowLike,
+      storage,
+      stored: () => [...storage.store.keys()],
+      record: () => JSON.parse(storage.store.get(ATTRIBUTION_STORAGE_KEY) ?? '{}'),
+      goTo: (pathname: string) => {
+        win.location = { pathname, search: '', hostname: 'wear-run.com' }
+      },
+      answer: (choice: 'accepted' | 'declined') => {
+        win.localStorage = answered(choice)
+        // What Decline does to a page's memory (consent.ts cancelTrackers; consent.test.ts holds it).
+        if (choice === 'declined') (win as unknown as TrackerWindow).runLanding = null
+      },
+    }
+  }
+  const channel = (entry: EntryAttribution) =>
+    extractInquiryAttribution(entry, { locale: 'en', fallbackSourcePage: '/contact' })
+      .acquisitionChannel
+
+  it('an Accept on a later page still names the page and campaign the visit began on', () => {
+    const page = visit({ pathname: '/products/rxps/wine', search: '?utm_source=chatgpt.com' })
+    page.goTo('/products/rxps/black') // a colour tap: the address loses its utm_…
+    expect(captureEntryAttribution(page.win).landingPage).toBe('')
+    expect(page.stored()).toEqual([]) // nothing before the answer
+    page.answer('accepted')
+    const entry = captureEntryAttribution(page.win)
+    expect(entry).toMatchObject({ landingPage: '/products/rxps/wine', utmSource: 'chatgpt.com' })
+    expect(channel(entry)).not.toBe('Direct')
+  })
+
+  it('reading the record for an inquiry leaves PostHog’s half of it whole', () => {
+    const page = visit({ pathname: '/', search: '?utm_source=google' }, 'https://www.google.com/')
+    page.answer('accepted')
+    captureVisitSource(page.win as unknown as TrackerWindow) // the banner starts the trackers first
+    captureEntryAttribution(page.win)
+    expect(page.record()).toMatchObject({
+      landingPage: '/',
+      $referring_domain: 'www.google.com',
+      utm_source: 'google',
+    })
+  })
+
+  it('Decline, a move inside the site, then Accept records no source, never "Direct"', () => {
+    const page = visit({ pathname: '/', search: '?utm_source=google' })
+    page.answer('declined')
+    page.goTo('/contact')
+    page.answer('accepted')
+    const entry = captureEntryAttribution(page.win)
+    expect(entry.landingPage).toBe('')
+    expect(channel(entry)).toBeUndefined()
+    expect(page.stored()).toEqual([])
+  })
+
+  it.each(['reload', 'back_forward'])(
+    'a page reached by %s with nothing recorded is not "Direct"',
+    (navigation) => {
+      // Arrived with a campaign, the address changed, then reloaded before (or after) the answer.
+      const page = visit({ pathname: '/products/rxps/black', search: '' }, '', { navigation })
+      page.answer('accepted')
+      expect(channel(captureEntryAttribution(page.win))).toBeUndefined()
+      expect(page.stored()).toEqual([])
+      // A reload that still carries the campaign keeps it.
+      const tagged = visit({ pathname: '/', search: '?utm_source=google' }, '', { navigation })
+      tagged.answer('accepted')
+      expect(captureEntryAttribution(tagged.win).utmSource).toBe('google')
+    },
+  )
+
+  it('a second arrival in the same tab does not mix into the first one’s record', () => {
+    const first = visit({ pathname: '/', search: '' }, 'https://www.linkedin.com/')
+    first.answer('accepted')
+    const entry = captureEntryAttribution(first.win)
+    expect(channel(entry)).toBe('Organic Social')
+    const second = visit(
+      { pathname: '/contact', search: '?utm_source=google&utm_medium=cpc' },
+      'https://www.google.com/',
+      { storage: first.storage },
+    )
+    second.answer('accepted')
+    expect(captureEntryAttribution(second.win)).toEqual(entry)
+  })
+
+  it('returns NO_ENTRY for delayed-consent mid-session internal hops so /contact is not labeled Direct', () => {
+    const storage = makeMemoryStorage()
+    const midSessionContact: AttributionWindowLike = {
+      location: { pathname: '/contact', search: '', hostname: 'wear-run.com' },
+      document: { referrer: 'https://wear-run.com/products/rxps/wine' },
+      sessionStorage: storage,
+      localStorage: answered('accepted'),
+    }
+    const entry = captureEntryAttribution(midSessionContact)
+    expect(entry).toEqual({
+      landingPage: '',
+      referrerDomain: '',
+      utmSource: '',
+      utmMedium: '',
+      utmCampaign: '',
+    })
+    expect([...storage.store.keys()]).toEqual([])
+    expect(
+      extractInquiryAttribution(entry, { locale: 'en', fallbackSourcePage: '/contact' })
+        .acquisitionChannel,
+    ).toBeUndefined()
+
+    // Direct arrival on /contact (empty referrer) still records /contact as Direct after Accept.
+    const directContact: AttributionWindowLike = {
+      location: { pathname: '/contact', search: '', hostname: 'wear-run.com' },
+      document: { referrer: '' },
+      sessionStorage: storage,
+      localStorage: answered('accepted'),
+    }
+    const directEntry = captureEntryAttribution(directContact)
+    expect(directEntry.landingPage).toBe('/contact')
+    expect(
+      extractInquiryAttribution(directEntry, { locale: 'en', fallbackSourcePage: '/contact' })
+        .acquisitionChannel,
+    ).toBe('Direct')
+  })
+
   it('reads and stores nothing until the cookie question is answered Accept (owner, 19 Dec 2026)', () => {
     const landing = (extra: Partial<AttributionWindowLike>): AttributionWindowLike => ({
       location: {

@@ -237,10 +237,11 @@ export function InquiryFormEnhancer({
     syncNeeded()
 
     /*
-     * ⚠️ THE CODE FIELD IS NEVER CONTROLLED, ON PURPOSE (it was PhoneField's rule, kept): a value
-     * reset on hydration would wipe a code a quick buyer typed before the script arrived.
+     * ⚠️ THE PHONE/CODE FIELD IS NEVER CONTROLLED, ON PURPOSE (it was PhoneField's rule, kept): a
+     * value reset on hydration would wipe a number a quick buyer typed before the script arrived.
      */
     let dial: DialState = { dial: '', edited: false }
+    let lastAutoPrefix = ''
     const code = form.querySelector<HTMLInputElement>('[name="phoneCode"]')
     const nameField = form.querySelector<HTMLInputElement>(
       which === 'careers' ? '#application-name' : '#inquiry-name',
@@ -317,11 +318,25 @@ export function InquiryFormEnhancer({
         refreshPhoneAfterCodeChange()
         return
       }
-      if (field.name !== 'country' || !code) return
+      if (field.name !== 'country') return
+      if (code) {
+        dial = nextDialCode(dial, countryByName(field.value)?.code ?? '')
+        if (!dial.edited) {
+          code.value = dial.dial ? `+${dial.dial}` : ''
+          refreshPhoneAfterCodeChange()
+        }
+        return
+      }
+      // Unified international phone input: only prefill when #inquiry-phone is empty and untouched
+      // (or still holds only the last auto-prefilled dial prefix), never overwriting buyer input.
+      if (!phoneField || touched.has(phoneField)) return
+      if (phoneField.value !== '' && phoneField.value !== lastAutoPrefix) return
       dial = nextDialCode(dial, countryByName(field.value)?.code ?? '')
       if (!dial.edited) {
-        code.value = dial.dial ? `+${dial.dial}` : ''
-        refreshPhoneAfterCodeChange()
+        const nextPrefix = dial.dial ? `+${dial.dial} ` : ''
+        phoneField.value = nextPrefix
+        lastAutoPrefix = nextPrefix
+        syncPhoneValidity()
       }
     }
 
@@ -422,6 +437,7 @@ export function InquiryFormEnhancer({
       const field = event.target as Checked
       if (!field.matches?.(CHECKED)) return
       touched.add(field)
+      if (field === phoneField) lastAutoPrefix = ''
       syncFieldValidity(field)
       // Corrections are acknowledged at once; new complaints wait for the field to be left.
       if (field.getAttribute('aria-invalid') === 'true' && field.validity.valid) {

@@ -183,6 +183,8 @@ export const FOOTER_RU: Readonly<Record<string, string>> = {
   'Send a tech pack, a sketch, or just the idea.': 'Пришлите техпакет, эскиз или просто идею.',
   'Reply within 24 hours': 'Ответим в течение 24 часов',
   'MOQ 50 pieces per style': 'Минимальная партия — 50 шт. на модель',
+  // The owner's words since 22 Dec 2026; the line above stays until the setting has changed.
+  'MOQ from 50 pieces per style': 'Минимальная партия — от 50 шт. на модель',
   'Lead time usually 2–4 weeks from order confirmation':
     'Срок производства — обычно 2–4 недели с момента подтверждения заказа',
   'Mon–Sat 08:00–17:00 PKT': 'Пн–сб 08:00–17:00 PKT',

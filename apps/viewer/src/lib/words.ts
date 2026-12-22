@@ -130,6 +130,7 @@ export type ViewerWords = {
   readonly closeRender: string
   readonly renderHelp: string
   readonly zoomPanControls: string
+  readonly zoomControls: string
   readonly zoomIn: string
   readonly zoomOut: string
   readonly zoomReset: string
@@ -272,6 +273,7 @@ const EN: ViewerWords = {
   renderHelp:
     'A 3D studio render, not a photograph. Pinch, double-tap, scroll, or use the zoom buttons to zoom; drag or use the pan buttons to move around.',
   zoomPanControls: 'Zoom and pan controls',
+  zoomControls: 'Zoom',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
   zoomReset: 'Reset zoom',

@@ -551,4 +551,11 @@ describe('the phone (required since 2026-11-10, owner)', () => {
     ])
       expect(validateInquiry({ ...good, phoneCode, phone }).ok, `${phoneCode} ${phone}`).toBe(true)
   })
+
+  it('accepts a full international phone unchanged when phoneCode is omitted', () => {
+    const { phoneCode: _omitted, ...withoutCode } = good as typeof good & { phoneCode?: string }
+    const result = validateInquiry({ ...withoutCode, phone: '+44 7700 900123' })
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(result.value.phone).toBe('+44 7700 900123')
+  })
 })

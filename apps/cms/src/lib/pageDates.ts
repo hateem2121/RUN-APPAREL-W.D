@@ -86,7 +86,6 @@ const RU_TRIM_DESCRIPTIONS = '2026-12-12T13:20:48+00:00'
 /** Russian B2B search titles and descriptions across six .ru.ts modules (#727, commit 73be17b2). */
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
 const WAVE_1_PRODUCT_LINES = '2026-12-19T08:42:10+05:00'
-const WAVE_1_MAIN_MERGE = '2026-12-19T11:49:38+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 15 Dec 2026: added AREA_SERVED_RU in companyFacts.ru.ts for Russian Organization JSON-LD;
@@ -110,8 +109,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`. Non-copy
   // `ProductsFilm` removed from the /products fingerprint without moving either date.
   '/products': page(
-    '2026-12-19T16:39:26+05:00',
-    '7be7a45f0bff',
+    '2026-12-22T21:22:21+05:00',
+    '57dcdfcdbd59',
     '2026-12-16T10:27:17+05:00',
     'e687846c09f7',
   ),
@@ -283,7 +282,14 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // pageDescriptions.ts, which this fingerprint reads whole (theme I).
   // 18 Dec 2026, later: the hero lists every width, 1,440 and 1,600 among them (theme F, markup).
   // 19 Dec 2026: added hidden InquiryAttributionFields inside the contact form (markup).
-  '/contact': page(WAVE_1_MAIN_MERGE, 'ff42b8f922c9', '2026-12-18T01:41:11+05:00', 'bbdac4f6f2aa'),
+  // 20 Dec 2026: consolidated split phone code + number into one international #inquiry-phone input
+  // with international format guidance in PHONE_FIELD_NOTE / PHONE_FIELD_NOTE_RU.
+  '/contact': page(
+    '2026-12-22T21:22:21+05:00',
+    'f089259da9de',
+    '2026-12-20T09:48:33+00:00',
+    'b64366aef5e6',
+  ),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,
   // 2026-12-12T12:40:45+05:00), "a Google tool" at Stitch Loop's first mention, Cloudflare's request
@@ -323,12 +329,13 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   ),
   // 14 Dec 2026: added "or video-call booking link" ("или запись на видеозвонок") to the Google
   // Analytics and Meta Pixel contact_click sentences on /privacy and /ru/privacy (replaces
-  // RU_PRIVACY_STITCH, 2026-12-12T13:29:49+05:00).
+  // RU_PRIVACY_STITCH, 2026-12-12T13:29:49+05:00). 22 Dec 2026: the Google Analytics sentence names the
+  // garment page's two events, 3D and Ask (owner, word for word that day).
   '/privacy': page(
-    '2026-12-19T21:55:43+05:00',
-    'b9fc5f9796fb',
-    '2026-12-19T21:51:35+05:00',
-    'b5d704f768bf',
+    '2026-12-22T22:02:48+05:00',
+    '3a461ae417fb',
+    '2026-12-22T22:02:48+05:00',
+    '529ec133e22f',
   ),
   '/terms': page(SITE_CHECK, '852a77676dab', RU_AUDIT_POLISH, 'b9fbb8667711'),
 }

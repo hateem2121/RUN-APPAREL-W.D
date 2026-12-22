@@ -163,6 +163,93 @@ test.describe('multi-garment quote picker', () => {
     }
   })
 
+  test('a colour typed in the search is the colour added, with its swatch', async ({ page }) => {
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    const picker = page.locator('.garment-picker')
+    const search = picker.locator('.garment-picker__search')
+    await search.fill('n001 black')
+    await search.press('Enter')
+    await expect(picker.locator('input[name="garments"]')).toHaveValue('n001:black')
+    const swatch = picker.locator('.garment-picker__row .garment-picker__swatch')
+    await expect(swatch).toHaveCount(1)
+    expect(await swatch.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(
+      'rgba(0, 0, 0, 0)',
+    )
+    // Taken already, and nothing else is that black: said aloud, and nothing is added.
+    await search.fill('n001 black')
+    await expect(picker.locator('[role="status"]')).toHaveText(
+      'No published garments match your search.',
+    )
+  })
+
+  test('works from the keyboard: arrows choose, colours change, focus survives a removal', async ({
+    page,
+  }) => {
+    await page.goto('/contact?garments=n001:wine,n001:black#inquiry')
+    await scriptsHaveRun(page)
+    const picker = page.locator('.garment-picker')
+    const search = picker.locator('.garment-picker__search')
+    await search.focus()
+    // The local database publishes few garments, so the ends are what is checked: down is the first
+    // option, and up from there wraps to the last.
+    const options = page.locator('[id^="garment-option-"]')
+    await search.press('ArrowDown')
+    await expect(search).toHaveAttribute('aria-activedescendant', 'garment-option-0')
+    await expect(options.first()).toHaveAttribute('aria-selected', 'true')
+    await search.press('ArrowUp')
+    const last = (await options.count()) - 1
+    await expect(search).toHaveAttribute('aria-activedescendant', `garment-option-${last}`)
+    await search.press('Enter')
+    await expect(picker.locator('.garment-picker__row')).toHaveCount(3)
+    await expect(picker.locator('[role="status"]')).toContainText('added.')
+    // The typing cursor never left the search box.
+    await expect(search).toBeFocused()
+
+    // The colour menu: open, arrow, choose; the focus comes back to the same button.
+    const colour = picker.locator('.garment-picker__colour-trigger').first()
+    await expect(colour).toHaveAccessibleName(/Wine/)
+    await colour.focus()
+    await colour.press('Enter')
+    const free = page.locator('.garment-picker__popup [role="option"]:not([disabled])')
+    await expect(free.first()).toBeVisible()
+    await page.keyboard.press('End')
+    await expect(free.last()).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(colour).toBeFocused()
+
+    // Remove the first row: the next row's button has the focus, not the top of the page.
+    await picker.locator('.garment-picker__remove').first().click()
+    await expect(picker.locator('.garment-picker__remove').first()).toBeFocused()
+    await expect(picker.locator('[role="status"]')).toContainText('N001 removed.')
+  })
+
+  test('every WhatsApp link in the page carries the list, and the footer keeps its own', async ({
+    page,
+  }) => {
+    await page.goto('/contact?garments=n001:wine,n001:black#inquiry')
+    await scriptsHaveRun(page)
+    const texts = (root: string) =>
+      page
+        .locator(`${root} a[href^="https://wa.me/"]`)
+        .evaluateAll((links) =>
+          links.map(
+            (link) => new URL((link as HTMLAnchorElement).href).searchParams.get('text') ?? '',
+          ),
+        )
+    const before = await texts('main')
+    expect(before.length).toBeGreaterThan(2)
+    for (const text of before) expect(text).toMatch(/2 garments[\s\S]*Wine[\s\S]*Black/)
+
+    const picker = page.locator('.garment-picker')
+    await picker.locator('.garment-picker__qty').first().fill('250')
+    await expect.poll(async () => (await texts('main'))[0]).toContain('qty: 250')
+    await picker.locator('.garment-picker__remove').first().click()
+    await picker.locator('.garment-picker__remove').first().click()
+    await expect.poll(async () => (await texts('main'))[0]).toContain('visiting wear-run.com')
+    for (const text of await texts('footer')) expect(text).not.toContain('garments')
+  })
+
   test.describe('with scripting off', () => {
     test.use({ javaScriptEnabled: false })
 

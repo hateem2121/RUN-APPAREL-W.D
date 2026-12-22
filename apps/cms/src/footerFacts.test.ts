@@ -72,7 +72,7 @@ describe('the footer facts the owner supplied, 2026-09-16', () => {
   it("carry the owner's own words, not the field help text's example", () => {
     // The field's description suggests "50 pcs per style"; the owner said "50 pieces per
     // style". Their words win — this is their company speaking to their buyers.
-    expect(FOOTER_FACTS.capacity.moq).toBe('50 pieces per style')
+    expect(FOOTER_FACTS.capacity.moq).toBe('from 50 pieces per style')
     // F16 (owner, 2026-10-07): "usually", as the live footer has said since that day.
     expect(FOOTER_FACTS.capacity.leadTime).toBe('usually 2–4 weeks from order confirmation')
   })
