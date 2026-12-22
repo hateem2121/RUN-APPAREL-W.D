@@ -1664,4 +1664,40 @@ describe('buildPreview — what robots and link cards read, word for word', () =
     for (const card of [several, oneSoon, oneNow])
       expect(card).not.toMatch(/coming soon|Rotate and zoom|See all/)
   })
+
+  it('uses projected Russian customisation intro and steps on /ru and tags unmatched English fallback with lang="en"', () => {
+    const withProjected = ru(
+      payload({
+        product: {
+          customisationIntroHtml: '<p>English custom intro.</p>',
+          customisationIntroHtmlRu: '<p>Русское введение по кастомизации.</p>',
+          customisationSteps: [
+            { number: 1, title: 'START WHERE YOU ARE', body: 'Bring your tech pack.' },
+          ],
+          customisationStepsRu: [
+            { number: 1, title: 'С ЧЕГО НАЧАТЬ', body: 'Принесите ваш техпак.' },
+          ],
+        },
+      }),
+    ).bodyHtml
+    expect(withProjected).toContain('Русское введение по кастомизации.')
+    expect(withProjected).toContain('С ЧЕГО НАЧАТЬ')
+    expect(withProjected).toContain('Принесите ваш техпак.')
+    expect(withProjected).not.toContain('English custom intro.')
+    expect(withProjected).not.toContain('lang="en">Bring your tech pack.')
+
+    const fallback = ru(
+      payload({
+        product: {
+          customisationIntroHtml: '<p>Unmapped English intro.</p>',
+          customisationSteps: [
+            { number: 1, title: 'UNMAPPED STEP', body: 'Unmapped English body.' },
+          ],
+        },
+      }),
+    ).bodyHtml
+    expect(fallback).toContain('<p lang="en">Unmapped English intro.</p>')
+    expect(fallback).toContain('lang="en">UNMAPPED STEP')
+    expect(fallback).toContain('lang="en">Unmapped English body.')
+  })
 })

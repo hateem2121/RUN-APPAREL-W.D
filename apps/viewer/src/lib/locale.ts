@@ -5,6 +5,7 @@ import {
   type Locale,
   localeOf,
   type SpecGroup,
+  type TranslatedFabricText,
   type ViewerProduct,
   type WhatsAppContext,
 } from '@run-apparel/shared'
@@ -44,6 +45,8 @@ export type RussianPack = {
   readonly productLineLabel: (path: string, english: string) => string
   /** The four spec groups with Russian headings and notes (`specNotes.ru.ts`). */
   readonly specGroups: (product: ViewerProduct) => SpecGroup[]
+  /** Translates a single fabric composition bullet into Russian (`fabricComposition.ru.ts`). */
+  readonly translateFabricPart: (part: string) => TranslatedFabricText
   /** Russian mailto link builder (`contact.ru.ts`). */
   readonly buildMailtoUrl: (email: string, ctx: EnquiryContext) => string
   /** Russian WhatsApp link builder (`contact.ru.ts`). */

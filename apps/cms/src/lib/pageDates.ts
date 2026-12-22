@@ -249,13 +249,15 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 15 Dec 2026: merged non-activewear buyer page links/titles (`NON_ACTIVEWEAR_SEO_FAQS`,
   // 2026-12-15T08:40:27+05:00) with tech pack Excel title/description (`TEMPLATE_PREVIEWS`,
   // 2026-12-15T11:29:43+05:00, #797). Measured Asia/Karachi time from `date`.
-  '/journal': page(WAVE_1_PRODUCT_LINES, 'a2b146f822fc', RU_LAUNCH, 'fda027631a9d'),
+  // 20 Dec 2026: added Russian summary teasers for published editorial cards on /ru/journal.
+  '/journal': page('2026-12-20T01:55:00-08:00', '30bb597b3b6c', RU_LAUNCH, 'fda027631a9d'),
   // 18 Dec 2026: each card shows its own study's render (`getCaseStudiesWithGarments`, #924);
   // passed allowlisted subject/family inquiry hashes through SiteClosing (#973).
   // 19 Dec 2026: added optional CASE_STUDY_SPECS labels for production specification tables.
+  // 20 Dec 2026: added Russian summary teasers and localized render note on /ru/case-studies.
   '/case-studies': page(
-    '2026-12-19T11:48:54+05:00',
-    'c719857acc3e',
+    '2026-12-20T01:55:00-08:00',
+    'deb6f40eaa0c',
     '2026-12-18T10:27:56+05:00',
     'f5dc74069383',
   ),

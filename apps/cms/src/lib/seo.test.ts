@@ -196,9 +196,21 @@ describe('buildMetadata in two languages (Russian section, 2026-11-15)', () => {
     expect(home.alternates?.languages).toMatchObject({ en: SITE_ORIGIN, ru: `${SITE_ORIGIN}/ru` })
   })
 
-  it('declares no pair for a page with no Russian twin', () => {
+  it('emits en and x-default hreflang (without ru) for an English-only editorial page', () => {
     const post = buildMetadata({ title: 't', description: 'd', path: '/journal/a-post' })
-    expect(post.alternates?.languages).toBeUndefined()
+    expect(post.alternates?.languages).toEqual({
+      en: `${SITE_ORIGIN}/journal/a-post`,
+      'x-default': `${SITE_ORIGIN}/journal/a-post`,
+    })
+    const study = buildMetadata({
+      title: 't',
+      description: 'd',
+      path: '/case-studies/dutch-sports-club-team-kits-and-windbreakers',
+    })
+    expect(study.alternates?.languages).toEqual({
+      en: `${SITE_ORIGIN}/case-studies/dutch-sports-club-team-kits-and-windbreakers`,
+      'x-default': `${SITE_ORIGIN}/case-studies/dutch-sports-club-team-kits-and-windbreakers`,
+    })
   })
 
   it('serves Russian /share/ru/ social cards and Russian alt text for every /ru route', () => {

@@ -1,10 +1,18 @@
 import { buildContextualWhatsAppUrl, DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
 import { CASE_STUDIES_HUB, CASE_STUDIES_PATH } from '../../lib/caseStudies'
-import { CASE_STUDIES_HUB_RU } from '../../lib/caseStudies.ru'
+import {
+  CASE_RENDERS_NOTE_RU,
+  CASE_STUDIES_HUB_RU,
+  russianCaseStudySummary,
+} from '../../lib/caseStudies.ru'
 import type { CaseStudyView } from '../../lib/caseStudyPublic'
 import { IN_ENGLISH_RU } from '../../lib/journal.ru'
-import { englishLangAttr, englishLinkLangAttrs } from '../../lib/i18n/langAttr'
+import {
+  englishLangAttr,
+  englishLinkLangAttrs,
+  resolveLocalizedText,
+} from '../../lib/i18n/langAttr'
 import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
 import { FAMILIES } from '../../lib/families'
@@ -173,6 +181,13 @@ function CaseStudyCard({
   locale?: Locale
 }) {
   const picture = study.images[0] ?? study.share
+  const summary = study.description
+    ? resolveLocalizedText(
+        locale,
+        study.description,
+        russianCaseStudySummary(study.slug, study.description),
+      )
+    : null
   return (
     <li className={`panel journal-card${lead ? ' journal-card--lead' : ''}`}>
       {/* The study's own garment, as its page shows it: a studio render, said to be one in the
@@ -182,8 +197,8 @@ function CaseStudyCard({
           <span className="journal-card__frame">
             <ProductPoster {...cardImage(render.url)} alt={render.alt} />
           </span>
-          <figcaption className="journal-card__note" {...englishLangAttr(locale)}>
-            {CASE_RENDERS_NOTE}
+          <figcaption className="journal-card__note">
+            {locale === 'ru' ? CASE_RENDERS_NOTE_RU : CASE_RENDERS_NOTE}
           </figcaption>
         </figure>
       ) : picture ? (
@@ -219,9 +234,9 @@ function CaseStudyCard({
             {study.title}
           </Link>
         </h2>
-        {study.description ? (
-          <p className="product-card__desc" {...englishLangAttr(locale)}>
-            {study.description}
+        {summary ? (
+          <p className="product-card__desc" lang={summary.lang}>
+            {summary.text}
           </p>
         ) : null}
       </div>
