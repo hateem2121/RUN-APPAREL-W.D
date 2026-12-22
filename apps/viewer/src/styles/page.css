@@ -1402,6 +1402,14 @@ model-viewer.stage__model {
  * 23 seconds late and shove the colourway rail down mid-read. See
  * StageControls.tsx.
  */
+/* − and +: a square target, and a sign large enough to read at a glance. */
+.camera-btn--zoom {
+  min-width: var(--target-min);
+  padding-inline: 0;
+  font-size: var(--text-body);
+  letter-spacing: 0;
+}
+
 .camera-btn:disabled {
   opacity: 0.45;
   cursor: default;
@@ -1442,12 +1450,13 @@ model-viewer.stage__model {
 }
 
 /* The word "IMAGE" only where the row has room for it: rem, so the test grows with the
-   visitor's text size (20rem is the row's own measured width at the default size). */
+   visitor's text size. 23.5rem since − and + joined the row (22 Dec 2026; 22rem before): with the
+   word the row needs 365-373px, and at 375 it broke onto a second line that cost the garment 50px. */
 .hd-image-btn__more {
   display: none;
 }
 
-@container (min-width: 22rem) {
+@container (min-width: 23.5rem) {
   .hd-image-btn__more {
     display: inline;
   }
@@ -1462,9 +1471,10 @@ model-viewer.stage__model {
  * At 12px they need 282px and 334px, so the row keeps one line from 320px up, and from 24rem
  * (about 404px wide) there is room for the full 16px again. Each button keeps its 44px height
  * and its 64px minimum width, so no target shrinks. rem, like the label's query above, so a
- * larger text size reaches for the narrower padding sooner.
+ * larger text size reaches for the narrower padding sooner. (22 Dec 2026: 30rem, not 24rem, since
+ * − and + joined the row; measured from 320 to 430px, EN and RU.)
  */
-@container (max-width: 24rem) {
+@container (max-width: 30rem) {
   .stage__views {
     gap: 0;
   }
@@ -1472,6 +1482,13 @@ model-viewer.stage__model {
   .camera-btn {
     min-width: var(--target-min);
     padding-inline: 8px;
+  }
+}
+
+/* The five buttons and HD on one line at 320px too; every target keeps its 44px. */
+@container (max-width: 20rem) {
+  .camera-btn {
+    padding-inline: 4px;
   }
 }
 

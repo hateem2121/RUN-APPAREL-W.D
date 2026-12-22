@@ -11,9 +11,12 @@ import {
   internalCamera,
   type NearPlaneCamera,
   playDye,
+  DEFAULT_MAX_FOV_DEG,
+  parseFieldOfViewDeg,
   readDyeTiming,
   refreshAdaptiveNearPlane,
   releaseTrackers,
+  stepFieldOfView,
   type TrackerWindow,
   type ViewerApiSuccess,
   type ViewerColourway,
@@ -394,6 +397,8 @@ export function Stage({
   }, [fallback, onFallbackChange])
   const [notice, setNotice] = useState<string | null>(null)
   const [activeView, setActiveView] = useState<CameraView | null>('front')
+  /** The zoom the last − or + press is heading for (`stepZoom`). */
+  const zoomGoal = useRef<number | null>(null)
   /**
    * The garment reads as a photograph and visitors do not touch it — reported by
    * the owner 2026-09-04. `cueVisible` shows the hint; `cueSpent` makes it a
@@ -1047,6 +1052,7 @@ export function Stage({
       const onCameraChange = (event: Event) => {
         const detail = (event as CustomEvent<{ source?: string }>).detail
         if (detail?.source === 'user-interaction') {
+          zoomGoal.current = null
           if (loadedSrcRef.current) {
             setActiveView(null)
             // They have found it. `user-interaction` is model-viewer's own word for
@@ -1583,6 +1589,7 @@ export function Stage({
     mv.cameraOrbit = orbit
     mv.cameraTarget = product.camera.cameraTarget
     mv.fieldOfView = product.camera.defaultFieldOfView
+    zoomGoal.current = null
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(view)
     // A FRONT/BACK/SIDE press is interaction too, and it does NOT come through
@@ -1591,6 +1598,28 @@ export function Stage({
     // visitor who has just used the controls.
     dismissCue()
     track(`camera_${view}_selected`)
+  }
+
+  /**
+   * One − or + press. ⚠️ STEPS FROM THE LAST GOAL, NOT THE GETTER: `getFieldOfView()` answers with
+   * the pose mid-glide, so quick presses read from it would undo each other. A drag, a wheel, a
+   * pinch or a view button drops the goal.
+   */
+  const stepZoom = (direction: 'in' | 'out') => {
+    const mv = mvRef.current
+    if (!mv) return
+    const home = parseFieldOfViewDeg(product.camera.defaultFieldOfView, DEFAULT_MAX_FOV_DEG)
+    const from = zoomGoal.current ?? mv.getFieldOfView?.() ?? home
+    const { fovDeg, fieldOfView } = stepFieldOfView(from, direction, {
+      minDeg: parseFieldOfViewDeg(MIN_FIELD_OF_VIEW, 1),
+      maxDeg: Math.max(home, from),
+    })
+    zoomGoal.current = fovDeg
+    mv.fieldOfView = fieldOfView
+    if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
+    setActiveView(null)
+    announceAction(direction === 'in' ? words().announceZoomedIn : words().announceZoomedOut)
+    dismissCue()
   }
 
   /*
@@ -2479,6 +2508,7 @@ export function Stage({
           <StageControls
             activeView={activeView}
             onSelect={applyView}
+            onZoom={stepZoom}
             disabled={!modelLoaded || swapping}
             // D9: no camera to point while the window shows the (front) picture.
             showCameras={!fallback && !showHd}
