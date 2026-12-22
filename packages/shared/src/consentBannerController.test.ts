@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  ATTRIBUTION_STORAGE_KEY,
   CONSENT_OPEN_EVENT,
   CONSENT_STORAGE_KEY,
   type ConsentStorage,
@@ -230,7 +231,7 @@ describe('createConsentBannerController', () => {
     // A source left in sessionStorage by an earlier Accept in this tab (#971 review, 19 Dec 2026).
     // PostHog's per-visit store (register_for_session) sits in sessionStorage too.
     const leftOver = new Map([
-      ['run-attribution', '{"utm_source":"google"}'],
+      [ATTRIBUTION_STORAGE_KEY, '{"landingPage":"/products/rxps/wine","utm_source":"google"}'],
       ['run:attribution', '{"utmSource":"google"}'],
       [`ph_${POSTHOG_PROJECT_TOKEN}_posthog`, '{"utm_source":"google"}'],
       ['theme-note', 'kept'],

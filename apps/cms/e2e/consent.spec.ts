@@ -1,5 +1,6 @@
 import { FAMILY_PAGE_SOURCES, GUIDE_PAGE_SOURCES } from '../publicViewerHeaders.mjs'
 import {
+  capturedBeacons,
   META_HOSTS,
   META_SCRIPT,
   metaCalls,
@@ -264,7 +265,12 @@ test.describe('the cookie choice', () => {
     const landing = page.locator('input[type="hidden"][name="landingPage"]').first()
     await expect(utm).toHaveValue('')
     await expect(landing).toHaveValue('')
-    expect(await page.evaluate(() => sessionStorage.getItem('run:attribution'))).toBeNull()
+    expect(
+      await page.evaluate(
+        () =>
+          sessionStorage.getItem('run-attribution') ?? sessionStorage.getItem('run:attribution'),
+      ),
+    ).toBeNull()
     // The clock stops before Accept, so the trackers (3 s later) never start and a Decline cannot
     // reload the page: the fields must empty in place. The marker proves no reload happened.
     await markSamePage(page)
@@ -273,12 +279,102 @@ test.describe('the cookie choice', () => {
     await banner(page).getByRole('button', { name: 'Accept' }).click()
     await expect(utm).toHaveValue('check')
     await expect(landing).toHaveValue('/contact')
+    expect(await page.evaluate(() => sessionStorage.getItem('run-attribution'))).not.toBeNull()
 
     await page.locator('.footer-legal').getByRole('link', { name: 'Cookies' }).click()
     await banner(page).getByRole('button', { name: 'Decline' }).click()
     await expect(utm).toHaveValue('')
-    expect(await page.evaluate(() => sessionStorage.getItem('run:attribution'))).toBeNull()
+    expect(
+      await page.evaluate(
+        () =>
+          sessionStorage.getItem('run-attribution') ?? sessionStorage.getItem('run:attribution'),
+      ),
+    ).toBeNull()
     await expectSamePage(page)
+  })
+
+  test('viewer-to-CMS handoff reads run-attribution on /contact after Accept', async ({
+    page,
+    context,
+  }) => {
+    await liftAutomationGate(context)
+    await watch(page)
+    await page.goto('/')
+    await afterCurtain(page)
+    await page.evaluate(() => {
+      localStorage.setItem('run-consent', 'accepted')
+      sessionStorage.setItem(
+        'run-attribution',
+        JSON.stringify({
+          landingPage: '/products/rxps/wine',
+          $referrer: 'https://chatgpt.com/c/thread-1',
+          $referring_domain: 'chatgpt.com',
+          $initial_referring_domain: 'chatgpt.com',
+          utm_source: 'chatgpt.com',
+        }),
+      )
+    })
+    await page.goto('/contact')
+    await afterCurtain(page)
+    await expect(page.locator('input[type="hidden"][name="landingPage"]').first()).toHaveValue(
+      '/products/rxps/wine',
+    )
+    await expect(page.locator('input[type="hidden"][name="referrerDomain"]').first()).toHaveValue(
+      'chatgpt.com',
+    )
+    await expect(page.locator('input[type="hidden"][name="utmSource"]').first()).toHaveValue(
+      'chatgpt.com',
+    )
+  })
+
+  test('delayed consent after CMS SPA navigation preserves landing UTMs without pre-consent storage', async ({
+    page,
+    context,
+  }) => {
+    await liftAutomationGate(context)
+    await watch(page)
+    await page.goto('/?utm_source=chatgpt.com&utm_medium=ai')
+    await afterCurtain(page)
+    expect(
+      await page.evaluate(
+        () =>
+          sessionStorage.getItem('run-attribution') ?? sessionStorage.getItem('run:attribution'),
+      ),
+    ).toBeNull()
+
+    // Client-side navigation to /contact before Accept (marker proves no full document reload).
+    await markSamePage(page)
+    await page.locator('a[href="/contact"]:visible').first().click()
+    await page.waitForURL(/\/contact$/)
+    await expectSamePage(page)
+    const utm = page.locator('input[type="hidden"][name="utmSource"]').first()
+    const landing = page.locator('input[type="hidden"][name="landingPage"]').first()
+    await expect(utm).toHaveValue('')
+    await expect(landing).toHaveValue('')
+    expect(await page.evaluate(() => sessionStorage.getItem('run-attribution'))).toBeNull()
+
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await expect(utm).toHaveValue('chatgpt.com')
+    await expect(landing).toHaveValue('/')
+  })
+
+  test('delayed consent after a full-page internal hop to /contact leaves landingPage empty instead of Direct', async ({
+    page,
+    context,
+  }) => {
+    await liftAutomationGate(context)
+    await watch(page)
+    await page.goto('/privacy')
+    await afterCurtain(page)
+    // Simulate a full-page cross-app hop (e.g. from apps/viewer to /contact) before Accept.
+    await page.evaluate(() => {
+      window.location.assign('/contact')
+    })
+    await page.waitForURL(/\/contact$/)
+    await afterCurtain(page)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await expect(page.locator('input[type="hidden"][name="landingPage"]').first()).toHaveValue('')
+    expect(await page.evaluate(() => sessionStorage.getItem('run-attribution'))).toBeNull()
   })
 
   test('a Decline in another tab empties the inquiry form’s source here too', async ({
@@ -309,7 +405,12 @@ test.describe('the cookie choice', () => {
     // This tab's trackers never started (its clock is paused), so nothing reloads it: only the
     // form's `storage` listener can empty the field.
     await expect(utm).toHaveValue('')
-    expect(await page.evaluate(() => sessionStorage.getItem('run:attribution'))).toBeNull()
+    expect(
+      await page.evaluate(
+        () =>
+          sessionStorage.getItem('run-attribution') ?? sessionStorage.getItem('run:attribution'),
+      ),
+    ).toBeNull()
     await expectSamePage(page)
   })
 
@@ -336,7 +437,12 @@ test.describe('the cookie choice', () => {
       window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
     })
     await expect(utm).toHaveValue('')
-    expect(await page.evaluate(() => sessionStorage.getItem('run:attribution'))).toBeNull()
+    expect(
+      await page.evaluate(
+        () =>
+          sessionStorage.getItem('run-attribution') ?? sessionStorage.getItem('run:attribution'),
+      ),
+    ).toBeNull()
     await expectSamePage(page)
   })
 
@@ -1525,6 +1631,95 @@ test.describe('as the live site: the Meta Pixel', () => {
         ['track', 'PageView'],
         ['track', 'Contact'],
       ])
+  })
+
+  test('pagehide after a WhatsApp tap intercepts contact_click beacon in memory without network egress', async ({
+    page,
+  }) => {
+    const outside = await watch(page, { live: true })
+    await openAsLiveSite(page, '/contact')
+    await afterCurtain(page)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await expect.poll(() => tracks(page), { timeout: 15_000 }).toEqual([['track', 'PageView']])
+    await page.evaluate(() => document.addEventListener('click', (event) => event.preventDefault()))
+    await page.locator('a[href^="https://wa.me/"]').first().click()
+    await expect
+      .poll(() => tracks(page))
+      .toEqual([
+        ['track', 'PageView'],
+        ['track', 'Contact'],
+      ])
+
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+
+    const beacons = (await capturedBeacons(page)).filter((entry) => entry.url === '/rw/capture/')
+    expect(beacons.map((entry) => entry.transport)).toContain('beacon')
+    const events = beacons
+      .map((entry) => (entry.body ? (JSON.parse(entry.body) as { event?: string }).event : null))
+      .filter(Boolean)
+    expect(events).toContain('contact_click')
+    expect(outside.filter((entry) => entry.startsWith('/rw/capture'))).toEqual([])
+
+    // Also prove the keepalive fetch fallback is caught for relative and Request inputs.
+    const fallbackStatuses = await page.evaluate(async () => {
+      const relative = await fetch('/rw/capture/', {
+        method: 'POST',
+        body: JSON.stringify({ event: 'contact_click' }),
+        keepalive: true,
+      })
+      const req = new Request('https://wear-run.com/rw/capture/', {
+        method: 'POST',
+        body: JSON.stringify({ event: 'contact_click' }),
+        keepalive: true,
+      })
+      const absolute = await fetch(req)
+      return [relative.status, absolute.status]
+    })
+    expect(fallbackStatuses).toEqual([204, 204])
+    expect(outside.filter((entry) => entry.startsWith('/rw/capture'))).toEqual([])
+  })
+
+  test('pagehide after a sent inquiry intercepts inquiry_sent beacon in memory without network egress', async ({
+    page,
+  }, testInfo) => {
+    const res = await page.request.post('/contact/submit', {
+      headers: {
+        'x-form-progress': '1',
+        'cf-connecting-ip': `198.51.100.${150 + (testInfo.workerIndex % 50) + testInfo.retry * 50}`,
+      },
+      multipart: {
+        name: 'Beacon Guard Buyer',
+        email: 'beacon-guard@clubco.example',
+        phoneCode: '44',
+        phone: '7700 900126',
+        message: 'Checking teardown beacon interception for inquiry_sent.',
+      },
+    })
+    expect(res.status()).toBe(200)
+    const { to } = (await res.json()) as { to: string }
+
+    const outside = await watch(page, { live: true })
+    await openAsLiveSite(page, '/')
+    await afterCurtain(page)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await openAsLiveSite(page, to)
+    await expect(page).toHaveURL(/\/contact#inquiry$/)
+    await expect
+      .poll(() => tracks(page), { timeout: 15_000 })
+      .toEqual([
+        ['track', 'PageView'],
+        ['track', 'Lead'],
+      ])
+
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+
+    const beacons = (await capturedBeacons(page)).filter((entry) => entry.url === '/rw/capture/')
+    expect(beacons.map((entry) => entry.transport)).toContain('beacon')
+    const events = beacons
+      .map((entry) => (entry.body ? (JSON.parse(entry.body) as { event?: string }).event : null))
+      .filter(Boolean)
+    expect(events).toContain('inquiry_sent')
+    expect(outside.filter((entry) => entry.startsWith('/rw/capture'))).toEqual([])
   })
 })
 
