@@ -47,7 +47,9 @@ const SELECTOR = '.action-bar'
  * of `calc(var() + env())`, an inline style, a forced `offsetHeight` reflow,
  * `!important` priority, and deferring the write out of the ResizeObserver into a
  * requestAnimationFrame. The engine is reporting a stale computed style, which no
- * write can correct. So `.page`'s room under the footer carried a
+ * write can correct. (22 Dec 2026: not the engine. The suites run with reduced motion, and base.css
+ * then gives every property a 0.01ms transition, which holds the old value for a frame; `.stage-block`
+ * opts out with `transition-property: none`.) So `.page`'s room under the footer carried a
  * `max(var(--action-bar-h), 4.5rem)` floor, correct without this module running at
  * all, until polish M2 (2026-10-04) removed the room: the bar steps aside while the
  * footer shows (`actionBarStepsAside.ts`). A new reserve read from this token needs

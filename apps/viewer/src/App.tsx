@@ -473,7 +473,9 @@ export default function App() {
    * once — not a function any CSS expression fits.
    */
   const ready = state.kind === 'ready'
-  useEffect(() => {
+  // ⚠️ BEFORE THE PAINT, NOT AFTER IT: until then the stage reserves the fixed 72px, and on a phone the
+  // garment was painted 7px shorter for a moment as the app took over (e2e/firstScreen.spec.ts).
+  useLayoutEffect(() => {
     if (!ready) return
     return startActionBarHeight()
   }, [ready])

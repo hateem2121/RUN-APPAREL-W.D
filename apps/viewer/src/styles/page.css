@@ -197,6 +197,9 @@ html {
    * 12px of garment on a phone (457 -> 445px at 390x800). Neither target drops under 44px.
    */
   padding-bottom: calc(var(--action-bar-h) + 36px);
+  /* Never animated: with reduced motion base.css gives every change a 0.01ms transition, and that
+     holds the old reserve for one painted frame (measured 22 Dec 2026). */
+  transition-property: none;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
