@@ -369,7 +369,8 @@
   // `Launcher.getInstallations()`. Socket depscore of 0.15.2 (2026-12-09): vulnerability 100,
   // supply chain 93, quality 99, maintenance 85, licence 100. The lockfile lost glob 7, rimraf 3,
   // minimatch 3, mkdirp 0.5, brace-expansion 1.1.21 and five small helpers (+2 -11 packages).
-  // DELETE the override once @lhci/cli asks for chrome-launcher ≥0.14 itself.
+  // DELETED 2026-12-22: @lhci/cli 0.17.0 asks for chrome-launcher ^1.2.3 itself, so the override
+  // would have pulled it back to 0.15.2. The lockfile still holds no glob 7 and no rimraf.
   //
   // ── undici + body-parser + happy-dom + zod 4, fixed by OVERRIDE 2026-10-24 ──
   // Four high advisories stopped the deploy of PR #233's merge (run 40046490551,

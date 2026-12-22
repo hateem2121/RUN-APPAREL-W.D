@@ -10,11 +10,11 @@ paths:
 Moved from the root `CLAUDE.md` on 2026-09-26, word for word except where marked.
 `docs/DEPENDENCY-HOLDS.md` holds the history behind each hold.
 
-- **🟡 `@playwright/test` is held at 1.64.1 (2026-11-18).** 1.65.0 and 1.65.1 drive Firefox 159,
-  which crashes `a11y.spec.ts:198` and `related.spec.ts:72` on the viewer's Firefox project; 1.64.1's
-  Firefox 157 passes them. The `package.json` files, the lockfiles, the container image pins and
-  Dependabot's ignore move together. The evidence and the test that releases it:
-  `docs/DEPENDENCY-HOLDS.md`.
+- **🟡 A `@playwright/test` bump moves five things together:** the three `package.json` files that
+  declare it, `pnpm-lock.yaml`, `tools/asset-pipeline/package-lock.json`, and the container image's tag
+  and digest in `ci.yml` (two jobs), `fault-drill.yml` and `perf-watch.yml`. *(It was held at 1.64.1
+  from 2026-11-18 to 2026-12-15, when #793 changed the two tests that Firefox 159 crashed:
+  `docs/DEPENDENCY-HOLDS.md`.)*
 
 - **Run `pnpm build`, not just typecheck and tests, before pushing a dependency
   change.** `apps/cms` was pinned to TypeScript 6 until 2026-08-12 — Next.js 16.2.12

@@ -31,8 +31,7 @@ const MAX_NAME_LENGTH = 120
 export type CheckedFile = { name: string; type: string; size: number; file: File }
 type FileRefusal = 'too-many' | 'too-big' | 'type' | 'empty'
 export type FileCheck =
-  | { ok: true; files: CheckedFile[] }
-  | { ok: false; reason: FileRefusal; name?: string }
+  { ok: true; files: CheckedFile[] } | { ok: false; reason: FileRefusal; name?: string }
 
 const PDF_TAIL_BYTES = 1024
 /** Bounded tail window for extensionless ZIP/DOCX Central Directory sniffing (64 KB). */

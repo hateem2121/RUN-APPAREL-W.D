@@ -57,23 +57,16 @@ overrides:
   sharp: 0.35.6
   # `tmp: ^0.2.4` left on 29 Nov 2026 (AI-mistake audit): no package in the lockfile installed tmp any
   # more, so the pin held nothing, and its reason was in neither file named above (fallow 3.50 flagged it).
-  # vite 8.4.2 declares postcss ^8.5.34; an override REPLACES a dependency's own range, so keeping
-  # the floor at ^8.5.30 let the lockfile keep 8.5.31 under it (raised from ^8.5.23 on 2026-10-24
-  # and from ^8.5.30 on 2026-12-18).
-  postcss: ^8.5.34
+  # vite 8.4.3 declares postcss ^8.5.35; an override REPLACES a dependency's own range, so keeping
+  # the floor at ^8.5.30 let the lockfile keep 8.5.31 under it (raised from ^8.5.23 on 2026-10-24,
+  # from ^8.5.30 on 2026-12-18 and from ^8.5.34 on 2026-12-22).
+  postcss: ^8.5.35
   # 3.5.0 is the first release fixed for GHSA-hrxw-jjj6-2g2j (high, a SAFE_FOR_TEMPLATES bypass),
   # which failed the `audit` gate on 2026-12-04; dompurify reaches the CMS only through Payload's
   # code editor (monaco-editor) and mermaid, never our own code. 3.5.1 (2 Dec) is the newest; both
   # releases' notes were read that day, and DOMPurify says there will be no further 3.4.x.
   dompurify: ^3.5.1
   '@esbuild-kit/core-utils>esbuild': ^0.25.0
-  # GHSA-c6wh-w8c3-cv3g (glob <=14.0.5, medium, Dependabot alert #17, 2026-12-05): glob 7.2.3 came
-  # only through @lhci/cli>chrome-launcher 0.13.4>rimraf 3, and glob 7 cannot take the glob@13
-  # override below. chrome-launcher 0.14.0 dropped rimraf; 0.15.2 is the last CommonJS release
-  # (1.0.0 is ESM-only, and @lhci/cli require()s it), and the only call @lhci/cli makes,
-  # `Launcher.getInstallations()`, exists in it. Notes of 0.14.0 to 1.2.3 read 2026-12-09.
-  # DELETE it once @lhci/cli itself asks for chrome-launcher >=0.14 (0.16.1 asks for ^0.13.4).
-  '@lhci/cli>chrome-launcher': ^0.15.2
   fast-uri: ^3.1.9
   ip-address: ^10.7.4
   # ^6.16.1 since 2026-10-27: GHSA-6pq8-jhm2-2vcw (stringify DoS, published that day) covers

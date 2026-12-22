@@ -90,8 +90,7 @@ export function templateSentEmail(row: Pick<TemplateRequestRow, 'template' | 'na
 }
 
 export type Decision =
-  | { ok: true; status: RequestStatus }
-  | { ok: false; status: number; error: string }
+  { ok: true; status: RequestStatus } | { ok: false; status: number; error: string }
 
 /** Who pressed the button, as the record keeps it: the account's email, or its id. */
 const deciderOf = (user: { email?: unknown; id?: unknown }) =>

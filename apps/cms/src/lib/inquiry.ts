@@ -71,8 +71,7 @@ export type InquiryInput = {
 type RequiredField = 'name' | 'email' | 'message' | 'phone'
 
 export type InquiryResult =
-  | { ok: true; value: InquiryInput }
-  | { ok: false; errors: Partial<Record<RequiredField, string>> }
+  { ok: true; value: InquiryInput } | { ok: false; errors: Partial<Record<RequiredField, string>> }
 
 export const clean = (value: unknown, max: number): string =>
   typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : ''

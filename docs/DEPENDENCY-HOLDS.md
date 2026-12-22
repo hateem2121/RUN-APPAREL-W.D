@@ -47,7 +47,13 @@ Not measured: what in 14.13.0 or 14.14.0 added the bytes, and whether 14.13.0 al
 
 ---
 
-## HELD 2026-11-18 — `@playwright/test` stays at 1.64.1: Playwright's Firefox 159 crashes two viewer tests
+## RELEASED 2026-12-15 — `@playwright/test` (held at 1.64.1 from 2026-11-18: Playwright's Firefox 159 crashed two viewer tests)
+
+**Released by #793 (1.65.2).** The browser was not fixed; the two tests stopped asking it for what
+crashed it. `apps/viewer/e2e/a11y.spec.ts` reloads between the role check and the axe scan, and
+`apps/viewer/e2e/related.spec.ts` finds the cards by class after checking the landmark's name; both
+say why beside the line. 1.66.0 followed on 2026-12-22, with the image tag and digest. The rest of
+this section is the history of the hold.
 
 **What happened.** Dependabot's PR #416 moved `@playwright/test` 1.64.1 → 1.65.0. That also moves
 the browsers it drives: Firefox 157.0 (revision 1555) → 159.0 (revision 1572), Chromium 156 → 158.

@@ -89,11 +89,7 @@ export function resetStaleChunkReload(): void {
  * the caller shows its fallback, and says which.
  */
 export type StaleChunkOutcome =
-  | 'reloaded'
-  | 'leaving'
-  | 'already-reloaded'
-  | 'offline'
-  | 'no-storage'
+  'reloaded' | 'leaving' | 'already-reloaded' | 'offline' | 'no-storage'
 
 export interface StaleChunkDeps {
   storage?: Pick<Storage, 'getItem' | 'setItem'>
