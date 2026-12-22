@@ -1402,10 +1402,13 @@ model-viewer.stage__model {
  * 23 seconds late and shove the colourway rail down mid-read. See
  * StageControls.tsx.
  */
-/* − and +: a square target, and a sign large enough to read at a glance. */
+/* − and +: a square target, and a sign large enough to read at a glance. No padding and a line of its
+   own size, so the larger sign never makes the row taller than the first screen's empty one: at 125%
+   text it did, and the garment lost 5px when the app took over (e2e/firstScreen.spec.ts). */
 .camera-btn--zoom {
   min-width: var(--target-min);
-  padding-inline: 0;
+  padding: 0;
+  line-height: 1;
   font-size: var(--text-body);
   letter-spacing: inherit;
 }
