@@ -67,7 +67,7 @@ type Shape = {
 /** A report in the shape the pinned Lighthouse writes, cut to the fields the robot reads. */
 const lhr = ({
   status = 200,
-  version = '13.7.0',
+  version = '13.8.0',
   formFactor = 'mobile',
   scores = {},
   below = [],
@@ -156,7 +156,7 @@ describe('readRun', () => {
     const run = readRun(lhr({ scores: HOME_SCORES, below: HOME_BELOW }))
     expect(run).toMatchObject({
       missing: false,
-      version: '13.7.0',
+      version: '13.8.0',
       status: 200,
       formFactor: 'mobile',
     })
@@ -201,7 +201,7 @@ describe('classifyRun', () => {
 
   it('refuses a report from another Lighthouse', () => {
     expect(classifyRun(readRun(lhr({ version: '12.6.1' }))).kind).toBe('wrong-version')
-    expect(LIGHTHOUSE_VERSION).toBe('13.7.0')
+    expect(LIGHTHOUSE_VERSION).toBe('13.8.0')
   })
 })
 

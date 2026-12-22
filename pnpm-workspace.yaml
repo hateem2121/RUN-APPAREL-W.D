@@ -79,17 +79,6 @@ overrides:
   # Raised from ^1.2.2 to ^1.3.0 on 2026-12-18: postcss@8.5.35 declares ^1.3.0, so ^1.2.2
   # held the lockfile at 1.2.2 underneath it (caught by dependencyPolicy.test.ts).
   source-map-js: ^1.3.0
-  # ^14.0.3 since 2026-11-04: GHSA-3g3m-2fjr-6pw4 (an aborted walk kept reading) covers 9.0.0-14.0.1,
-  # and GHSA-g3hv-75wg-m249 (minimatch DoS) everything under 11.0.1, so no 10.x or 13.x is safe.
-  # ^14.0.6 since 2026-12-01: GHSA-qxr8-q827-836c (medium; `ignore` patterns skipped the brace-expansion
-  # limit) covers 13.0.5-14.0.5. 14.0.7 adds only a memory fix (v14.0.6...v14.0.7). 15 is a new major.
-  # This override is why Dependabot calls glob "no longer updatable": raise it here by hand.
-  # glob@10, glob@14, minimatch@9 and minimatch@10 were deleted on 2026-12-18 (zero-match or
-  # upstream-satisfied); only @sentry/bundler-plugins@11.10.0 still asks for glob@13 (^13.0.6).
-  # The callers (OpenNext, @node-minify/core, Sentry's bundler plugin) use only glob()/globSync().
-  # glob@7 is not overridden (it needs minimatch 3, and glob 14 is a different API); since
-  # 2026-12-09 nothing installs it: the `@lhci/cli>chrome-launcher` override above removed rimraf 3.
-  glob@13: ^14.0.6
   body-parser@1: ^1.20.9
   body-parser@2: ^2.4.0
   zod@4: ^4.6.6
