@@ -251,7 +251,12 @@ async function decodeCaptureBodyText(bodyBytes, url, headers) {
   if (!bodyBytes || bodyBytes.byteLength === 0) return null
   const compression = url?.searchParams?.get('compression')?.toLowerCase() ?? ''
   const contentEncoding = headers?.get('content-encoding')?.toLowerCase() ?? ''
-  if (compression === 'gzip-js' || contentEncoding.includes('gzip')) {
+  // Told by its first two bytes, not only by its label: array.js 1.467.4 gzips `/e/` with neither
+  // `?compression=gzip-js` nor `content-encoding`, and a label-only check refused every page view
+  // from 19 to 22 Dec 2026 (PostHog 0, Google Analytics 11, 20-22 Dec).
+  const [first, second] = new Uint8Array(bodyBytes)
+  const looksGzipped = first === 0x1f && second === 0x8b
+  if (looksGzipped || compression === 'gzip-js' || contentEncoding.includes('gzip')) {
     return gunzipBounded(bodyBytes)
   }
   const text = new TextDecoder().decode(bodyBytes)

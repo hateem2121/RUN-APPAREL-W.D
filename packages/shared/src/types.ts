@@ -10,11 +10,7 @@ import type { SpecGroup } from './specs.ts'
 type VariantMode = 'single-glb-variants' | 'separate-glb-per-colour'
 
 export type ProductCategory =
-  | 'Sportswear'
-  | 'Teamwear & Uniforms'
-  | 'Casual Wear'
-  | 'Outerwear'
-  | 'Sports Accessories'
+  'Sportswear' | 'Teamwear & Uniforms' | 'Casual Wear' | 'Outerwear' | 'Sports Accessories'
 
 /** <model-viewer> camera configuration, CMS-controlled per product. */
 interface ViewerCameraConfig {

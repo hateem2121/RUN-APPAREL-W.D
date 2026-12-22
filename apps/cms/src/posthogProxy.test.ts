@@ -616,6 +616,27 @@ describe('answerPosthog', () => {
     }
   })
 
+  /**
+   * PRODUCTION'S FORMAT SINCE array.js 1.467.4 (read live 22 Dec 2026): gzip, `text/plain`, and no
+   * label in the address or the headers. The tests around this one all carry `?compression=gzip-js`,
+   * so they stayed green while every real page view was refused (19 to 22 Dec).
+   */
+  it.each(['/e/', '/i/v0/e/'])('sends on a gzip body with no label at %s', async (path) => {
+    const post = (event: object) => {
+      const { sent, send } = recorder(() => Response.json({ status: 1 }))
+      const request = new Request(`https://wear-run.com/rw${path}`, {
+        method: 'POST',
+        body: gzipSync(JSON.stringify(event)),
+        headers: validCaptureHeaders({ 'content-type': 'text/plain' }),
+      })
+      return answerPosthog(request, send).then((res) => [res?.status, sent.length])
+    }
+    const properties = { token: POSTHOG_PROJECT_TOKEN, $session_id: '019b-unlabelled' }
+    expect(await post({ event: '$pageview', properties })).toEqual([200, 1])
+    // The same checks still apply to what was inside.
+    expect(await post({ event: '$pageview', properties: { token: 'phc_other' } })).toEqual([400, 0])
+  })
+
   it('decodes and validates compression=gzip-js and compression=base64 payloads from array.js', async () => {
     const validEventJson = JSON.stringify([
       {

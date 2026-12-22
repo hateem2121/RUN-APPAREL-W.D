@@ -355,8 +355,8 @@
   // and glob 7 calls it as one. Medium does not fail this gate, so no allowlist entry.
   // DELETE these four once OpenNext, @node-minify/core and Sentry ask for glob ≥14.0.2.
   // DELETED 2026-12-18 (except glob@13): glob@10, minimatch@9 and minimatch@10 had zero
-  // matching callers, and glob@14 was upstream-satisfied (^14.0.6). Only glob@13 remains
-  // active for @sentry/bundler-plugins@11.10.0 (^13.0.6).
+  // matching callers, and glob@14 was upstream-satisfied (^14.0.6). glob@13 followed on
+  // 2026-12-22: @sentry/bundler-plugins@11.27.0 asks for ^14.0.6 itself, so nothing asks for 13.
   //
   // ── glob 7 REMOVED instead of overridden, 2026-12-09 ──
   // GHSA-c6wh-w8c3-cv3g (glob <=14.0.5, medium; Dependabot alert #17, open since 2026-12-05)
@@ -369,7 +369,8 @@
   // `Launcher.getInstallations()`. Socket depscore of 0.15.2 (2026-12-09): vulnerability 100,
   // supply chain 93, quality 99, maintenance 85, licence 100. The lockfile lost glob 7, rimraf 3,
   // minimatch 3, mkdirp 0.5, brace-expansion 1.1.21 and five small helpers (+2 -11 packages).
-  // DELETE the override once @lhci/cli asks for chrome-launcher ≥0.14 itself.
+  // DELETED 2026-12-22: @lhci/cli 0.17.0 asks for chrome-launcher ^1.2.3 itself, so the override
+  // would have pulled it back to 0.15.2. The lockfile still holds no glob 7 and no rimraf.
   //
   // ── undici + body-parser + happy-dom + zod 4, fixed by OVERRIDE 2026-10-24 ──
   // Four high advisories stopped the deploy of PR #233's merge (run 40046490551,

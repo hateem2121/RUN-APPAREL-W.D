@@ -107,9 +107,7 @@ export const GSM_WORDS = {
 } as const
 
 export type ToolAnswer =
-  | { result: string; error?: undefined }
-  | { result?: undefined; error: string }
-  | null
+  { result: string; error?: undefined } | { result?: undefined; error: string } | null
 
 /** The converter's answer for what is typed: a sentence, an error, or nothing (an empty box). */
 export function convertWeight(raw: string, from: GsmUnit, locale: Locale = 'en'): ToolAnswer {

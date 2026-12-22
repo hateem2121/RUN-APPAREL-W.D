@@ -30,9 +30,7 @@ import { join } from 'node:path'
  * - missing → as before: skip locally, fail under the flag.
  */
 export type BuildArtifactState =
-  | { kind: 'fresh' }
-  | { kind: 'missing' }
-  | { kind: 'stale'; built: string; current: string | null }
+  { kind: 'fresh' } | { kind: 'missing' } | { kind: 'stale'; built: string; current: string | null }
 
 export function classifyBuildArtifacts(
   hasManifest: boolean,

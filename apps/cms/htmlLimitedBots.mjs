@@ -60,7 +60,7 @@
  */
 
 /**
- * Next 16.5.1's own default, copied verbatim from
+ * Next 16.5.2's own default (unchanged from 16.5.1), copied verbatim from
  * `next/dist/shared/lib/router/utils/html-bots.js`. Do not edit by hand — the test
  * compares it against the installed package.
  *

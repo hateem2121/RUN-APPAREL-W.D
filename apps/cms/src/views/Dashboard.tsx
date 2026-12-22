@@ -60,8 +60,7 @@ type ProcessingResult = { error: true } | { error: false; docs: RawUpload[]; not
 type EvaluatedDraft = { product: Product; problems: string[] }
 
 type DraftsResult =
-  | { error: true }
-  | { error: false; ready: EvaluatedDraft[]; notReady: EvaluatedDraft[] }
+  { error: true } | { error: false; ready: EvaluatedDraft[]; notReady: EvaluatedDraft[] }
 
 async function loadProcessing(payload: Payload, req: PayloadRequest): Promise<ProcessingResult> {
   try {
