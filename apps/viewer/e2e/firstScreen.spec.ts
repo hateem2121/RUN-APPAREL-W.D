@@ -133,6 +133,12 @@ for (const textSize of [100, 125, 150]) {
     expect(Date.now() - started, 'the garment showed only once the app had arrived').toBeLessThan(
       HOLD_SCRIPTS_MS,
     )
+    // From here only the hand-over counts: the fonts are in and the first screen has settled.
+    await page.evaluate(async () => {
+      await document.fonts.ready
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      ;(window as unknown as { __seen: { heights: number[] } }).__seen.heights = []
+    })
     const before = await boxes(page)
 
     // The app takes over: the page is the app's from here.
