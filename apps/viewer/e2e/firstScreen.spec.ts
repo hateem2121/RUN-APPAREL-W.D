@@ -79,7 +79,15 @@ for (const textSize of [100, 125, 150]) {
     await page.addInitScript(() => {
       Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false })
       // Whether the opening screen was ever put back into the page after the first screen.
-      const seen = { opening: false }
+      // And every height the garment's window was painted at: until 22 Dec 2026 the app reserved a fixed
+      // 72px for the phone bar until after its first paint, so the garment lost 7px for a moment.
+      const seen = { opening: false, heights: [] as number[] }
+      const everyFrame = () => {
+        const h = document.querySelector('.stage__canvas')?.getBoundingClientRect().height ?? 0
+        if (h > 0 && !seen.heights.includes(Math.round(h))) seen.heights.push(Math.round(h))
+        requestAnimationFrame(everyFrame)
+      }
+      requestAnimationFrame(everyFrame)
       ;(window as unknown as { __seen: typeof seen }).__seen = seen
       new MutationObserver(() => {
         if (document.querySelector('.preloader')) seen.opening = true
@@ -125,18 +133,28 @@ for (const textSize of [100, 125, 150]) {
     expect(Date.now() - started, 'the garment showed only once the app had arrived').toBeLessThan(
       HOLD_SCRIPTS_MS,
     )
+    // From here only the hand-over counts: the fonts are in and the first screen has settled.
+    await page.evaluate(async () => {
+      await document.fonts.ready
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      ;(window as unknown as { __seen: { heights: number[] } }).__seen.heights = []
+    })
     const before = await boxes(page)
 
     // The app takes over: the page is the app's from here.
     await expect(page.locator('[data-first-screen]')).toHaveCount(0, { timeout: 15_000 })
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/Velocity Performance/i)
     const after = await boxes(page)
+    const seen = await page.evaluate(
+      () => (window as unknown as { __seen: { opening: boolean; heights: number[] } }).__seen,
+    )
+    expect(seen.opening, 'the opening screen came back over a page that was already showing').toBe(
+      false,
+    )
     expect(
-      await page.evaluate(
-        () => (window as unknown as { __seen: { opening: boolean } }).__seen.opening,
-      ),
-      'the opening screen came back over a page that was already showing',
-    ).toBe(false)
+      Math.max(...seen.heights) - Math.min(...seen.heights),
+      `the garment was painted at heights ${seen.heights.join(', ')}px`,
+    ).toBeLessThanOrEqual(2)
     // Beside the garment the description ends at the same full stop with the same "Read more"
     // before the app as after it (index.html's first script; ProductIdentity.tsx), or the column
     // moves the Ask button and, past the window's height, the garment (12-13px at 150%, 18 Dec).
