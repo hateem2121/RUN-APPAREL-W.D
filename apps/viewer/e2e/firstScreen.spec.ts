@@ -133,10 +133,31 @@ for (const textSize of [100, 125, 150]) {
     expect(Date.now() - started, 'the garment showed only once the app had arrived').toBeLessThan(
       HOLD_SCRIPTS_MS,
     )
+    // Wait for in-flight webfonts to finish loading and index.html's `loadingdone` recut to settle
+    // while the app's scripts are still held back. Check each FontFace rather than awaiting
+    // `document.fonts.ready` or `document.fonts.status`, which stay pending/loading while the
+    // held module script keeps the document unfinished in Firefox/WebKit.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const faces = [...document.fonts]
+            return (
+              faces.some((f) => f.status === 'loaded') && faces.every((f) => f.status !== 'loading')
+            )
+          }),
+        { timeout: FIRST_SCREEN_MS, intervals: [50] },
+      )
+      .toBe(true)
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    )
+    expect(
+      await page.locator('[data-first-screen]').count(),
+      'the app took over before the first-screen fonts settled',
+    ).toBe(1)
     // From here only the hand-over counts: the fonts are in and the first screen has settled.
-    await page.evaluate(async () => {
-      await document.fonts.ready
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    await page.evaluate(() => {
       ;(window as unknown as { __seen: { heights: number[] } }).__seen.heights = []
     })
     const before = await boxes(page)
