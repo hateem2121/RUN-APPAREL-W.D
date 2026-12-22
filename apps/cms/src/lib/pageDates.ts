@@ -86,7 +86,6 @@ const RU_TRIM_DESCRIPTIONS = '2026-12-12T13:20:48+00:00'
 /** Russian B2B search titles and descriptions across six .ru.ts modules (#727, commit 73be17b2). */
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
 const WAVE_1_PRODUCT_LINES = '2026-12-19T08:42:10+05:00'
-const WAVE_1_MAIN_MERGE = '2026-12-19T11:49:38+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 15 Dec 2026: added AREA_SERVED_RU in companyFacts.ru.ts for Russian Organization JSON-LD;
