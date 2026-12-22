@@ -59,7 +59,8 @@ export async function serveAsLiveSite(context: BrowserContext, localOrigin: stri
     localNames.reduce((out, name) => out.split(name).join(LIVE_ORIGIN), text)
 
   /*
-   * ⚠️ BLOCK TEARDOWN BEACONS IN-BROWSER (PostHog project 559300 audit, 19–20 Dec 2026).
+   * ⚠️ BLOCK TEARDOWN BEACONS IN-BROWSER (22 Dec 2026: PostHog held 660
+   * `inquiry_sent` in 30 days, nearly all from our own tests).
    * When Playwright closes a page, `page.route` and `context.route` detach before `pagehide`
    * runs `flushPostHogBeacon` (packages/shared/src/consent.ts), so `navigator.sendBeacon` and
    * `keepalive: true` `fetch` calls to `/rw/capture/` escaped to production `wear-run.com`.

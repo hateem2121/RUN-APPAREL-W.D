@@ -331,8 +331,8 @@ export function extractInquiryAttribution(
   const utmMedium = cleanSingleLine(raw.utmMedium, ATTRIBUTION_MAX_LENGTHS.utmMedium)
   const utmCampaign = cleanSingleLine(raw.utmCampaign, ATTRIBUTION_MAX_LENGTHS.utmCampaign)
   // No landing page means no source was recorded (the visitor declined, or never accepted): the
-  // channel stays empty rather than read as 'Direct' (owner, 19 Dec 2026). An accepted capture
-  // always records the landing page.
+  // channel stays empty rather than read as 'Direct' (owner, 19 Dec 2026). An accepted
+  // capture records it on a fresh arrival only, never after a reload, Back or a hop inside the site.
   const acquisitionChannel = landingPage
     ? deriveAcquisitionChannel({ utmSource, utmMedium, referrerDomain })
     : undefined

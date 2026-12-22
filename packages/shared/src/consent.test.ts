@@ -1551,20 +1551,27 @@ describe('lead events reach PostHog after Accept, and only those', () => {
     expect(timers).toHaveLength(0)
   })
 
-  it('a lead made before the trackers start reaches PostHog once array.js initializes', () => {
-    const seen: Array<[string, Record<string, unknown>]> = []
+  it('a lead made before the trackers start reaches PostHog once array.js initializes, still by sendBeacon', () => {
+    const seen: Array<[string, Record<string, unknown>, unknown]> = []
     const timers: Array<() => void> = []
     const { win, scripts } = fakeWindow()
     win.setTimeout = (fn: () => void) => timers.push(fn)
     startTrackers(win)
+    loaderTiming(win, 'curtain', 1200, 'ready')
     trackerEvent(win, 'inquiry_sent')
     expect(seen).toEqual([])
     while (timers.length > 0) timers.shift()?.()
     win.posthog = {
-      capture: (name: string, props: Record<string, unknown>) => seen.push([name, props]),
+      capture: (name: string, props: Record<string, unknown>, options?: unknown) =>
+        seen.push([name, props, options]),
     }
     scripts[1]?.onload?.()
-    expect(seen).toEqual([['inquiry_sent', {}]])
+    // The page may already be leaving when array.js lands, so the queue keeps the lead's transport,
+    // and an event that is no lead keeps none.
+    expect(seen).toEqual([
+      ['loader_timing', { loader: 'curtain', shown_ms: 1200, reason: 'ready' }, undefined],
+      ['inquiry_sent', {}, { transport: 'sendBeacon' }],
+    ])
   })
 })
 

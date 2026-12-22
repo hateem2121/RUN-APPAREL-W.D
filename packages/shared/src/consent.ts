@@ -870,8 +870,9 @@ function isFreshArrival(win: TrackerWindow): boolean {
 /**
  * The visit's source (landing path, external referrer, UTM parameters), kept in `sessionStorage`
  * under one name for the website and the garment pages. ⚠️ CALL ONLY AFTER ACCEPT. The ONE writer of
- * that record (22 Dec 2026): two writers with their own field names erased each other's half. Returns
- * nothing after a Decline in this page, so a later Accept records no source, never a guessed one.
+ * that record (22 Dec 2026): the website and the garment pages each kept their own, under two names, so
+ * neither saw the other's visit. Returns nothing after a Decline in this page, so a later Accept
+ * records no source, never a guessed one.
  */
 export function captureVisitSource(win: TrackerWindow): Record<string, string> {
   const attribution = readStoredAttribution(win)
@@ -1071,6 +1072,21 @@ function posthogCaptureFn(win: TrackerWindow): PostHogCaptureFn | null {
   return typeof capture === 'function' ? (capture as PostHogCaptureFn).bind(posthog) : null
 }
 
+/**
+ * Hand one event to PostHog. A lead or an Ask click may be the last thing on the page, so it goes by
+ * `sendBeacon`, which outlives the page; PostHog's own batch may not. `transport` is read by PostHog's
+ * own script (array.js 1.467.4, read live 22 Dec 2026).
+ */
+function sendCapture(
+  capture: PostHogCaptureFn,
+  name: string,
+  props: Record<string, unknown>,
+  beacon: boolean | undefined,
+): void {
+  if (beacon) capture(name, props, { transport: 'sendBeacon' })
+  else capture(name, props)
+}
+
 /** Flush queued PostHog events once `array.js` has initialized `posthog.capture`. */
 function flushPostHogQueue(win: TrackerWindow): void {
   const posthog = win.posthog as
@@ -1092,7 +1108,8 @@ function flushPostHogQueue(win: TrackerWindow): void {
     if (entry.sent) continue
     entry.sent = true
     try {
-      capture(entry.name, hasAttribution ? { ...attribution, ...entry.props } : entry.props)
+      const props = hasAttribution ? { ...attribution, ...entry.props } : entry.props
+      sendCapture(capture, entry.name, props, entry.beacon)
     } catch {
       /* never let a third-party tracker failure drop remaining events or skip clearing the queue */
     }
@@ -1244,12 +1261,7 @@ function posthogCapture(
   if (capture) {
     flushPostHogQueue(win)
     try {
-      // `transport` is read by PostHog's own script (array.js 1.467.4, read live 22 Dec 2026).
-      if (beacon) {
-        capture(name, props, { transport: 'sendBeacon' })
-      } else {
-        capture(name, props)
-      }
+      sendCapture(capture, name, props, beacon)
     } catch {
       /* never let a third-party tracker failure crash callers */
     }
