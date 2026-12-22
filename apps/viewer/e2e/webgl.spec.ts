@@ -1517,6 +1517,40 @@ test('over the 3D model the dot and ring step aside for the grab hand (F4)', asy
  * Since 17 Dec 2026 (theme B) a plain wheel scrolls the page on purpose, so the zoom here is
  * Ctrl + wheel, which is also what a trackpad pinch sends: it must zoom at the very centre too.
  */
+test('+ and − zoom the garment, quick presses add up, and FRONT brings it home', async ({
+  page,
+}) => {
+  await page.goto('/n001/wine')
+  const model = page.locator('model-viewer')
+  await expect
+    .poll(() => model.evaluate((element) => (element as unknown as { loaded: boolean }).loaded), {
+      timeout: 30000,
+    })
+    .toBe(true)
+  const fov = () =>
+    model.evaluate((element) =>
+      (element as unknown as { getFieldOfView: () => number }).getFieldOfView(),
+    )
+  const zoomIn = page.getByRole('button', { name: 'Zoom in' })
+  const home = await fov()
+  await zoomIn.click()
+  await expect.poll(fov, 'one press of + did not zoom').toBeLessThan(home * 0.95)
+  await page.waitForTimeout(800)
+  const one = await fov()
+  await page.getByRole('button', { name: 'front', exact: true }).click()
+  await expect.poll(async () => Math.abs((await fov()) - home)).toBeLessThan(0.5)
+
+  // Three presses inside one glide: each starts from the last goal, not from the pose in flight.
+  await zoomIn.evaluate((button) => {
+    for (let i = 0; i < 3; i += 1) (button as HTMLButtonElement).click()
+  })
+  await expect.poll(fov, 'quick presses did not add up').toBeLessThan(one * 0.95)
+  await page.waitForTimeout(800)
+  const three = await fov()
+  await page.getByRole('button', { name: 'Zoom out' }).click()
+  await expect.poll(fov, '− did not zoom out').toBeGreaterThan(three * 1.05)
+})
+
 test('Ctrl + wheel at the very centre of the garment zooms it, and never scrolls the page', async ({
   page,
 }) => {

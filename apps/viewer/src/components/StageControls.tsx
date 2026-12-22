@@ -9,6 +9,7 @@ interface StageControlsProps {
   /** The view currently framed, or null once the visitor has orbited by hand. */
   activeView: CameraView | null
   onSelect: (view: CameraView) => void
+  onZoom: (direction: 'in' | 'out') => void
   /**
    * True while there is no model to point a camera at — the whole download. That
    * was ~23s on 4G when garments were ~27 MB; live GLBs measure 1.8-7.8 MB since
@@ -29,15 +30,21 @@ interface StageControlsProps {
   extra?: ReactNode
 }
 
+/** − and +, in the order a visitor reads them; drawn as text, named for a screen reader. */
+const ZOOM_STEPS = [
+  ['out', '−'],
+  ['in', '+'],
+] as const
+
 /**
- * FRONT / BACK / SIDE and HD IMAGE in a row BENEATH the canvas rather than a pill on top of
+ * FRONT / BACK / SIDE, − / + and HD IMAGE in a row BENEATH the canvas rather than a pill on top of
  * the garment.
  *
- * ⚠️ NO STEP BUTTONS (owner, 17 Dec 2026, theme B of the visual audit). Zoom −/+, reset and a
- * ✥ Move tray of "Hold to rotate" and pan pads sat here from #877; PostHog showed angry taps on
- * them, because one tap turned the garment about a third of what a visitor expected. The
- * one-finger route WCAG 2.2 SC 2.5.1 and 2.5.7 ask for is FRONT / BACK / SIDE here and the HD
- * IMAGE view's own zoom and pan buttons (`HdImageDialog.tsx`).
+ * ⚠️ ONLY − AND + CAME BACK (owner, 22 Dec 2026). Zoom, reset and a ✥ Move tray of rotate and pan
+ * pads sat here from #877 until 17 Dec (theme B of the visual audit): PostHog showed angry taps,
+ * because one tap turned the garment about a third of what a visitor expected. Turning has
+ * FRONT / BACK / SIDE; zooming had no way without a pinch or Ctrl and a wheel, which WCAG 2.2
+ * SC 2.5.1 asks for. Do not add the rotate or pan pads again without asking him.
  *
  * ⚠️ WHY IT MOVED, measured on the live site 2026-08-17. This was
  * `position: absolute; bottom: 16px` inside `.stage__canvas`, and the garment
@@ -50,6 +57,7 @@ interface StageControlsProps {
 export function StageControls({
   activeView,
   onSelect,
+  onZoom,
   disabled,
   showCameras = true,
   extra = null,
@@ -72,6 +80,22 @@ export function StageControls({
               onClick={() => onSelect(view)}
             >
               {w.cameraViews[view]}
+            </button>
+          ))}
+        </div>
+      )}
+      {showCameras && (
+        <div className="stage__views" role="group" aria-label={w.zoomControls}>
+          {ZOOM_STEPS.map(([direction, sign]) => (
+            <button
+              key={direction}
+              type="button"
+              className="camera-btn camera-btn--zoom"
+              aria-label={direction === 'in' ? w.zoomIn : w.zoomOut}
+              disabled={disabled}
+              onClick={() => onZoom(direction)}
+            >
+              <span aria-hidden="true">{sign}</span>
             </button>
           ))}
         </div>

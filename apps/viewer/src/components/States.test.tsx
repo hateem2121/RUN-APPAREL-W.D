@@ -359,6 +359,30 @@ describe('CrashedState', () => {
     expect(reload).not.toHaveBeenCalled()
   })
 
+  it('tells the team which garment a failed scan was for, by email and WhatsApp', () => {
+    window.history.replaceState({}, '', '/products/rxps/wine')
+    try {
+      const messages = () =>
+        [...host.querySelectorAll<HTMLAnchorElement>('a[href^="mailto:"], a[href*="wa.me"]')].map(
+          (link) => decodeURIComponent(link.href),
+        )
+      for (const screen of [
+        <UnavailableState key="gone" />,
+        <UnreachableState key="down" reason="server" onRetry={() => {}} />,
+        <CrashedState key="crash" />,
+      ]) {
+        render(screen)
+        expect(messages()).toHaveLength(2)
+        for (const message of messages()) {
+          expect(message).toContain('rxps')
+          expect(message).toContain('wine')
+        }
+      }
+    } finally {
+      window.history.replaceState({}, '', '/')
+    }
+  })
+
   it('names a page error in the enquiry, not a dead QR tag', () => {
     render(<CrashedState />)
     const mailto = host.querySelector<HTMLAnchorElement>('a[href^="mailto:"]')?.href ?? ''
