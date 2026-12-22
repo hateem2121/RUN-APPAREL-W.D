@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   AHREFS_ANALYTICS_KEY,
+  ATTRIBUTION_STORAGE_KEY,
   acceptTrackers,
   APOLLO_APP_ID,
   CONSENT_COPY,
   CONSENT_STORAGE_KEY,
   cancelTrackers,
+  captureVisitSource,
   declineTrackers,
   deferTrackers,
   effectiveConsent,
@@ -38,6 +40,7 @@ import {
   TEMPLATE_DOWNLOADED_EVENT,
   trackerEvent,
   writeConsent,
+  noteLanding,
 } from './consent'
 
 /** A Storage that behaves like the browser's, small enough to read in one glance. */
@@ -1002,6 +1005,13 @@ describe('starting the trackers 3 s after Accept, one per quiet moment', () => {
     trackerEvent(lead.win, 'contact_click', { method: 'whatsapp' })
     lead.goIdle()
     expect(lead.scripts).toHaveLength(1)
+
+    const askLead = idleWindow()
+    deferTrackers(askLead.win)
+    startTrackers(askLead.win)
+    trackerEvent(askLead.win, 'ask_about_garment', { garment_code: 'R-SNP', colour: 'Wine' })
+    askLead.goIdle()
+    expect(askLead.scripts).toHaveLength(1)
   })
 
   it('keeps the order: consent default is queued before config, after the wait too', () => {
@@ -1122,6 +1132,7 @@ describe('starting the trackers 3 s after Accept, one per quiet moment', () => {
     ['inquiry_sent', {}],
     ['contact_click', { method: 'whatsapp', place: 'hero' }],
     [TEMPLATE_DOWNLOADED_EVENT, { template: 'tech-pack' }],
+    ['ask_about_garment', { garment_code: 'R-SNP', colour: 'Wine' }],
   ] as const)(
     'after Accept, a queued lead event (%s) boots trackers at once instead of waiting for TRACKERS_DELAY_MS',
     (eventName, params) => {
@@ -1167,6 +1178,13 @@ describe('starting the trackers 3 s after Accept, one per quiet moment', () => {
     trackerEvent(fresh.win, 'inquiry_sent')
     trackerEvent(fresh.win, 'contact_click', { method: 'whatsapp', place: 'hero' })
     trackerEvent(fresh.win, TEMPLATE_DOWNLOADED_EVENT, { template: 'tech-pack' })
+    trackerEvent(fresh.win, 'ask_about_garment', { garment_code: 'R-SNP', colour: 'Wine' })
+    trackerEvent(fresh.win, 'spec_sheet_printed', { garment_code: 'R-SNP', colour: 'Wine' })
+    trackerEvent(fresh.win, 'garment_link_shared', {
+      garment_code: 'R-SNP',
+      colour: 'Wine',
+      method: 'share',
+    })
     fresh.settle()
     expect(fresh.scripts).toHaveLength(0)
     expect(fresh.win.dataLayer).toBeUndefined()
@@ -1294,6 +1312,8 @@ describe('the Meta Pixel', () => {
     trackerEvent(win, 'contact_click', { method: 'email' })
     for (const other of [
       'ask_about_garment',
+      'spec_sheet_printed',
+      'garment_link_shared',
       'job_application_sent',
       'garment_3d_engaged',
       'page_view',
@@ -1436,14 +1456,18 @@ describe('loaderTiming: how long a loading screen showed, after Accept only (12 
  * event leaking into it, or a lead made before the trackers start and lost in their queue.
  */
 describe('lead events reach PostHog after Accept, and only those', () => {
-  type Captured = Array<[string, Record<string, unknown>]>
+  type Captured = Array<[string, Record<string, unknown>, Record<string, unknown> | undefined]>
   const started = (seen: Captured) => {
     const timers: Array<() => void> = []
     const win = {
       runTrackersStarted: true,
       setTimeout: (fn: () => void) => timers.push(fn),
       posthog: {
-        capture: (name: string, props: Record<string, unknown>) => seen.push([name, props]),
+        capture: (
+          name: string,
+          props: Record<string, unknown>,
+          options?: Record<string, unknown>,
+        ) => seen.push([name, props, options]),
       },
       dataLayer: [] as unknown[],
       document: { createElement: () => ({}), head: { appendChild: () => {} } },
@@ -1463,7 +1487,7 @@ describe('lead events reach PostHog after Accept, and only those', () => {
     )
   })
 
-  it('sends each lead and viewer garment event to PostHog with only its own small values', () => {
+  it('sends each lead and viewer garment event to PostHog with sendBeacon transport and only its own small values', () => {
     const seen: Captured = []
     const { win } = started(seen)
     trackerEvent(win, 'inquiry_sent')
@@ -1476,11 +1500,35 @@ describe('lead events reach PostHog after Accept, and only those', () => {
     })
     trackerEvent(win, 'ask_about_garment', { garment_code: 'R-SNP', colour: 'Wine' })
     expect(seen).toEqual([
-      ['inquiry_sent', {}],
-      ['contact_click', { method: 'whatsapp', place: 'hero' }],
-      [TEMPLATE_DOWNLOADED_EVENT, { template: 'tech-pack' }],
-      ['garment_3d_engaged', { garment_code: 'R-SNP', colour: 'Wine', trigger: 'dwell' }],
-      ['ask_about_garment', { garment_code: 'R-SNP', colour: 'Wine' }],
+      ['inquiry_sent', {}, { transport: 'sendBeacon' }],
+      ['contact_click', { method: 'whatsapp', place: 'hero' }, { transport: 'sendBeacon' }],
+      [TEMPLATE_DOWNLOADED_EVENT, { template: 'tech-pack' }, { transport: 'sendBeacon' }],
+      [
+        'garment_3d_engaged',
+        { garment_code: 'R-SNP', colour: 'Wine', trigger: 'dwell' },
+        { transport: 'sendBeacon' },
+      ],
+      ['ask_about_garment', { garment_code: 'R-SNP', colour: 'Wine' }, { transport: 'sendBeacon' }],
+    ])
+  })
+
+  it('Decline forgets where the page load began, so a later Accept finds no source', () => {
+    const page = { location: { pathname: '/', search: '?utm_source=google' }, document: {} }
+    const win = page as unknown as TrackerWindow
+    noteLanding(win)
+    expect(win.runLanding).toEqual({ path: '/', search: '?utm_source=google' })
+    cancelTrackers(win)
+    noteLanding(win)
+    expect(win.runLanding).toBeNull()
+    expect(captureVisitSource(win)).toEqual({})
+  })
+
+  it('omits sendBeacon transport for non-beacon events like loaderTiming', () => {
+    const seen: Captured = []
+    const { win } = started(seen)
+    loaderTiming(win, 'garment_opening', 1200, 'ready')
+    expect(seen).toEqual([
+      ['loader_timing', { loader: 'garment_opening', shown_ms: 1200, reason: 'ready' }, undefined],
     ])
   })
 
@@ -1504,7 +1552,7 @@ describe('lead events reach PostHog after Accept, and only those', () => {
   })
 
   it('a lead made before the trackers start reaches PostHog once array.js initializes', () => {
-    const seen: Captured = []
+    const seen: Array<[string, Record<string, unknown>]> = []
     const timers: Array<() => void> = []
     const { win, scripts } = fakeWindow()
     win.setTimeout = (fn: () => void) => timers.push(fn)
@@ -1917,9 +1965,77 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     expect(restrictedProps.$referring_domain).toBe('chatgpt.com')
     expect(restrictedProps.utm_source).toBe('newsletter')
 
-    // Decline / cancelTrackers clears sessionStorage attribution.
+    // Decline / cancelTrackers clears sessionStorage attribution, and forgets the landing (below).
     cancelTrackers(nextPage.win)
     expect(session.length).toBe(0)
+  })
+
+  it('records sanitized landingPage in ATTRIBUTION_STORAGE_KEY without altering PostHog register_for_session, and skips mid-session internal hops', () => {
+    expect(ATTRIBUTION_STORAGE_KEY).toBe('run-attribution')
+
+    // Viewer landing with UTMs records landingPage + PostHog fields under run-attribution.
+    const session = fakeStorage()
+    const viewer = beaconWindow({
+      hostname: 'wear-run.com',
+      href: 'https://wear-run.com/products/rxps/wine?utm_source=chatgpt.com',
+      pathname: '/products/rxps/wine?utm_source=chatgpt.com#top',
+    })
+    viewer.win.sessionStorage = session
+    viewer.win.localStorage = acceptedStore()
+    viewer.win.document.referrer = 'https://chatgpt.com/c/123'
+    startTrackers(viewer.win)
+    expect(JSON.parse(session.getItem(ATTRIBUTION_STORAGE_KEY) ?? '{}')).toEqual({
+      landingPage: '/products/rxps/wine',
+      $referrer: 'https://chatgpt.com/c/123',
+      $referring_domain: 'chatgpt.com',
+      $initial_referring_domain: 'chatgpt.com',
+      utm_source: 'chatgpt.com',
+    })
+    while (viewer.timers.length > 0) viewer.timers.shift()?.()
+    const phQueue = viewer.win.posthog as unknown[]
+    expect(phQueue).toContainEqual([
+      'register_for_session',
+      {
+        $referrer: 'https://chatgpt.com/c/123',
+        $referring_domain: 'chatgpt.com',
+        $initial_referring_domain: 'chatgpt.com',
+        utm_source: 'chatgpt.com',
+      },
+    ])
+
+    // Direct landing on a garment page stores landingPage alone and does not register empty PostHog props.
+    const directSession = fakeStorage()
+    const directViewer = beaconWindow({
+      hostname: 'wear-run.com',
+      href: 'https://wear-run.com/products/rxps/wine',
+      pathname: '/products/rxps/wine',
+    })
+    directViewer.win.sessionStorage = directSession
+    directViewer.win.localStorage = acceptedStore()
+    directViewer.win.document.referrer = ''
+    startTrackers(directViewer.win)
+    expect(JSON.parse(directSession.getItem(ATTRIBUTION_STORAGE_KEY) ?? '{}')).toEqual({
+      landingPage: '/products/rxps/wine',
+    })
+    while (directViewer.timers.length > 0) directViewer.timers.shift()?.()
+    const directPhQueue = directViewer.win.posthog as unknown[]
+    expect(
+      directPhQueue.some((entry) => Array.isArray(entry) && entry[0] === 'register_for_session'),
+    ).toBe(false)
+
+    // Delayed consent after an internal cross-app hop (viewer -> /contact, no UTMs, internal referrer)
+    // must NOT write /contact as landingPage.
+    const midSession = fakeStorage()
+    const delayedContact = beaconWindow({
+      hostname: 'wear-run.com',
+      href: 'https://wear-run.com/contact',
+      pathname: '/contact',
+    })
+    delayedContact.win.sessionStorage = midSession
+    delayedContact.win.localStorage = acceptedStore()
+    delayedContact.win.document.referrer = 'https://wear-run.com/products/rxps/wine'
+    startTrackers(delayedContact.win)
+    expect(midSession.getItem(ATTRIBUTION_STORAGE_KEY)).toBeNull()
   })
 
   it('never sends beacons from automated browsers (navigator.webdriver or HeadlessChrome / Chrome-Lighthouse)', () => {

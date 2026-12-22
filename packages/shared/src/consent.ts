@@ -386,6 +386,9 @@ export interface TrackerWindow {
   runPostHogFlushBound?: boolean
   /** Ephemeral external referrer and UTM attribution captured on entry after consent. */
   runAttribution?: Record<string, string>
+  /** Where this page load began, in page memory only (`noteLanding`); null once a Decline forgot it. */
+  runLanding?: { path: string; search: string } | null
+  performance?: { getEntriesByType?(type: 'navigation'): readonly { type?: string }[] }
   /** Ephemeral fallback UUIDs for first-time accepter exit beacons before `array.js` persists IDs. */
   runPostHogFallbackId?: { distinctId: string; sessionId: string }
   /** Absent in some browsers, and in a test that does not care. */
@@ -527,7 +530,7 @@ export function posthogConfig(hostname: string | undefined): Record<string, unkn
  */
 export function startTrackers(win: TrackerWindow): void {
   if (win.runTrackersStarted || win.runTrackersPending) return
-  captureAttribution(win)
+  captureVisitSource(win)
 
   // ⚠️ 3 SECONDS, THEN ONE TRACKER PER QUIET MOMENT (4 Nov 2026). Waiting only for the first idle
   // moment (#312) moved nothing: the page is quiet 0.1-0.2 s after the tap, and each tracker's
@@ -605,6 +608,7 @@ export function releaseTrackers(win: TrackerWindow): void {
 export function cancelTrackers(win: TrackerWindow): void {
   delete win.runTrackersPending
   delete win.runAttribution
+  win.runLanding = null
   delete win.runPostHogFallbackId
   if (win.runPostHogQueue) win.runPostHogQueue.length = 0
   try {
@@ -786,17 +790,49 @@ export function loaderTiming(
 
 const POSTHOG_CAPTURE_PATH = `${POSTHOG_PROXY_PATH}/capture/`
 const POSTHOG_STORAGE_KEY = `ph_${POSTHOG_PROJECT_TOKEN}_posthog`
-const ATTRIBUTION_STORAGE_KEY = 'run-attribution'
+export const ATTRIBUTION_STORAGE_KEY = 'run-attribution'
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as const
+const POSTHOG_ATTRIBUTION_KEYS = [
+  '$referrer',
+  '$referring_domain',
+  '$initial_referring_domain',
+  ...UTM_KEYS,
+] as const
 const AUTOMATION_UA_RE = new RegExp(AUTOMATION_UA)
 
-type PostHogCaptureFn = (name: string, props: Record<string, unknown>) => void
+type PostHogCaptureFn = (
+  name: string,
+  props: Record<string, unknown>,
+  options?: { transport?: 'sendBeacon' },
+) => void
 
 function isInternalReferrerHost(refHost: string, currentHost: string | undefined): boolean {
   const host = refHost.toLowerCase()
-  if (host === LIVE_HOSTNAME || host.endsWith(`.${LIVE_HOSTNAME}`)) return true
+  if (
+    host === LIVE_HOSTNAME ||
+    host.endsWith(`.${LIVE_HOSTNAME}`) ||
+    host === 'wear-run.help' ||
+    host.endsWith('.wear-run.help')
+  ) {
+    return true
+  }
   if (currentHost && host === currentHost.toLowerCase()) return true
   return false
+}
+
+function sanitizeAttributionPathname(raw: string | undefined): string {
+  if (!raw) return ''
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: deliberately stripping ASCII control bytes from untrusted input
+  const path = (raw.split(/[?#]/, 1)[0] ?? '').replace(/[\u0000-\u001f\u007f\\]/g, '').trim()
+  return path.startsWith('/') && !path.startsWith('//') ? path.slice(0, 240) : ''
+}
+
+function posthogAttribution(raw: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const key of POSTHOG_ATTRIBUTION_KEYS) {
+    if (raw[key]) out[key] = raw[key]
+  }
+  return out
 }
 
 function readStoredAttribution(win: TrackerWindow): Record<string, string> {
@@ -816,12 +852,38 @@ function readStoredAttribution(win: TrackerWindow): Record<string, string> {
 }
 
 /**
- * Capture initial external referrer and UTM query parameters into ephemeral `sessionStorage`
- * (after consent only) before internal navigation overwrites `document.referrer` with `wear-run.com`.
+ * Remember the address this page load began at, before the page changes it: a colour tap rewrites a
+ * garment page's address without its `utm_…`, and the website moves between pages without a reload.
+ * ⚠️ PAGE MEMORY ONLY. Nothing is stored before Accept; `captureVisitSource` reads it after.
  */
-function captureAttribution(win: TrackerWindow): Record<string, string> {
+export function noteLanding(win: TrackerWindow): void {
+  if (win.runLanding !== undefined) return
+  win.runLanding = { path: win.location?.pathname ?? '', search: win.location?.search ?? '' }
+}
+
+/** Was this page opened by a link, a typed address or an app, not reloaded or restored by Back? */
+function isFreshArrival(win: TrackerWindow): boolean {
+  const type = win.performance?.getEntriesByType?.('navigation')?.[0]?.type
+  return type === undefined || type === 'navigate'
+}
+
+/**
+ * The visit's source (landing path, external referrer, UTM parameters), kept in `sessionStorage`
+ * under one name for the website and the garment pages. ⚠️ CALL ONLY AFTER ACCEPT. The ONE writer of
+ * that record (22 Dec 2026): two writers with their own field names erased each other's half. Returns
+ * nothing after a Decline in this page, so a later Accept records no source, never a guessed one.
+ */
+export function captureVisitSource(win: TrackerWindow): Record<string, string> {
   const attribution = readStoredAttribution(win)
+  // The first arrival is the visit's source: a record already kept is never added to, or a later
+  // arrival in the same tab would mix two visits into a channel that never happened.
+  if (Object.keys(attribution).length > 0 || win.runLanding === null) {
+    win.runAttribution = posthogAttribution(attribution)
+    return attribution
+  }
   let changed = false
+  let internalReferrer = false
+  let hasUrlUtm = false
   const UrlCtor = (
     globalThis as {
       URL?: new (
@@ -839,31 +901,30 @@ function captureAttribution(win: TrackerWindow): Record<string, string> {
     }
   ).URLSearchParams
 
-  if (
-    !attribution.$referrer &&
-    typeof win.document.referrer === 'string' &&
-    win.document.referrer
-  ) {
+  if (typeof win.document.referrer === 'string' && win.document.referrer) {
     try {
       const refUrl = UrlCtor ? new UrlCtor(win.document.referrer) : undefined
       if (
         refUrl &&
         (refUrl.protocol === 'https:' || refUrl.protocol === 'http:') &&
-        refUrl.hostname &&
-        !isInternalReferrerHost(refUrl.hostname, win.location?.hostname)
+        refUrl.hostname
       ) {
-        attribution.$referrer = win.document.referrer
-        attribution.$referring_domain = refUrl.hostname
-        attribution.$initial_referring_domain = refUrl.hostname
-        changed = true
+        if (isInternalReferrerHost(refUrl.hostname, win.location?.hostname)) {
+          internalReferrer = true
+        } else {
+          attribution.$referrer = win.document.referrer
+          attribution.$referring_domain = refUrl.hostname
+          attribution.$initial_referring_domain = refUrl.hostname
+          changed = true
+        }
       }
     } catch {
       /* invalid referrer URL */
     }
   }
 
-  let search = typeof win.location?.search === 'string' ? win.location.search : ''
-  if (!search && win.location?.href && UrlCtor) {
+  let search = win.runLanding?.search ?? win.location?.search ?? ''
+  if (!search && !win.runLanding && win.location?.href && UrlCtor) {
     try {
       search = new UrlCtor(win.location.href).search
     } catch {
@@ -874,9 +935,9 @@ function captureAttribution(win: TrackerWindow): Record<string, string> {
     try {
       const params = new SearchParamsCtor(search)
       for (const key of UTM_KEYS) {
-        if (attribution[key]) continue
         const value = params.get(key)?.trim()
         if (value) {
+          hasUrlUtm = true
           attribution[key] = value
           changed = true
         }
@@ -886,7 +947,20 @@ function captureAttribution(win: TrackerWindow): Record<string, string> {
     }
   }
 
-  win.runAttribution = attribution
+  // The landing page is what makes a visit with no other sign "Direct", so it is kept only for a real
+  // arrival. A page reached from inside the site, reloaded, or restored by Back has lost where the
+  // visit came from: no source, never a guessed "Direct" (owner, 19 Dec 2026).
+  if (hasUrlUtm || attribution.$referrer || (!internalReferrer && isFreshArrival(win))) {
+    const landingPage = sanitizeAttributionPathname(
+      win.runLanding?.path || posthogPathname(win.location),
+    )
+    if (landingPage) {
+      attribution.landingPage = landingPage
+      changed = true
+    }
+  }
+
+  win.runAttribution = posthogAttribution(attribution)
   if (changed && Object.keys(attribution).length > 0) {
     try {
       win.sessionStorage?.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(attribution))
@@ -915,10 +989,11 @@ function readAttribution(win: TrackerWindow): Record<string, string> {
   }
   const stored = readStoredAttribution(win)
   if (Object.keys(stored).length > 0) {
-    win.runAttribution = stored
-    return stored
+    const ph = posthogAttribution(stored)
+    win.runAttribution = ph
+    return ph
   }
-  return captureAttribution(win)
+  return posthogAttribution(captureVisitSource(win))
 }
 
 function generateBeaconUuid(win: TrackerWindow): string | undefined {
@@ -1169,7 +1244,12 @@ function posthogCapture(
   if (capture) {
     flushPostHogQueue(win)
     try {
-      capture(name, props)
+      // `transport` is read by PostHog's own script (array.js 1.467.4, read live 22 Dec 2026).
+      if (beacon) {
+        capture(name, props, { transport: 'sendBeacon' })
+      } else {
+        capture(name, props)
+      }
     } catch {
       /* never let a third-party tracker failure crash callers */
     }
@@ -1191,14 +1271,15 @@ export const TEMPLATE_DOWNLOADED_EVENT = 'template_downloaded'
 
 /**
  * Lead events that skip the rest of `TRACKERS_DELAY_MS` when they fire after Accept while trackers
- * are still waiting: a buyer who just sent an inquiry, tapped WhatsApp/phone/email, or requested a
- * template may leave the page before 3 s elapses. Still strictly after Accept (`runTrackersPending`
- * is only set by `startTrackers`).
+ * are still waiting: a buyer who just sent an inquiry, tapped WhatsApp/phone/email, requested a
+ * template, or clicked Ask about this garment may leave the page before 3 s elapses. Still strictly
+ * after Accept (`runTrackersPending` is only set by `startTrackers`).
  */
 const IMMEDIATE_BOOT_EVENTS: readonly string[] = [
   'inquiry_sent',
   'contact_click',
   TEMPLATE_DOWNLOADED_EVENT,
+  'ask_about_garment',
 ]
 
 /**
