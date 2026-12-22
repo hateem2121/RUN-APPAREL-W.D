@@ -52,8 +52,14 @@ type FindResult = { docs: Record<string, unknown>[]; hasNextPage?: boolean }
  * build.
  */
 const logger = () => ({ warn: vi.fn(), error: vi.fn(), info: vi.fn() })
-const reqWith = (over: { find?: (args: FindArgs) => Promise<FindResult> } = {}) => ({
-  payload: { logger: logger(), find: over.find ?? makeFind([]) },
+const reqWith = (
+  over: { find?: (args: FindArgs) => Promise<FindResult>; logo?: unknown } = {},
+) => ({
+  payload: {
+    logger: logger(),
+    find: over.find ?? makeFind([]),
+    findGlobal: vi.fn(async () => ({ logo: over.logo ?? null })),
+  },
 })
 const makeFind = (docs: ProductDoc[]) =>
   vi.fn(async (_args: FindArgs): Promise<FindResult> => ({ docs }))
@@ -136,6 +142,12 @@ describe('Media.beforeDelete — the hole that left a live product with an empty
   it('allows the delete when nothing published references it', async () => {
     const req = reqWith({ find: makeFind([]) })
     await expect(mediaDelete({ id: 42, req })).resolves.toBeUndefined()
+  })
+
+  it('refuses to delete the site logo, whether it comes as an id or as the whole file', async () => {
+    for (const logo of [42, { id: 42 }])
+      await expect(mediaDelete({ id: 42, req: reqWith({ logo }) })).rejects.toThrow(/site logo/)
+    await expect(mediaDelete({ id: 41, req: reqWith({ logo: 42 }) })).resolves.toBeUndefined()
   })
 
   it('names every product and tells the owner what to do instead', async () => {
