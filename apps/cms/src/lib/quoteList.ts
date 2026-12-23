@@ -37,8 +37,10 @@ const read = () => {
 export function toggleQuote(pair: string) {
   picked = toggled(read(), pair)
   const { pathname, search } = window.location
+  // `null`, not `history.state`: Next's own state in it makes the router ignore the call and write its
+  // old address back, and in Safari's engine Back then opened an empty list (e2e, 23 Dec 2026).
   window.history.replaceState(
-    window.history.state,
+    null,
     '',
     picked.length > 0 ? `${MARK}${picked.join(',')}` : `${pathname}${search}`,
   )
