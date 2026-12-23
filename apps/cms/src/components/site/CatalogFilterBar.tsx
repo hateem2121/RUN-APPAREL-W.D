@@ -137,6 +137,7 @@ export function CatalogFilterBar({
         } else {
           snapshot.linkEl.setAttribute('data-empty', snapshot.initialEmpty)
         }
+        snapshot.linkEl.setAttribute('href', `#${snapshot.slug}`)
         continue
       }
       const group = document.getElementById(snapshot.slug)
@@ -145,9 +146,12 @@ export function CatalogFilterBar({
         : 0
       if (snapshot.countEl) snapshot.countEl.textContent = String(visible)
       if (visible === 0) {
+        // Its group is hidden, so there is nowhere to jump: no link, as the glossary's letters do.
         snapshot.linkEl.setAttribute('data-empty', 'true')
+        snapshot.linkEl.removeAttribute('href')
       } else {
         snapshot.linkEl.removeAttribute('data-empty')
+        snapshot.linkEl.setAttribute('href', `#${snapshot.slug}`)
       }
     }
 
@@ -160,6 +164,17 @@ export function CatalogFilterBar({
     setQuery('')
     setSelectedSports([])
     setSelectedAudiences([])
+  }
+
+  /**
+   * "Clear filters" and "Show all garments" leave the page when pressed, and took a keyboard user's
+   * place with them (live, 23 Dec 2026). The focus goes to the bar, or to the button that opens it
+   * while a phone keeps it folded; never to the search box, which would open a phone's keyboard.
+   */
+  const clearAndStay = () => {
+    clearAll()
+    bar.current?.focus()
+    if (document.activeElement !== bar.current) toggle.current?.focus()
   }
 
   const clearSearch = () => {
@@ -190,6 +205,7 @@ export function CatalogFilterBar({
 
   /** The strip's buttons leave the page when pressed, so the focus goes to the button above them. */
   const toggle = useRef<HTMLButtonElement>(null)
+  const bar = useRef<HTMLElement>(null)
   const activePills: ActiveFilterPill[] = []
   if (trimmedQuery.length > 0) {
     activePills.push({
@@ -228,7 +244,9 @@ export function CatalogFilterBar({
         {hasActiveFilter ? <span className="filter-chip__count">{activeFilterCount}</span> : null}
       </button>
       <section
+        ref={bar}
         id={barId}
+        tabIndex={-1}
         className="catalog-filter__bar"
         data-shown={open ? '' : undefined}
         aria-label={ru ? RU_CATALOG_FILTER.barLabel : 'Catalog filters'}
@@ -295,7 +313,7 @@ export function CatalogFilterBar({
                 type="button"
                 className="catalog-filter__clear"
                 disabled={!ready}
-                onClick={clearAll}
+                onClick={clearAndStay}
               >
                 {ru ? RU_CATALOG_FILTER.clearAll : 'Clear filters'}
               </button>
@@ -409,7 +427,11 @@ export function CatalogFilterBar({
               ? RU_CATALOG_FILTER.emptyHint
               : 'Try clearing a filter chip or broadening your search term.'}
           </p>
-          <button type="button" className="btn btn--ghost catalog-filter__reset" onClick={clearAll}>
+          <button
+            type="button"
+            className="btn btn--ghost catalog-filter__reset"
+            onClick={clearAndStay}
+          >
             {ru ? RU_CATALOG_FILTER.resetEmpty : 'Show all garments'}
           </button>
         </div>

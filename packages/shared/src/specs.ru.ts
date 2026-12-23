@@ -1,28 +1,25 @@
-import { translateFabricCompositionRu as translateSharedFabricCompositionRu } from '@run-apparel/shared'
-import type { TranslatedText } from './colourNames.ru'
+import {
+  normalizeKey,
+  type TranslatedFabricText as TranslatedText,
+  translateFabricPartRu,
+} from './fabricComposition.ru.ts'
+import type { SpecGroupKey } from './specs.ts'
 
 /**
- * Deterministic Russian lookup tables and translation helpers for garment specifications and
- * standard customisation copy in the viewer Worker (`apps/viewer/worker/` only — never imported
- * from `apps/viewer/src/`, so English client bundles carry zero Cyrillic and zero extra bytes).
+ * The garment facts the CMS holds in English (weight, fit, performance features, standard
+ * customisation copy) in Russian, for a search engine's copy of a Russian garment page
+ * (`apps/viewer/worker/preview.ts`) and, since 23 Dec 2026, for the page a person sees
+ * (`apps/viewer/src/lib/ru.ts`, the Russian chunk). Until then a robot read «Гоночная посадка» and a
+ * buyer "Race fit". The owner approved every line that day; of his 16 Nov choice, the garment's own
+ * text in English, the colour names stay.
  *
- * Covers the live catalogue's fits, fibres, weights (`GSM` → `г/м²`), performance features (in
- * sync with `packages/shared/src/specNotes.ru.ts`), and standard customisation steps. Unmapped
- * bespoke English strings return `translated: false` so `buildCrawlerBody` wraps them in
- * `lang="en"`.
+ * A string with no Russian here comes back as it is with `translated: false`, and is drawn with
+ * `lang="en"`. `packages/shared` is `"sideEffects": false`, so an English page's script carries none.
  */
-
-const normalizeKey = (value: string): string =>
-  value
-    .trim()
-    .toLowerCase()
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/[\u2013\u2014]/g, '-')
-    .replace(/\s+/g, ' ')
 
 /** Returns true when a string contains untranslated English words (2+ Latin letters). */
 export function hasEnglishWords(text: string): boolean {
-  const stripped = text.replace(/\b(?:3D|DWR|DTF|EVA|UPF|UV|PU|TPU|EPDM|FIFA|V)\b/g, '')
+  const stripped = text.replace(/\b(?:3D|DWR|DTF|EVA|UPF|UV|PU|TPU|EPDM|FIFA|Matrix|V)\b/g, '')
   return /[a-z]{2,}/i.test(stripped)
 }
 
@@ -70,6 +67,12 @@ const FIT_RU: Readonly<Record<string, string>> = {
   'standard fit': 'Стандартная посадка',
   athletic: 'Спортивная посадка',
   'seamless knit, streamlined fit': 'Бесшовный трикотаж, обтекаемая посадка',
+  'slim tapered fit': 'Узкая посадка, зауженная книзу',
+  'modern streetwear fit': 'Современная посадка в стиле стритвир',
+  'windproof athletic fit': 'Спортивная посадка с защитой от ветра',
+  'slim athletic tapered fit': 'Узкая спортивная посадка, зауженная книзу',
+  'optimized athletic fit': 'Выверенная спортивная посадка',
+  'contemporary street fit': 'Современная городская посадка',
 }
 
 export function translateFitRu(fit: string): TranslatedText {
@@ -81,7 +84,7 @@ export function translateFitRu(fit: string): TranslatedText {
   const ballMatch = /^Size\s+(\d+),\s*([\d.,]+)\s*cm\s+circumference\s*\(([^)]+)\)$/i.exec(trimmed)
   if (ballMatch) {
     const [, size, cm, range] = ballMatch
-    const ruRange = (range ?? '').replace(/\s*cm\b/gi, '\u00a0см')
+    const ruRange = (range ?? '').replace(/\s*cm\b/gi, '\u00a0см').replaceAll('.', ',')
     return {
       text: `Размер ${size}, окружность ${cm}\u00a0см (${ruRange})`,
       translated: true,
@@ -90,13 +93,11 @@ export function translateFitRu(fit: string): TranslatedText {
   return { text: trimmed, translated: !hasEnglishWords(trimmed) }
 }
 
-/**
- * Translates a fabric composition string (e.g. `"80% recycled polyester / 20% elastane"`,
- * `"100% Recycled Polyester"`, or soccer-ball material lines). Delegates to the shared table
- * in `@run-apparel/shared` so crawler HTML and hydrated `/ru/products/*` DOM stay in sync.
- */
-export function translateFabricCompositionRu(composition: string): TranslatedText {
-  return translateSharedFabricCompositionRu(composition)
+/** Weights whose words stand in another order in Russian. */
+const WEIGHT_RU: Readonly<Record<string, string>> = {
+  '3 mm neoprene (about 700 g/m²)': 'Неопрен 3\u00a0мм (около 700\u00a0г/м²)',
+  '1.2 mm thickness': 'Толщина 1,2\u00a0мм',
+  '40-60 gsm insulation': 'Утеплитель 40–60\u00a0г/м²',
 }
 
 /**
@@ -106,7 +107,10 @@ export function translateFabricCompositionRu(composition: string): TranslatedTex
 export function translateGsmRu(gsm: string): TranslatedText {
   const trimmed = gsm.trim()
   if (!trimmed) return { text: '', translated: true }
+  const whole = WEIGHT_RU[normalizeKey(trimmed)]
+  if (whole) return { text: whole, translated: true }
   let out = trimmed
+    .replace(/(\d)\.(\d)/g, '$1,$2')
     .replace(/\s*\bGSM\b/gi, '\u00a0г/м²')
     .replace(/\s*\bg\/m2\b/gi, '\u00a0г/м²')
     .replace(/\binsulation\b/gi, 'утеплитель')
@@ -134,7 +138,7 @@ const PERFORMANCE_FEATURES_RU: Readonly<Record<string, string>> = {
   'padded pants with run elastic waistband': 'Брюки с защитными вставками и эластичным поясом',
   'double interlock knit': 'Двойной трикотаж интерлок',
   // Softshells and leather jacket
-  'hydro-repellent softshell': 'Водоотталкивающая ветрозащитная ткань',
+  'hydro-repellent softshell': 'Водоотталкивающий софтшелл',
   'structural scuba hood with visor': 'Формованный капюшон с козырьком',
   'core ventilation system': 'Система вентиляции корпуса',
   'shock-cord hem': 'Эластичный шнур по низу',
@@ -183,7 +187,7 @@ const PERFORMANCE_FEATURES_RU: Readonly<Record<string, string>> = {
   'ribbed hemline': 'Эластичный низ из рибаны',
   'high-density screen print': 'Плотная объёмная шелкография',
   'brushed thermal fleece interior': 'Тёплый флис с начёсом с изнанки',
-  'stand-up mock neck': 'Высокий воротник-стойка',
+  'stand-up mock neck': 'Воротник-стойка',
   'half-zip ventilation': 'Молния до груди для вентиляции',
   'ribbed cuffs and hem': 'Манжеты и низ из рибаны',
   'double-stitch construction': 'Двойная прострочка швов',
@@ -305,6 +309,43 @@ const PERFORMANCE_FEATURES_RU: Readonly<Record<string, string>> = {
   'wide-leg flow pants': 'Широкие свободные брюки',
   'elastic high-rise waist': 'Эластичный пояс с высокой посадкой',
   'premium ribbed trim': 'Эластичная окантовка из рибаны',
+  // Seven garments and the balls' FIFA lines (owner, 23 Dec 2026)
+  'rebound at 20°c: 135-155 cm': 'Отскок при 20\u00a0°C: 135–155\u00a0см',
+  'rebound at 5°c: 125 cm min': 'Отскок при 5\u00a0°C: не менее 125\u00a0см',
+  'roundness variation: 1.5% max': 'Отклонение от сферичности: не более 1,5%',
+  'water absorption: 10% max': 'Водопоглощение: не более 10%',
+  'pressure loss: 15% max': 'Потеря давления: не более 15%',
+  'shape retention: circumference change 1.5 cm max, roundness 1.5% max, pressure change 0.1 bar max, no seam or valve damage':
+    'Сохранение формы: изменение окружности не более 1,5\u00a0см, отклонение от сферичности не более 1,5%, изменение давления не более 0,1\u00a0бар, без повреждений швов и ниппеля',
+  'all-over brush-stroke print': 'Сплошной принт с мазками кисти',
+  'contrast v-neck collar and cuffs': 'Контрастный V-образный ворот и манжеты',
+  'sponsor and number zones': 'Зоны для спонсоров и номеров',
+  'full-zip hood': 'Капюшон, молния во всю длину',
+  'flap chest pockets': 'Нагрудные карманы с клапанами',
+  'side thigh pockets': 'Боковые карманы на бёдрах',
+  'slim tapered trousers': 'Узкие брюки, зауженные книзу',
+  'shoulder and thigh branding': 'Логотипы на плече и бедре',
+  'boxy drop-shoulder silhouette': 'Прямой силуэт со спущенным плечом',
+  'ribbed mock neck': 'Воротник-стойка из рибаны',
+  'side-seam paneling': 'Вставки вдоль боковых швов',
+  'pre-shrunk fabric': 'Ткань с предварительной усадкой',
+  'double-needle hemming': 'Подгибка двойной строчкой',
+  'matrix-ripstop shell': 'Верх из рипстопа Matrix',
+  'high-loft synthetic fill': 'Объёмный синтетический утеплитель',
+  'two-tone wave quilting': 'Двухцветная волнистая стёжка',
+  'spread collar with full-length zip': 'Отложной воротник и молния во всю длину',
+  'shirred elastic hem and cuffs': 'Низ и манжеты на резинке со сборкой',
+  '100% recycled polyester': '100% переработанный полиэстер',
+  'textured woven polyester outer shell': 'Внешний слой из фактурного тканого полиэстера',
+  'elastic waistband with drawstring': 'Эластичный пояс со шнурком',
+  'ribbed ankle cuffs': 'Манжеты из рибаны у щиколоток',
+  'geometric panel graphics': 'Геометрическая графика на вставках',
+  'lightweight, no added bulk': 'Лёгкая, без лишнего объёма',
+  'sponsor logo zone': 'Зона для логотипа спонсора',
+  'architectural vertical seaming': 'Вертикальные рельефные швы',
+  'soft-touch enzyme wash': 'Энзимная стирка для мягкости',
+  'side-split hem': 'Боковые разрезы по низу',
+  'high-density branding': 'Объёмный логотип высокой плотности',
   // Common generic attributes
   stretch: 'Эластичность',
   'quick-dry': 'Быстросохнущая ткань',
@@ -325,6 +366,13 @@ export function translatePerformanceFeatureRu(feature: string): TranslatedText {
   const mapped = PERFORMANCE_FEATURES_RU[normalizeKey(trimmed)]
   if (mapped) return { text: mapped, translated: true }
   return { text: trimmed, translated: !hasEnglishWords(trimmed) }
+}
+
+/** One bullet of a garment's facts in Russian, or its English when there is none yet. */
+export function translateSpecPartRu(group: SpecGroupKey, text: string): TranslatedText {
+  if (group === 'fabric') return translateFabricPartRu(text)
+  if (group === 'weight') return translateGsmRu(text)
+  return group === 'fit' ? translateFitRu(text) : translatePerformanceFeatureRu(text)
 }
 
 /** Standard customisation intro paragraphs (matching `seed.ts` / `words.ru.ts`). */

@@ -45,7 +45,7 @@ import { PRELOADER_PICTURE_WAIT_MS } from './lib/motion'
 import { currentRoute, onRouteChange, type Route, setColourwayUrl } from './lib/router'
 import { reloadOnChunkFailure } from './lib/staleChunkReload'
 import { useIdentityInAside } from './lib/useIdentityInAside'
-import { chrome, garmentTypeName } from './lib/locale'
+import { chrome, garmentTypeName, russian } from './lib/locale'
 import { words } from './lib/words'
 import { usePrinting } from './lib/usePrinting'
 
@@ -93,8 +93,14 @@ type AppState =
  */
 const PAGE_TOP_ID = 'viewer-top'
 
-/** The page's own retired-colour notice, when the CMS has none (the words are in lib/words.ts). */
-const retiredFallback = () => words().retiredNotice
+/**
+ * The retired-colour notice. The CMS holds it in English only, so a Russian page says it in its own
+ * words (lib/words.ru.ts); an English one uses its own when the CMS has none.
+ * `||`, not `??`, and deliberately: an empty string is the exact case being fixed here.
+ */
+const noticeFor = (response: ViewerApiSuccess) =>
+  (russian() ? '' : response.fallbackMessage || response.product.retiredMessage) ||
+  words().retiredNotice
 
 /**
  * In `<StrictMode>` React invokes lazy `useState` initializers twice synchronously. Because
@@ -163,10 +169,7 @@ function readInitialHydration(): InitialHydration {
       kind: 'ready',
       data: response,
       selected: response.selectedColourway,
-      // `||`, not `??`, and deliberately — an empty string is the exact case being fixed here.
-      retiredNotice: retired
-        ? response.fallbackMessage || response.product.retiredMessage || retiredFallback()
-        : null,
+      retiredNotice: retired ? noticeFor(response) : null,
     },
     crawlerCopy: embedded.forRobot,
     hydrated: true,
@@ -353,11 +356,7 @@ export default function App() {
         kind: 'ready',
         data: response,
         selected: response.selectedColourway,
-        // `||`, not `??`, and deliberately — an empty string is the exact case
-        // being fixed here. See RETIRED_FALLBACK above.
-        retiredNotice: retired
-          ? response.fallbackMessage || response.product.retiredMessage || retiredFallback()
-          : null,
+        retiredNotice: retired ? noticeFor(response) : null,
       })
       if (loadedFor.current !== response.product.slug) {
         loadedFor.current = response.product.slug

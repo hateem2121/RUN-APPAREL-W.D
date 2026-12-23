@@ -150,6 +150,11 @@ describe('the Journal hub', () => {
     expect(one).toContain('href="/journal/rss.xml"')
     expect(one).toContain('"@type":"Blog"')
     expect(one).not.toContain('journal-filter')
+    // The picture's words are English on both hubs, so the Russian one says so (WCAG 2.2, 3.1.2).
+    expect(one).toMatch(/alt="Cutting a panel"(?! lang)/)
+    expect(html(createElement(JournalIndex, { posts: [post()], locale: 'ru' }))).toContain(
+      'alt="Cutting a panel" lang="en"',
+    )
     expect(one).toContain('<time dateTime="2026-10-08T09:00:00.000Z">October 8, 2026</time>')
 
     const two = html(

@@ -73,8 +73,8 @@ export const SpecGroups = memo(function SpecGroups({ product, placement }: SpecG
   // the same groups are built here from the plain fields, with no notes, so nothing is lost.
   // A Russian page builds them here in Russian (2026-11-16): the CMS sends the English notes, and
   // the Russian twins live in the shared package (specNotes.ru.ts), so they need no CMS change.
-  // Fabric composition bullets are translated via the lazy Russian pack (`fabricComposition.ru.ts`)
-  // so common blends like "100% Recycled Polyester" render in Russian consistently with crawler HTML.
+  // The bullets are translated by the lazy Russian pack (`specs.ru.ts`), the same words a search
+  // engine's copy holds; one with no Russian yet stays English and says so (WCAG 2.2, 3.1.2).
   const ruPack = russian()
   const groups = ruPack?.specGroups(product) ?? product.specs ?? specGroups(product)
   const keyedGroups = useMemo(
@@ -82,9 +82,9 @@ export const SpecGroups = memo(function SpecGroups({ product, placement }: SpecG
       groups.map((group) => ({
         group,
         items: withKeys(
-          ruPack && group.key === 'fabric'
+          ruPack
             ? group.items.map((item) => {
-                const translated = ruPack.translateFabricPart(item.text)
+                const translated = ruPack.translateSpecPart(group.key, item.text)
                 return {
                   ...item,
                   text: translated.text,

@@ -355,6 +355,8 @@ test.describe('the /about portraits (owner, 2026-11-05: whole, never cut)', () =
       // The year is decoration: the card above already says it, so screen readers skip it.
       const year = stage.locator('.photo-stage__year')
       await expect(year).toHaveAttribute('aria-hidden', 'true')
+      // Drawn, not only in the page: a rule out of order hid both from 14 to 23 Dec 2026, unseen here.
+      await expect(year).toBeVisible()
       // ONE year, never a range (owner, 2026-11-05: "only keep a single year, no –").
       await expect(year).toHaveText(portrait.shownYear)
       expect(await year.textContent()).toMatch(/^\d{4}$/)
@@ -650,6 +652,27 @@ for (const path of ['/about', '/inside-the-factory']) {
       }
     })
   }
+}
+
+// The inspection table's last column was cut off on a phone, by 123px in Russian (live, 23 Dec 2026).
+for (const path of ['/inside-the-factory', '/ru/inside-the-factory']) {
+  test(`${path}: the inspection table is whole on a phone, each cell under its column's name`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(path)
+    const table = page.locator('.factory-verify__aql table')
+    expect(
+      await table.evaluate((el) => {
+        const box = el.parentElement as HTMLElement
+        return box.scrollWidth - box.clientWidth
+      }),
+    ).toBeLessThanOrEqual(0)
+    const cell = table.locator('td').first()
+    expect(await cell.evaluate((el) => getComputedStyle(el, '::before').content)).toContain(
+      (await cell.getAttribute('data-label')) ?? 'no label',
+    )
+  })
 }
 
 /**

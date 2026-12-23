@@ -451,7 +451,7 @@ describe('createConsentBannerController', () => {
     stop()
   })
 
-  it('reopening while already open records returnTo without moving focus into the card', () => {
+  it('asked for while already open, the card takes the focus, and answering gives it back', () => {
     const env = createMockEnv()
     const onOpenChange = vi.fn()
     const controller = createConsentBannerController({
@@ -474,7 +474,8 @@ describe('createConsentBannerController', () => {
 
     expect(preventDefault).toHaveBeenCalledTimes(1)
     expect(onOpenChange).toHaveBeenCalledTimes(1)
-    expect(env.cardFocus).not.toHaveBeenCalled()
+    // Until 23 Dec 2026 nothing happened at all: the link neither navigated nor moved the focus.
+    expect(env.cardFocus).toHaveBeenCalledTimes(1)
 
     // Dismissing still returns focus to the recorded trigger.
     controller.decline()

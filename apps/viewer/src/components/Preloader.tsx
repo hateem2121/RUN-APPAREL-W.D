@@ -124,7 +124,7 @@ export function Preloader({ done, onExited }: PreloaderProps) {
             for two operations seconds apart. Stage now says "3D MODEL"; this
             names the only thing it can truthfully name, which is nothing. */}
           <span className="mono preloader__status" aria-hidden="true">
-            PREPARING…
+            {words().preparingEllipsis.toUpperCase()}
           </span>
         </div>
       </div>

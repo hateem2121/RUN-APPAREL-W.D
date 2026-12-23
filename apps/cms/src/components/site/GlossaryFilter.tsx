@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useState } from 'react'
+import { normalizeCatalogText } from '../../lib/garmentSearch'
 import { RU_CATALOG_FILTER, RU_GLOSSARY_FILTER } from '../../lib/i18n/islandWords'
 import { useLocale } from '../../lib/i18n/uiClient'
 
@@ -26,11 +27,12 @@ export function GlossaryFilter({ total }: { total: number }) {
   useEffect(() => setReady(true), [])
 
   useEffect(() => {
-    const words = query.trim().toLowerCase()
+    // Russian is typed with «е» for «ё»: 19 of the glossary's words found nothing (live, 23 Dec 2026).
+    const words = normalizeCatalogText(query)
     let count = 0
     const firstVisible = new Map<string, string>()
     for (const term of document.querySelectorAll<HTMLElement>('[data-glossary-term]')) {
-      const match = !words || (term.textContent ?? '').toLowerCase().includes(words)
+      const match = !words || normalizeCatalogText(term.textContent ?? '').includes(words)
       term.hidden = !match
       if (match) {
         count++

@@ -195,7 +195,11 @@ function CaseStudyCard({
       {render ? (
         <figure className="journal-card__render">
           <span className="journal-card__frame">
-            <ProductPoster {...cardImage(render.url)} alt={render.alt} />
+            <ProductPoster
+              {...cardImage(render.url)}
+              alt={render.alt}
+              {...englishLangAttr(locale)}
+            />
           </span>
           <figcaption className="journal-card__note">
             {locale === 'ru' ? CASE_RENDERS_NOTE_RU : CASE_RENDERS_NOTE}
@@ -204,6 +208,7 @@ function CaseStudyCard({
       ) : picture ? (
         <ArticleImage
           image={picture}
+          {...englishLangAttr(locale)}
           className="journal-card__img"
           sizes={
             lead

@@ -34,22 +34,37 @@ const read = () => {
   return picked
 }
 
-export function toggleQuote(pair: string) {
-  picked = toggled(read(), pair)
-  const { pathname, search } = window.location
+/**
+ * Writes the list back into the address. Also after every `#` jump: a family chip's `#outerwear` took
+ * the list's place, so a reload or Back from the form opened an empty one (live, 23 Dec 2026).
+ */
+function keepInAddress() {
+  const list = read()
+  const { hash, pathname, search } = window.location
+  if (list.length === 0 && !hash.startsWith(MARK)) return
   // `null`, not `history.state`: Next's own state in it makes the router ignore the call and write its
   // old address back, and in Safari's engine Back then opened an empty list (e2e, 23 Dec 2026).
   window.history.replaceState(
     null,
     '',
-    picked.length > 0 ? `${MARK}${picked.join(',')}` : `${pathname}${search}`,
+    list.length > 0 ? `${MARK}${list.join(',')}` : `${pathname}${search}`,
   )
+}
+
+export function toggleQuote(pair: string) {
+  picked = toggled(read(), pair)
+  keepInAddress()
   for (const listener of listeners) listener()
 }
 
 const subscribe = (listener: () => void) => {
+  // The same function each time, so the browser keeps one however many cards subscribe.
+  window.addEventListener('hashchange', keepInAddress)
   listeners.add(listener)
-  return () => listeners.delete(listener)
+  return () => {
+    listeners.delete(listener)
+    if (listeners.size === 0) window.removeEventListener('hashchange', keepInAddress)
+  }
 }
 
 /** The list, or `null` on the server and until the page's scripts have run. */

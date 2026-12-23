@@ -12,7 +12,7 @@ export const DocumentVisits: CollectionConfig = {
   labels: { singular: 'Document visit', plural: 'Document visits' },
   versions: false,
   admin: {
-    group: 'Content',
+    group: 'Buyers and applicants',
     useAsTitle: 'day',
     defaultColumns: [
       'day',

@@ -215,7 +215,7 @@ test('the Russian page fetches its words chunk before it draws', async ({ page }
   expect(cyrillicFonts.some((url) => /cormorant/.test(url))).toBe(true)
 })
 
-test('the specification headings and notes are Russian, the values as the CMS typed them', async ({
+test('the specification is Russian: headings, notes and values, and a value still in English says so', async ({
   page,
 }) => {
   await page.goto(RU)
@@ -225,6 +225,21 @@ test('the specification headings and notes are Russian, the values as the CMS ty
   const notes = await page.locator('.spec-item__note').allTextContents()
   expect(notes.length).toBeGreaterThan(0)
   for (const note of notes) expect(note).toMatch(CYRILLIC)
+  // The values joined on 23 Dec 2026: a robot read «г/м²» and a buyer "GSM".
+  const values = page.locator('.spec-item__text')
+  expect(await values.count()).toBeGreaterThan(3)
+  for (const value of await values.all()) {
+    if (!CYRILLIC.test((await value.textContent()) ?? ''))
+      await expect(value).toHaveAttribute('lang', 'en')
+  }
+  await expect(page.locator('.spec-group--weight .spec-item__text')).toContainText('г/м²')
+})
+
+// The CMS holds the notice in English only, and a Russian tag scan read it (live, 23 Dec 2026).
+test('a colour that is not shown any more is said in Russian', async ({ page }) => {
+  await page.goto('/ru/products/n001/navy')
+  await expect(page.locator('.notice')).toContainText('сейчас не показывается')
+  await expect(page.locator('.notice')).not.toContainText('no longer active')
 })
 
 test('no bar or phone menu offers the other language; the Russian footer offers English', async ({

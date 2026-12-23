@@ -149,7 +149,7 @@ describe('ConsentBanner focus restoration', () => {
     }
   })
 
-  it('does not move focus into the card when CONSENT_OPEN_EVENT fires while already open', () => {
+  it('moves focus into the card when CONSENT_OPEN_EVENT fires while already open', () => {
     createLandmark('main', 'main-content')
     const trigger = document.createElement('a')
     trigger.href = '#cookies'
@@ -167,7 +167,7 @@ describe('ConsentBanner focus restoration', () => {
       })
 
       expect(event.defaultPrevented).toBe(true)
-      expect(document.activeElement).toBe(trigger)
+      expect(document.activeElement).toBe(host.querySelector('.consent__card'))
 
       act(() => {
         button('Decline')?.click()

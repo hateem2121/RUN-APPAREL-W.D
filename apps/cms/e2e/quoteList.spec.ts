@@ -67,6 +67,42 @@ for (const { path, width, contact, add, added, request, none } of [
   })
 }
 
+// A family chip is a `#` link, and took the list's place in the address: a reload, or Back from the
+// form, then opened an empty list (live, 23 Dec 2026).
+test('a family chip keeps the list, through a reload and Back from the form', async ({ page }) => {
+  await page.goto('/products')
+  await scriptsHaveRun(page)
+  await page.locator('.product-card__ask').first().click()
+  const open = page.locator('.quote-bar').getByRole('link', { name: 'Request a quote (1)' })
+  const chip = page.locator('nav.filter-bar a.filter-chip:not([data-empty])').first()
+  const family = (await chip.getAttribute('href')) ?? ''
+  await chip.click()
+  await expect(page.locator(family)).toBeInViewport()
+  await expect(page).toHaveURL(/#quote=/)
+  await page.reload()
+  await expect(open).toBeVisible()
+  await chip.click()
+  await expect(page).toHaveURL(/#quote=/)
+  await open.click()
+  await expect(page).toHaveURL(/\/contact\?garments=/)
+  await page.goBack()
+  await expect(open).toBeVisible()
+})
+
+for (const [path, words] of [
+  ['/products', 'Your quote is full (10)'],
+  ['/ru/products', 'В запросе уже 10 изделий'],
+] as const) {
+  test(`${path}: a full list says why nothing more can be added`, async ({ page }) => {
+    const ten = Array.from({ length: 10 }, (_, i) => `g${i}:wine`).join(',')
+    await page.goto(`${path}#quote=${ten}`)
+    await scriptsHaveRun(page)
+    const pick = page.locator('.product-card__ask').first()
+    await expect(pick).toContainText(words)
+    await expect(pick).toBeDisabled()
+  })
+}
+
 // On a phone the site's contact bar stands at the foot too, and covered the button whole. A click
 // did not notice: Playwright scrolls until a covered link comes free, and a person does not.
 test('on a phone the contact bar steps aside for the quote button', async ({ page }) => {

@@ -108,10 +108,11 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // inquiry CTAs (`INQUIRY_CTAS` / `INQUIRY_CTAS_MERGED`, #732) and WCAG 2.2 SC 3.1.2 language
   // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`. Non-copy
   // `ProductsFilm` removed from the /products fingerprint without moving either date.
-  // 23 Dec 2026: the cards' "Add to quote" and the "Request a quote" button (owner).
+  // 23 Dec 2026: the cards' "Add to quote" and the "Request a quote" button (owner), then the words
+  // on a full list.
   '/products': page(
-    '2026-12-23T09:16:35+05:00',
-    'd9ea0fc54f53',
+    '2026-12-23T12:52:28+05:00',
+    '6f2fa0d37098',
     '2026-12-16T10:27:17+05:00',
     'e687846c09f7',
   ),
@@ -256,14 +257,16 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 2026-12-15T08:40:27+05:00) with tech pack Excel title/description (`TEMPLATE_PREVIEWS`,
   // 2026-12-15T11:29:43+05:00, #797). Measured Asia/Karachi time from `date`.
   // 20 Dec 2026: added Russian summary teasers for published editorial cards on /ru/journal.
-  '/journal': page('2026-12-20T01:55:00-08:00', '30bb597b3b6c', RU_LAUNCH, 'fda027631a9d'),
+  // 23 Dec 2026: the cards' pictures say their words are English on the Russian hub (markup only).
+  '/journal': page('2026-12-23T12:52:28+05:00', '69a11c71c8a5', RU_LAUNCH, 'fda027631a9d'),
   // 18 Dec 2026: each card shows its own study's render (`getCaseStudiesWithGarments`, #924);
   // passed allowlisted subject/family inquiry hashes through SiteClosing (#973).
   // 19 Dec 2026: added optional CASE_STUDY_SPECS labels for production specification tables.
   // 20 Dec 2026: added Russian summary teasers and localized render note on /ru/case-studies.
+  // 23 Dec 2026: the cards' pictures say their words are English on the Russian hub (markup only).
   '/case-studies': page(
-    '2026-12-20T01:55:00-08:00',
-    'deb6f40eaa0c',
+    '2026-12-23T12:52:28+05:00',
+    'c8676fc408f2',
     '2026-12-18T10:27:56+05:00',
     'f5dc74069383',
   ),

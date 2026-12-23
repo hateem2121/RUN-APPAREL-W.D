@@ -38,14 +38,15 @@ export const ImportColoursFromFile: UIFieldClientComponent = () => {
   const missing = missingFileColours(fields)
   const category = formCategory(fields)
 
-  if (missing.length === 0) {
-    return added > 0 ? (
-      <div className="field-description">
-        Added {added} colour{added === 1 ? '' : 's'}. They are switched off until you tick “Show
-        this colour on the website”, so nothing has changed for buyers yet.
-      </div>
-    ) : null
-  }
+  // Always in the page, so a screen reader hears it change; said even while other colours are left.
+  const confirmation = (
+    <div className="field-description" role="status">
+      {added > 0
+        ? `Added ${added} colour${added === 1 ? '' : 's'}. They are switched off until you tick “Show this colour on the website”, so nothing has changed for buyers yet.`
+        : null}
+    </div>
+  )
+  if (missing.length === 0) return confirmation
 
   const add = () => {
     const chosen = missing.filter((colour) => ticked[colour.variantId])
@@ -95,7 +96,7 @@ export const ImportColoursFromFile: UIFieldClientComponent = () => {
                 height: 18,
                 borderRadius: 4,
                 background: colour.hex,
-                border: '1px solid rgba(0,0,0,.25)',
+                border: '1px solid var(--theme-elevation-400)',
                 flex: '0 0 auto',
               }}
             />
@@ -108,9 +109,15 @@ export const ImportColoursFromFile: UIFieldClientComponent = () => {
           </li>
         ))}
       </ul>
-      <button type="button" className="btn btn--style-secondary" onClick={add}>
+      <button
+        type="button"
+        className="btn btn--style-secondary"
+        disabled={!missing.some((colour) => ticked[colour.variantId])}
+        onClick={add}
+      >
         Add the ticked colours
       </button>
+      {confirmation}
     </div>
   )
 }

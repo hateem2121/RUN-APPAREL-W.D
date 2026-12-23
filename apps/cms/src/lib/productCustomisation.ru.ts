@@ -1751,6 +1751,287 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
       },
     ],
   },
+  // Seven garments that had no build steps at all until 23 Dec 2026 (owner approved both languages).
+  'r-avn': {
+    intro: {
+      en: 'A V-neck soccer jersey with an all-over brush-stroke print and contrast trim. We produce custom soccer jerseys for clubs and teamwear brands from your artwork. A club order can begin at 50 pieces.',
+      ru: 'Футбольное джерси с V-образным вырезом, сплошным принтом с мазками кисти и контрастной отделкой. Мы производим футбольные джерси на заказ для клубов и брендов командной формы по вашему макету. Клубный заказ — от 50 штук.',
+    },
+    steps: [
+      {
+        titleEn: 'START WHERE YOU ARE',
+        titleRu: STEP_TITLE_RU.start,
+        bodyEn:
+          'Club colors, a sponsor and a number style. You do not need a finished pattern: a reference image or a rough sketch of the print is enough to begin.',
+        bodyRu:
+          'Клубные цвета, спонсор и стиль номеров. Готовый узор не нужен: чтобы начать, достаточно референса или наброска принта.',
+      },
+      {
+        titleEn: 'LOCK THE SPECIFICATION',
+        titleRu: STEP_TITLE_RU.lock,
+        bodyEn:
+          'We fix the 88% polyester / 12% spandex interlock knit at 140–180 GSM, the V-neck, the contrast collar and cuffs, and the modern athletic fit.',
+        bodyRu:
+          'Фиксируем трикотаж интерлок (88% полиэстер / 12% спандекс, 140–180 г/м²), V-образный вырез, контрастные воротник и манжеты и современную спортивную посадку.',
+      },
+      {
+        titleEn: 'ADD YOUR BRAND',
+        titleRu: STEP_TITLE_RU.brand,
+        bodyEn:
+          'Digital sublimation puts the brush-stroke print, your colors, the sponsor and the number into the fabric itself, so there is no raised print to crack or peel.',
+        bodyRu:
+          'Цифровая сублимация переносит мазки кисти, ваши цвета, спонсора и номер прямо в ткань, поэтому трескаться и отслаиваться нечему.',
+      },
+      {
+        titleEn: 'SAMPLE, APPROVE, PRODUCE',
+        titleRu: STEP_TITLE_RU.sample,
+        bodyEn:
+          'You receive a development jersey to play in. We check how the print meets at the side seams and how clearly the sponsor and number read over it, you approve the reference sample, and production is made to it.',
+        bodyRu:
+          'В рабочем образце выходят на поле. Мы проверяем, как принт сходится на боковых швах и хорошо ли на нём читаются спонсор и номер, вы утверждаете эталон, и партия шьётся по нему.',
+      },
+    ],
+  },
+  'r-cats': {
+    intro: {
+      en: "A men's full-zip tracksuit: a hooded jacket with flap chest pockets over slim tapered trousers. We produce custom tracksuits for teams and sportswear brands, to your specification. A first test order can be 50 pieces.",
+      ru: 'Мужской спортивный костюм на молнии: куртка с капюшоном и нагрудными карманами с клапанами и узкие брюки, зауженные книзу. Мы производим спортивные костюмы на заказ для команд и спортивных брендов по вашей спецификации. Первая пробная партия — от 50 штук.',
+    },
+    steps: [
+      {
+        titleEn: 'START WHERE YOU ARE',
+        titleRu: STEP_TITLE_RU.start,
+        bodyEn:
+          'Team colors, a tracksuit you want matched, or a list of what it has to do: warm-ups, team travel, everyday training.',
+        bodyRu:
+          'Командные цвета, костюм, который нужно повторить, или список задач: разминка, поездки команды, повседневные тренировки.',
+      },
+      {
+        titleEn: 'LOCK THE SPECIFICATION',
+        titleRu: STEP_TITLE_RU.lock,
+        bodyEn:
+          'We fix the 65% polyester / 35% cotton fabric at 350–370 GSM, the full-zip hood, the flap chest pockets, the side thigh pockets and the slim tapered trousers.',
+        bodyRu:
+          'Фиксируем ткань (65% полиэстер / 35% хлопок, 350–370 г/м²), капюшон и молнию во всю длину, нагрудные карманы с клапанами, боковые карманы на бёдрах и узкие зауженные брюки.',
+      },
+      {
+        titleEn: 'ADD YOUR BRAND',
+        titleRu: STEP_TITLE_RU.brand,
+        bodyEn:
+          'The shoulder and the thigh are the two places made for a mark on this set, and your logo goes there. The decoration method is agreed at specification.',
+        bodyRu:
+          'На этом костюме для знака предусмотрены два места: плечо и бедро. Там и размещается ваш логотип. Способ нанесения согласуем в спецификации.',
+      },
+      {
+        titleEn: 'SAMPLE, APPROVE, PRODUCE',
+        titleRu: STEP_TITLE_RU.sample,
+        bodyEn:
+          'A development set is worn through a warm-up. We check the taper of the trousers and the position of the pockets on a body, you approve the reference set, and production is made to it.',
+        bodyRu:
+          'Рабочий образец проверяют на разминке. Мы смотрим на фигуре, как сужаются брюки и где находятся карманы, вы утверждаете эталон, и партия шьётся по нему.',
+      },
+    ],
+  },
+  'r-cso': {
+    intro: {
+      en: 'A boxy, cropped long-sleeve tee in cotton jersey, made to carry a full-front graphic. We produce custom oversized tees for streetwear and lifestyle brands. Test orders start at 50 pieces.',
+      ru: 'Укороченный лонгслив прямого кроя из хлопкового трикотажа, созданный для графики во всю грудь. Мы производим оверсайз-футболки и лонгсливы на заказ для уличных и лайфстайл-брендов. Пробная партия — от 50 штук.',
+    },
+    steps: [
+      {
+        titleEn: 'START WHERE YOU ARE',
+        titleRu: STEP_TITLE_RU.start,
+        bodyEn:
+          'Your graphic, a tee you want matched, or a mood board. The size of the front print and the length of the crop are the first two things to agree, because each changes how the other looks.',
+        bodyRu:
+          'Ваша графика, вещь, которую нужно повторить, или мудборд. Сначала согласуем размер принта и длину изделия: одно меняет вид другого.',
+      },
+      {
+        titleEn: 'LOCK THE SPECIFICATION',
+        titleRu: STEP_TITLE_RU.lock,
+        bodyEn:
+          'We fix the 95% cotton / 5% spandex jersey at 140–190 GSM, the boxy drop-shoulder shape, the ribbed mock neck, the side-seam panels and the double-needle hems. The fabric is pre-shrunk, which holds the fit.',
+        bodyRu:
+          'Фиксируем трикотаж (95% хлопок / 5% спандекс, 140–190 г/м²), прямой силуэт со спущенным плечом, воротник-стойку из рибаны, вставки вдоль боковых швов и подгибку двойной строчкой. Ткань предварительно усажена, поэтому посадка сохраняется.',
+      },
+      {
+        titleEn: 'ADD YOUR BRAND',
+        titleRu: STEP_TITLE_RU.brand,
+        bodyEn:
+          'The full front is open for your artwork, and the side-seam panels give a second place for a smaller mark. The print method is agreed at specification, to suit the graphic.',
+        bodyRu:
+          'Вся передняя часть свободна для вашей графики, а вставки вдоль боковых швов дают второе место для небольшого знака. Способ печати согласуем в спецификации под вашу графику.',
+      },
+      {
+        titleEn: 'SAMPLE, APPROVE, PRODUCE',
+        titleRu: STEP_TITLE_RU.sample,
+        bodyEn:
+          'A development tee is worn and washed. We check the crop length and the position of the graphic, you approve the reference sample, and production is made to it.',
+        bodyRu:
+          'Рабочий образец носят и стирают. Мы проверяем длину изделия и положение графики, вы утверждаете эталон, и партия шьётся по нему.',
+      },
+    ],
+  },
+  'r-mpj': {
+    intro: {
+      en: "A women's cropped puffer jacket with a matrix-ripstop shell, a high-loft synthetic fill and two-tone wave quilting. We produce custom outerwear for brands and private labels, to your specification. A first test order can be 50 pieces.",
+      ru: 'Женская укороченная стёганая куртка с верхом из рипстопа Matrix, объёмным синтетическим утеплителем и двухцветной волнистой стёжкой. Мы производим верхнюю одежду на заказ для брендов и частных марок по вашей спецификации. Первая пробная партия — от 50 штук.',
+    },
+    steps: [
+      {
+        titleEn: 'START WHERE YOU ARE',
+        titleRu: STEP_TITLE_RU.start,
+        bodyEn:
+          'A sketch, a jacket you want matched, or two colors. The quilting is two-tone, so the pair of colors is the first decision.',
+        bodyRu:
+          'Эскиз, куртка, которую нужно повторить, или два цвета. Стёжка двухцветная, поэтому первым делом выбираем пару цветов.',
+      },
+      {
+        titleEn: 'LOCK THE SPECIFICATION',
+        titleRu: STEP_TITLE_RU.lock,
+        bodyEn:
+          'We fix the 100% polyester fabric at 70–110 GSM, the matrix-ripstop shell, the high-loft synthetic fill, the wave quilting, the spread collar, the full-length zip, and the shirred elastic hem and cuffs.',
+        bodyRu:
+          'Фиксируем ткань (100% полиэстер, 70–110 г/м²), верх из рипстопа Matrix, объёмный синтетический утеплитель, волнистую стёжку, отложной воротник, молнию во всю длину, низ и манжеты на резинке со сборкой.',
+      },
+      {
+        titleEn: 'ADD YOUR BRAND',
+        titleRu: STEP_TITLE_RU.brand,
+        bodyEn:
+          'Your logo is placed where the quilting leaves room for it, so a wave does not cut through it. The decoration method is agreed at specification.',
+        bodyRu:
+          'Логотип размещаем там, где стёжка оставляет для него место, чтобы волна его не пересекала. Способ нанесения согласуем в спецификации.',
+      },
+      {
+        titleEn: 'SAMPLE, APPROVE, PRODUCE',
+        titleRu: STEP_TITLE_RU.sample,
+        bodyEn:
+          'You receive a development jacket to wear outdoors. We check the crop length, the fill and the elastic hem on a body, you approve the reference sample, and production is made to it.',
+        bodyRu:
+          'Рабочий образец носят на улице. Мы проверяем на фигуре длину, утеплитель и резинку по низу, вы утверждаете эталон, и партия шьётся по нему.',
+      },
+    ],
+  },
+  'r-tt': {
+    intro: {
+      en: 'A soccer training trouser in a stretch interlock knit, with a slim tapered leg and sublimated panel graphics. We produce custom training pants for clubs and teamwear brands. A squad order can begin at 50 pieces.',
+      ru: 'Футбольные тренировочные брюки из эластичного интерлока, зауженные книзу, с сублимационной графикой на вставках. Мы производим тренировочные брюки на заказ для клубов и брендов командной формы. Заказ на команду — от 50 штук.',
+    },
+    steps: [
+      {
+        titleEn: 'START WHERE YOU ARE',
+        titleRu: STEP_TITLE_RU.start,
+        bodyEn:
+          'Club colors, a training kit it has to match, or the words you want down the leg. A photo of the kit is enough to begin.',
+        bodyRu:
+          'Клубные цвета, тренировочный комплект, к которому нужны брюки, или надпись для штанины. Чтобы начать, достаточно фотографии комплекта.',
+      },
+      {
+        titleEn: 'LOCK THE SPECIFICATION',
+        titleRu: STEP_TITLE_RU.lock,
+        bodyEn:
+          'We fix the 90% polyester / 10% spandex interlock knit at 170–260 GSM, the slim athletic tapered fit, the elastic waistband with drawstring and the ribbed ankle cuffs.',
+        bodyRu:
+          'Фиксируем трикотаж интерлок (90% полиэстер / 10% спандекс, 170–260 г/м²), узкую спортивную посадку, зауженную книзу, эластичный пояс со шнурком и манжеты из рибаны у щиколоток.',
+      },
+      {
+        titleEn: 'ADD YOUR BRAND',
+        titleRu: STEP_TITLE_RU.brand,
+        bodyEn:
+          'Digital sublimation carries the geometric panels, your crest and your own leg print in the fabric itself. The “Never Look Back” line on this pair shows where your words can go.',
+        bodyRu:
+          'Цифровая сублимация переносит геометрические вставки, ваш герб и вашу надпись на штанине прямо в ткань. Строка «Never Look Back» на этой модели показывает, где могут быть ваши слова.',
+      },
+      {
+        titleEn: 'SAMPLE, APPROVE, PRODUCE',
+        titleRu: STEP_TITLE_RU.sample,
+        bodyEn:
+          'A development pair is trained in, not only measured. We check the taper, the ankle cuffs and the leg print on a moving player, you approve the reference pair, and production is made to it.',
+        bodyRu:
+          'В рабочем образце тренируются, а не только снимают с него мерки. Мы проверяем в движении, как сидят брюки, манжеты и надпись на штанине, вы утверждаете эталон, и партия шьётся по нему.',
+      },
+    ],
+  },
+  'r-umj': {
+    intro: {
+      en: 'A soccer jersey with a tonal line pattern sublimated across the body and contrast panels at the sides and shoulders. We produce custom soccer jerseys for clubs, academies and teamwear brands. A club order can begin at 50 pieces.',
+      ru: 'Футбольное джерси с тоновым узором из линий, нанесённым сублимацией, и контрастными вставками по бокам и на плечах. Мы производим футбольные джерси на заказ для клубов, академий и брендов командной формы. Клубный заказ — от 50 штук.',
+    },
+    steps: [
+      {
+        titleEn: 'START WHERE YOU ARE',
+        titleRu: STEP_TITLE_RU.start,
+        bodyEn:
+          'Club colors, a sponsor and an idea for the pattern. The wood-grain lines can become your own motif, so send a crest, a landmark or a texture you like.',
+        bodyRu:
+          'Клубные цвета, спонсор и идея узора. Линии, похожие на древесные волокна, можно заменить вашим мотивом: пришлите герб, городской символ или фактуру, которая вам нравится.',
+      },
+      {
+        titleEn: 'LOCK THE SPECIFICATION',
+        titleRu: STEP_TITLE_RU.lock,
+        bodyEn:
+          'We fix the 88% polyester / 12% spandex double interlock knit at 180–220 GSM, the ribbed crew neck, the contrast panels and the athletic fit.',
+        bodyRu:
+          'Фиксируем двойной трикотаж интерлок (88% полиэстер / 12% спандекс, 180–220 г/м²), круглый воротник из рибаны, контрастные вставки и спортивную посадку.',
+      },
+      {
+        titleEn: 'ADD YOUR BRAND',
+        titleRu: STEP_TITLE_RU.brand,
+        bodyEn:
+          'Sublimation printing puts the pattern, your colors and your crest into the fabric, so it adds no bulk and nothing peels. The jersey has its own zone for a sponsor logo.',
+        bodyRu:
+          'Сублимационная печать переносит узор, ваши цвета и герб в ткань: лишнего объёма нет, и ничего не отслаивается. Для логотипа спонсора предусмотрена своя зона.',
+      },
+      {
+        titleEn: 'SAMPLE, APPROVE, PRODUCE',
+        titleRu: STEP_TITLE_RU.sample,
+        bodyEn:
+          'You receive a development jersey to play in. We check how the pattern meets the contrast panels and how clearly the sponsor reads, you approve the reference sample, and production is made to it.',
+        bodyRu:
+          'В рабочем образце выходят на поле. Мы проверяем, как узор сходится с контрастными вставками и хорошо ли читается спонсор, вы утверждаете эталон, и партия шьётся по нему.',
+      },
+    ],
+  },
+  'r-xmc': {
+    intro: {
+      en: 'An oversized T-shirt with vertical seaming, a ribbed mock neck and a soft enzyme-washed finish. We produce custom oversized tees for lifestyle collections and brand campaigns. Test orders start at 50 pieces.',
+      ru: 'Оверсайз-футболка с вертикальными швами, воротником-стойкой из рибаны и мягкой на ощупь тканью после энзимной стирки. Мы производим оверсайз-футболки на заказ для лайфстайл-коллекций и рекламных кампаний брендов. Пробная партия — от 50 штук.',
+    },
+    steps: [
+      {
+        titleEn: 'START WHERE YOU ARE',
+        titleRu: STEP_TITLE_RU.start,
+        bodyEn:
+          'A mood board, a tee you want matched, or your logo and one color. The vertical seams shape this tee, so show us how structured or how relaxed you want it.',
+        bodyRu:
+          'Мудборд, футболка, которую нужно повторить, или ваш логотип и один цвет. Форму этой модели задают вертикальные швы, поэтому покажите, насколько строгим или свободным должен быть силуэт.',
+      },
+      {
+        titleEn: 'LOCK THE SPECIFICATION',
+        titleRu: STEP_TITLE_RU.lock,
+        bodyEn:
+          'We fix the 90% polyester / 10% cotton fabric at 160–200 GSM, the vertical seaming, the ribbed mock neck, the side-split hem, the enzyme wash and the contemporary street fit.',
+        bodyRu:
+          'Фиксируем ткань (90% полиэстер / 10% хлопок, 160–200 г/м²), вертикальные швы, воротник-стойку из рибаны, боковые разрезы по низу, энзимную стирку и современную городскую посадку.',
+      },
+      {
+        titleEn: 'ADD YOUR BRAND',
+        titleRu: STEP_TITLE_RU.brand,
+        bodyEn:
+          'High-density branding makes your logo stand out from the fabric. It is placed clear of the vertical seams, so a seam does not run through it.',
+        bodyRu:
+          'Логотип высокой плотности выделяется на ткани. Размещаем его в стороне от вертикальных швов, чтобы шов его не пересекал.',
+      },
+      {
+        titleEn: 'SAMPLE, APPROVE, PRODUCE',
+        titleRu: STEP_TITLE_RU.sample,
+        bodyEn:
+          'A development tee is worn and washed. We check the shape, the feel after the enzyme wash and the position of the logo, you approve the reference sample, and production is made to it.',
+        bodyRu:
+          'Рабочий образец носят и стирают. Мы проверяем форму, ощущение ткани после энзимной стирки и положение логотипа, вы утверждаете эталон, и партия шьётся по нему.',
+      },
+    ],
+  },
   kaizen: ballCustomisation('Kaizen', 16),
   maxfly: ballCustomisation('MAXFLY', 20),
   kura: ballCustomisation('KURA', 12),

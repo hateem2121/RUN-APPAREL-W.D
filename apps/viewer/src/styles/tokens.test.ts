@@ -1765,10 +1765,12 @@ describe('user preferences the stylesheets answer', () => {
       // only job is to show a garment's colour. Forced colours turned all five into one system
       // colour. Each is scoped to the painted dot, never the button around it. The quote form's
       // dot joined on 22 Dec 2026, for the same reason: it is how a buyer tells the colours apart.
+      // The home page's category cards' dots joined on 23 Dec 2026: the same dots, missed until then.
     ).toEqual([
       'contact.css .garment-picker__swatch',
       'page.css .colourway-tab__swatch',
       'products.css .card-gallery__dot::before',
+      'site.css .family-card__dot::before',
       'site.css .proof__pill i',
     ])
   })

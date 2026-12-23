@@ -175,8 +175,11 @@ export function ArticleImage({
   className,
   sizes,
   eager = false,
+  lang,
 }: {
   image: PublicImage
+  /** The alt text's language where it is not the page's (WCAG 2.2, 3.1.2). */
+  lang?: 'en'
   className: string
   sizes: string
   eager?: boolean
@@ -189,6 +192,7 @@ export function ArticleImage({
       width={image.width}
       height={image.height}
       alt={image.alt}
+      lang={lang}
       sizes={sizes}
       loading={eager ? 'eager' : 'lazy'}
       fetchPriority={eager ? 'high' : undefined}

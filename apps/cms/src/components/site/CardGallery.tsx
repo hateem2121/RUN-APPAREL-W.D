@@ -413,6 +413,7 @@ export function CardGallery({
   const quote = useQuoteList()
   const pair = `${productSlug}:${showing?.slug}`
   const picked = quote?.includes(pair) ?? false
+  const full = !picked && (quote?.length ?? 0) >= MAX_QUOTE_GARMENTS
 
   /**
    * A card far down the page waits to be drawn (`data-far`, site.css has why). Once it comes within
@@ -784,7 +785,7 @@ export function CardGallery({
         <button
           type="button"
           className="product-card__ask"
-          disabled={!picked && quote.length >= MAX_QUOTE_GARMENTS}
+          disabled={full}
           onClick={() => toggleQuote(pair)}
         >
           <span>
@@ -792,9 +793,13 @@ export function CardGallery({
               ? ru
                 ? RU_CARD_WORDS.picked
                 : 'In your quote'
-              : ru
-                ? RU_CARD_WORDS.pick
-                : 'Add to quote'}
+              : full
+                ? ru
+                  ? RU_CARD_WORDS.full(MAX_QUOTE_GARMENTS)
+                  : `Your quote is full (${MAX_QUOTE_GARMENTS})`
+                : ru
+                  ? RU_CARD_WORDS.pick
+                  : 'Add to quote'}
             <span className="visually-hidden">
               : {garmentColour(productName, showing.name, ru)}
             </span>

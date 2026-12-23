@@ -1,6 +1,8 @@
 import { act } from 'react'
 import { type Root, createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { registerRussian } from '../lib/locale'
+import { RU_PACK } from '../lib/ru'
 import { Preloader } from './Preloader'
 
 const reduced = vi.hoisted(() => ({ value: false }))
@@ -50,6 +52,22 @@ afterEach(() => {
 const render = (props: { done: boolean; onExited: () => void }) => {
   act(() => root.render(<Preloader {...props} />))
 }
+
+describe('Preloader on a Russian page', () => {
+  // "PREPARING…" was typed into the component, so it flashed in English (Stitch, 23 Dec 2026).
+  it('shows no English word', () => {
+    window.history.pushState({}, '', '/ru/products/n001/wine')
+    registerRussian(RU_PACK)
+    try {
+      render({ done: false, onExited: () => {} })
+      expect(container.querySelector('.preloader__status')?.textContent).toBe('ГОТОВИМ…')
+      expect(container.textContent?.replaceAll('3D', '')).not.toMatch(/[A-Za-z]/)
+    } finally {
+      window.history.pushState({}, '', '/')
+      registerRussian(null)
+    }
+  })
+})
 
 describe('Preloader under reduced motion', () => {
   it('still renders something a visitor can see and a screen reader can announce', () => {

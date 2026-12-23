@@ -13,7 +13,7 @@ import {
   JOURNAL_HUB_RU,
   russianJournalSummary,
 } from '../../lib/journal.ru'
-import { resolveLocalizedText } from '../../lib/i18n/langAttr'
+import { englishLangAttr, resolveLocalizedText } from '../../lib/i18n/langAttr'
 import type { JournalPostView } from '../../lib/journalPublic'
 import type { Locale } from '../../lib/locale'
 import { blogJsonLd, breadcrumbTrailJsonLd } from '../../lib/structuredData'
@@ -198,6 +198,7 @@ function JournalCard({
       {post.hero ? (
         <ArticleImage
           image={post.hero}
+          {...englishLangAttr(ru)}
           className="journal-card__img"
           sizes={
             lead

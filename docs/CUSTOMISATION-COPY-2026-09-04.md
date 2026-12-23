@@ -890,6 +890,116 @@ soon" until its CLO export is redone.*
 
 ---
 
+*Sections 42 to 48: owner-approved 2026-12-23, English and Russian. The seven garments were live with no
+intro and no steps. The Russian is in `apps/cms/src/lib/productCustomisation.ru.ts`.*
+
+## 42. ATHLETIC V-NECK JERSEY — `r-avn` (R-AVN)
+
+**Intro**
+
+> A V-neck soccer jersey with an all-over brush-stroke print and contrast trim. We produce custom soccer jerseys for clubs and teamwear brands from your artwork. A club order can begin at 50 pieces.
+
+**Steps**
+
+| # | Title | Body |
+|---|---|---|
+| 1 | START WHERE YOU ARE | Club colors, a sponsor and a number style. You do not need a finished pattern: a reference image or a rough sketch of the print is enough to begin. |
+| 2 | LOCK THE SPECIFICATION | We fix the 88% polyester / 12% spandex interlock knit at 140–180 GSM, the V-neck, the contrast collar and cuffs, and the modern athletic fit. |
+| 3 | ADD YOUR BRAND | Digital sublimation puts the brush-stroke print, your colors, the sponsor and the number into the fabric itself, so there is no raised print to crack or peel. |
+| 4 | SAMPLE, APPROVE, PRODUCE | You receive a development jersey to play in. We check how the print meets at the side seams and how clearly the sponsor and number read over it, you approve the reference sample, and production is made to it. |
+
+## 43. CORE ALIGN TRACKSUIT — `r-cats` (R-CATS)
+
+**Intro**
+
+> A men's full-zip tracksuit: a hooded jacket with flap chest pockets over slim tapered trousers. We produce custom tracksuits for teams and sportswear brands, to your specification. A first test order can be 50 pieces.
+
+**Steps**
+
+| # | Title | Body |
+|---|---|---|
+| 1 | START WHERE YOU ARE | Team colors, a tracksuit you want matched, or a list of what it has to do: warm-ups, team travel, everyday training. |
+| 2 | LOCK THE SPECIFICATION | We fix the 65% polyester / 35% cotton fabric at 350–370 GSM, the full-zip hood, the flap chest pockets, the side thigh pockets and the slim tapered trousers. |
+| 3 | ADD YOUR BRAND | The shoulder and the thigh are the two places made for a mark on this set, and your logo goes there. The decoration method is agreed at specification. |
+| 4 | SAMPLE, APPROVE, PRODUCE | A development set is worn through a warm-up. We check the taper of the trousers and the position of the pockets on a body, you approve the reference set, and production is made to it. |
+
+## 44. CORE SLOGAN OVERSIZE — `r-cso` (R-CSO)
+
+**Intro**
+
+> A boxy, cropped long-sleeve tee in cotton jersey, made to carry a full-front graphic. We produce custom oversized tees for streetwear and lifestyle brands. Test orders start at 50 pieces.
+
+**Steps**
+
+| # | Title | Body |
+|---|---|---|
+| 1 | START WHERE YOU ARE | Your graphic, a tee you want matched, or a mood board. The size of the front print and the length of the crop are the first two things to agree, because each changes how the other looks. |
+| 2 | LOCK THE SPECIFICATION | We fix the 95% cotton / 5% spandex jersey at 140–190 GSM, the boxy drop-shoulder shape, the ribbed mock neck, the side-seam panels and the double-needle hems. The fabric is pre-shrunk, which holds the fit. |
+| 3 | ADD YOUR BRAND | The full front is open for your artwork, and the side-seam panels give a second place for a smaller mark. The print method is agreed at specification, to suit the graphic. |
+| 4 | SAMPLE, APPROVE, PRODUCE | A development tee is worn and washed. We check the crop length and the position of the graphic, you approve the reference sample, and production is made to it. |
+
+## 45. MATRIX-PUFF JACKET — `r-mpj` (R-MPJ)
+
+**Intro**
+
+> A women's cropped puffer jacket with a matrix-ripstop shell, a high-loft synthetic fill and two-tone wave quilting. We produce custom outerwear for brands and private labels, to your specification. A first test order can be 50 pieces.
+
+**Steps**
+
+| # | Title | Body |
+|---|---|---|
+| 1 | START WHERE YOU ARE | A sketch, a jacket you want matched, or two colors. The quilting is two-tone, so the pair of colors is the first decision. |
+| 2 | LOCK THE SPECIFICATION | We fix the 100% polyester fabric at 70–110 GSM, the matrix-ripstop shell, the high-loft synthetic fill, the wave quilting, the spread collar, the full-length zip, and the shirred elastic hem and cuffs. |
+| 3 | ADD YOUR BRAND | Your logo is placed where the quilting leaves room for it, so a wave does not cut through it. The decoration method is agreed at specification. |
+| 4 | SAMPLE, APPROVE, PRODUCE | You receive a development jacket to wear outdoors. We check the crop length, the fill and the elastic hem on a body, you approve the reference sample, and production is made to it. |
+
+## 46. TRAINING TROUSER — `r-tt` (R-TT)
+
+**Intro**
+
+> A soccer training trouser in a stretch interlock knit, with a slim tapered leg and sublimated panel graphics. We produce custom training pants for clubs and teamwear brands. A squad order can begin at 50 pieces.
+
+**Steps**
+
+| # | Title | Body |
+|---|---|---|
+| 1 | START WHERE YOU ARE | Club colors, a training kit it has to match, or the words you want down the leg. A photo of the kit is enough to begin. |
+| 2 | LOCK THE SPECIFICATION | We fix the 90% polyester / 10% spandex interlock knit at 170–260 GSM, the slim athletic tapered fit, the elastic waistband with drawstring and the ribbed ankle cuffs. |
+| 3 | ADD YOUR BRAND | Digital sublimation carries the geometric panels, your crest and your own leg print in the fabric itself. The “Never Look Back” line on this pair shows where your words can go. |
+| 4 | SAMPLE, APPROVE, PRODUCE | A development pair is trained in, not only measured. We check the taper, the ankle cuffs and the leg print on a moving player, you approve the reference pair, and production is made to it. |
+
+## 47. UPWARD MOMENTUM JERSEY — `r-umj` (R-UMJ)
+
+**Intro**
+
+> A soccer jersey with a tonal line pattern sublimated across the body and contrast panels at the sides and shoulders. We produce custom soccer jerseys for clubs, academies and teamwear brands. A club order can begin at 50 pieces.
+
+**Steps**
+
+| # | Title | Body |
+|---|---|---|
+| 1 | START WHERE YOU ARE | Club colors, a sponsor and an idea for the pattern. The wood-grain lines can become your own motif, so send a crest, a landmark or a texture you like. |
+| 2 | LOCK THE SPECIFICATION | We fix the 88% polyester / 12% spandex double interlock knit at 180–220 GSM, the ribbed crew neck, the contrast panels and the athletic fit. |
+| 3 | ADD YOUR BRAND | Sublimation printing puts the pattern, your colors and your crest into the fabric, so it adds no bulk and nothing peels. The jersey has its own zone for a sponsor logo. |
+| 4 | SAMPLE, APPROVE, PRODUCE | You receive a development jersey to play in. We check how the pattern meets the contrast panels and how clearly the sponsor reads, you approve the reference sample, and production is made to it. |
+
+## 48. X-MILO CORE OVERSIZE — `r-xmc` (R-XMC)
+
+**Intro**
+
+> An oversized T-shirt with vertical seaming, a ribbed mock neck and a soft enzyme-washed finish. We produce custom oversized tees for lifestyle collections and brand campaigns. Test orders start at 50 pieces.
+
+**Steps**
+
+| # | Title | Body |
+|---|---|---|
+| 1 | START WHERE YOU ARE | A mood board, a tee you want matched, or your logo and one color. The vertical seams shape this tee, so show us how structured or how relaxed you want it. |
+| 2 | LOCK THE SPECIFICATION | We fix the 90% polyester / 10% cotton fabric at 160–200 GSM, the vertical seaming, the ribbed mock neck, the side-split hem, the enzyme wash and the contemporary street fit. |
+| 3 | ADD YOUR BRAND | High-density branding makes your logo stand out from the fabric. It is placed clear of the vertical seams, so a seam does not run through it. |
+| 4 | SAMPLE, APPROVE, PRODUCE | A development tee is worn and washed. We check the shape, the feel after the enzyme wash and the position of the logo, you approve the reference sample, and production is made to it. |
+
+---
+
 ## Garment fit values — owner-confirmed 2026-09-04
 
 Four products had an empty `garmentFit`, so the `[ FIT ]` annotation on the stage

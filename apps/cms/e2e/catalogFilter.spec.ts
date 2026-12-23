@@ -127,6 +127,34 @@ test.describe('catalog filter bar on /products and /ru/products', () => {
     await expect(page.locator('section.gallery-group:not([hidden])')).toHaveCount(5)
   })
 
+  // The pressed button leaves the page, and took a keyboard user's place with it (live, 23 Dec 2026).
+  for (const [width, phoneFolded] of [
+    [1280, false],
+    [390, true],
+  ] as const) {
+    test(`clearing keeps a keyboard user's place, and a hidden family is no link, at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/products')
+      await scriptsHaveRun(page)
+      const toggle = page.locator('.catalog-filter__toggle')
+      const bar = page.locator('.catalog-filter__bar')
+      if (phoneFolded) await toggle.click()
+      await page.locator('.catalog-filter__input').fill('zzzz')
+      const chips = page.locator('nav.filter-bar .filter-chip')
+      await expect(chips.first()).not.toHaveAttribute('href')
+      await page.locator('.catalog-filter__bar .catalog-filter__clear').press('Enter')
+      await expect(bar).toBeFocused()
+      await expect(chips.first()).toHaveAttribute('href', /^#/)
+
+      await page.locator('.catalog-filter__input').fill('zzzz')
+      if (phoneFolded) await toggle.click()
+      await page.locator('.catalog-filter__reset').press('Enter')
+      await expect(phoneFolded ? toggle : bar).toBeFocused()
+    })
+  }
+
   test('renders localized Russian copy and filters on /ru/products', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('/ru/products')

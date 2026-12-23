@@ -36,7 +36,8 @@
  * Env:
  *   CMS_API_KEY   required for --apply. A Payload API key on a user with the
  *                 editor or admin role: `Authorization: users API-Key <key>`, the
- *                 same form scripts/import-catalogue-products.mjs already uses.
+ *                 same form scripts/import-catalogue-products.mjs already uses. Aimed at the live
+ *                 CMS with none set, it is read from this Mac's Keychain (cms-client.mjs).
  *   CMS_API_BASE  the CMS origin (default http://localhost:4174, this machine; add --production
  *                 for the live CMS, https://cms.wear-run.help).
  *
@@ -58,7 +59,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const DOC = path.join(HERE, '..', 'docs', 'CUSTOMISATION-COPY-2026-09-04.md')
 
 const API_BASE = defaultCmsBase()
-const API_KEY = resolveCmsKey()
+const API_KEY = resolveCmsKey({ keychain: true })
 
 // The copy and the API key both travel in every request below. The address is
 // operator-supplied, so an http:// value would put them on the wire in cleartext
@@ -86,7 +87,8 @@ const client = createCmsClient({ base: API_BASE, key: API_KEY, apply: APPLY })
  */
 // 16 -> 40 on 2026-09-28: the 24 garments processed on the owner's Mac (sections 17-40).
 // 40 -> 41 on 2026-10-08: Structure Polo Set (section 41), live as "3D coming soon".
-const EXPECTED_PRODUCTS = 41
+// 41 -> 48 on 2026-12-23: seven garments that were live with no copy (sections 42-48).
+const EXPECTED_PRODUCTS = 48
 const EXPECTED_STEPS = 4
 
 /** `| a | b | c |` -> ['a','b','c'], with escaped pipes preserved. */

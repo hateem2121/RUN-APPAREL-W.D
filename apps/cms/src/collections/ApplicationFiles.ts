@@ -31,7 +31,7 @@ export const ApplicationFiles: CollectionConfig = {
     delete: isAdminPerson,
   },
   admin: {
-    group: 'Content',
+    group: 'Buyers and applicants',
     useAsTitle: 'filename',
     defaultColumns: ['filename', 'application', 'filesize', 'createdAt'],
     description:

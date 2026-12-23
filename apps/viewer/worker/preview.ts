@@ -14,6 +14,12 @@ import {
   RU_GARMENT_PATH_PREFIX,
   ruPath,
   seeAllInCategoryLabel,
+  translateCustomisationIntroRu,
+  translateCustomisationStepRu,
+  translateFabricCompositionRu,
+  translateFitRu,
+  translateGsmRu,
+  translatePerformanceFeatureRu,
   type ViewerApiSuccess,
 } from '@run-apparel/shared'
 import { SITE_ORIGIN } from '../src/lib/siteLinks'
@@ -21,14 +27,6 @@ import { translateColourNameRu } from './colourNames.ru'
 import type { OgCard } from './og-cards'
 import { PREVIEW_RU } from './preview.ru'
 import { richTextParagraphs } from './richText'
-import {
-  translateCustomisationIntroRu,
-  translateCustomisationStepRu,
-  translateFabricCompositionRu,
-  translateFitRu,
-  translateGsmRu,
-  translatePerformanceFeatureRu,
-} from './specs.ru'
 
 /**
  * What a shared link should say, for one garment in one colourway.

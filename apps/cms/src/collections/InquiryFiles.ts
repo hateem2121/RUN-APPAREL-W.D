@@ -35,7 +35,7 @@ export const InquiryFiles: CollectionConfig = {
     delete: isAdminPerson,
   },
   admin: {
-    group: 'Content',
+    group: 'Buyers and applicants',
     useAsTitle: 'filename',
     defaultColumns: ['filename', 'inquiry', 'filesize', 'createdAt'],
     description:

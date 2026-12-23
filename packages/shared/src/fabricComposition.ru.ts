@@ -1,6 +1,6 @@
 /**
  * Deterministic Russian lookup table and translator for garment fabric compositions and soccer
- * ball material lines. Shared between the viewer Worker (`apps/viewer/worker/specs.ru.ts`) and
+ * ball material lines. Shared between the viewer Worker (`apps/viewer/worker/preview.ts`) and
  * the lazy Russian viewer chunk (`apps/viewer/src/lib/ru.ts`) so both crawler HTML and hydrated
  * browser DOM translate fabric specs identically while keeping English bundles free of Cyrillic.
  */
@@ -10,7 +10,7 @@ export interface TranslatedFabricText {
   readonly translated: boolean
 }
 
-const normalizeKey = (value: string): string =>
+export const normalizeKey = (value: string): string =>
   value
     .trim()
     .toLowerCase()

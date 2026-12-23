@@ -134,7 +134,9 @@ describe('CMS components tag English parts on Russian routes', () => {
           { label: 'Quantity', value: '600 pieces' },
           { label: 'Lead time', value: '4 weeks' },
         ],
-        images: [],
+        images: [
+          { url: 'https://media.wear-run.com/a.jpg', alt: 'Cut panels', width: 4, height: 3 },
+        ],
         share: null,
         story: [],
         quote: null,
@@ -145,6 +147,10 @@ describe('CMS components tag English parts on Russian routes', () => {
     const ruHtml = renderToStaticMarkup(createElement(CaseStudyIndex, { studies, locale: 'ru' }))
     expect(ruHtml).toContain('<span lang="en">600 pieces</span>')
     expect(ruHtml).toContain('<span lang="en">4 weeks</span>')
+    // The picture's words too: a Russian voice read "Cut panels" as Russian until 23 Dec 2026.
+    expect(ruHtml).toMatch(/<img[^>]* alt="Cut panels" lang="en"/)
+    const enHtml = renderToStaticMarkup(createElement(CaseStudyIndex, { studies }))
+    expect(enHtml).toMatch(/<img[^>]* alt="Cut panels"(?! lang)/)
     expect(ruHtml).toContain('<span>на английском</span>')
   })
 
