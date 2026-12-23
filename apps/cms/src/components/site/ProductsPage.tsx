@@ -10,6 +10,7 @@ import { ExternalContactLink } from './ExternalContactLink'
 import { IntentLink as Link } from './IntentLink'
 import { JsonLd } from './JsonLd'
 import { ProductCardItem } from './ProductCardItem'
+import { QuoteBar } from './QuoteBar'
 import { FamilyChips } from './FamilyChips'
 import { FamilyGroup } from './FamilyGroup'
 import { ProductsFilmHero } from './ProductsFilm'
@@ -238,6 +239,7 @@ export async function ProductsPageView({
                   ))}
                 </ul>
               ) : null}
+              <QuoteBar />
               {/* Escape closes an open product ticket (polish D3b); once for every grid above. */}
               <TicketDismiss />
             </>

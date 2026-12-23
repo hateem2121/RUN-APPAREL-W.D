@@ -897,6 +897,43 @@
   outline-offset: -4px;
 }
 
+/* The same row as a button: /products' "Add to quote" (CardGallery.tsx). */
+button.product-card__ask {
+  width: 100%;
+  border-width: 1px 0 0;
+  text-align: start;
+  cursor: pointer;
+}
+
+button.product-card__ask:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+/*
+ * "Request a quote (3)", in reach while the garments are on screen and gone after them: sticky, not
+ * fixed, so it never lies over the closing words or the footer. It stands clear of the cookie card.
+ */
+.quote-bar {
+  position: sticky;
+  inset-block-end: calc(16px + max(var(--consent-reserve, 0px), env(safe-area-inset-bottom, 0px)));
+  z-index: var(--z-action-bar);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* Keyboard focus scrolls clear of it (WCAG 2.4.11), as of the phone's contact bar. */
+:root:has(.quote-bar a):not(:has(.consent)) {
+  scroll-padding-block-end: calc(var(--action-bar-h) + 16px + env(safe-area-inset-bottom, 0px));
+}
+
+.quote-bar .btn {
+  margin-block-start: 24px;
+  box-shadow: var(--shadow-raised);
+  pointer-events: auto;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .product-card__ask:hover {
     background: var(--wash);
