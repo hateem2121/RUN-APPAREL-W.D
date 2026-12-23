@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { otherFabric } from '../../../../scripts/live-copy.mjs'
 import {
   extractPlainTextFromHtml,
   PRODUCT_CUSTOMISATION_RU,
@@ -45,50 +46,24 @@ describe('PRODUCT_CUSTOMISATION_RU', () => {
   })
 
   /**
-   * Step 2 names the garment's fabric and weight again, in words. On 23 Dec 2026 three live garments
-   * named another fabric there than on their own Fabric line (R-CVN: "90% nylon" under "100%
-   * Polyester"), in English and Russian, because the line was corrected and the words were not.
+   * The three files that write a garment's text agree on its fabric. ⚠️ THIS CANNOT SEE THE LIVE
+   * PAGE: on 23 Dec 2026 these files agreed with each other and the Fabric line in the CMS said
+   * something else. `payloadCopyProblems` (scripts/live-copy.mjs) reads the live garments for that.
    */
-  describe('step 2 names no other fabric or weight than the garment’s own', () => {
-    const FIBRES_RU: Record<string, string> = {
-      нейлон: 'nylon',
-      полиэстер: 'polyester',
-      спандекс: 'spandex',
-      хлопок: 'cotton',
-    }
-    /** Each "90% nylon" and each "160-240" a text states. */
-    const stated = (text: string) =>
-      [
-        ...Object.entries(FIBRES_RU)
-          .reduce(
-            (out, [ru, en]) => out.replace(new RegExp(`${ru}[а-я]*`, 'g'), en),
-            text.toLowerCase(),
-          )
-          .replaceAll('–', '-')
-          .replace(/% (?:recycled|переработанн[а-я]+) /g, '% ')
-          .matchAll(/\d+% [a-z]+|\d+-\d+(?= ?(?:gsm|г\/м))/g),
-      ].map((found) => found[0])
+  describe('step 2 and scripts/catalogue-products.json name one fabric and weight', () => {
+    const repoFile = (path: string) =>
+      readFileSync(join(import.meta.dirname, '../../../..', path), 'utf8')
     const rows: { slug: string; fabricComposition: string; gsm: string }[] = JSON.parse(
-      readFileSync(
-        join(import.meta.dirname, '../../../../scripts/catalogue-products.json'),
-        'utf8',
-      ),
+      repoFile('scripts/catalogue-products.json'),
     ).products
     const docSteps = new Map(
-      readFileSync(
-        join(import.meta.dirname, '../../../../docs/CUSTOMISATION-COPY-2026-09-04.md'),
-        'utf8',
-      )
+      repoFile('docs/CUSTOMISATION-COPY-2026-09-04.md')
         .split(/\n(?=## )/)
         .map((part) => [
           /^## \d+\..*`([a-z0-9-]+)` \(/.exec(part)?.[1] ?? '',
           /^\| 2 \|[^|]*\|(.*)\|$/m.exec(part)?.[1] ?? '',
         ]),
     )
-    const others = (text: string, row: (typeof rows)[number]) => {
-      const own = stated(`${row.fabricComposition} ${row.gsm}`)
-      return stated(text).filter((fact) => !own.includes(fact))
-    }
 
     it.each(
       rows
@@ -96,26 +71,9 @@ describe('PRODUCT_CUSTOMISATION_RU', () => {
         .map((row) => [row.slug, row] as const),
     )('%s', (slug, row) => {
       const step = PRODUCT_CUSTOMISATION_RU[slug]!.steps[1]!
-      expect(others(step.bodyEn, row), 'English').toEqual([])
-      expect(others(step.bodyRu, row), 'Russian').toEqual([])
-      expect(others(docSteps.get(slug) ?? '', row), 'the doc').toEqual([])
-    })
-
-    it('sees another fibre, another share and another weight (negative control)', () => {
-      const row = {
-        slug: 'x',
-        fabricComposition: '90% Polyester / 10% Spandex',
-        gsm: '180–220 GSM',
-      }
-      expect(others('the 90% nylon / 10% spandex jersey at 160–240 GSM', row)).toEqual([
-        '90% nylon',
-        '160-240',
-      ])
-      expect(others('трикотаж 90% нейлон / 10% спандекс 160–240 г/м²', row)).toEqual([
-        '90% nylon',
-        '160-240',
-      ])
-      expect(others('трикотаж 90% полиэстер / 10% спандекс 180–220 GSM', row)).toEqual([])
+      expect(otherFabric(step.bodyEn, row), 'English').toEqual([])
+      expect(otherFabric(step.bodyRu, row), 'Russian').toEqual([])
+      expect(otherFabric(docSteps.get(slug) ?? '', row), 'the doc').toEqual([])
     })
   })
 

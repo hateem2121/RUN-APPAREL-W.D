@@ -65,6 +65,42 @@ describe('payloadCopyProblems — the text the CMS serves for a garment', () => 
     ).toEqual([])
   })
 
+  /** R-CVN as the live CMS served it on 23 Dec 2026, then as corrected. */
+  const jersey = (en: string, ru: string) =>
+    payload({
+      fabricComposition: '100% Polyester',
+      gsm: '140–180 GSM',
+      customisationSteps: [{ title: 'LOCK THE SPECIFICATION', body: en }],
+      customisationStepsRu: [{ title: 'ФИКСИРУЕМ СПЕЦИФИКАЦИЮ', body: ru }],
+    })
+
+  it('names a build step that gives the garment another fabric, in either language', () => {
+    expect(
+      payloadCopyProblems(
+        'r-cvn',
+        jersey(
+          'We fix the 90% nylon / 10% spandex flex jersey at 160–240 GSM.',
+          'Фиксируем эластичный трикотаж 90% нейлон / 10% спандекс 160–240 GSM.',
+        ),
+      ),
+    ).toEqual(
+      ['customisationSteps', 'customisationStepsRu'].flatMap((key) =>
+        ['90% nylon', '10% spandex', '160-240'].map(
+          (fact) => `r-cvn ${key}[0].body: "${fact}" is not on the garment's Fabric line`,
+        ),
+      ),
+    )
+    expect(
+      payloadCopyProblems(
+        'r-cvn',
+        jersey(
+          'We fix the 100% polyester flex jersey at 140–180 GSM.',
+          'Фиксируем эластичный трикотаж 100% полиэстер 140–180 г/м².',
+        ),
+      ),
+    ).toEqual([])
+  })
+
   it('names each rule broken, with the field — negative controls', () => {
     expect(
       payloadCopyProblems(

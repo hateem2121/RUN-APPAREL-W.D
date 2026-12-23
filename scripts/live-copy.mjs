@@ -51,6 +51,35 @@ const PLAIN_FIELDS = [
   'retiredMessage',
 ]
 
+/** The Russian fibre names, by their stem, so a text in either language states the same facts. */
+const FIBRES_RU = [
+  [/нейлон[а-я]*/g, 'nylon'],
+  [/полиэстер[а-я]*/g, 'polyester'],
+  [/спандекс[а-я]*/g, 'spandex'],
+  [/хлоп[а-я]*/g, 'cotton'],
+]
+
+/** Each share of a fibre ("90% nylon") and each weight range ("160-240") a text states. */
+function statedFabric(text) {
+  let plain = text.toLowerCase().replaceAll('–', '-')
+  for (const [russian, english] of FIBRES_RU) plain = plain.replace(russian, english)
+  plain = plain.replace(/% (?:recycled|переработанн[а-я]+) /g, '% ')
+  return [...plain.matchAll(/\d+% [a-z]+|\d+-\d+(?= ?(?:gsm|г\/м))/g)].map((found) => found[0])
+}
+
+/**
+ * What a text says about the fabric that the garment's own Fabric line does not say.
+ *
+ * WHY (23 Dec 2026). Three live garments named two fabrics on one page: R-CVN's Fabric line said
+ * "100% Polyester, 140–180 GSM" and its second build step "90% nylon / 10% spandex … 160–240 GSM",
+ * in English and Russian. Somebody had corrected the line in the CMS, and nothing read the two
+ * together. A file cannot see that, so this runs on what the live CMS serves.
+ */
+export function otherFabric(text, { fabricComposition, gsm }) {
+  const own = statedFabric(`${fabricComposition ?? ''} ${gsm ?? ''}`)
+  return statedFabric(text).filter((fact) => !own.includes(fact))
+}
+
 /**
  * The CMS-authored text of one `GET /api/public/viewer/<slug>` payload, against the copy
  * rules. Garment text may say "seamless" and mean the knitting method (GARMENT_TERMS).
@@ -83,6 +112,12 @@ export function payloadCopyProblems(slug, payload) {
     for (const mark of findEmoji(text)) problems.push(`${slug} ${field}: emoji ${mark}`)
     for (const mark of findPlaceholders(text))
       problems.push(`${slug} ${field}: placeholder "${mark}"`)
+  }
+  for (const key of ['customisationSteps', 'customisationStepsRu']) {
+    for (const [i, step] of (product[key] ?? []).entries()) {
+      for (const fact of otherFabric(String(step.body ?? ''), product))
+        problems.push(`${slug} ${key}[${i}].body: "${fact}" is not on the garment's Fabric line`)
+    }
   }
   if (texts.every(([, text]) => !text.trim()))
     problems.push(`${slug}: the payload had no text at all`)

@@ -551,6 +551,39 @@ test.describe('template guide hero jump link and calculator quote CTA', () => {
     '/guides/yarn-count-and-denier',
   ]
 
+  test('a guide with no calculator and no form downloads the script of neither', async ({
+    page,
+  }) => {
+    // Until 23 Dec 2026 every guide downloaded both (GuideInteractive.tsx). The words looked for are
+    // the calculators' own id and the form's list of countries, in the page's script files alone.
+    const downloads = async (path: string) => {
+      const files: Promise<string>[] = []
+      page.on('response', (response) => {
+        if (/\/_next\/static\/.*\.js/.test(response.url()))
+          files.push(response.text().catch(() => ''))
+      })
+      await page.goto(path)
+      await page.waitForLoadState('networkidle')
+      const all = (await Promise.all(files)).join('\n')
+      return { calculators: all.includes('gsm-converter'), form: all.includes('Afghanistan') }
+    }
+    expect(await downloads('/guides/aql-inspection')).toEqual({ calculators: false, form: false })
+    // The same words are found where a page holds the block, so the line above can fail.
+    expect((await downloads(CALCULATOR_GUIDES[0] as string)).calculators).toBe(true)
+    expect((await downloads(TEMPLATE_GUIDES[0] as string)).form).toBe(true)
+  })
+
+  test.describe('with scripting off', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('every calculator is in the page, drawn by the server', async ({ page }) => {
+      for (const path of CALCULATOR_GUIDES) {
+        await page.goto(path)
+        await expect(page.locator('.guide-tool').first(), path).toBeVisible()
+      }
+    })
+  })
+
   test('template guides show the hero jump link below the byline with zero overflow and aligned hero (EN and RU)', async ({
     page,
   }) => {
