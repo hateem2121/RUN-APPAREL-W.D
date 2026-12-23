@@ -1,6 +1,38 @@
 import type { Document, Material, Primitive, Transform } from '@gltf-transform/core'
 import type { MappingList } from '@gltf-transform/extensions'
-import { createTransform } from '@gltf-transform/functions'
+import { createTransform, type PruneOptions, prune } from '@gltf-transform/functions'
+
+/**
+ * `prune()`, for a file whose colourways may use different cloths.
+ *
+ * `prune()` drops the UVs a primitive's DEFAULT material does not sample, and never looks at
+ * `KHR_materials_variants`. Structure Polo Set (23 Dec 2026) has a plain waistband in four
+ * colourways and a ribbed one, with a picture, in the fifth: the UVs went, and the fifth colourway
+ * had a picture and nowhere to put it. So a part whose default has no picture is pruned while
+ * wearing a colourway that has one, and gets its own material back afterwards.
+ *
+ * shortcut: a default no colourway names is left alone, because prune would delete it while it is
+ * off the part. CLO maps every default; for a file that does not, the spec gate still refuses.
+ */
+export function pruneForEveryColour(options: PruneOptions): Transform {
+  return createTransform('pruneForEveryColour', async (document: Document): Promise<void> => {
+    const swapped: [Primitive, Material][] = []
+    for (const mesh of document.getRoot().listMeshes()) {
+      for (const primitive of mesh.listPrimitives()) {
+        const own = primitive.getMaterial()
+        if (!own || listTextureInfos(own).length || !mappedMaterials(primitive).includes(own)) {
+          continue
+        }
+        const pictured = mappedMaterials(primitive).find((m) => listTextureInfos(m).length)
+        if (!pictured) continue
+        primitive.setMaterial(pictured)
+        swapped.push([primitive, own])
+      }
+    }
+    await document.transform(prune(options))
+    for (const [primitive, own] of swapped) primitive.setMaterial(own)
+  })
+}
 
 /**
  * Re-point variant-only materials at UV sets their primitive actually has.
@@ -81,15 +113,15 @@ function availableTexCoords(primitive: Primitive): Set<number> {
  * and touching it again could undo correct work.
  */
 function variantMaterials(primitive: Primitive): Material[] {
-  const mappingList = primitive.getExtension<MappingList>('KHR_materials_variants')
-  if (!mappingList) return []
   const fallback = primitive.getMaterial()
-  const out: Material[] = []
-  for (const mapping of mappingList.listMappings()) {
-    const material = mapping.getMaterial()
-    if (material && material !== fallback) out.push(material)
-  }
-  return out
+  return mappedMaterials(primitive).filter((material) => material !== fallback)
+}
+
+/** The material of every colourway mapping on this primitive. */
+function mappedMaterials(primitive: Primitive): Material[] {
+  const mappings =
+    primitive.getExtension<MappingList>('KHR_materials_variants')?.listMappings() ?? []
+  return mappings.map((m) => m.getMaterial()).filter((m): m is Material => m !== null)
 }
 
 /** Every TextureInfo a material carries, across core and extension slots. */

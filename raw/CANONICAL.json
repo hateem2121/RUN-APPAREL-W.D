@@ -568,6 +568,19 @@
       "$liveModelComment": "The published GLB at media.wear-run.help descends from this file. That is what makes the fingerprint worth having: it is the only way to prove which export a live garment came from, and the ingest bucket expires raw uploads after 14 days so nothing else records it.",
       "calibrated": false,
       "$calibratedComment": "eval:artwork:real has never been run against this garment."
+    },
+    "r-sps": {
+      "description": "Raw CLO export: STRUCTURE POLO SET (exported 2026-12-23 on the owner's Windows PC with CLO 2025.2.236, 5 colourways, 177,865,192 bytes, 70% of its picture bytes the same pictures written once per colourway). The export of 2026-10-08 held 0 colour links, so the garment was live on its pictures from that day; this one holds 845 on 169 of 169 parts. Its cloth is one layer marked double-sided, where the earlier export wrote three. The waistband is plain cloth in four colourways and ribbed cloth with a picture in Colorway 4, which needs pruneForEveryColour (tools/asset-pipeline/src/variant-texcoord.ts): without it the robot refuses the file. NOT CALIBRATED.",
+      "localFile": "raw/STRUCTURE POLO SET.glb",
+      "bytes": 177865192,
+      "sha256": "ac53ce1148ba538e89dd9ae9dd2e9aada8727ba10f104c7a730edd80171f0e21",
+      "productSlug": "r-sps",
+      "sourceFolder": "STRUCTURE POLO SET - live source (export 23 Dec 2026)",
+      "$sourceFolderComment": "The garment folder holding this export as its only zip. Pass it: process-local.mjs r-sps --folder \"<this>\". The folder \"STRUCTURE POLO SET\" still holds the 2026-10-08 export with no colour links. localFile is not on this Mac's raw/; check-canonical-raw reports it missing, which is not a failure.",
+      "liveModel": true,
+      "$liveModelComment": "The published GLB at media.wear-run.help descends from this file. That is what makes the fingerprint worth having: it is the only way to prove which export a live garment came from, and the ingest bucket expires raw uploads after 14 days so nothing else records it.",
+      "calibrated": false,
+      "$calibratedComment": "eval:artwork:real has never been run against this garment."
     }
   }
 }

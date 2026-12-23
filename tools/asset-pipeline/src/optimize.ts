@@ -1,7 +1,7 @@
 import { mkdir, stat } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { Document, Transform } from '@gltf-transform/core'
-import { dedup, draco, meshopt, prune } from '@gltf-transform/functions'
+import { dedup, draco, meshopt } from '@gltf-transform/functions'
 import { ktx2 } from 'ktx2-encoder/gltf-transform'
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
 import sharp from 'sharp'
@@ -18,7 +18,7 @@ import { censusRawDocument, type RawCensus, THREAD_MATERIAL_NAME } from './raw-c
 import type { DeadTextureRepair } from './repair-dead-textures'
 import { rejoinSolidTextureCopies, splitSharedSolidTextures } from './solid-texture-split'
 import { remapUvRanges, UV_QUANTIZE_BITS, type UvRemapResult } from './uv-remap'
-import { alignVariantTexCoords } from './variant-texcoord'
+import { alignVariantTexCoords, pruneForEveryColour } from './variant-texcoord'
 import { DEFAULT_STITCH_PATTERN, type TopstitchResult, reduceTopstitch } from './topstitch'
 import { type PbrNormalizeResult, normalizePbr } from './pbr-normalize'
 import {
@@ -564,7 +564,7 @@ async function buildOptimizeTransforms(
     }),
     dedup(),
     splitSharedSolidTextures({ concurrency: textureConcurrency, probeCache }),
-    prune(PRUNE_OPTIONS),
+    pruneForEveryColour(PRUNE_OPTIONS),
     rejoinSolidTextureCopies(),
     // Immediately after prune, because prune is what renumbers UV sets — and it
     // updates only the material bound as each primitive's DEFAULT, leaving every
@@ -730,7 +730,7 @@ async function buildOptimizeTransforms(
   transforms.push(
     dedup(),
     splitSharedSolidTextures({ concurrency: textureConcurrency, probeCache }),
-    prune(PRUNE_OPTIONS),
+    pruneForEveryColour(PRUNE_OPTIONS),
     rejoinSolidTextureCopies(),
   )
   /**

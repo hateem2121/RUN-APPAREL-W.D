@@ -15,7 +15,7 @@
  * so a garment missing from either list is still checked. Each one's model comes from the public
  * viewer API (`GET /api/public/viewer/<slug>`), by the viewer's own rule: the product's `glbUrl`, or
  * each colourway's for `separate-glb-per-colour`. A garment marked `modelComingSoon` with no model is
- * skipped and named (r-sps, on purpose).
+ * skipped and named (none since 2026-12-23).
  *
  * A FAILED RUN IS THE ALARM: heartbeat.yml watches this workflow for SUCCESS. Exit codes:
  *   0  every live model was checked and passed;

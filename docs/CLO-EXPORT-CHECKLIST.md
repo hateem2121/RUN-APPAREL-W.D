@@ -23,7 +23,8 @@ In CLO's Colorway editor, check that each colourway really changes the fabric co
   2026-12-23, made on the owner's Windows PC, carries 655 links and is what its 3D is made from.
   Structure Polo's re-export of 2026-10-08 had the same fault (31 materials, one per panel,
   0 colour links), so it went live as "3D coming soon" on its studio pictures (RUNBOOK,
-  "Publishing a garment before its 3D file"); the 3D is added once an export carries the links.
+  "Publishing a garment before its 3D file"). Its export of 2026-12-23 carries 845 links on 169 of
+  169 parts and is what its 3D is made from.
 
 ### 2. Turn OFF "Diffuse Color Combined on Texture"
 
