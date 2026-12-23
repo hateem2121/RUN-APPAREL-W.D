@@ -15,7 +15,7 @@ const SCRIPT = fileURLToPath(new URL('./apply-customisation-copy.mjs', import.me
 /** Runs the script against a pretend CMS on this machine. `store` decides what a PATCH keeps. */
 async function run(args, store = (doc, patch) => ({ ...doc, ...patch })) {
   const requests = []
-  const docs = {}
+  const docs = new Map()
   const server = createServer(async (request, response) => {
     let body = ''
     for await (const chunk of request) body += chunk
@@ -24,10 +24,11 @@ async function run(args, store = (doc, patch) => ({ ...doc, ...patch })) {
     requests.push({ method: request.method, path: url.pathname, patch })
     const slug = url.searchParams.get('where[slug][equals]')
     const id = slug ?? url.pathname.split('/').pop()
-    docs[id] ??= { id, slug: id, garmentFit: '' }
-    if (request.method === 'PATCH') docs[id] = store(docs[id], patch)
+    let doc = docs.get(id) ?? { id, slug: id, garmentFit: '' }
+    if (request.method === 'PATCH') doc = store(doc, patch)
+    docs.set(id, doc)
     response.writeHead(200, { 'content-type': 'application/json' })
-    response.end(JSON.stringify(slug ? { docs: [docs[id]] } : docs[id]))
+    response.end(JSON.stringify(slug ? { docs: [doc] } : doc))
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   const { CMS_ORIGIN: _origin, CMS_URL: _url, ...env } = process.env
@@ -83,13 +84,13 @@ test('a write touches the named garments only, and only the two text fields', as
 for (const [fault, spoil] of [
   ['drops the intro', (kept) => ({ ...kept, customisationIntro: null })],
   ['drops the steps', (kept) => ({ ...kept, customisationSteps: [] })],
-  [
-    'keeps other words in a step',
+  ...['title', 'body'].map((part) => [
+    `keeps another step ${part}`,
     (kept) => ({
       ...kept,
-      customisationSteps: kept.customisationSteps.map((s) => ({ ...s, body: 'old words' })),
+      customisationSteps: kept.customisationSteps.map((s) => ({ ...s, [part]: 'old words' })),
     }),
-  ],
+  ]),
 ]) {
   test(`a CMS that ${fault} is a failure, not a success`, async () => {
     const { status } = await run(['--apply', '--only', 'r-avn'], (doc, patch) =>
