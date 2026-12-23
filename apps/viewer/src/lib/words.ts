@@ -177,7 +177,7 @@ const EN: ViewerWords = {
   shareLink: 'Share link',
   linkCopied: 'Link copied',
   shareFailed: 'Copy link from address bar',
-  printSpecSheet: 'Print spec sheet',
+  printSpecSheet: 'Print or save PDF',
   shareText: (name, colour) => `${name} in ${colour} — RUN APPAREL`,
   developWith: ['Develop this with ', 'us'],
   filledIn: (noun) =>
