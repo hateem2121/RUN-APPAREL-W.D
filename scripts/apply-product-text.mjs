@@ -49,9 +49,11 @@ if (slugs.length === 0) {
 const dataset = JSON.parse(readFileSync(join(here, 'catalogue-products.json'), 'utf8')).products
 const { PRODUCT_DESCRIPTIONS_RU } = await import('../apps/cms/src/lib/productDescriptions.ru.ts')
 const { specNote } = await import('../packages/shared/src/specNotes.ts')
-const { specNoteRu } = await import('../packages/shared/src/specNotes.ru.ts')
+const { FEATURE_NOTES_RU } = await import('../packages/shared/src/specNotes.ru.ts')
+const { noteKey } = await import('../packages/shared/src/specs.ts')
+// The Russian table itself: `specNoteRu` falls back to the English note, so it can never say no.
 const hasNote = (feature) =>
-  Boolean(specNote('performance', feature) && specNoteRu('performance', feature))
+  Boolean(specNote('performance', feature) && FEATURE_NOTES_RU[noteKey(feature)])
 const base = defaultCmsBase()
 const key = resolveCmsKey({ keychain: true, base })
 if (!key) throw new Error('CMS_API_KEY is required (or the Keychain entry, for the live CMS)')
