@@ -609,7 +609,7 @@ address.contact-block__value {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: 4px 12px; /* the name's own 44px box holds the rest of the space above the controls */
   padding-block: 10px;
   border-block-end: 1px solid var(--line);
 }
@@ -621,6 +621,14 @@ address.contact-block__value {
   font-weight: 500;
   color: var(--text);
   overflow-wrap: break-word;
+}
+
+.garment-picker__name a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  color: inherit;
+  text-underline-offset: 3px;
 }
 
 .garment-picker__controls {

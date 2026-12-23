@@ -144,6 +144,49 @@ test.describe('multi-garment quote picker', () => {
     await expect(results).toHaveCount(0)
   })
 
+  /*
+   * Until 23 Dec 2026 the names were plain words: a buyer with garments in the quote had no way
+   * back to any of them from the form.
+   */
+  for (const [path, folder, hint] of [
+    ['/contact', '/products', '(opens in a new tab)'],
+    ['/ru/contact', '/ru/products', '(откроется в новой вкладке)'],
+  ] as const) {
+    test(`${path}: each name opens its garment in the chosen colour, and the form is kept`, async ({
+      page,
+      context,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.goto(`${path}?garments=n001:wine,n001:black#inquiry`)
+      await scriptsHaveRun(page)
+      const picker = page.locator('.garment-picker')
+      const names = picker.locator('.garment-picker__name a')
+      await expect(names).toHaveCount(2)
+      await expect(names.nth(0)).toHaveAttribute('href', `${folder}/n001/wine`)
+      await expect(names.nth(1)).toHaveAttribute('href', `${folder}/n001/black`)
+      expect(await names.nth(0).getAttribute('target')).toBe('_blank')
+      // The two rows are the same garment, so a screen reader hears the colour as well.
+      await expect(names.nth(0)).toHaveAccessibleName(/\(N001\)\s+Wine/)
+      expect(await names.nth(0).textContent()).toContain(hint)
+      expect((await names.nth(0).boundingBox())?.height).toBeGreaterThanOrEqual(44)
+
+      // Another colour in the row: the link follows it.
+      await picker.locator('.garment-picker__colour-trigger').first().click()
+      await page.locator('.garment-picker__popup [role="option"]:not([disabled])').last().click()
+      const chosen = await picker.locator('input[name="garments"]').first().inputValue()
+      expect(chosen).not.toBe('n001:wine')
+      await expect(names.nth(0)).toHaveAttribute('href', `${folder}/${chosen.replace(':', '/')}`)
+
+      await page.fill('.inquiry-form [name="name"]', 'Dana Okafor')
+      const opened = context.waitForEvent('page')
+      await names.nth(0).click()
+      const tab = await opened
+      await expect.poll(() => tab.url()).toContain(`${folder}/${chosen.replace(':', '/')}`)
+      await expect(page.locator('.inquiry-form [name="name"]')).toHaveValue('Dana Okafor')
+      expect(new URL(page.url()).pathname).toBe(path)
+    })
+  }
+
   test('fits desktop and mobile viewports in dark mode and high contrast without horizontal overflow', async ({
     browser,
   }) => {
