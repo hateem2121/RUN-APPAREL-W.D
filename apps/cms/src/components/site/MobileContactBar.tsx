@@ -28,6 +28,9 @@ const CONSENT_SELECTOR = '.consent'
 /** Full-bleed sticky stages that own the bottom edge of the viewport while on screen. */
 const FULL_BLEED_STAGE_SELECTOR = '.order-stages, .about-hero'
 
+/** How long after a focus move the returning bar still counts as brought back by it. */
+const JUST_MOVED_MS = 500
+
 /** How much of an in-page primary CTA counts as visible (matches viewer actionBarStepsAside). */
 const CTA_VISIBLE_RATIO = 0.95
 
@@ -108,6 +111,8 @@ export function attachMobileBarFocusClearance(
   barEl: FocusClearanceElement,
   doc: FocusClearanceDocument,
   win: FocusClearanceWindow,
+  /** A control that took the focus just before the bar came: cleared at once, as if focused now. */
+  alreadyFocused: EventTarget | null = null,
 ): () => void {
   const keepClear = (event: { readonly target: EventTarget | null }) => {
     const target = event.target
@@ -125,6 +130,7 @@ export function attachMobileBarFocusClearance(
       win.scrollBy({ top: lift, behavior: 'instant' })
     }
   }
+  if (alreadyFocused) keepClear({ target: alreadyFocused })
   doc.addEventListener('focusin', keepClear)
   return () => doc.removeEventListener('focusin', keepClear)
 }
@@ -285,14 +291,27 @@ export function MobileContactBar({
     }
   }, [pathname])
 
+  /*
+   * A focus that moves the page a little can bring the bar back ON TOP of the control it just
+   * reached: Safari's engine, /faq, 23 Dec 2026. So a move made while the bar is away is noted, and
+   * its control cleared when the bar returns. Only a move just made: later, it would pull the page
+   * back from someone who is scrolling away with a wheel.
+   */
+  const movedAt = useRef(Number.NEGATIVE_INFINITY)
   useEffect(() => {
-    if (tucked) return
     const barEl = bar.current
-    if (!barEl) return
-    const doc = barEl.ownerDocument
-    const win = doc.defaultView
-    if (!win) return
-    return attachMobileBarFocusClearance(barEl, doc, win)
+    const doc = barEl?.ownerDocument
+    const win = doc?.defaultView
+    if (!barEl || !doc || !win) return
+    if (tucked) {
+      const note = () => {
+        movedAt.current = performance.now()
+      }
+      doc.addEventListener('focusin', note)
+      return () => doc.removeEventListener('focusin', note)
+    }
+    const justMoved = performance.now() - movedAt.current < JUST_MOVED_MS
+    return attachMobileBarFocusClearance(barEl, doc, win, justMoved ? doc.activeElement : null)
   }, [tucked])
 
   const ru = locale === 'ru'
