@@ -34,12 +34,14 @@ interface SpecGroupsProps {
   placement: 'corners' | 'list'
 }
 
+type DisplaySpecItem = SpecItem & { lang?: 'en' }
+
 /**
  * A key for each bullet that stays distinct when the same words are typed twice: the CMS holds
  * features as free text, so two rows can read alike (`['a', 'a', 'b']` gives `a#1`, `a#2`,
  * `b#1`). The order is the CMS's and never changes between renders.
  */
-function withKeys(items: SpecItem[]): { item: SpecItem; key: string }[] {
+function withKeys(items: DisplaySpecItem[]): { item: DisplaySpecItem; key: string }[] {
   const seen = new Map<string, number>()
   return items.map((item) => {
     const occurrence = (seen.get(item.text) ?? 0) + 1
@@ -48,11 +50,13 @@ function withKeys(items: SpecItem[]): { item: SpecItem; key: string }[] {
   })
 }
 
-function Bullet({ item }: { item: SpecItem }) {
+function Bullet({ item }: { item: DisplaySpecItem }) {
   const row = (
     <>
       <span className="spec-item__bullet" aria-hidden="true" />
-      <span className="spec-item__text">{item.text}</span>
+      <span className="spec-item__text" lang={item.lang}>
+        {item.text}
+      </span>
     </>
   )
   if (!item.note) return <span className="spec-item__row">{row}</span>
@@ -69,11 +73,28 @@ export const SpecGroups = memo(function SpecGroups({ product, placement }: SpecG
   // the same groups are built here from the plain fields, with no notes, so nothing is lost.
   // A Russian page builds them here in Russian (2026-11-16): the CMS sends the English notes, and
   // the Russian twins live in the shared package (specNotes.ru.ts), so they need no CMS change.
-  // The garment's own values ("88% Nylon", "Race fit") are CMS text and stay as typed.
-  const groups = russian()?.specGroups(product) ?? product.specs ?? specGroups(product)
+  // Fabric composition bullets are translated via the lazy Russian pack (`fabricComposition.ru.ts`)
+  // so common blends like "100% Recycled Polyester" render in Russian consistently with crawler HTML.
+  const ruPack = russian()
+  const groups = ruPack?.specGroups(product) ?? product.specs ?? specGroups(product)
   const keyedGroups = useMemo(
-    () => groups.map((group) => ({ group, items: withKeys(group.items) })),
-    [groups],
+    () =>
+      groups.map((group) => ({
+        group,
+        items: withKeys(
+          ruPack && group.key === 'fabric'
+            ? group.items.map((item) => {
+                const translated = ruPack.translateFabricPart(item.text)
+                return {
+                  ...item,
+                  text: translated.text,
+                  lang: translated.translated ? undefined : ('en' as const),
+                }
+              })
+            : group.items,
+        ),
+      })),
+    [groups, ruPack],
   )
   if (keyedGroups.length === 0) return null
   const list = (

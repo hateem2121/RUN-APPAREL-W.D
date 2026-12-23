@@ -90,4 +90,23 @@ describe('approved case-study files', () => {
     const withheld = { ...study, clientPermission: false }
     expect(missingFields(withheld, draw(withheld))).toEqual(['clientQuote', 'quoteAttribution'])
   })
+
+  it('renders the production specification table when verified spec fields are populated', () => {
+    const { study } = JSON.parse(readFileSync(join(DIR, FILES[0] ?? ''), 'utf8'))
+    const withSpecs = {
+      ...study,
+      fabricWeight: '150 GSM interlock',
+      stitchClass: '4-needle 6-thread flatlock',
+      decorationMethod: 'Sublimation',
+      aqlLevel: 'AQL 2.5',
+      leadTime: '4 weeks',
+    }
+    const rendered = draw(withSpecs)
+    expect(rendered).toContain('Production specification')
+    expect(rendered).toContain('150 GSM interlock')
+    expect(rendered).toContain('4-needle 6-thread flatlock')
+    expect(rendered).toContain('Sublimation')
+    expect(rendered).toContain('AQL 2.5')
+    expect(rendered).toContain('4 weeks')
+  })
 })

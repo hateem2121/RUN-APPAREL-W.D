@@ -114,6 +114,17 @@ const nextConfig = {
   pageExtensions: siteOnlyBuild()
     ? ['tsx', 'ts', 'jsx', 'js']
     : ['cms.tsx', 'cms.ts', 'tsx', 'ts', 'jsx', 'js'],
+  ...(siteOnlyBuild()
+    ? {
+        turbopack: {
+          resolveAlias: {
+            // The site-only Worker has no `/api/[...slug]` route (`publicViewerEndpoint` never runs
+            // there), so drop the ~152 KiB Russian customisation projection table from its bundle.
+            '../lib/productCustomisation.ru': './src/lib/productCustomisation.siteOnly.ts',
+          },
+        },
+      }
+    : {}),
   /*
    * THE BUILD ID IS THE WEBSITE SOURCE'S FINGERPRINT (siteBuild.mjs, 4 Nov 2026). Every page and
    * every tap answer names it, and the page store keeps pages across deploys that did not change

@@ -302,6 +302,8 @@ const SHAPE_SOURCES = [
   'src/endpoints/relatedGarments.ts',
   'src/lib/colourwayAccess.ts',
   'src/lib/projectPublic.ts',
+  // A corrected Russian text must reach the page, so the kept copies follow this file too.
+  'src/lib/productCustomisation.ru.ts',
   'src/lib/families.ts',
   'src/lib/siteMedia.ts',
   '../../packages/shared/src/types.ts',
