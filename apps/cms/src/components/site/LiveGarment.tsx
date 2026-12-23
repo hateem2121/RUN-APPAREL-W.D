@@ -401,6 +401,13 @@ export function LiveGarment({
     )
   }, [])
 
+  // The pressed button leaves the page, and the keyboard's place with it, so the frame takes it:
+  // the next Tab goes into the garment (Stitch, 23 Dec 2026: focus fell back to the page's top).
+  const startFromButton = () => {
+    layer.current?.focus({ preventScroll: true })
+    start()
+  }
+
   /*
    * ⚠️ REDUCED MOTION IS FOLLOWED LIVE, NOT READ ONCE (site check-up, 2026-10-22). It was read when
    * the model was prepared, so switching "Reduce motion" on mid-visit left the garment turning until
@@ -632,6 +639,7 @@ export function LiveGarment({
     <div
       className="live-garment"
       ref={layer}
+      tabIndex={-1}
       data-phase={phase}
       data-zoom={zoom ? '' : undefined}
       onPointerLeave={(event) => {
@@ -813,35 +821,38 @@ export function LiveGarment({
         {zoomAnnouncement}
       </span>
       {phase === 'offer' ? (
-        <button type="button" className="btn btn--ghost live-garment__offer" onClick={start}>
+        <button
+          type="button"
+          className="btn btn--ghost live-garment__offer"
+          onClick={startFromButton}
+        >
           {ru ? RU_PROOF_WORDS.turnIn3d : 'Turn it in 3D'}
         </button>
       ) : null}
-      {phase === 'preparing' || phase === 'loading' ? (
-        <div className="live-garment__status" role="status" aria-live="polite" aria-busy="true">
-          <span className="live-garment__spinner" aria-hidden="true" />
-          <span>{ru ? RU_PROOF_WORDS.loading3d : 'Loading 3D…'}</span>
-        </div>
-      ) : null}
-      {phase === 'failed' ? (
-        <div
-          className="live-garment__status live-garment__status--error"
-          role="status"
-          aria-live="polite"
-        >
-          <span>{ru ? RU_PROOF_WORDS.loadFailed : '3D view could not load.'}</span>
-          <button
-            type="button"
-            className="btn btn--ghost live-garment__retry"
-            onClick={() => {
-              retry()
-              start()
-            }}
-          >
-            {ru ? RU_PROOF_WORDS.tryAgain : 'Try again'}
-          </button>
-        </div>
-      ) : null}
+      {/* Always in the page: a message area that arrives with its words already in it is often not read out. */}
+      <div role="status">
+        {phase === 'preparing' || phase === 'loading' ? (
+          <div className="live-garment__status">
+            <span className="live-garment__spinner" aria-hidden="true" />
+            <span>{ru ? RU_PROOF_WORDS.loading3d : 'Loading 3D…'}</span>
+          </div>
+        ) : null}
+        {phase === 'failed' ? (
+          <div className="live-garment__status live-garment__status--error">
+            <span>{ru ? RU_PROOF_WORDS.loadFailed : '3D view could not load.'}</span>
+            <button
+              type="button"
+              className="btn btn--ghost live-garment__retry"
+              onClick={() => {
+                retry()
+                startFromButton()
+              }}
+            >
+              {ru ? RU_PROOF_WORDS.tryAgain : 'Try again'}
+            </button>
+          </div>
+        ) : null}
+      </div>
     </div>
   )
 }

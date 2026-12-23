@@ -390,6 +390,52 @@ test.describe('№03 — the live 3D garment', () => {
   })
 
   /*
+   * The pressed button leaves the page. Until 23 Dec 2026 the keyboard's place went with it, back to
+   * the top of the page, and "Loading 3D…" arrived in a message area that was itself new, which a
+   * screen reader often does not read out. The area is held as an element here: the words must
+   * appear in the one that was there before the press.
+   */
+  test('pressed with the keyboard, the garment keeps your place and says what is happening', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'connection', {
+        get: () => ({ saveData: true, effectiveType: '4g' }),
+      })
+    })
+    await serveViewerFiles(page)
+    let answer = () => {}
+    const asked = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    await page.route(
+      (url) => url.pathname.endsWith('.glb'),
+      async (route) => {
+        await asked
+        await route.fulfill({ status: 404, body: '' })
+      },
+    )
+    await openWithGarment(page)
+    const place = () => page.evaluate(() => document.activeElement?.className ?? '')
+    const offer = page.locator('.live-garment__offer')
+    await offer.scrollIntoViewIfNeeded()
+    const area = await page.locator('.live-garment > div[role="status"]').elementHandle()
+    expect(await area?.textContent()).toBe('')
+
+    await offer.press('Enter')
+    await expect(offer).toHaveCount(0)
+    expect(await place()).toBe('live-garment')
+    await expect.poll(() => area?.textContent()).toBe('Loading 3D…')
+
+    answer()
+    const again = page.getByRole('button', { name: 'Try again' })
+    await expect(again).toBeVisible({ timeout: 30000 })
+    expect(await area?.textContent()).toContain('3D view could not load.')
+    await again.press('Enter')
+    await expect.poll(place).toBe('live-garment')
+  })
+
+  /*
    * The dye (owner, 2026-10-19; one dye everywhere since 2026-10-26). Read from the dye layer's own
    * pixels. What would have to break: the colour swapped bare in one frame (no layer drawn), a blank
    * copy of the garment (`toDataURL` is blank on this renderer: pipeline-evals.md; the copy is
@@ -1301,7 +1347,7 @@ test.describe('№03 on a touch phone: a strip down each side scrolls the page',
       .toBeLessThan(0.5)
 
     // Activate zoom mode by clicking the garment canvas, then move mouse to Zoom in button.
-    const status = page.locator('.live-garment > [role="status"]')
+    const status = page.locator('.live-garment > span[role="status"]')
     const box = await page.locator('.live-garment model-viewer').boundingBox()
     expect(box).not.toBeNull()
     await page.mouse.click(

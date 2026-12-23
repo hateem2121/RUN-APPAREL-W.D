@@ -1,6 +1,6 @@
 'use client'
 
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { RU_PROOF_WORDS } from '../../lib/i18n/islandWords'
 import { useLocale } from '../../lib/i18n/uiClient'
 import type { LiveModel } from '../../lib/projectPublic'
@@ -42,6 +42,7 @@ const WAKE_EVENTS = [
 export function HeroGarment({ model, label }: { model: LiveModel; label: string }) {
   const ru = useLocale() === 'ru'
   const [awake, setAwake] = useState(false)
+  const frame = useRef<HTMLDivElement>(null)
   const [coarseMobile, setCoarseMobile] = useState(false)
 
   useEffect(() => {
@@ -62,17 +63,18 @@ export function HeroGarment({ model, label }: { model: LiveModel; label: string 
   }, [])
 
   return (
-    <div className="hero-garment" data-hero-garment={awake ? 'awake' : 'waiting'}>
+    <div
+      className="hero-garment"
+      data-hero-garment={awake ? 'awake' : 'waiting'}
+      ref={frame}
+      tabIndex={-1}
+    >
       {awake ? (
         <Suspense
           fallback={
             coarseMobile ? (
-              <div
-                className="live-garment__status"
-                role="status"
-                aria-live="polite"
-                aria-busy="true"
-              >
+              // No `role="status"`: LiveGarment reads the same words out as it arrives.
+              <div className="live-garment__status">
                 <span className="live-garment__spinner" aria-hidden="true" />
                 <span>{ru ? RU_PROOF_WORDS.loading3d : 'Loading 3D…'}</span>
               </div>
@@ -85,7 +87,11 @@ export function HeroGarment({ model, label }: { model: LiveModel; label: string 
         <button
           type="button"
           className="btn btn--ghost live-garment__offer"
-          onClick={() => setAwake(true)}
+          onClick={() => {
+            // The button goes; the keyboard's place stays on the frame (as in LiveGarment).
+            frame.current?.focus({ preventScroll: true })
+            setAwake(true)
+          }}
         >
           {ru ? RU_PROOF_WORDS.turnIn3d : 'Turn it in 3D'}
         </button>

@@ -113,6 +113,40 @@ test.describe('XS-09 — every link to the 3D viewer says so', () => {
     }
   }
 
+  /*
+   * Two rules used `--ink`, which never flips, on grounds that do: under the mouse the garment's
+   * name read 1.00:1 in dark mode, and the range box's outline 1.09:1 (live site, 23 Dec 2026).
+   */
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`/ ${scheme}: the garment's name under the mouse and the range box's outline show`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 900 })
+      await settle(page, '/', scheme)
+      const link = page.locator('.proof__link')
+      if ((await link.count()) === 0) {
+        if (process.env.CI) throw new Error('no garment on the home page, and CI seeds one')
+        test.skip(true, 'no published garment in this local database')
+      }
+      const caption = link.locator('.proof__caption')
+      const atRest = await caption.evaluate((el) => getComputedStyle(el).color)
+      await link.hover()
+      await expect(caption).not.toHaveCSS('color', atRest)
+      const name = await page.evaluate(measureContrastInPage, {
+        selector: '.proof__link:hover .proof__caption',
+        part: 'text' as const,
+      })
+      const boxes = await page.evaluate(measureContrastInPage, {
+        selector: '.family-card__cue',
+        part: 'border' as const,
+      })
+      expect(name).toHaveLength(1)
+      expect(boxes.length).toBeGreaterThan(0)
+      for (const row of name) expect(worstRatio(row), row.label).toBeGreaterThanOrEqual(4.5)
+      for (const row of boxes) expect(worstRatio(row), row.label).toBeGreaterThanOrEqual(3)
+    })
+  }
+
   test('the contrast probe fails a planted pale caption (negative control)', async ({ page }) => {
     await page.goto('/products')
     /*
