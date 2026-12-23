@@ -225,6 +225,11 @@ export const PRODUCT_DESCRIPTIONS_RU: Readonly<
     en: 'A soccer jersey with a bold brush-stroke pattern sublimated across the whole body, for a loud, hand-painted look. A clean V-neck with a contrast collar keeps the traditional silhouette, matching contrast cuffs finish the sleeves, and contemporary construction delivers a modern athletic fit. Space on the chest for a sponsor and a number completes the team look.',
     ru: 'Футбольное джерси со смелым узором из мазков кисти, нанесённым сублимацией по всему изделию, — яркий эффект ручной росписи. Аккуратный V-образный вырез с контрастным воротником сохраняет классический силуэт, такие же контрастные манжеты завершают рукава, а современный крой обеспечивает спортивную посадку. Место на груди для спонсора и номера дополняет командный образ.',
   },
+  // 2026-12-23: approved with the garment's pictures.
+  'r-cmj': {
+    en: 'A men’s hybrid jacket with a quilted puffer body and smooth softshell sleeves. The high stand collar closes with a full-length front zip, there are two front pockets, and the RUN mark sits on the chest and the back. A light layer for commuting, training and time outdoors.',
+    ru: 'Мужская гибридная куртка со стёганым корпусом и гладкими рукавами из софтшелла. Высокий воротник-стойка застёгивается на молнию во всю длину, спереди два кармана, а знак RUN нанесён на грудь и спину. Лёгкий слой для города, тренировок и отдыха на воздухе.',
+  },
 }
 
 /** The Russian description of `slug`, or "" when there is none for exactly this English text. */

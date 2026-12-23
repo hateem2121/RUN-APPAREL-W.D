@@ -42,7 +42,11 @@
     "",
     "CHANGED 2026-12-11 (owner): the display names follow the category style of colourNames.ts like every",
     "other live colour (\"Themed style\"), the slugs stay as approved; r-tt Colorway A's `hex` is the mean of its",
-    "heather fabric picture (#B8BCC4), because the file's colour is a white factor over that picture."
+    "heather fabric picture (#B8BCC4), because the file's colour is a white factor over that picture.",
+    "",
+    "ADDED 2026-12-23: r-cmj, words approved by the owner beside the CLO pictures. `hex` is the quilted body",
+    "(Woven Memory 1) as the file holds it; the robot reads the darker softshell sleeves, the larger area,",
+    "so it called Colorway 2 Maroon, 3 Khaki and 5 Petrol."
   ],
   "products": {
     "r-afp": {
@@ -2486,6 +2490,51 @@
           "displayName": "Rosette Pink",
           "slug": "blush",
           "hex": "#BA7C7C",
+          "needsOwnerEye": false
+        }
+      ]
+    },
+    "r-cmj": {
+      "productName": "CRYSTAL MATRIX JACKET",
+      "colours": [
+        {
+          "variantId": "Colorway 1",
+          "displayName": "Red Cedar",
+          "slug": "maroon",
+          "hex": "#620000",
+          "robotName": "Maroon",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 2",
+          "displayName": "Red Clay",
+          "slug": "terracotta",
+          "hex": "#BA6953",
+          "robotName": "Maroon",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 3",
+          "displayName": "Cloud Cream",
+          "slug": "cream",
+          "hex": "#E8DBC4",
+          "robotName": "Khaki",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 4",
+          "displayName": "Moss",
+          "slug": "olive",
+          "hex": "#4F6332",
+          "robotName": "Olive",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 5",
+          "displayName": "Fjord Teal",
+          "slug": "teal",
+          "hex": "#007B9D",
+          "robotName": "Petrol",
           "needsOwnerEye": false
         }
       ]

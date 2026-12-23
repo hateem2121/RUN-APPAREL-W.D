@@ -52,6 +52,8 @@ export const GARMENT_TYPES = {
   'r-cat': "Women's Compression Yoga Tights",
   'r-cats': "Men's Full-Zip Tracksuit",
   'r-cch': "Women's Crop Hoodie",
+  // Owner-approved 2026-12-23, with the garment going live.
+  'r-cmj': "Men's Hybrid Puffer Jacket",
   'r-cso': 'Cropped Long-Sleeve Tee',
   'r-csp': "Men's Half-Zip Fleece Pullover",
   'r-css': 'Polo-Collar Soccer Jersey',

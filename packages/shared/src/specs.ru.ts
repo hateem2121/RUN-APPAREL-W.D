@@ -265,6 +265,11 @@ const PERFORMANCE_FEATURES_RU: Readonly<Record<string, string>> = {
   'flatlock stitching': 'Плоские швы',
   'flatlock seams': 'Плоские швы',
   'full-length front zipper': 'Молния во всю длину спереди',
+  'quilted puffer body': 'Стёганый корпус',
+  'softshell sleeves': 'Рукава из софтшелла',
+  'high stand collar': 'Высокий воротник-стойка',
+  'full-length front zip': 'Молния во всю длину спереди',
+  'two front pockets': 'Два передних кармана',
   'invisible side zip panels': 'Боковые вставки с потайными молниями',
   'moisture-wicking quick-dry fabric': 'Влагоотводящая быстросохнущая ткань',
   // Soccer

@@ -516,6 +516,32 @@
       "$liveModelComment": "The published GLB at media.wear-run.help descends from this file. That is what makes the fingerprint worth having: it is the only way to prove which export a live garment came from, and the ingest bucket expires raw uploads after 14 days so nothing else records it.",
       "calibrated": false,
       "$calibratedComment": "eval:artwork:real has never been run against this garment."
+    },
+    "r-mpj": {
+      "description": "Raw CLO export: MATRIX-PUFF JACKET (exported 2026-12-23 on the owner's Windows PC with CLO 2025.2.236, 5 colourways, 85,732,340 bytes). The export of 2026-09-10 held 0 colour links, so the garment was live on its pictures from 2026-12-11; this one holds 655 on 131 of 131 parts. NOT CALIBRATED.",
+      "localFile": "raw/MATRIX-PUFF JACKET.glb",
+      "bytes": 85732340,
+      "sha256": "25f145ad4952a4e1e3f21601cb7b8062863abc3419314866bd2389c8e74d0349",
+      "productSlug": "r-mpj",
+      "sourceFolder": "MATRIX-PUFF JACKET - live source (export 23 Dec 2026)",
+      "$sourceFolderComment": "The garment folder holding this export as its only zip. Pass it: process-local.mjs r-mpj --folder \"<this>\". The folder \"MATRIX-PUFF JACKET\" still holds the 2026-09-10 export with no colour links. localFile is not on this Mac's raw/; check-canonical-raw reports it missing, which is not a failure.",
+      "liveModel": true,
+      "$liveModelComment": "The published GLB at media.wear-run.help descends from this file. That is what makes the fingerprint worth having: it is the only way to prove which export a live garment came from, and the ingest bucket expires raw uploads after 14 days so nothing else records it.",
+      "calibrated": false,
+      "$calibratedComment": "eval:artwork:real has never been run against this garment."
+    },
+    "r-cmj": {
+      "description": "Raw CLO export: CRYSTAL MATRIX JACKET (exported 2026-12-23 on the owner's Windows PC with CLO 2025.2.236, 5 colourways, 59,892,560 bytes, sha256 cb6e3c78…), with ONE value changed in a copy: roughnessFactor 0.20 -> 0.50 on the 28 materials of the quilted cloth (Woven Memory 1) and its three logos. At 0.20 the site's light threw hard white glare across the RUN mark that CLO's own picture does not show; the owner chose 0.50 beside 0.20 and 0.35 (2026-12-23). Every other value is equal and the geometry and pictures are byte-identical. NOT CALIBRATED.",
+      "localFile": "raw/CRYSTAL MATRIX JACKET (shine 0.50).glb",
+      "bytes": 59892112,
+      "sha256": "716d641e95d6579b98e288c691493c335bdd79b287d579d62ba77a31cf470366",
+      "productSlug": "r-cmj",
+      "sourceFolder": "CRYSTAL MATRIX JACKET - live source (shine 0.50)",
+      "$sourceFolderComment": "The garment folder holding this copy as its only zip. Pass it: process-local.mjs r-cmj --folder \"<this>\". The folder \"CRYSTAL MATRIX JACKET -\" holds the unmodified export, which this fingerprint refuses on purpose. localFile is not on this Mac's raw/; check-canonical-raw reports it missing, which is not a failure.",
+      "liveModel": true,
+      "$liveModelComment": "The published GLB at media.wear-run.help descends from this file. That is what makes the fingerprint worth having: it is the only way to prove which export a live garment came from, and the ingest bucket expires raw uploads after 14 days so nothing else records it.",
+      "calibrated": false,
+      "$calibratedComment": "eval:artwork:real has never been run against this garment."
     }
   }
 }

@@ -91,6 +91,7 @@ const HEADLINES: Readonly<Record<string, string>> = {
   'r-umj': 'UPWARD MOMENTUM JERSEY',
   'r-mpj': 'MATRIX-PUFF JACKET',
   'r-avn': 'ATHLETIC V-NECK JERSEY',
+  'r-cmj': 'CRYSTAL MATRIX JACKET',
   'r-fft': 'FLEX FITTED TRAINING VEST',
   'r-wsa': 'WOMEN’S ATHLETIC TENNIS DRESS',
   'r-ifs': 'INDIGO FLOW SWEATSHIRT',
