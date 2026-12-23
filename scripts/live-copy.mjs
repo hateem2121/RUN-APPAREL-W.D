@@ -73,7 +73,7 @@ function statedFabric(text) {
   const plain = text
     .toLowerCase()
     .replaceAll('–', '-')
-    .replace(/(\d+) (?:to|and|до) (?=\d+ ?(?:gsm|g\/m|г\/м))/g, '$1-')
+    .replace(/(\d+) (?:to|and|до|и) (?=\d+ ?(?:gsm|g\/m|г\/м))/g, '$1-')
   const shares = [...plain.matchAll(SHARE)].map(([, share, words, name]) => {
     const fibre = Object.keys(FIBRES).find((key) => FIBRES[key].split('|').includes(name))
     const claim = Object.keys(CLAIMS).find((key) => CLAIMS[key].test(words))
@@ -136,11 +136,19 @@ export function payloadCopyProblems(slug, payload) {
     for (const mark of findPlaceholders(text))
       problems.push(`${slug} ${field}: placeholder "${mark}"`)
   }
-  for (const key of ['customisationSteps', 'customisationStepsRu']) {
-    for (const [i, step] of (product[key] ?? []).entries()) {
-      for (const fact of otherFabric(String(step.body ?? ''), product))
-        problems.push(`${slug} ${key}[${i}].body: "${fact}" is not on the garment's Fabric line`)
-    }
+  // Every sentence about the garment, in both languages, beside its Fabric line (`otherFabric`).
+  const aboutTheFabric = [
+    ...['shortDescription', 'customisationIntroHtml'].flatMap((key) => [
+      [key, product[key]],
+      [`${key}Ru`, product[`${key}Ru`]],
+    ]),
+    ...['customisationSteps', 'customisationStepsRu'].flatMap((key) =>
+      (product[key] ?? []).map((step, i) => [`${key}[${i}].body`, step.body]),
+    ),
+  ]
+  for (const [field, text] of aboutTheFabric) {
+    for (const fact of otherFabric(String(text ?? ''), product))
+      problems.push(`${slug} ${field}: "${fact}" is not on the garment's Fabric line`)
   }
   if (texts.every(([, text]) => !text.trim()))
     problems.push(`${slug}: the payload had no text at all`)

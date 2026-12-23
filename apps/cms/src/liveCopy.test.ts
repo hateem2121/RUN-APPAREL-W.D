@@ -102,6 +102,28 @@ describe('payloadCopyProblems — the text the CMS serves for a garment', () => 
     ).toEqual([])
   })
 
+  it('reads the description and the intro too, in both languages', () => {
+    const wrong = { en: 'A tee in 100% cotton.', ru: 'Футболка из 100% хлопка.' }
+    const problems = payloadCopyProblems(
+      't',
+      payload({
+        fabricComposition: '100% Polyester',
+        shortDescription: wrong.en,
+        shortDescriptionRu: wrong.ru,
+        customisationIntroHtml: `<p>${wrong.en}</p>`,
+        customisationIntroHtmlRu: `<p>${wrong.ru}</p>`,
+      }),
+    )
+    expect(problems).toEqual(
+      [
+        'shortDescription',
+        'shortDescriptionRu',
+        'customisationIntroHtml',
+        'customisationIntroHtmlRu',
+      ].map((field) => `t ${field}: "100% cotton" is not on the garment's Fabric line`),
+    )
+  })
+
   it.each([
     // The line, the text, and what the text says beyond the line.
     ['100% Recycled Polyester', '', 'a 100% polyester interlock', []],
