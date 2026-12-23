@@ -441,7 +441,7 @@ are left out. The 50-piece fact appears in every intro, worded differently each 
 
 **Intro**
 
-> A six-panel soccer tee in a 100% polyester jersey interlock, cut for a squad that
+> A six-panel soccer tee in a 100% recycled polyester jersey interlock, cut for a squad that
 > trains in it as often as it plays in it. We make custom soccer shirts to your
 > specification, from a crest and two team colors or from a full tech pack.
 > An opening order can be 50 pieces.
@@ -449,7 +449,7 @@ are left out. The 50-piece fact appears in every intro, worded differently each 
 | # | Title | Body |
 |---|---|---|
 | 1 | START WHERE YOU ARE | Club colors, a crest, a sponsor list or last season's shirt. The six panels are the canvas, so it helps to decide early which colors sit on the body and which on the arm gussets. |
-| 2 | LOCK THE SPECIFICATION | We fix the 100% polyester interlock at 140–180 GSM, the six-panel construction with matching side panels and arm gussets, the self-fabric sleeve piping, and the folded sleeve and waist hems. That becomes the reference every shirt is checked against. |
+| 2 | LOCK THE SPECIFICATION | We fix the 100% recycled polyester interlock at 140–180 GSM, the six-panel construction with matching side panels and arm gussets, the self-fabric sleeve piping, and the folded sleeve and waist hems. That becomes the reference every shirt is checked against. |
 | 3 | ADD YOUR BRAND | Crest, numbers and sponsor marks are placed against the panel lines so a logo never straddles a seam. The decoration method is agreed at specification, matched to the jersey rather than chosen afterwards. |
 | 4 | SAMPLE, APPROVE, PRODUCE | A development shirt is worn in a training session. Sleeve piping and hem length are the usual adjustments; you approve a reference sample and production is made to it. |
 

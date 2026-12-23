@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   attemptResult,
   headProblems,
+  otherFabric,
   payloadCopyProblems,
   readHead,
   runVerdict,
@@ -85,7 +86,7 @@ describe('payloadCopyProblems — the text the CMS serves for a garment', () => 
       ),
     ).toEqual(
       ['customisationSteps', 'customisationStepsRu'].flatMap((key) =>
-        ['90% nylon', '10% spandex', '160-240'].map(
+        ['90% nylon', '10% spandex', '160-240 GSM'].map(
           (fact) => `r-cvn ${key}[0].body: "${fact}" is not on the garment's Fabric line`,
         ),
       ),
@@ -99,6 +100,21 @@ describe('payloadCopyProblems — the text the CMS serves for a garment', () => 
         ),
       ),
     ).toEqual([])
+  })
+
+  it.each([
+    // The line, the text, and what the text says beyond the line.
+    ['100% Recycled Polyester', '', 'a 100% polyester interlock', []],
+    ['100% Recycled Polyester', '', 'интерлок из 100% переработанного полиэстера', []],
+    ['100% Polyester', '', 'a 100% recycled polyester interlock', ['100% recycled polyester']],
+    ['100% Cotton', '', '100% органический хлопковый трикотаж', ['100% organic cotton']],
+    ['100% Textured Woven Polyester', '', 'из 100% фактурного тканого полиэстера', []],
+    ['65% Cotton / 35% Polyester', '', 'из 60% фактурного тканого хлопка', ['60% cotton']],
+    ['', '250 GSM', 'a pique at 240 GSM', ['240 GSM']],
+    ['', '40-70 GSM', 'between 40 and 70 GSM', []],
+    ['', '40-70 GSM', 'от 40 до 90 г/м²', ['40-90 GSM']],
+  ])('%s %s, beside "%s"', (fabricComposition, gsm, text, beyond) => {
+    expect(otherFabric(text, { fabricComposition, gsm })).toEqual(beyond)
   })
 
   it('names each rule broken, with the field — negative controls', () => {

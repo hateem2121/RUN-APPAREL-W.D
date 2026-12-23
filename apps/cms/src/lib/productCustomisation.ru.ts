@@ -753,8 +753,8 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
   },
   'r-srs': {
     intro: {
-      en: 'A six-panel soccer tee in a 100% polyester jersey interlock, cut for a squad that trains in it as often as it plays in it. We make custom soccer shirts to your specification, from a crest and two team colors or from a full tech pack. An opening order can be 50 pieces.',
-      ru: 'Шестипанельная футбольная футболка из 100% полиэстерового интерлока, скроенная для команды, которая тренируется в ней так же часто, как играет. Мы шьём кастомные футбольные футболки по вашей спецификации — от герба и двух клубных цветов до полного техпака. Стартовая партия — от 50 штук.',
+      en: 'A six-panel soccer tee in a 100% recycled polyester jersey interlock, cut for a squad that trains in it as often as it plays in it. We make custom soccer shirts to your specification, from a crest and two team colors or from a full tech pack. An opening order can be 50 pieces.',
+      ru: 'Шестипанельная футбольная футболка из интерлока (100% переработанный полиэстер), скроенная для команды, которая тренируется в ней так же часто, как играет. Мы шьём кастомные футбольные футболки по вашей спецификации — от герба и двух клубных цветов до полного техпака. Стартовая партия — от 50 штук.',
     },
     steps: [
       {
@@ -769,9 +769,9 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
         titleEn: 'LOCK THE SPECIFICATION',
         titleRu: STEP_TITLE_RU.lock,
         bodyEn:
-          'We fix the 100% polyester interlock at 140–180 GSM, the six-panel construction with matching side panels and arm gussets, the self-fabric sleeve piping, and the folded sleeve and waist hems. That becomes the reference every shirt is checked against.',
+          'We fix the 100% recycled polyester interlock at 140–180 GSM, the six-panel construction with matching side panels and arm gussets, the self-fabric sleeve piping, and the folded sleeve and waist hems. That becomes the reference every shirt is checked against.',
         bodyRu:
-          'Фиксируем 100% полиэстеровый интерлок 140–180 GSM, шестипанельную конструкцию с парными боковыми вставками и ластовицами, кант по рукавам из основной ткани и подогнутые края рукавов и низа. По этому эталону проверяется каждая футболка.',
+          'Фиксируем интерлок 140–180 GSM (100% переработанный полиэстер), шестипанельную конструкцию с парными боковыми вставками и ластовицами, кант по рукавам из основной ткани и подогнутые края рукавов и низа. По этому эталону проверяется каждая футболка.',
       },
       {
         titleEn: 'ADD YOUR BRAND',

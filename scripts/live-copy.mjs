@@ -51,20 +51,38 @@ const PLAIN_FIELDS = [
   'retiredMessage',
 ]
 
-/** The Russian fibre names, by their stem, so a text in either language states the same facts. */
-const FIBRES_RU = [
-  [/нейлон[а-я]*/g, 'nylon'],
-  [/полиэстер[а-я]*/g, 'polyester'],
-  [/спандекс[а-я]*/g, 'spandex'],
-  [/хлоп[а-я]*/g, 'cotton'],
-]
+/** Each fibre's names, English and Russian (by the stem), so both languages state the same facts. */
+const FIBRES = {
+  nylon: 'nylon|polyamide|нейлон|полиамид',
+  polyester: 'polyester|полиэстер|полиэфир',
+  spandex: 'spandex|elastane|спандекс|эластан',
+  cotton: 'cotton|хлоп',
+  leather: 'leather|кож',
+  neoprene: 'polychloroprene|neoprene|полихлоропрен|неопрен',
+}
+/** A share and its fibre, with up to three words between ("100% textured woven polyester"). */
+const SHARE = new RegExp(
+  `(\\d+)% ((?:[a-zа-яё-]+ ){0,3}?)(${Object.values(FIBRES).join('|')})`,
+  'g',
+)
+/** A word that promises more than the fibre's name does. */
+const CLAIMS = { recycled: /recycled|переработанн/, organic: /organic|органическ/ }
 
-/** Each share of a fibre ("90% nylon") and each weight range ("160-240") a text states. */
+/** Each share of a fibre ("90% nylon", "100% recycled polyester") and each weight a text states. */
 function statedFabric(text) {
-  let plain = text.toLowerCase().replaceAll('–', '-')
-  for (const [russian, english] of FIBRES_RU) plain = plain.replace(russian, english)
-  plain = plain.replace(/% (?:recycled|переработанн[а-я]+) /g, '% ')
-  return [...plain.matchAll(/\d+% [a-z]+|\d+-\d+(?= ?(?:gsm|г\/м))/g)].map((found) => found[0])
+  const plain = text
+    .toLowerCase()
+    .replaceAll('–', '-')
+    .replace(/(\d+) (?:to|and|до) (?=\d+ ?(?:gsm|g\/m|г\/м))/g, '$1-')
+  const shares = [...plain.matchAll(SHARE)].map(([, share, words, name]) => {
+    const fibre = Object.keys(FIBRES).find((key) => FIBRES[key].split('|').includes(name))
+    const claim = Object.keys(CLAIMS).find((key) => CLAIMS[key].test(words))
+    return `${share}% ${claim ? `${claim} ` : ''}${fibre}`
+  })
+  const weights = [...plain.matchAll(/\d+(?:-\d+)?(?= ?(?:gsm|g\/m|г\/м))/g)].map(
+    ([w]) => `${w} GSM`,
+  )
+  return [...shares, ...weights]
 }
 
 /**
@@ -74,9 +92,14 @@ function statedFabric(text) {
  * "100% Polyester, 140–180 GSM" and its second build step "90% nylon / 10% spandex … 160–240 GSM",
  * in English and Russian. Somebody had corrected the line in the CMS, and nothing read the two
  * together. A file cannot see that, so this runs on what the live CMS serves.
+ *
+ * A text may say LESS than the line ("100% polyester" under "100% Recycled Polyester"), never more:
+ * "recycled" or "organic" over a line without the word is a claim nothing on the page supports. A
+ * fibre named without its share is not read.
  */
 export function otherFabric(text, { fabricComposition, gsm }) {
-  const own = statedFabric(`${fabricComposition ?? ''} ${gsm ?? ''}`)
+  const line = statedFabric(`${fabricComposition ?? ''} ${gsm ?? ''}`)
+  const own = [...line, ...line.map((fact) => fact.replace(/% (?:recycled|organic) /, '% '))]
   return statedFabric(text).filter((fact) => !own.includes(fact))
 }
 
