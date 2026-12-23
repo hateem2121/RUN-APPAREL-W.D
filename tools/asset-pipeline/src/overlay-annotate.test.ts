@@ -163,35 +163,86 @@ describe('annotateGlbOverlays', () => {
     expect(materials[2]?.extras?.depthBias).toMatchObject({ factor: 0, units: -64 })
   })
 
-  it('⚠️ a cut-out print with another print ON it loses the slope term, so the upper one wins', () => {
+  describe('a cut-out print with another print ON it', () => {
     // 2026-12-23, Athletic V-Neck Jersey: a brush print with the "17" printed over it, both cut-outs,
     // both -8/-8. The slope term is per triangle, so the brush print beat the number in specks:
     // 3,357 px of white print over five views, 63 once the lower print had factor 0.
-    const stack = {
+    const stack = (upper = 'number', lowerMode = 'MASK') => ({
       asset: { version: '2.0' },
       materials: [
-        { name: 'number', alphaMode: 'MASK' },
-        { name: 'brush', alphaMode: 'MASK' },
+        { name: upper, alphaMode: 'MASK' },
+        { name: 'brush', alphaMode: lowerMode },
         { name: 'cloth' },
+        { name: 'brush in colour 2', alphaMode: lowerMode },
       ],
-      meshes: [{ primitives: [{ material: 0 }, { material: 1 }, { material: 2 }] }],
-    }
-    const print = (primitiveIndex: number, materialName: string) =>
+      meshes: [
+        {
+          primitives: [
+            { material: 0 },
+            {
+              material: 1,
+              extensions: {
+                KHR_materials_variants: { mappings: [{ material: 3, variants: [1] }] },
+              },
+            },
+            { material: 2 },
+          ],
+        },
+      ],
+    })
+    const print = (primitiveIndex: number, materialName: string, alphaMode = 'MASK') =>
       reading({
         primitiveIndex,
         materialName,
-        alphaMode: 'MASK',
+        alphaMode,
         supportMeshIndex: 0,
         supportPrimitiveIndex: primitiveIndex + 1,
       })
-    const biases = (readings: PrimitiveReading[]) =>
-      parseJson(annotateGlbOverlays(buildGlb(stack), readings).bytes).materials.map((m) => {
-        const bias = m.extras?.depthBias as { factor: number; units: number } | undefined
-        return bias && [bias.factor, bias.units]
-      })
-    expect(biases([print(0, 'number'), print(1, 'brush')])).toEqual([[-8, -8], [0, -8], undefined])
-    // With nothing printed on it, the same brush print keeps the measured cut-out nudge.
-    expect(biases([print(1, 'brush')])).toEqual([undefined, [-8, -8], undefined])
+    const biases = (
+      glb: ReturnType<typeof stack>,
+      readings: PrimitiveReading[],
+      overrides: OverlayOverride[] = [],
+    ) =>
+      parseJson(annotateGlbOverlays(buildGlb(glb), readings, { overrides }).bytes).materials.map(
+        (m) => {
+          const bias = m.extras?.depthBias as { factor: number; units: number } | undefined
+          return bias && [bias.factor, bias.units]
+        },
+      )
+    const cutout = [-8, -8]
+
+    it('⚠️ loses the slope term in EVERY colourway, so the upper one wins', () => {
+      expect(biases(stack(), [print(0, 'number'), print(1, 'brush')])).toEqual([
+        cutout,
+        [0, -8],
+        undefined,
+        [0, -8],
+      ])
+    })
+
+    it('keeps the measured cut-out nudge when nothing, or only thread, lies on it', () => {
+      const alone = [undefined, cutout, undefined, cutout]
+      expect(biases(stack(), [print(1, 'brush')])).toEqual(alone)
+      const thread = 'Topstitch 1_3590'
+      expect(biases(stack(thread), [print(0, thread), print(1, 'brush')])).toEqual(alone)
+    })
+
+    it('leaves a soft (BLEND) print alone: it was measured on cut-outs only', () => {
+      const soft = [print(0, 'number'), print(1, 'brush', 'BLEND')]
+      expect(biases(stack('number', 'BLEND'), soft)[1]).toEqual(cutout)
+    })
+
+    it('still obeys a manual override', () => {
+      const override: OverlayOverride = {
+        garment: '',
+        material: 'brush',
+        force: 'bias',
+        factor: -16,
+        note: 'looked at',
+      }
+      const both = [print(0, 'number'), print(1, 'brush')]
+      expect(biases(stack(), both, [override])[1]).toEqual([-16, -8])
+    })
   })
 
   it('ignores THREAD and HARDWARE by name, and counts them (found the day the alpha filter opened)', () => {

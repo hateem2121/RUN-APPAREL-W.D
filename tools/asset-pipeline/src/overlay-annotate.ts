@@ -339,7 +339,9 @@ export function annotateGlbOverlays(
     const solid = (material.alphaMode ?? 'OPAQUE') === 'OPAQUE'
     const factor =
       override?.factor ??
-      (solid || carriesPrint.has(index) ? OVERLAY_BIAS_FACTOR : CUTOUT_OVERLAY_BIAS_FACTOR)
+      (solid || (material.alphaMode === 'MASK' && carriesPrint.has(index))
+        ? OVERLAY_BIAS_FACTOR
+        : CUTOUT_OVERLAY_BIAS_FACTOR)
     const units = override?.units ?? (solid ? OVERLAY_BIAS_UNITS : CUTOUT_OVERLAY_BIAS_UNITS)
     if (!isFactorInBand(factor))
       throw new Error(
