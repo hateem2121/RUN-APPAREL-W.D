@@ -3,7 +3,8 @@ import { RUSSIAN_ASSETS } from '../worker/russianAssets'
 
 /**
  * THE RUSSIAN GARMENT PAGE (owner, 2026-11-16): `/ru/products/<product>/<colour>` is the same
- * garment with the page's own words in Russian; the garment's CMS text stays as the team types it.
+ * garment with the page's own words and the garment's facts in Russian; its name and colours stay
+ * as the team types them.
  * Each check here fails on the English page, which is the negative control at the bottom.
  */
 
@@ -114,8 +115,8 @@ for (const width of [320, 375, 768, 1280]) {
  * preloader's sentence and label were typed in English into Preloader.tsx and index.html, and the
  * HD picture's title typed its own English, on all 240 Russian garment pages. Read: every hidden
  * sentence, every aria-label, every alt and title. A text with no Cyrillic that holds a lowercase
- * English word is English — unless the garment's own CMS answer holds it, since the garment's text
- * stays as the team types it (owner, 2026-11-16). The English page must show such texts, or the
+ * English word is English — unless the garment's own CMS answer holds it, since the garment's name
+ * and colours stay as the team types them (owner, 2026-11-16). The English page must show such texts, or the
  * reader proves nothing.
  */
 const ENGLISH_WORD = /(^|[^a-z])(in|the|of|and|with|loading|your|for)([^a-z]|$)/

@@ -804,7 +804,7 @@ export function CardGallery({
               : {garmentColour(productName, showing.name, ru)}
             </span>
           </span>
-          <span aria-hidden="true">{picked ? '✓' : '+'}</span>
+          <span aria-hidden="true">{picked ? '✓' : full ? '' : '+'}</span>
         </button>
       ) : (
         // Also what /products shows until its scripts run, and without them.

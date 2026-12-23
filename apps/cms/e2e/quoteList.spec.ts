@@ -100,6 +100,7 @@ for (const [path, words] of [
     const pick = page.locator('.product-card__ask').first()
     await expect(pick).toContainText(words)
     await expect(pick).toBeDisabled()
+    await expect(pick).not.toContainText('+')
   })
 }
 

@@ -3794,8 +3794,8 @@ a.contact-block__value:active {
  * on it would follow the link as it did. A 24px target round a 14px dot: WCAG 2.2's minimum target
  * (2.5.8, Understanding page updated 2 November 2026), 4px apart. The micro-interactions: a dot grows
  * under the pointer, the ring slides to the chosen dot, a press sinks it, and a colour with no picture
- * is a dashed, unpressable ring. No `forced-color-adjust: none`: the site never forces its palette
- * over a visitor's high-contrast colours (`publicSite.test.ts`); the audit's section 8 owns that call.
+ * is a dashed, unpressable ring. In high contrast the painted dot alone keeps its colour, as the
+ * product cards' does (the forced-colors rule below; owner, 23 Dec 2026).
  */
 .family-card__colour {
   display: none;

@@ -1835,7 +1835,7 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
   'r-cso': {
     intro: {
       en: 'A boxy, cropped long-sleeve tee in cotton jersey, made to carry a full-front graphic. We produce custom oversized tees for streetwear and lifestyle brands. Test orders start at 50 pieces.',
-      ru: 'Укороченный лонгслив прямого кроя из хлопкового трикотажа, созданный для графики во всю грудь. Мы производим оверсайз-футболки и лонгсливы на заказ для уличных и лайфстайл-брендов. Пробная партия — от 50 штук.',
+      ru: 'Укороченный лонгслив прямого кроя из хлопкового трикотажа, созданный для графики во всю грудь. Мы производим оверсайз-футболки на заказ для уличных и лайфстайл-брендов. Пробная партия — от 50 штук.',
     },
     steps: [
       {

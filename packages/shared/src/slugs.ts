@@ -32,8 +32,8 @@ export const GARMENT_PATH_PREFIX = '/products'
 
 /**
  * The Russian garment pages' folder: `wear-run.com/ru/products/<product>/<colour>` (owner,
- * 2026-11-16: the Russian page's own words around the garment; the garment's CMS text stays as the
- * team types it). The same Latin slugs as the English page, like every `/ru` twin on the site.
+ * 2026-11-16: the Russian page's own words around the garment; its name and colours stay as the
+ * team types them). The same Latin slugs as the English page, like every `/ru` twin on the site.
  */
 export const RU_GARMENT_PATH_PREFIX = '/ru/products'
 

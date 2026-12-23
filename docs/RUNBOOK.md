@@ -3001,7 +3001,7 @@ route: the honeypot is thanked and dropped, the words are checked
 `APPLICATION_FILE_KINDS` (`apps/cms/src/lib/applicationFileTypes.ts`: PDF, Word, JPG or PNG,
 up to 10 MB, one file), and the per-address limit has its own counters
 (`apps/cms/src/lib/applicationRate.ts`). Then it **stores first and emails second**: the
-application is a row in **Content → Job applications** and the CV a row in **Application
+application is a row in **Buyers and applicants → Job applications** and the CV a row in **Application
 files**, kept in the private inquiry bucket under the `careers` prefix with no public address
 — only a signed-in person can download one. Only then does Resend send the notification to
 `APPLICATIONS_TO` (`hr@wear-run.com`, fixed in code by the owner's choice; changing it is a

@@ -5,6 +5,7 @@ import { ABOUT_PORTRAITS, wholePhoto } from '../src/lib/factoryPhotos'
 import { RELATIONSHIP_RU } from '../src/lib/faqs.ru'
 import { PRELOADER_CEILING_MS, PRELOADER_FINISH_MS, PRELOADER_HOLD_MS } from '../src/lib/preloader'
 import { expect, test } from './offlineMedia'
+import { scriptsHaveRun } from './pageReady'
 
 /**
  * The about and factory pages (the about-factory build, 2026-10-09), in a real browser: what a
@@ -380,6 +381,7 @@ test.describe('the /about portraits (owner, 2026-11-05: whole, never cut)', () =
     await img.scrollIntoViewIfNeeded()
     const box = await img.boundingBox()
     expect(box?.width).toBeCloseTo(390, 0)
+    await expect(page.locator('.photo-stage__year').first()).toBeHidden()
     // Its own shape, so nothing is cut and nothing is letterboxed.
     const photo = wholePhoto(ABOUT_PORTRAITS[0].slug)
     expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(photo.ratio[0] / photo.ratio[1], 1)
@@ -737,6 +739,19 @@ test.describe('the factory photo viewer', () => {
    * key's target was `factory-gallery__open`. Here the key is sent to that link on purpose, in every
    * engine, so the test does not depend on how fast focus arrives.
    */
+  test('its buttons answer a pointer, as the garment pages’ do', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto('/inside-the-factory')
+    await scriptsHaveRun(page)
+    await page.locator('.factory-gallery__open').first().click()
+    const button = page.locator('.photo-viewer__button').first()
+    const ground = () => button.evaluate((el) => getComputedStyle(el).backgroundColor)
+    await expect(button).toBeVisible()
+    const still = await ground()
+    await button.hover()
+    await expect.poll(ground).not.toBe(still)
+  })
+
   test('an arrow pressed before the viewer has focus still steps the photos', async ({ page }) => {
     await page.goto('/inside-the-factory')
     const count = await links(page).count()

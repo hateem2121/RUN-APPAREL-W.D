@@ -442,8 +442,8 @@ function buildCrawlerBody(
   const selected = payload.selectedColourway
   const { origin, prefix, image } = context
   const onSite = prefix !== ''
-  // The Russian copy's own words, the app's (apps/viewer/src/lib/words.ts); the garment's CMS
-  // text stays as the team types it (owner, 2026-11-16).
+  // The Russian copy's own words, the app's (apps/viewer/src/lib/words.ts); the garment's
+  // facts come from the shared Russian tables, where they hold one (`specs.ru.ts`).
   const ru = context.lang === 'ru'
   const site = (enPath: string) => `${origin}${ru ? ruPath(enPath) : enPath}`
   const familyName = (category: string) => (ru ? (FAMILY_RU[category] ?? category) : category)

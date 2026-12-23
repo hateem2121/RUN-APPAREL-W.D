@@ -1367,7 +1367,7 @@
   display: none;
 }
 
-@media (min-width: 900px) {
+@media screen and (min-width: 900px) {
   /* A portrait's year: huge, quiet, and the card's own (the timeline above says it small). */
   .photo-stage__year {
     display: block;
