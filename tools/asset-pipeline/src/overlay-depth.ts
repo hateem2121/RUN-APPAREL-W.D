@@ -222,6 +222,11 @@ export interface PrimitiveReading extends OverlayMetrics {
    */
   supportMeshIndex?: number | null
   supportPrimitiveIndex?: number | null
+  /**
+   * Share of samples where that same support surface is the nearest thing IN FRONT, 0..1. Cloth and
+   * print are separate meshes, and on a fold the cloth's triangles can cut through the print.
+   */
+  supportAhead: number
   verdict: OverlayVerdict
 }
 
@@ -600,6 +605,7 @@ export function measureOverlays(document: Document): PrimitiveReading[] {
     const gaps: number[] = []
     const alignments: number[] = []
     const supporters = new Map<number, number>()
+    const ahead = new Map<number, number>()
     for (let i = 0; i < len; i += step) {
       const o = (start + i) * TRI_STRIDE
       samples++
@@ -625,7 +631,11 @@ export function measureOverlays(document: Document): PrimitiveReading[] {
       if (aheadIdx >= 0) {
         const ao = aheadIdx * TRI_STRIDE
         const dot = nx * triData[ao + 9]! + ny * triData[ao + 10]! + nz * triData[ao + 11]!
-        if (dot >= PAIRING_ALIGNMENT) front++
+        if (dot >= PAIRING_ALIGNMENT) {
+          front++
+          const cover = triPrim[aheadIdx]!
+          ahead.set(cover, (ahead.get(cover) ?? 0) + 1)
+        }
       }
     }
     const info = meta[primIndex]
@@ -646,6 +656,8 @@ export function measureOverlays(document: Document): PrimitiveReading[] {
       supportPrimitive: top ? (meta[top[0]]?.materialName ?? null) : null,
       supportMeshIndex: top ? (meta[top[0]]?.meshIndex ?? null) : null,
       supportPrimitiveIndex: top ? (meta[top[0]]?.primitiveIndex ?? null) : null,
+      // With nothing behind it, whatever covers it may be its cloth, so all of it counts.
+      supportAhead: samples ? (top ? (ahead.get(top[0]) ?? 0) : front) / samples : 0,
       verdict: classifyOverlay(metrics),
     })
   }
