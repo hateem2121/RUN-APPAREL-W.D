@@ -221,5 +221,12 @@ describe('MobileContactBar focus retention and clearance', () => {
     // Cleanup removes listener.
     detach()
     expect(listeners.size).toBe(0)
+
+    // The bar comes back over a control that is focused already -> cleared at once, no new focus.
+    barHeight = 72
+    attachMobileBarFocusClearance(barEl, doc, win)()
+    expect(scrollCalls).toEqual([])
+    attachMobileBarFocusClearance(barEl, doc, win, obscuredLink)()
+    expect(scrollCalls).toEqual([{ top: 68, behavior: 'instant' }])
   })
 })

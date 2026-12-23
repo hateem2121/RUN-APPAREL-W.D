@@ -266,7 +266,8 @@ const tabKey = (browserName: string) => (browserName === 'webkit' ? 'Alt+Tab' : 
 test.describe('Mobile contact bar focus clearance (WCAG 2.2 SC 2.4.11 & 2.4.7)', () => {
   test.use({ reducedMotion: 'reduce' })
 
-  for (const path of ['/guides', '/ru/guides']) {
+  // /faq since 23 Dec 2026: in Safari's engine the bar came back over "See products in 3D" and stayed.
+  for (const path of ['/guides', '/ru/guides', '/faq', '/ru/faq']) {
     test(`${path}: Tab sweep at 390x844 never obscures focused links behind .site-action-bar`, async ({
       page,
       browserName,
@@ -338,6 +339,45 @@ test.describe('Mobile contact bar focus clearance (WCAG 2.2 SC 2.4.11 & 2.4.7)',
         `Tab sweep on ${path} must reach interactive controls in <main>`,
       ).toBeGreaterThan(0)
       expect(obscured, `focused controls obscured by .site-action-bar on ${path}`).toEqual([])
+    })
+  }
+
+  /*
+   * The bar steps aside while the page's own button is on screen, and comes back when that button
+   * scrolls off, over whatever is at the foot. The window is cut to the height that puts both there.
+   */
+  for (const [when, waited] of [
+    ['just now', 0],
+    ['a while ago', 800],
+  ] as const) {
+    test(`/faq: the bar comes back over a link focused ${when}`, async ({ page }) => {
+      await page.setViewportSize(MOBILE_390)
+      await page.goto('/faq')
+      await scriptsHaveRun(page)
+      const link = page.getByRole('main').getByRole('link', { name: 'See products in 3D' })
+      const button = page.locator('main .site-actions .btn--primary').last()
+      const place = async () => ({
+        link: (await link.boundingBox()) ?? { y: 0, height: 0 },
+        button: (await button.boundingBox()) ?? { y: 0, height: 0 },
+      })
+      const at = await place()
+      const height = Math.ceil(at.link.y + at.link.height - at.button.y) + 2
+      expect(height, 'the button is above the link, within one tall phone').toBeGreaterThan(500)
+      await page.setViewportSize({ width: 390, height })
+      await page.evaluate((top) => window.scrollTo(0, top), Math.floor(at.button.y))
+      await expect(bar(page)).toHaveAttribute('data-tucked', '')
+
+      await link.evaluate((el: HTMLElement) => el.focus({ preventScroll: true }))
+      await page.waitForTimeout(waited)
+      const before = await page.evaluate(() => window.scrollY)
+      await page.evaluate(() => window.scrollBy(0, 12))
+      await expect(bar(page)).not.toHaveAttribute('data-tucked', '')
+      await page.waitForTimeout(300)
+      const moved = (await page.evaluate(() => window.scrollY)) - before
+      const box = (await link.boundingBox()) ?? { y: 0, height: 0 }
+      const top = (await bar(page).boundingBox())?.y ?? 0
+      if (waited === 0) expect(box.y + box.height, 'still behind the bar').toBeLessThanOrEqual(top)
+      else expect(moved, 'the page was pulled from under someone scrolling').toBe(12)
     })
   }
 
