@@ -46,7 +46,10 @@
     "",
     "ADDED 2026-12-23: r-cmj, words approved by the owner beside the CLO pictures. `hex` is the quilted body",
     "(Woven Memory 1) as the file holds it; the robot reads the darker softshell sleeves, the larger area,",
-    "so it called Colorway 2 Maroon, 3 Khaki and 5 Petrol."
+    "so it called Colorway 2 Maroon, 3 Khaki and 5 Petrol.",
+    "",
+    "ADDED 2026-12-23: r-kss, names approved by the owner beside the CLO pictures. `hex` is the splatter",
+    "print's colour as the file holds it: the cloth under it is black in all five, so the robot said Black."
   ],
   "products": {
     "r-afp": {
@@ -2535,6 +2538,51 @@
           "slug": "teal",
           "hex": "#007B9D",
           "robotName": "Petrol",
+          "needsOwnerEye": false
+        }
+      ]
+    },
+    "r-kss": {
+      "productName": "KINETIC SPLATTER SPORTS BRA",
+      "colours": [
+        {
+          "variantId": "Default Colorway",
+          "displayName": "Blaze Orange",
+          "slug": "tangerine",
+          "hex": "#F89A00",
+          "robotName": "Black",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 1",
+          "displayName": "Max Magenta",
+          "slug": "magenta",
+          "hex": "#AC224E",
+          "robotName": "Black",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 2",
+          "displayName": "Flash Yellow",
+          "slug": "citron",
+          "hex": "#E0FF00",
+          "robotName": "Black",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 3",
+          "displayName": "Drive Plum",
+          "slug": "plum",
+          "hex": "#84618D",
+          "robotName": "Black",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 4",
+          "displayName": "Pace Grey",
+          "slug": "pebble",
+          "hex": "#D2D2D2",
+          "robotName": "Black",
           "needsOwnerEye": false
         }
       ]

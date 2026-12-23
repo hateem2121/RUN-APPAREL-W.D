@@ -1110,4 +1110,24 @@
     <loc>https://viewer.wear-run.help/r-cmj/teal</loc>
     <changefreq>monthly</changefreq>
   </url>
+  <url>
+    <loc>https://viewer.wear-run.help/r-kss/tangerine</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://viewer.wear-run.help/r-kss/magenta</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://viewer.wear-run.help/r-kss/citron</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://viewer.wear-run.help/r-kss/plum</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://viewer.wear-run.help/r-kss/pebble</loc>
+    <changefreq>monthly</changefreq>
+  </url>
 </urlset>

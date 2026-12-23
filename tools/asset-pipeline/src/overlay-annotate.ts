@@ -38,8 +38,9 @@ const CHUNK_BIN = 0x004e4942
 /**
  * Bumped when the detector's thresholds or the value it writes change, so a stale
  * annotation is identifiable. @2 (2026-09-27): factor 0 / units -64 replaced -8/-8.
+ * @3 (2026-12-23): a cut-out print with another print on it is written factor 0.
  */
-export const DETECTOR_VERSION = 'overlay-depth@2'
+export const DETECTOR_VERSION = 'overlay-depth@3'
 
 /** The default alpha-mode filter: none. See AnnotateOptions.alphaModes. */
 const ALL_ALPHA_MODES: readonly string[] = ['OPAQUE', 'MASK', 'BLEND']
@@ -319,6 +320,16 @@ export function annotateGlbOverlays(
     for (const i of resolved(primitive)) if (!byMaterial.has(i)) byMaterial.set(i, reading)
   }
 
+  // Prints with another print ON them. The slope term is per triangle, so two stacked cut-outs
+  // that both carry it trade places in specks (Athletic V-Neck Jersey's "17", 2026-12-23).
+  // Without it on the lower one, the upper is always pulled at least as far forward.
+  const carriesPrint = new Set<number>()
+  for (const { verdict, materialName, supportMeshIndex, supportPrimitiveIndex } of readings) {
+    if (!verdict.overlay || isThreadOrHardwareName(materialName)) continue
+    const under = meshes[supportMeshIndex ?? -1]?.primitives?.[supportPrimitiveIndex ?? -1]
+    if (under) for (const i of resolved(under)) carriesPrint.add(i)
+  }
+
   const flagged: AnnotateResult['flagged'] = []
   for (const [index, reading] of byMaterial) {
     const material = materials[index]
@@ -326,7 +337,9 @@ export function annotateGlbOverlays(
     const override = overrideFor(reading.materialName)
     // The material's OWN mode, so a colourway-only material is judged on itself.
     const solid = (material.alphaMode ?? 'OPAQUE') === 'OPAQUE'
-    const factor = override?.factor ?? (solid ? OVERLAY_BIAS_FACTOR : CUTOUT_OVERLAY_BIAS_FACTOR)
+    const factor =
+      override?.factor ??
+      (solid || carriesPrint.has(index) ? OVERLAY_BIAS_FACTOR : CUTOUT_OVERLAY_BIAS_FACTOR)
     const units = override?.units ?? (solid ? OVERLAY_BIAS_UNITS : CUTOUT_OVERLAY_BIAS_UNITS)
     if (!isFactorInBand(factor))
       throw new Error(

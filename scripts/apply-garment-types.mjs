@@ -52,7 +52,7 @@ export const GARMENT_TYPES = {
   'r-cat': "Women's Compression Yoga Tights",
   'r-cats': "Men's Full-Zip Tracksuit",
   'r-cch': "Women's Crop Hoodie",
-  // Owner-approved 2026-12-23, with the garment going live.
+  // Owner-approved 2026-12-23, with the garment going live (r-cmj, and r-kss below).
   'r-cmj': "Men's Hybrid Puffer Jacket",
   'r-cso': 'Cropped Long-Sleeve Tee',
   'r-csp': "Men's Half-Zip Fleece Pullover",
@@ -65,6 +65,7 @@ export const GARMENT_TYPES = {
   'r-hfj': "Men's Long-Sleeve Training Jersey",
   'r-ifs': 'Sweatshirt',
   'r-kmj': "Men's Softshell Jacket",
+  'r-kss': 'High-Support Sports Bra',
   'r-mm': "Women's Tennis Dress",
   'r-mpj': "Women's Cropped Puffer Jacket",
   'r-mrp': 'Tennis and Pickleball Shirt',

@@ -163,6 +163,37 @@ describe('annotateGlbOverlays', () => {
     expect(materials[2]?.extras?.depthBias).toMatchObject({ factor: 0, units: -64 })
   })
 
+  it('⚠️ a cut-out print with another print ON it loses the slope term, so the upper one wins', () => {
+    // 2026-12-23, Athletic V-Neck Jersey: a brush print with the "17" printed over it, both cut-outs,
+    // both -8/-8. The slope term is per triangle, so the brush print beat the number in specks:
+    // 3,357 px of white print over five views, 63 once the lower print had factor 0.
+    const stack = {
+      asset: { version: '2.0' },
+      materials: [
+        { name: 'number', alphaMode: 'MASK' },
+        { name: 'brush', alphaMode: 'MASK' },
+        { name: 'cloth' },
+      ],
+      meshes: [{ primitives: [{ material: 0 }, { material: 1 }, { material: 2 }] }],
+    }
+    const print = (primitiveIndex: number, materialName: string) =>
+      reading({
+        primitiveIndex,
+        materialName,
+        alphaMode: 'MASK',
+        supportMeshIndex: 0,
+        supportPrimitiveIndex: primitiveIndex + 1,
+      })
+    const biases = (readings: PrimitiveReading[]) =>
+      parseJson(annotateGlbOverlays(buildGlb(stack), readings).bytes).materials.map((m) => {
+        const bias = m.extras?.depthBias as { factor: number; units: number } | undefined
+        return bias && [bias.factor, bias.units]
+      })
+    expect(biases([print(0, 'number'), print(1, 'brush')])).toEqual([[-8, -8], [0, -8], undefined])
+    // With nothing printed on it, the same brush print keeps the measured cut-out nudge.
+    expect(biases([print(1, 'brush')])).toEqual([undefined, [-8, -8], undefined])
+  })
+
   it('ignores THREAD and HARDWARE by name, and counts them (found the day the alpha filter opened)', () => {
     // AERO's flat BLEND topstitch ribbons measure as 56 stacked layers at 0.26 mm.
     // Thread is never a print; a nudge on it was never measured.
