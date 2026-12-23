@@ -39,8 +39,10 @@ const CHUNK_BIN = 0x004e4942
  * Bumped when the detector's thresholds or the value it writes change, so a stale
  * annotation is identifiable. @2 (2026-09-27): factor 0 / units -64 replaced -8/-8.
  * @3 (2026-12-23): a cut-out print with another print on it is written factor 0.
+ * @4 (2026-12-23): also when the print itself was not flagged; never when its own cloth crosses
+ * in front of it. A flagged print that shares the material follows, under the same condition.
  */
-export const DETECTOR_VERSION = 'overlay-depth@3'
+export const DETECTOR_VERSION = 'overlay-depth@4'
 
 /** The default alpha-mode filter: none. See AnnotateOptions.alphaModes. */
 const ALL_ALPHA_MODES: readonly string[] = ['OPAQUE', 'MASK', 'BLEND']
@@ -97,7 +99,7 @@ export interface AnnotateOptions {
 export interface AnnotateResult {
   /** Materials that received a depthBias record, by glTF material index. */
   flagged: Array<{ index: number; name: string; clonedFrom?: number }>
-  /** Overlay primitives whose materials were flagged. */
+  /** Primitives whose materials were flagged: overlays, and cut-outs that carry a print. */
   overlayPrimitives: number
   /** Primitives measured, and how many the detector called an overlay at any confidence. */
   measured: number
@@ -248,8 +250,7 @@ export function annotateGlbOverlays(
   // gltf-transform preserves mesh and primitive ORDER, but "preserves" is exactly the
   // kind of claim this repo has paid for assuming. The material name is checked on every
   // primitive, so a reader change fails loudly instead of annotating the wrong surface.
-  const overlayPrimitives: GltfPrimitive[] = []
-  for (const reading of chosen) {
+  const primitiveOf = (reading: PrimitiveReading): GltfPrimitive => {
     const primitive = meshes[reading.meshIndex]?.primitives?.[reading.primitiveIndex]
     if (!primitive)
       throw new Error(`primitive ${reading.meshIndex}/${reading.primitiveIndex} not in JSON`)
@@ -259,7 +260,7 @@ export function annotateGlbOverlays(
         `primitive order drifted: JSON says "${name}", detector says "${reading.materialName}" ` +
           `at mesh ${reading.meshIndex} primitive ${reading.primitiveIndex}`,
       )
-    overlayPrimitives.push(primitive)
+    return primitive
   }
 
   /** Every material index a primitive can resolve to, across all colourways. */
@@ -271,39 +272,84 @@ export function annotateGlbOverlays(
     return out
   }
 
-  const overlaySet = new Set(overlayPrimitives)
-  const wanted = new Set<number>()
-  for (const primitive of overlayPrimitives) for (const i of resolved(primitive)) wanted.add(i)
+  const overlaySet = new Set(chosen.map(primitiveOf))
 
-  // A material shared with a BODY primitive must be cloned, or biasing the overlay would
-  // drag the body forward too — the failure the viewer's own comment guards against.
-  const bodyUsers = new Map<number, number>()
-  for (const mesh of meshes)
-    for (const primitive of mesh.primitives ?? []) {
-      if (overlaySet.has(primitive)) continue
-      for (const i of resolved(primitive)) bodyUsers.set(i, (bodyUsers.get(i) ?? 0) + 1)
-    }
-
-  const cloneOf = new Map<number, number>()
-  let clones = 0
-  for (const index of wanted) {
-    if (!bodyUsers.has(index)) continue
-    const source = materials[index]
-    if (!source) continue
-    materials.push(structuredClone(source) as GltfMaterial)
-    const at = materials.length - 1
-    const clone = materials[at]
-    if (clone) clone.name = `${source.name ?? `material_${index}`}__overlay`
-    cloneOf.set(index, at)
-    clones++
+  // Prints with another print ON them. The slope term is per triangle, so two stacked cut-outs
+  // that both carry it trade places in specks (Athletic V-Neck Jersey's "17", 2026-12-23).
+  // Without it on the lower one, the upper is always pulled at least as far forward.
+  const carrying = new Set<GltfPrimitive>()
+  for (const { verdict, materialName, supportMeshIndex, supportPrimitiveIndex } of readings) {
+    if (!verdict.overlay || isThreadOrHardwareName(materialName)) continue
+    const under = meshes[supportMeshIndex ?? -1]?.primitives?.[supportPrimitiveIndex ?? -1]
+    if (under) carrying.add(under)
   }
-  if (clones) {
-    for (const primitive of overlayPrimitives) {
-      if (primitive.material !== undefined)
-        primitive.material = cloneOf.get(primitive.material) ?? primitive.material
-      for (const m of primitive.extensions?.KHR_materials_variants?.mappings ?? [])
-        m.material = cloneOf.get(m.material) ?? m.material
+
+  // Flagged or not: with a print in front of it, the lower one often reads "underneath", as cloth
+  // does, and a cut-out with no record gets the viewer's own -8/-8 (Core Slogan Oversize).
+  // ⚠️ But where a print's own cloth crosses in front of it, the slope term is what hides the cloth:
+  // without it The Aggressor Uniform's "46" fills with holes. Every live print of this kind was
+  // measured on 2026-12-23: the cloth is in front in 0.0% of samples on each one the rule cleans,
+  // and in 0.4 to 9.1% on each one it would damage.
+  const safe = (alphaModes.includes('MASK') ? readings : []).filter(
+    (reading) =>
+      reading.supportAhead === 0 &&
+      !isThreadOrHardwareName(reading.materialName) &&
+      overrideFor(reading.materialName)?.force !== 'skip',
+  )
+  const cutouts = (primitive: GltfPrimitive | undefined): number[] =>
+    primitive ? resolved(primitive).filter((i) => materials[i]?.alphaMode === 'MASK') : []
+  const rawPrimitive = (reading: PrimitiveReading): GltfPrimitive | undefined =>
+    meshes[reading.meshIndex]?.primitives?.[reading.primitiveIndex]
+  const carriers = safe.filter((reading) => {
+    const primitive = rawPrimitive(reading)
+    return !!primitive && carrying.has(primitive) && cutouts(primitive).length > 0
+  })
+  // A flagged print that shares a carrier's material goes along when that is safe for it too, so
+  // the material stays whole (the sleeves of the Athletic V-Neck Jersey).
+  const shared = new Set(carriers.flatMap((reading) => cutouts(rawPrimitive(reading))))
+  const sharers = chosen.filter(
+    (reading) =>
+      safe.includes(reading) && cutouts(rawPrimitive(reading)).some((index) => shared.has(index)),
+  )
+  const lower = new Map([...carriers, ...sharers].map((r) => [primitiveOf(r), r] as const))
+
+  /** What a primitive needs from one of its materials. Only a cut-out loses the slope term. */
+  const needOf = (primitive: GltfPrimitive, index: number): 'lower' | 'overlay' | 'none' => {
+    if (lower.has(primitive) && cutouts(primitive).includes(index)) return 'lower'
+    return overlaySet.has(primitive) ? 'overlay' : 'none'
+  }
+
+  // A material shared by primitives that need different things must be cloned: biasing the overlay
+  // would drag a BODY primitive forward too (the failure the viewer's own comment guards against),
+  // and a print its cloth crosses would lose the slope term to a neighbour that may lose it.
+  const needs = new Map<number, Set<string>>()
+  for (const mesh of meshes)
+    for (const primitive of mesh.primitives ?? [])
+      for (const i of resolved(primitive))
+        needs.set(i, (needs.get(i) ?? new Set()).add(needOf(primitive, i)))
+
+  const cloneOf = new Map<string, number>()
+  const clonedFrom = new Map<number, number>()
+  for (const [index, wanted] of needs) {
+    const source = materials[index]
+    // The original stays with whoever needs least; every other need gets a clone.
+    const [, ...others] = ['none', 'overlay', 'lower'].filter((need) => wanted.has(need))
+    if (!source) continue
+    for (const need of others) {
+      const clone = structuredClone(source) as GltfMaterial
+      clone.name = `${source.name ?? `material_${index}`}__overlay`
+      cloneOf.set(`${index}/${need}`, materials.push(clone) - 1)
+      clonedFrom.set(materials.length - 1, index)
     }
+  }
+  if (clonedFrom.size) {
+    for (const mesh of meshes)
+      for (const primitive of mesh.primitives ?? []) {
+        const swap = (i: number) => cloneOf.get(`${i}/${needOf(primitive, i)}`) ?? i
+        if (primitive.material !== undefined) primitive.material = swap(primitive.material)
+        for (const m of primitive.extensions?.KHR_materials_variants?.mappings ?? [])
+          m.material = swap(m.material)
+      }
   }
 
   const record: Omit<DepthBiasRecord, 'reason' | 'confidence' | 'supportPrimitive' | 'distanceMm'> =
@@ -313,25 +359,18 @@ export function annotateGlbOverlays(
       units: OVERLAY_BIAS_UNITS,
       detector: DETECTOR_VERSION,
     }
-  const byMaterial = new Map<number, PrimitiveReading>()
-  for (const reading of chosen) {
-    const primitive = meshes[reading.meshIndex]?.primitives?.[reading.primitiveIndex]
+  const byMaterial = new Map<number, { reading: PrimitiveReading; need: string }>()
+  for (const reading of [...chosen, ...lower.values()]) {
+    const primitive = rawPrimitive(reading)
     if (!primitive) continue
-    for (const i of resolved(primitive)) if (!byMaterial.has(i)) byMaterial.set(i, reading)
-  }
-
-  // Prints with another print ON them. The slope term is per triangle, so two stacked cut-outs
-  // that both carry it trade places in specks (Athletic V-Neck Jersey's "17", 2026-12-23).
-  // Without it on the lower one, the upper is always pulled at least as far forward.
-  const carriesPrint = new Set<number>()
-  for (const { verdict, materialName, supportMeshIndex, supportPrimitiveIndex } of readings) {
-    if (!verdict.overlay || isThreadOrHardwareName(materialName)) continue
-    const under = meshes[supportMeshIndex ?? -1]?.primitives?.[supportPrimitiveIndex ?? -1]
-    if (under) for (const i of resolved(under)) carriesPrint.add(i)
+    for (const i of resolved(primitive)) {
+      const need = needOf(primitive, i)
+      if (need !== 'none' && !byMaterial.has(i)) byMaterial.set(i, { reading, need })
+    }
   }
 
   const flagged: AnnotateResult['flagged'] = []
-  for (const [index, reading] of byMaterial) {
+  for (const [index, { reading, need }] of byMaterial) {
     const material = materials[index]
     if (!material) continue
     const override = overrideFor(reading.materialName)
@@ -339,9 +378,7 @@ export function annotateGlbOverlays(
     const solid = (material.alphaMode ?? 'OPAQUE') === 'OPAQUE'
     const factor =
       override?.factor ??
-      (solid || (material.alphaMode === 'MASK' && carriesPrint.has(index))
-        ? OVERLAY_BIAS_FACTOR
-        : CUTOUT_OVERLAY_BIAS_FACTOR)
+      (solid || need === 'lower' ? OVERLAY_BIAS_FACTOR : CUTOUT_OVERLAY_BIAS_FACTOR)
     const units = override?.units ?? (solid ? OVERLAY_BIAS_UNITS : CUTOUT_OVERLAY_BIAS_UNITS)
     if (!isFactorInBand(factor))
       throw new Error(
@@ -363,7 +400,7 @@ export function annotateGlbOverlays(
       distanceMm: Number(reading.gapMm.toFixed(4)),
     }
     material.extras = { ...(material.extras ?? {}), depthBias: bias }
-    const from = [...cloneOf.entries()].find(([, to]) => to === index)?.[0]
+    const from = clonedFrom.get(index)
     flagged.push({
       index,
       name: material.name ?? '',
@@ -383,7 +420,7 @@ export function annotateGlbOverlays(
     bytes: out,
     result: {
       flagged,
-      overlayPrimitives: overlayPrimitives.length,
+      overlayPrimitives: new Set([...overlaySet, ...lower.keys()]).size,
       measured: readings.length,
       overlayReadings,
       skippedByAlphaMode,
@@ -392,7 +429,7 @@ export function annotateGlbOverlays(
       staleOverrides: overrides.filter(
         (o) => !used.has(o) && (!o.garment || o.garment === garment),
       ),
-      clones,
+      clones: clonedFrom.size,
       binIdentical,
       bytesIn: bytes.length,
       bytesOut: out.length,

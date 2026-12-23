@@ -72,6 +72,7 @@ const reading = (over: Partial<PrimitiveReading> = {}): PrimitiveReading => ({
   gapMm: 0.1014,
   alignment: 1,
   supportPrimitive: 'Default Fabric_2915',
+  supportAhead: 0,
   verdict: { overlay: true, confidence: 0.987, reason: 'sits 0.101 mm in front' },
   ...over,
 })
@@ -227,9 +228,146 @@ describe('annotateGlbOverlays', () => {
       expect(biases(stack(thread), [print(0, thread), print(1, 'brush')])).toEqual(alone)
     })
 
+    it('⚠️ KEEPS it when the cloth crosses in front, flagged or not', () => {
+      // The Aggressor Uniform's "46" and the Kinetic Matrix Jacket's camouflage: the slope term is what
+      // hides the cloth there. Without it 4,780 and 130,307 px of cloth came through over ten views.
+      const crossed = { ...print(1, 'brush'), supportAhead: 0.002 }
+      expect(biases(stack(), [print(0, 'number'), crossed])[1]).toEqual(cutout)
+      const unflagged = { overlay: false, confidence: 0, reason: 'UNDERNEATH' }
+      const both = [print(0, 'number'), { ...crossed, verdict: unflagged }]
+      expect(biases(stack(), both)[1]).toBeUndefined()
+    })
+
+    it('⚠️ does not take it off a print that shares the material and that the cloth crosses', () => {
+      const shared = stack()
+      const brush = shared.meshes[0]?.primitives[1]
+      if (!brush) throw new Error('fixture drifted')
+      shared.meshes[0]?.primitives.push(structuredClone(brush))
+      const { bytes } = annotateGlbOverlays(buildGlb(shared), [
+        print(0, 'number'),
+        print(1, 'brush'),
+        { ...print(3, 'brush'), supportAhead: 0.01 },
+      ])
+      const { materials, meshes } = parseJson(bytes)
+      // The default colour, then colourway 2: both are shared, so both must be split.
+      const biasesOf = (index: number) => {
+        const primitive = meshes[0]?.primitives[index]
+        const variants = primitive?.extensions?.KHR_materials_variants as {
+          mappings: Array<{ material: number }>
+        }
+        return [primitive?.material, variants.mappings[0]?.material].map(
+          (material) => materials[material ?? -1]?.extras?.depthBias,
+        )
+      }
+      expect(biasesOf(1)).toMatchObject([{ factor: 0 }, { factor: 0 }])
+      expect(biasesOf(3)).toMatchObject([{ factor: -8 }, { factor: -8 }])
+    })
+
+    it('takes a print that shares the material along when that is safe, and splits nothing', () => {
+      // Athletic V-Neck Jersey: the sleeves share the body's brush print and went live this way.
+      // Splitting them off would give 749 px of pattern back at the armpits for nothing cleaned.
+      const shared = stack()
+      shared.meshes[0]?.primitives.push({ material: 1 })
+      const all = [print(0, 'number'), print(1, 'brush'), print(3, 'brush')]
+      const { bytes, result } = annotateGlbOverlays(buildGlb(shared), all)
+      expect(result.clones).toBe(0)
+      expect(parseJson(bytes).meshes[0]?.primitives[3]?.material).toBe(1)
+      expect(biases(shared, all)[1]).toEqual([0, -8])
+    })
+
+    it('counts only the prints it writes a record on, not the cloth that carries them', () => {
+      const cloth = {
+        ...print(2, 'cloth', 'OPAQUE'),
+        verdict: { overlay: false, confidence: 0, reason: 'UNDERNEATH' },
+      }
+      const all = [print(0, 'number'), print(1, 'brush'), cloth]
+      expect(annotateGlbOverlays(buildGlb(stack()), all).result.overlayPrimitives).toBe(2)
+    })
+
     it('leaves a soft (BLEND) print alone: it was measured on cut-outs only', () => {
       const soft = [print(0, 'number'), print(1, 'brush', 'BLEND')]
       expect(biases(stack('number', 'BLEND'), soft)[1]).toEqual(cutout)
+    })
+
+    describe('and is not flagged itself', () => {
+      // 2026-12-23, Core Slogan Oversize: the picture under the blue letters reads "underneath", so it
+      // got no record, and the viewer gives every cut-out without one -8/-8, slope term included.
+      const under = (primitiveIndex: number, materialName: string, alphaMode = 'MASK') => ({
+        ...print(primitiveIndex, materialName, alphaMode),
+        verdict: { overlay: false, confidence: 0, reason: 'UNDERNEATH' },
+      })
+      const cloth = under(2, 'cloth', 'OPAQUE')
+
+      it('⚠️ still loses the slope term, in EVERY colourway, and its cloth stays untouched', () => {
+        const readings = [print(0, 'number'), under(1, 'brush'), cloth]
+        expect(biases(stack(), readings)).toEqual([cutout, [0, -8], undefined, [0, -8]])
+      })
+
+      it('gets nothing when only thread lies on it, when it IS thread, or when it is soft', () => {
+        const thread = 'Topstitch 1_3590'
+        const onThread = [print(0, thread), under(1, 'brush'), cloth]
+        expect(biases(stack(thread), onThread)).toEqual([
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+        ])
+
+        const isThread = stack()
+        isThread.materials[1] = { name: thread, alphaMode: 'MASK' }
+        expect(biases(isThread, [print(0, 'number'), under(1, thread)])[1]).toBeUndefined()
+
+        const soft = [print(0, 'number'), under(1, 'brush', 'BLEND')]
+        expect(biases(stack('number', 'BLEND'), soft)[1]).toBeUndefined()
+      })
+
+      it('gets nothing when what lies on it is not a print but a surface underneath another', () => {
+        const readings = [under(0, 'number'), under(1, 'brush'), cloth]
+        expect(biases(stack(), readings)).toEqual([undefined, undefined, undefined, undefined])
+      })
+
+      it('writes only the colourways that ARE cut-outs', () => {
+        const mixed = stack()
+        mixed.materials[3] = { name: 'brush in colour 2', alphaMode: 'OPAQUE' }
+        expect(biases(mixed, [print(0, 'number'), under(1, 'brush')])).toEqual([
+          cutout,
+          [0, -8],
+          undefined,
+          undefined,
+        ])
+      })
+
+      it('⚠️ is cloned when a print that carries nothing shares its material', () => {
+        const shared = stack()
+        shared.meshes[0]?.primitives.push({ material: 1 })
+        const { bytes, result } = annotateGlbOverlays(buildGlb(shared), [
+          print(0, 'number'),
+          under(1, 'brush'),
+          under(3, 'brush'),
+        ])
+        const { materials, meshes } = parseJson(bytes)
+        const [, carrier, , other] = meshes[0]?.primitives ?? []
+        expect(result.clones).toBe(1)
+        expect(materials[carrier?.material ?? -1]?.extras?.depthBias).toMatchObject({
+          factor: 0,
+          units: -8,
+        })
+        expect(other?.material).toBe(1)
+        expect(materials[1]?.extras).toBeUndefined()
+      })
+
+      it('obeys a skip override and the alpha-mode filter', () => {
+        const both = [print(0, 'number'), under(1, 'brush')]
+        const skip: OverlayOverride = {
+          garment: '',
+          material: 'brush',
+          force: 'skip',
+          note: 'looked at',
+        }
+        expect(biases(stack(), both, [skip])[1]).toBeUndefined()
+        const solidOnly = annotateGlbOverlays(buildGlb(stack()), both, { alphaModes: ['OPAQUE'] })
+        expect(solidOnly.result.flagged).toEqual([])
+      })
     })
 
     it('still obeys a manual override', () => {
