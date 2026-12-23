@@ -182,6 +182,12 @@ test.describe('the buyer page’s garment lives in the hero', () => {
       const offer = page.locator('.hero-garment .live-garment__offer')
       await expect(offer).toBeVisible()
       await offer.tap()
+      // The button is gone; your place stays on the garment, and a finger's tap draws no ring there.
+      const place = await page.evaluate(() => [
+        document.activeElement?.className,
+        document.activeElement?.matches(':focus-visible'),
+      ])
+      expect(place).toEqual(['hero-garment', false])
     } else {
       await page.touchscreen.tap(40, 120)
     }

@@ -3072,7 +3072,7 @@ a.contact-block__value:active {
  */
 @media (hover: hover) {
   .proof__link:hover .proof__caption {
-    color: var(--ink);
+    color: var(--text); /* --ink never flips: 1.00:1 on the dark ground (23 Dec 2026) */
   }
 }
 
@@ -3885,7 +3885,7 @@ a.contact-block__value:active {
   align-items: center;
   margin-block-start: auto;
   padding: 10px 12px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--text); /* was --ink: 1.09:1 on the dark card (23 Dec 2026) */
   border-radius: var(--radius-chip);
   font-family: var(--font-mono);
   font-size: var(--text-mono-lg);
