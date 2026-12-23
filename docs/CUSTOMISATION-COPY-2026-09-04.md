@@ -998,6 +998,21 @@ intro and no steps. The Russian is in `apps/cms/src/lib/productCustomisation.ru.
 | 3 | ADD YOUR BRAND | High-density branding makes your logo stand out from the fabric. It is placed clear of the vertical seams, so a seam does not run through it. |
 | 4 | SAMPLE, APPROVE, PRODUCE | A development tee is worn and washed. We check the shape, the feel after the enzyme wash and the position of the logo, you approve the reference sample, and production is made to it. |
 
+## 49. CRYSTAL MATRIX JACKET — `r-cmj` (R-CMJ)
+
+**Intro**
+
+> A men's hybrid jacket with a quilted puffer body, smooth softshell sleeves and a high stand collar. We produce custom outerwear for brands and private labels, to your specification. A first test order can be 50 pieces.
+
+**Steps**
+
+| # | Title | Body |
+|---|---|---|
+| 1 | START WHERE YOU ARE | A sketch, a jacket you want matched, or a color. The body and sleeves are two different fabrics, so how their colors sit together is the first decision. |
+| 2 | LOCK THE SPECIFICATION | We fix the 100% recycled polyester fabric at 70–150 GSM, the quilted puffer body, the softshell sleeves, the stand collar, the full-length zip and the two front pockets. |
+| 3 | ADD YOUR BRAND | Your logo is placed on the chest or the back, clear of the quilting lines. The decoration method is agreed at specification. |
+| 4 | SAMPLE, APPROVE, PRODUCE | You receive a development jacket to wear outdoors. We check the length, the quilting and the sleeves on a body, you approve the reference sample, and production is made to it. |
+
 ---
 
 ## Garment fit values — owner-confirmed 2026-09-04

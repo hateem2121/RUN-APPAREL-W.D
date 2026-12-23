@@ -19,8 +19,8 @@ In CLO's Colorway editor, check that each colourway really changes the fabric co
   at the same fabric, all five buttons show the same garment.
 - **Seen on:** *Matrix-Puff Jacket* and *Structure Polo Set* — five colourways each, but
   no fabric attached to any of them. Matrix-Puff goes live as "3D coming soon" on its five
-  studio pictures (owner, 2026-12-10; the same file, still 0 colour links); its 3D waits for an
-  export that carries them.
+  studio pictures (owner, 2026-12-10; the same file, still 0 colour links). Its export of
+  2026-12-23, made on the owner's Windows PC, carries 655 links, so its 3D could follow.
   Structure Polo's re-export of 2026-10-08 had the same fault (31 materials, one per panel,
   0 colour links), so it went live as "3D coming soon" on its studio pictures (RUNBOOK,
   "Publishing a garment before its 3D file"); the 3D is added once an export carries the links.
@@ -59,6 +59,8 @@ Do not leave a leather or coated fabric at a single low roughness number.
   map, or a higher number). *Aurora Longline Jacket* and *Vanta Core Jacket* (2026-09-27):
   the puffer fabric is roughness 0.20, so both look far glossier than CLO's own render —
   the pipeline leaves it, because it only corrects a fabric it has to fix for false metal.
+  *Crystal Matrix Jacket* (2026-12-23) came out the same, with white glare across its logo; the
+  owner chose 0.50, set in a copy of the export (`raw/CANONICAL.json`). Set 0.50 in CLO instead.
 
 ### 6. Give printed logos their own ink colour
 

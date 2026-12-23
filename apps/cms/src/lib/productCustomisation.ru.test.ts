@@ -9,9 +9,9 @@ import {
 } from './productCustomisation.ru'
 
 describe('PRODUCT_CUSTOMISATION_RU', () => {
-  it('covers all 52 live products with non-empty Russian intro and 4 Russian steps', () => {
+  it('covers all 53 live products with non-empty Russian intro and 4 Russian steps', () => {
     const slugs = Object.keys(PRODUCT_CUSTOMISATION_RU)
-    expect(slugs).toHaveLength(52)
+    expect(slugs).toHaveLength(53)
     for (const slug of slugs) {
       const entry = PRODUCT_CUSTOMISATION_RU[slug]!
       expect(entry.intro.en.trim(), `${slug} intro.en`).not.toBe('')
@@ -28,12 +28,12 @@ describe('PRODUCT_CUSTOMISATION_RU', () => {
 
   // The English is written to the CMS from the doc and matched here, word for word: one letter apart
   // and the Russian silently never shows.
-  it('holds the same English as the doc for the seven garments of 23 Dec 2026', () => {
+  it('holds the same English as the doc for the eight garments of 23 Dec 2026', () => {
     const doc = readFileSync(
       join(import.meta.dirname, '../../../../docs/CUSTOMISATION-COPY-2026-09-04.md'),
       'utf8',
     )
-    for (const slug of ['r-avn', 'r-cats', 'r-cso', 'r-mpj', 'r-tt', 'r-umj', 'r-xmc']) {
+    for (const slug of ['r-avn', 'r-cats', 'r-cmj', 'r-cso', 'r-mpj', 'r-tt', 'r-umj', 'r-xmc']) {
       const section = doc.split(/\n(?=## )/).find((part) => part.includes(`\`${slug}\` (`)) ?? ''
       const { intro, steps } = PRODUCT_CUSTOMISATION_RU[slug]!
       expect(section, `${slug} intro`).toContain(`\n> ${intro.en}\n`)

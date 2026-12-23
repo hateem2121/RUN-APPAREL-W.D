@@ -82,6 +82,8 @@ describe('live products', () => {
         'r-umj',
         'r-mpj',
         'r-avn',
+        // 52 -> 53 on 2026-12-23: Crystal Matrix Jacket.
+        'r-cmj',
       ].sort(),
     )
   })

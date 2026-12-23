@@ -17,6 +17,7 @@ export const GARMENT_TYPE_RU: Readonly<Record<string, string>> = {
   "Men's Full-Zip Training Top": 'Мужская тренировочная кофта на молнии',
   "Men's Half-Zip Fleece Pullover": 'Мужской флисовый пуловер с молнией до груди',
   "Men's Half-Zip Polo Shirt": 'Мужское поло с молнией до груди',
+  "Men's Hybrid Puffer Jacket": 'Мужская гибридная стёганая куртка',
   "Men's Insulated Commuter Suit": 'Мужской утеплённый костюм для города',
   "Men's Leather Utility Jacket": 'Мужская кожаная куртка-утилити',
   "Men's Long-Sleeve Training Jersey": 'Мужское тренировочное джерси с длинным рукавом',

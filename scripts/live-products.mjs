@@ -393,22 +393,27 @@ export const LIVE_PRODUCTS = [
     colourways: ['pink', 'orange', 'butter', 'olive', 'teal'],
     productCode: 'R-UMJ',
   },
-  // Live on their CLO renders until a usable re-export arrives: why each file could not
-  // be used is in docs/CLO-EXPORT-CHECKLIST.md (Matrix-Puff under "no fabric attached",
-  // Athletic V-Neck under its picture sizes).
+  // Live on its CLO renders until 2026-12-23, when the re-export carried its colour links.
   {
     slug: 'r-mpj',
     colourway: 'terracotta',
     colourways: ['terracotta', 'burgundy', 'cream', 'olive', 'teal'],
     productCode: 'R-MPJ',
-    modelComingSoon: true,
   },
+  // Live on its CLO renders until a usable re-export arrives: docs/CLO-EXPORT-CHECKLIST.md, item 9.
   {
     slug: 'r-avn',
     colourway: 'black',
     colourways: ['black', 'ice-blue', 'white', 'navy', 'blush'],
     productCode: 'R-AVN',
     modelComingSoon: true,
+  },
+  // 2026-12-23, approved by the owner beside its CLO pictures.
+  {
+    slug: 'r-cmj',
+    colourway: 'maroon',
+    colourways: ['maroon', 'terracotta', 'cream', 'olive', 'teal'],
+    productCode: 'R-CMJ',
   },
 ]
 

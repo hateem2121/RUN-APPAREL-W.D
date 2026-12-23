@@ -2032,6 +2032,46 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
       },
     ],
   },
+  'r-cmj': {
+    intro: {
+      en: "A men's hybrid jacket with a quilted puffer body, smooth softshell sleeves and a high stand collar. We produce custom outerwear for brands and private labels, to your specification. A first test order can be 50 pieces.",
+      ru: 'Мужская гибридная куртка со стёганым корпусом, гладкими рукавами из софтшелла и высоким воротником-стойкой. Мы производим верхнюю одежду на заказ для брендов и частных марок по вашей спецификации. Первая пробная партия — от 50 штук.',
+    },
+    steps: [
+      {
+        titleEn: 'START WHERE YOU ARE',
+        titleRu: STEP_TITLE_RU.start,
+        bodyEn:
+          'A sketch, a jacket you want matched, or a color. The body and sleeves are two different fabrics, so how their colors sit together is the first decision.',
+        bodyRu:
+          'Эскиз, куртка, которую нужно повторить, или цвет. Корпус и рукава сшиты из разных тканей, поэтому первым делом решаем, как сочетаются их цвета.',
+      },
+      {
+        titleEn: 'LOCK THE SPECIFICATION',
+        titleRu: STEP_TITLE_RU.lock,
+        bodyEn:
+          'We fix the 100% recycled polyester fabric at 70–150 GSM, the quilted puffer body, the softshell sleeves, the stand collar, the full-length zip and the two front pockets.',
+        bodyRu:
+          'Фиксируем ткань (100% переработанный полиэстер, 70–150 г/м²), стёганый корпус, рукава из софтшелла, воротник-стойку, молнию во всю длину и два передних кармана.',
+      },
+      {
+        titleEn: 'ADD YOUR BRAND',
+        titleRu: STEP_TITLE_RU.brand,
+        bodyEn:
+          'Your logo is placed on the chest or the back, clear of the quilting lines. The decoration method is agreed at specification.',
+        bodyRu:
+          'Логотип размещаем на груди или на спине, в стороне от линий стёжки. Способ нанесения согласуем в спецификации.',
+      },
+      {
+        titleEn: 'SAMPLE, APPROVE, PRODUCE',
+        titleRu: STEP_TITLE_RU.sample,
+        bodyEn:
+          'You receive a development jacket to wear outdoors. We check the length, the quilting and the sleeves on a body, you approve the reference sample, and production is made to it.',
+        bodyRu:
+          'Рабочий образец носят на улице. Мы проверяем на фигуре длину, стёжку и рукава, вы утверждаете эталон, и партия шьётся по нему.',
+      },
+    ],
+  },
   kaizen: ballCustomisation('Kaizen', 16),
   maxfly: ballCustomisation('MAXFLY', 20),
   kura: ballCustomisation('KURA', 12),

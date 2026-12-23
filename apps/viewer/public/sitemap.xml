@@ -1090,4 +1090,24 @@
     <loc>https://viewer.wear-run.help/r-avn/blush</loc>
     <changefreq>monthly</changefreq>
   </url>
+  <url>
+    <loc>https://viewer.wear-run.help/r-cmj/maroon</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://viewer.wear-run.help/r-cmj/terracotta</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://viewer.wear-run.help/r-cmj/cream</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://viewer.wear-run.help/r-cmj/olive</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://viewer.wear-run.help/r-cmj/teal</loc>
+    <changefreq>monthly</changefreq>
+  </url>
 </urlset>
