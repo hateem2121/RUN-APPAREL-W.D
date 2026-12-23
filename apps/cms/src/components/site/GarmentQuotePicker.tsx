@@ -4,8 +4,11 @@ import { Popover } from '@base-ui/react/popover'
 import {
   askAboutGarmentsMessage,
   askAboutGarmentsMessageRu,
+  buildViewerPath,
+  GARMENT_PATH_PREFIX,
   MAX_QUOTE_GARMENTS,
   type QuoteGarmentContext,
+  RU_GARMENT_PATH_PREFIX,
 } from '@run-apparel/shared'
 import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { colourForSearch } from '../../lib/garmentSearch'
@@ -13,6 +16,7 @@ import { GARMENT_PICKER_COPY } from '../../lib/inquiryForm'
 import { GARMENT_PICKER_COPY_RU } from '../../lib/inquiryForm.ru'
 import { kitWhatsAppUrl } from '../../lib/kitWhatsApp'
 import type { Locale } from '../../lib/locale'
+import { EXTERNAL_LINK_NEW_TAB_HINT } from './ExternalContactLink'
 
 export interface PickerCatalogColour {
   slug: string
@@ -374,8 +378,23 @@ export function GarmentQuotePicker({
                 {trimmedQty ? (
                   <input type="hidden" name={`garmentQty:${pairKey}`} value={trimmedQty} />
                 ) : null}
-                <div className="garment-picker__name" translate="no">
-                  {item.productName} ({item.productCode})
+                <div className="garment-picker__name">
+                  {/* A new tab, so a look at the garment never costs the buyer what they have typed. */}
+                  <a
+                    href={buildViewerPath(
+                      item.slug,
+                      colour.slug,
+                      ru ? RU_GARMENT_PATH_PREFIX : GARMENT_PATH_PREFIX,
+                    )}
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    <span translate="no">
+                      {item.productName} ({item.productCode})
+                      <span className="visually-hidden"> {colour.name}</span>
+                    </span>
+                    <span className="visually-hidden"> {EXTERNAL_LINK_NEW_TAB_HINT[locale]}</span>
+                  </a>
                 </div>
                 <div className="garment-picker__controls">
                   {item.colours.length > 1 ? (
