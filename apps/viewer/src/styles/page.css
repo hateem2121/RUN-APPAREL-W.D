@@ -1011,6 +1011,7 @@ html {
   left: 50%;
   transform: translateX(-50%);
   bottom: calc(var(--action-bar-h) + 2px);
+  transition-property: none; /* it moves in the same frame as `.stage-block`'s reserve, which says why */
   display: flex;
   align-items: center;
   justify-content: center;
