@@ -7,7 +7,7 @@
  * THIS FILE IS THE SOURCE OF TRUTH. docs/DESIGN.md is its prose index and is
  * written FROM these values, never the other way round — a derived document that
  * gets to define anything drifts, which this repo has already paid for twice
- * (see scripts/index-ai.mjs). If the two disagree, this file is right.
+ * (see docs/AI-TOOLING.md). If the two disagree, this file is right.
  */
 
 :root {
