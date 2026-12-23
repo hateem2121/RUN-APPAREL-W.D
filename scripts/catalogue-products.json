@@ -29,7 +29,9 @@
     "CORRECTED SINCE, SO THE FILE SAYS WHAT THE LIVE PAGE SAYS: the fabric and weight of R-CVN,",
     "R-WSA and R-IFS (owner, 2026-12-23: their live Fabric line is right), and the weight of R-CCH",
     "and R-SNP, as both lines of their live pages say. `productCustomisation.ru.test.ts` holds each",
-    "garment's step 2 to these rows."
+    "garment's step 2 to these rows.",
+    "Since 2026-12-23 (owner), R-CVN's description and features say what its 3D shows, a contrast collar",
+    "and cuffs, not the printed page's white chevron and sleeves; and R-WSA's names no cotton or neoprene."
   ],
   "products": [
     {
@@ -83,7 +85,7 @@
       "fabricComposition": "88% Polyester / 12% Spandex",
       "gsm": "180-240 GSM",
       "garmentFit": "",
-      "shortDescription": "A tennis dress drawn from the Great Pyramid of Egypt. The digital sublimation across the bra echoes the texture of the moon, the skirt takes the pyramid’s conical shape, and the compression belt is textured after the stone blocks themselves. Built in interlock spandex with cotton and neoprene detailing for court movement.",
+      "shortDescription": "A tennis dress drawn from the Great Pyramid of Egypt. The digital sublimation across the bra echoes the texture of the moon, the skirt takes the pyramid’s conical shape, and the compression belt is textured after the stone blocks themselves. Built in interlock spandex for court movement.",
       "performanceFeatures": [
         "Interlock spandex",
         "Digital sublimation print",
@@ -280,11 +282,11 @@
       "fabricComposition": "100% Polyester",
       "gsm": "140-180 GSM",
       "garmentFit": "Ergonomic athletic fit",
-      "shortDescription": "A soccer jersey that stands out for a sleek pattern, a sharp white chevron and contrast white sleeves. Lightweight quick-dry polyester and breathable moisture-wicking fabric keep airflow up, and an ergonomic athletic fit allows unrestricted movement through intense matches and training.",
+      "shortDescription": "A soccer jersey with a contrast collar and sleeve cuffs, and room for a sponsor, a crest and a number. Lightweight quick-dry polyester and breathable moisture-wicking fabric keep airflow up, and an ergonomic athletic fit allows unrestricted movement through intense matches and training.",
       "performanceFeatures": [
         "Quick-dry lightweight fabric",
         "Moisture-wicking",
-        "Contrast sleeve panels",
+        "Contrast collar and cuffs",
         "Flex jersey knit",
         "DTF print"
       ]
@@ -304,7 +306,7 @@
         "Aero liner mesh",
         "Adjustable sides",
         "Screen printing",
-        "Lightweight 80-100 GSM build"
+        "Lightweight 80–100 GSM build"
       ]
     },
     {
@@ -712,7 +714,7 @@
         "Flex jersey knit",
         "Clean crew neckline",
         "Precision-finished cuffs and hem",
-        "Fade-resistant colour",
+        "Fade-resistant color",
         "Digital printing"
       ]
     },

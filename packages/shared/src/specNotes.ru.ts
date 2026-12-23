@@ -291,7 +291,7 @@ export const FEATURE_NOTES_RU: Record<string, string> = {
   'adjustable sides': 'Бока затягиваются, и изделие сидит плотнее свободной манишки.',
   'lightweight 80–100 gsm build': 'Очень лёгкая ткань, 80–100\u00a0г/м².',
   'quick-dry lightweight fabric': 'Лёгкая ткань, которая быстро сохнет.',
-  'contrast sleeve panels': 'Рукава другого цвета.',
+  'contrast collar and cuffs': 'Воротник и манжеты другого цвета.',
   '6-panel construction': 'Сшито из шести деталей для посадки по фигуре.',
   'cylindrical sleeve piping for airflow':
     'Округлый кант вдоль рукавов, который направляет воздух вокруг шеи.',
