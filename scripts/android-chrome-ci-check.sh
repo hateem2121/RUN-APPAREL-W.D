@@ -27,7 +27,9 @@
 set -euo pipefail
 
 echo "On-device Chrome:"
-CHROME_VERSION=$(adb shell dumpsys package com.android.chrome | grep -m1 versionName | tr -d '\r' | cut -d= -f2)
+# awk reads to the end. `grep -m1` stopped at the first match, which under pipefail could kill `adb`
+# and end this script; with no match it ended it before the message below (SC2337, 2026-12-23).
+CHROME_VERSION=$(adb shell dumpsys package com.android.chrome | tr -d '\r' | awk -F= '/versionName/ && !seen++ { print $2 }')
 echo "  ${CHROME_VERSION}"
 if [ -z "${CHROME_VERSION}" ]; then
   echo "::error::com.android.chrome not found on this AVD image — see this script's header comment"
