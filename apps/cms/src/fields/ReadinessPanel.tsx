@@ -36,6 +36,8 @@ export const ReadinessPanel: UIFieldClientComponent = () => {
     variantMode: f?.variantMode?.value,
     glbAsset: f?.glbAsset?.value,
     variantsVerified: f?.variantsVerified?.value,
+    modelComingSoon: f?.modelComingSoon?.value,
+    productName: f?.productName?.value,
     colourways: rowsFromFormState(f as Record<string, { value?: unknown }>, 'colourways'),
   }))
 
@@ -48,8 +50,9 @@ export const ReadinessPanel: UIFieldClientComponent = () => {
       variantMode: fields.variantMode as string | undefined,
       glbAsset: fields.glbAsset,
       variantsVerified: fields.variantsVerified,
+      modelComingSoon: fields.modelComingSoon,
     },
-    toGateColourways(fields.colourways),
+    toGateColourways(fields.colourways, String(fields.productName ?? '')),
   )
 
   if (problems.length === 0) {

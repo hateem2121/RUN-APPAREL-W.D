@@ -442,7 +442,8 @@ export const RawUploads: CollectionConfig = {
       name: 'retry',
       type: 'checkbox',
       defaultValue: false,
-      label: 'Try this again',
+      // The two failure reports say to tick “Retry” (this file and apps/shrink/src/deadLetter.ts).
+      label: 'Retry',
       admin: {
         position: 'sidebar',
         // Only once the last run has finished, one way or the other (Q-07): ticked while

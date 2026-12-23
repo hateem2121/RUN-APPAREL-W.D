@@ -560,14 +560,27 @@ function buildCrawlerBody(
   // content is not cloaking, substantially different content is). The intro is HTML from the CMS, so it is read for its words (richText.ts) and
   // escaped like every other line. When the owner has written neither, nothing is printed: the
   // page's stock sentence is the same on every garment and is no more than filler here.
-  const intro = richTextParagraphs(p.customisationIntroHtml ?? '')
-  const steps = (p.customisationSteps ?? [])
-    .map((step) => ({ number: step.number, title: step.title.trim(), body: step.body.trim() }))
-    .filter((step) => step.title || step.body)
+  const introRu = ru ? richTextParagraphs(p.customisationIntroHtmlRu ?? '') : []
+  const intro = introRu.length > 0 ? introRu : richTextParagraphs(p.customisationIntroHtml ?? '')
+  const projectedRuSteps = ru
+    ? (p.customisationStepsRu ?? [])
+        .map((step) => ({ number: step.number, title: step.title.trim(), body: step.body.trim() }))
+        .filter((step) => step.title || step.body)
+    : []
+  const steps =
+    projectedRuSteps.length > 0
+      ? projectedRuSteps
+      : (p.customisationSteps ?? [])
+          .map((step) => ({
+            number: step.number,
+            title: step.title.trim(),
+            body: step.body.trim(),
+          }))
+          .filter((step) => step.title || step.body)
   if (intro.length > 0 || steps.length > 0) {
     parts.push(`<h2>${ru ? PREVIEW_RU.fromIdea : 'From idea to production.'}</h2>`)
     for (const paragraph of intro) {
-      if (ru) {
+      if (ru && introRu.length === 0) {
         const mapped = translateCustomisationIntroRu(paragraph)
         const attr = mapped.translated ? '' : ' lang="en"'
         parts.push(`<p${attr}>${esc(mapped.text)}</p>`)
@@ -578,7 +591,7 @@ function buildCrawlerBody(
     if (steps.length > 0) {
       const items = steps.map((step) => {
         const value = Number.isInteger(step.number) ? ` value="${step.number}"` : ''
-        if (ru) {
+        if (ru && projectedRuSteps.length === 0) {
           const mapped = translateCustomisationStepRu(step)
           const titleAttr = mapped.title.translated ? '' : ' lang="en"'
           const bodyAttr = mapped.body.translated ? '' : ' lang="en"'

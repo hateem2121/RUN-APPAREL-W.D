@@ -461,12 +461,39 @@ test.describe('the e2e fixture stays production-shaped (FA-T-10)', () => {
  * refuses under `reduce` as well.
  */
 test.describe('keyboard scrolling survives Lenis (FA-F-10)', () => {
-  test('End, Home and PageDown all move the document', async ({ page }) => {
+  test('End, Home and PageDown all move the document', async ({ page, isMobile }) => {
+    const requestedLenis: string[] = []
+    if (isMobile) {
+      page.on('request', (request) => {
+        const file = request.url().split('/').pop() ?? ''
+        if (/^lenis-.*\.js$/.test(file)) requestedLenis.push(file)
+      })
+    }
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.addInitScript(asAHuman)
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('/n001/wine')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+    if (isMobile) {
+      // Touch-only phones gate Lenis before import so scrolling stays native.
+      await expect
+        .poll(() => page.locator('[data-reveal].is-inview').count(), {
+          message: 'the polish layer never ran on mobile, so the absence of Lenis proves nothing',
+          timeout: 10_000,
+        })
+        .toBeGreaterThan(0)
+      await page.waitForTimeout(1500)
+      expect(
+        requestedLenis,
+        `mobile Safari requested Lenis (${requestedLenis.join(', ')})`,
+      ).toEqual([])
+      expect(
+        await page.evaluate(() => document.documentElement.classList.contains('lenis')),
+        'html.lenis was added on mobile Safari',
+      ).toBe(false)
+      return
+    }
 
     // POSITIVE CONTROL, and the whole basis of this test: Lenis really started.
     // It adds `lenis` to <html> in its constructor.
@@ -2853,18 +2880,45 @@ test.describe('MO-23 — all five named motion affordances are present', () => {
   test('smooth scroll, reveals, the interaction cue, the colour rail and camera buttons all exist', async ({
     page,
     browserName,
+    isMobile,
   }) => {
+    const requestedLenis: string[] = []
+    if (isMobile) {
+      page.on('request', (request) => {
+        const file = request.url().split('/').pop() ?? ''
+        if (/^lenis-.*\.js$/.test(file)) requestedLenis.push(file)
+      })
+    }
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.addInitScript(asAHuman)
     await page.goto('/n001/wine')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
-    // Smooth scroll: Lenis adds this class to <html> once it starts.
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.classList.contains('lenis')), {
-        timeout: 10_000,
-      })
-      .toBe(true)
+    if (isMobile) {
+      // Touch-only phones keep native scrolling and skip downloading Lenis.
+      await expect
+        .poll(() => page.locator('[data-reveal].is-inview').count(), {
+          message: 'the polish layer never ran on mobile, so the absence of Lenis proves nothing',
+          timeout: 10_000,
+        })
+        .toBeGreaterThan(0)
+      await page.waitForTimeout(1500)
+      expect(
+        requestedLenis,
+        `mobile Safari requested Lenis (${requestedLenis.join(', ')})`,
+      ).toEqual([])
+      expect(
+        await page.evaluate(() => document.documentElement.classList.contains('lenis')),
+        'html.lenis was added on mobile Safari',
+      ).toBe(false)
+    } else {
+      // Smooth scroll: Lenis adds this class to <html> once it starts.
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.classList.contains('lenis')), {
+          timeout: 10_000,
+        })
+        .toBe(true)
+    }
 
     // The interaction cue renders only once the model has LOADED and the visitor has
     // been idle for CUE_IDLE_MS (Stage.tsx: `!fallback && modelLoaded && !swapping &&

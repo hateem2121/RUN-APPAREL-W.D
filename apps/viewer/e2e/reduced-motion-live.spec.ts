@@ -30,22 +30,44 @@ test('turning reduced motion on mid-visit stops the smooth scroll and the cursor
   browserName,
   isMobile,
 }) => {
+  const requestedLenis: string[] = []
+  if (isMobile) {
+    page.on('request', (request) => {
+      const file = request.url().split('/').pop() ?? ''
+      if (/^lenis-.*\.js$/.test(file)) requestedLenis.push(file)
+    })
+  }
   await page.addInitScript(asAHuman)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/n001/wine')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+  if (isMobile) {
+    // Coarse-pointer phones skip both Lenis and the custom cursor; confirm polish ran and neither loaded.
+    await expect
+      .poll(() => page.locator('[data-reveal].is-inview').count(), {
+        message: 'the polish layer never ran on mobile, so the absence of Lenis proves nothing',
+        timeout: 10_000,
+      })
+      .toBeGreaterThan(0)
+    await page.waitForTimeout(1500)
+    expect(requestedLenis, `mobile Safari requested Lenis (${requestedLenis.join(', ')})`).toEqual(
+      [],
+    )
+    await expect(page.locator('html.lenis')).toHaveCount(0)
+    await expect(page.locator('#polish-cursor-root')).toHaveCount(0)
+    return
+  }
 
   // The instrument: both layers are really running before anything changes.
   await expect(
     page.locator('html.lenis'),
     'smooth scrolling never started, so there is nothing to stop',
   ).toHaveCount(1, { timeout: 10_000 })
-  if (!isMobile) {
-    await expect(
-      page.locator('#polish-cursor-root'),
-      'the custom cursor never mounted, so there is nothing to stop',
-    ).toHaveCount(1, { timeout: 10_000 })
-  }
+  await expect(
+    page.locator('#polish-cursor-root'),
+    'the custom cursor never mounted, so there is nothing to stop',
+  ).toHaveCount(1, { timeout: 10_000 })
 
   // The positive control for the engine: does it deliver a change event at all?
   await page.evaluate(() => {

@@ -1174,17 +1174,17 @@ describe('the Organization node on a Russian page', () => {
     })
   })
 
-  it('lists the garments at their Russian pages on a Russian page, with inLanguage and Russian garment types', () => {
+  it('lists the garments at their Russian pages on a Russian page, with Russian garment types and no language label (schema.org has none on a list)', () => {
     const list = productListJsonLd(
       [card({ garmentType: 'Soccer Jersey' })],
       'RUN APPAREL: 3D-модели изделий',
       'ru',
     )
-    expect(list).toHaveProperty('inLanguage', 'ru')
+    expect(list).not.toHaveProperty('inLanguage')
     expect(list.itemListElement[0]?.url).toBe(`${SITE_ORIGIN}/ru/products/rxps/wine`)
     expect(list.itemListElement[0]?.name).toBe('Velocity Performance Tee — Футбольное джерси')
     const english = productListJsonLd([card({ garmentType: 'Soccer Jersey' })])
-    expect(english).toHaveProperty('inLanguage', 'en')
+    expect(english).not.toHaveProperty('inLanguage')
     expect(english.itemListElement[0]?.url).toBe(`${SITE_ORIGIN}/products/rxps/wine`)
     expect(english.itemListElement[0]?.name).toBe('Velocity Performance Tee')
   })
@@ -1399,7 +1399,6 @@ describe('unified entity graph, Journal author enrichment, WebPage/Service ancho
       description: buyerPage.description,
       serviceType: 'Teamwear',
       url: `${SITE_ORIGIN}${buyerPage.path}`,
-      inLanguage: 'en',
       provider: { '@id': `${SITE_ORIGIN}/#organization` },
       areaServed: 'Worldwide',
       mainEntityOfPage: { '@id': `${SITE_ORIGIN}${buyerPage.path}#page` },

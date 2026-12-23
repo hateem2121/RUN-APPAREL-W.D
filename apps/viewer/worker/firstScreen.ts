@@ -71,6 +71,7 @@ export function firstScreenMarkup(payload: ViewerApiSuccess, lang: Locale): stri
   const category = ru ? (FAMILY_RU[product.category.trim()] ?? product.category) : product.category
   const description =
     (ru && product.shortDescriptionRu) || product.shortDescription || w.developmentReference
+  const englishOnRussian = ru && !product.shortDescriptionRu && Boolean(product.shortDescription)
 
   // ProductIdentityFields. Beside the garment, index.html's first script measures where the three
   // lines end and adds "Read more" (its words here), as ProductIdentity.tsx will.
@@ -80,7 +81,7 @@ export function firstScreenMarkup(payload: ViewerApiSuccess, lang: Locale): stri
     `<span class="label product-info__colour">[ ${text(w.colourwayCount)} ${String(index + 1).padStart(2, '0')} / ${text(colour.displayName.toUpperCase())} ]</span>` +
     '</div>' +
     `<h1 class="display display--hero" translate="no">${accentFirst(product.productName)}</h1>` +
-    `<p class="product-info__statement"${clamped ? ` id="first-screen-statement" data-clamped="" data-more="${attr(w.readMore)}"` : ''}>${text(description)}</p>` +
+    `<p class="product-info__statement"${clamped ? ` id="first-screen-statement" data-clamped="" data-more="${attr(w.readMore)}"` : ''}${englishOnRussian ? ' lang="en"' : ''}>${text(description)}</p>` +
     `<p class="product-info__colour-note">${text(w.colourwaysAreExamples)}</p>`
   // ColourwayTabs as a picture of itself: choosing a colour needs the app.
   const colours =

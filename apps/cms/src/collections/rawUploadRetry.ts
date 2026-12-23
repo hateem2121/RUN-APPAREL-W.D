@@ -3,7 +3,7 @@
  * and CI-01). Pure, so the two decisions the afterChange hook makes can be tested without
  * Payload, a queue or a bucket.
  *
- * Q-07. "Try this again" used to enqueue whenever the box flipped false → true, whatever
+ * Q-07. "Retry" ("Try this again" until 22 Dec 2026) used to enqueue whenever the box flipped false → true, whatever
  * the row's status. Ticked while a job was still queued or processing, it started a
  * SECOND run of the same upload: two containers on one file, two Media docs, and the
  * later one silently winning. The box is now hidden unless the row is failed or ready

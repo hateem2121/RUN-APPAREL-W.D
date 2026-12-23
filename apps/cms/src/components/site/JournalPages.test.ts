@@ -2,8 +2,10 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { CASE_STUDIES_HUB } from '../../lib/caseStudies'
+import { CASE_STUDY_SUMMARIES_RU } from '../../lib/caseStudies.ru'
 import type { CaseStudyView } from '../../lib/caseStudyPublic'
 import { JOURNAL_CLUSTERS, JOURNAL_HUB } from '../../lib/journal'
+import { JOURNAL_POST_SUMMARIES_RU } from '../../lib/journal.ru'
 import type { JournalPostView } from '../../lib/journalPublic'
 import { CaseStudyIndex, CaseStudyPage } from './CaseStudyPage'
 import { JournalIndex } from './JournalIndex'
@@ -283,5 +285,49 @@ describe('a case study', () => {
       '<th scope="row">Fabric weight (GSM)</th><td>165 GSM polyester interlock</td>',
     )
     expect(withSpecs).toContain('<th scope="row">AQL level</th><td>AQL 2.5 major / 4.0 minor</td>')
+  })
+})
+
+describe('Russian editorial index teasers (/ru/journal and /ru/case-studies)', () => {
+  it('renders Russian summary teasers on /ru/journal while keeping English titles tagged lang="en" and hrefLang="en"', () => {
+    const mapped = JOURNAL_POST_SUMMARIES_RU['why-we-started-run-apparel']!
+    const knownPost = post({
+      slug: 'why-we-started-run-apparel',
+      path: '/journal/why-we-started-run-apparel',
+      title: 'Why we started RUN APPAREL',
+      description: mapped.en,
+    })
+    const unknownPost = post({
+      slug: 'unmapped-future-post',
+      path: '/journal/unmapped-future-post',
+      title: 'Future Post Title',
+      description: 'English fallback description.',
+    })
+    const page = html(
+      createElement(JournalIndex, { posts: [knownPost, unknownPost], locale: 'ru' }),
+    )
+    expect(page).toContain('lang="en"')
+    expect(page).toContain('hrefLang="en"')
+    expect(page).toContain('на английском')
+    expect(page).toContain(mapped.ru)
+    expect(page).toContain(
+      '<p class="product-card__desc" lang="en">English fallback description.</p>',
+    )
+  })
+
+  it('renders Russian summary teasers on /ru/case-studies while keeping English titles tagged lang="en" and hrefLang="en"', () => {
+    const mapped = CASE_STUDY_SUMMARIES_RU['dutch-sports-club-team-kits-and-windbreakers']!
+    const knownStudy = {
+      ...study,
+      slug: 'dutch-sports-club-team-kits-and-windbreakers',
+      path: '/case-studies/dutch-sports-club-team-kits-and-windbreakers',
+      title: 'Dutch Sports Club: Team Kits & Windbreakers',
+      description: mapped.en,
+    }
+    const page = html(createElement(CaseStudyIndex, { studies: [knownStudy], locale: 'ru' }))
+    expect(page).toContain('lang="en"')
+    expect(page).toContain('hrefLang="en"')
+    expect(page).toContain('на английском')
+    expect(page).toContain(mapped.ru)
   })
 })

@@ -7,7 +7,13 @@ import {
   JOURNAL_PATH,
   JOURNAL_RSS_PATH,
 } from '../../lib/journal'
-import { IN_ENGLISH_RU, JOURNAL_CLUSTER_NAMES_RU, JOURNAL_HUB_RU } from '../../lib/journal.ru'
+import {
+  IN_ENGLISH_RU,
+  JOURNAL_CLUSTER_NAMES_RU,
+  JOURNAL_HUB_RU,
+  russianJournalSummary,
+} from '../../lib/journal.ru'
+import { resolveLocalizedText } from '../../lib/i18n/langAttr'
 import type { JournalPostView } from '../../lib/journalPublic'
 import type { Locale } from '../../lib/locale'
 import { blogJsonLd, breadcrumbTrailJsonLd } from '../../lib/structuredData'
@@ -171,6 +177,13 @@ function JournalCard({
   locale: Locale
 }) {
   const ru = locale === 'ru'
+  const summary = post.description
+    ? resolveLocalizedText(
+        locale,
+        post.description,
+        russianJournalSummary(post.slug, post.description),
+      )
+    : null
   const cluster = post.cluster
     ? ru
       ? (JOURNAL_CLUSTER_NAMES_RU[post.cluster.value as keyof typeof JOURNAL_CLUSTER_NAMES_RU] ??
@@ -217,9 +230,9 @@ function JournalCard({
             {post.title}
           </Link>
         </h2>
-        {post.description ? (
-          <p className="product-card__desc" lang={ru ? 'en' : undefined}>
-            {post.description}
+        {summary ? (
+          <p className="product-card__desc" lang={summary.lang}>
+            {summary.text}
           </p>
         ) : null}
       </div>

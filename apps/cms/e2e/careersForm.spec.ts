@@ -202,6 +202,29 @@ test.describe('the careers form', () => {
     await expect(page.locator('#application-role-own-error')).toBeHidden()
   })
 
+  test('any role answers the question, and the years box is refused in the form’s own words', async ({
+    page,
+  }) => {
+    await page.goto('/careers')
+    await scriptReady(page)
+    await page.fill('#application-form [name="name"]', 'Imran Bashir')
+    await page.fill('#application-form [name="phone"]', '300 1234567')
+    await page.fill('#application-years', '99')
+    await page.getByRole('button', { name: 'Send application' }).click()
+    const summary = page.locator('.inquiry-summary')
+    await expect(summary).toContainText('Choose what you do.')
+    await expect(summary).toContainText(
+      'Enter your years of experience as a whole number, 0 to 60.',
+    )
+    // The last listed role, not the first: only the first carries `data-check`.
+    await page.locator('#application-form input[name="role"]').nth(5).check()
+    await expect(page.locator('#application-role-error')).toBeHidden()
+    await expect(page.locator('#application-role')).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(summary).not.toContainText('Choose what you do.')
+    await page.fill('#application-years', '9')
+    await expect(page.locator('#application-years-error')).toBeHidden()
+  })
+
   test('an empty form is refused by the browser, not by the server', async ({ page }) => {
     await page.goto('/careers')
     let posted = false

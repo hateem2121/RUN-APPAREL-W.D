@@ -1,6 +1,7 @@
 export { isViewerApiError, VIEWER_ANALYTICS_EVENTS } from './types.ts'
 export type {
   ViewerMediaAsset,
+  ViewerCustomisationStep,
   ViewerColourway,
   ViewerProduct,
   ViewerSiteSettings,
@@ -174,6 +175,12 @@ export {
   specNote,
 } from './specNotes.ts'
 export { specGroupsRu } from './specNotes.ru.ts'
+export {
+  translateFabricPartRu,
+  translateFabricCompositionRu,
+  panelsRu,
+} from './fabricComposition.ru.ts'
+export type { TranslatedFabricText } from './fabricComposition.ru.ts'
 export {
   PRODUCT_FILM_ORIGIN,
   PRODUCT_FILM_TYPES,

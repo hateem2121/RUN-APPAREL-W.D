@@ -1,5 +1,6 @@
 import type { ViewerApiSuccess } from '@run-apparel/shared'
 import { useId, useState } from 'react'
+import { pageLocale } from '../lib/locale'
 import { words } from '../lib/words'
 
 /**
@@ -33,6 +34,13 @@ export function CustomisationSection({ data }: { data: ViewerApiSuccess }) {
   const { product } = data
   const [open, setOpen] = useState(opensByDefault)
   const panelId = useId()
+  const ru = pageLocale() === 'ru'
+  const introRu = ru ? product.customisationIntroHtmlRu?.trim() : ''
+  const introHtml = introRu || product.customisationIntroHtml
+  const introFallbackEn = ru && !introRu && Boolean(product.customisationIntroHtml)
+  const stepsRu = ru && product.customisationStepsRu?.length ? product.customisationStepsRu : null
+  const steps = stepsRu ?? product.customisationSteps
+  const stepsFallbackEn = ru && !stepsRu && product.customisationSteps.length > 0
 
   return (
     <section className="customise" aria-labelledby="customise-heading" data-reveal>
@@ -49,7 +57,7 @@ export function CustomisationSection({ data }: { data: ViewerApiSuccess }) {
         {words().fromIdeaTo[0]}
         <span className="serif-accent">{words().fromIdeaTo[1]}</span>.
       </h2>
-      {product.customisationIntroHtml ? (
+      {introHtml ? (
         // The only writer is an authenticated CMS editor, and the HTML is produced
         // server-side by convertLexicalToHTML from a lexical document — never a raw
         // string a user typed. The realistic alternative, a lexical renderer in the
@@ -58,13 +66,14 @@ export function CustomisationSection({ data }: { data: ViewerApiSuccess }) {
         // injected <script> here would not execute either.
         <div
           className="customise__intro"
+          lang={introFallbackEn ? 'en' : undefined}
           // biome-ignore lint/security/noDangerouslySetInnerHtml: CMS-authored, serialised server-side — see above
-          dangerouslySetInnerHTML={{ __html: product.customisationIntroHtml }}
+          dangerouslySetInnerHTML={{ __html: introHtml }}
         />
       ) : (
         <p className="customise__intro">{words().customisationIntro}</p>
       )}
-      {product.customisationSteps.length > 0 && (
+      {steps.length > 0 && (
         <>
           <button
             type="button"
@@ -81,10 +90,10 @@ export function CustomisationSection({ data }: { data: ViewerApiSuccess }) {
             inert={open ? undefined : true}
           >
             <div className="steps">
-              {product.customisationSteps.map((step) => (
+              {steps.map((step) => (
                 <div className="step" key={step.number}>
                   <span className="step__num">{String(step.number).padStart(2, '0')}</span>
-                  <div>
+                  <div lang={stepsFallbackEn ? 'en' : undefined}>
                     <h3 className="step__title">{step.title}</h3>
                     <p className="step__body">{step.body}</p>
                   </div>

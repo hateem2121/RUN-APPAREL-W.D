@@ -425,4 +425,51 @@ test.describe('mid-guide CTA band and 3-column GSM table stacking (2026-12-12)',
       await expect(samplesRadio).toBeChecked()
     })
   }
+
+  for (const [path, primaryName, categoryName, expectedInquiryHref, expectedCategoryHref] of [
+    [
+      BALLS,
+      'Start a conversation',
+      'Custom soccer balls',
+      '/contact#inquiry-family-sports-accessories',
+      '/custom-soccer-ball-manufacturer',
+    ],
+    [
+      `/ru${BALLS}`,
+      'Обсудить проект',
+      'Футбольные мячи на заказ',
+      '/ru/contact#inquiry-family-sports-accessories',
+      '/ru/custom-soccer-ball-manufacturer',
+    ],
+  ] as const) {
+    test(`${path}: hero commercial actions sit above OnThisPage on mobile with 44px targets and zero overflow`, async ({
+      page,
+    }) => {
+      for (const width of [320, 390]) {
+        await open(page, path, width)
+        const actionRow = page.locator('.guide-intro__action')
+        const primary = actionRow.getByRole('link', { name: primaryName })
+        const category = actionRow.getByRole('link', { name: categoryName })
+        await expect(primary).toHaveAttribute('href', expectedInquiryHref)
+        await expect(category).toHaveAttribute('href', expectedCategoryHref)
+
+        const metrics = await page.evaluate(() => {
+          const actions = document.querySelector('.guide-intro__action')?.getBoundingClientRect()
+          const toc = document.querySelector('.guide-toc')?.getBoundingClientRect()
+          const links = [...document.querySelectorAll<HTMLElement>('.guide-intro__action a')]
+          return {
+            actionsBottom: actions?.bottom ?? Number.NaN,
+            tocTop: toc?.top ?? Number.NaN,
+            minHeight: Math.min(...links.map((a) => a.getBoundingClientRect().height)),
+            sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          }
+        })
+        expect(metrics.actionsBottom, `${path} at ${width}px above TOC`).toBeLessThanOrEqual(
+          metrics.tocTop,
+        )
+        expect(metrics.minHeight, `${path} at ${width}px tap height`).toBeGreaterThanOrEqual(43.95)
+        expect(metrics.sideways, `${path} at ${width}px overflow`).toBeLessThanOrEqual(0)
+      }
+    })
+  }
 })
