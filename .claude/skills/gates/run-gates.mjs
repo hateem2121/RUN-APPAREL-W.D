@@ -286,6 +286,7 @@ const HOOK_TESTS = [
   'recall-nested-instructions',
   'format-edited-file',
   'check-doc-citations',
+  'shell',
 ]
 
 /**

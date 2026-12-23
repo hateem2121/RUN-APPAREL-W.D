@@ -16,6 +16,59 @@
  */
 
 /**
+ * The next here-document opener the SHELL would see, or null.
+ *
+ * ⚠️ `<<` INSIDE QUOTES IS TEXT, AND `<<<` IS A HERE-STRING (22 Dec 2026). A bare search took both for
+ * openers. `grep -c '<<<<' file; …` crashed the guard, which blocks the command; worse, everything after
+ * `echo '<< x'` or `cat <<< 'x'` counted as a body, so a `git push` to main there was never looked at.
+ * In double quotes an opener still counts inside `$(…)`: `git commit -m "$(cat <<'EOF' …)"`, and those
+ * quotes are still open after the body, so `state` is carried from one opener to the next.
+ */
+function findOpener(text, state) {
+  const opener = /<<-?[ \t]*(?:'([^']+)'|"([^"]+)"|\\?([A-Za-z_][A-Za-z0-9_]*))/y
+  let { quote, substitution } = state
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i]
+    if (quote === "'") {
+      if (char === "'") quote = null
+      continue
+    }
+    if (char === '\\') {
+      i++
+      continue
+    }
+    if (quote === '"') {
+      if (char === '$' && text[i + 1] === '(') substitution = true
+      if (char === '"') quote = null
+      if (!substitution) continue
+    } else if (char === "'" || char === '"') {
+      quote = char
+      substitution = false
+      continue
+    } else if (char === '#' && (i === 0 || /\s/.test(text[i - 1]))) {
+      // A comment: an apostrophe in it opens no quote.
+      const end = text.indexOf('\n', i)
+      if (end === -1) return null
+      i = end
+      continue
+    }
+    if (char !== '<' || text[i + 1] !== '<') continue
+    if (text[i + 2] === '<') {
+      while (text[i + 1] === '<') i++
+      continue
+    }
+    opener.lastIndex = i
+    const match = opener.exec(text)
+    if (match) {
+      Object.assign(state, { quote, substitution })
+      return { end: i + match[0].length, delimiter: match[1] ?? match[2] ?? match[3] }
+    }
+    i++
+  }
+  return null
+}
+
+/**
  * Remove here-document BODIES.
  *
  * Must run before segmentation: segments split on newlines, so any line of prose
@@ -25,7 +78,6 @@
  * tab-indented terminator).
  */
 export function stripHeredocs(command) {
-  const opener = /<<-?\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))/
   // Consume left to right into `kept`, so an opener that was just handled can
   // never be rediscovered. An earlier version removed the body but left the
   // `<<'EOF'` token in place and rescanned from zero, matching the same opener
@@ -33,20 +85,19 @@ export function stripHeredocs(command) {
   // way to be wrong.
   let rest = command
   let kept = ''
+  const state = { quote: null, substitution: false }
   for (;;) {
-    const match = opener.exec(rest)
-    if (!match) return kept + rest
-    const delimiter = match[1] ?? match[2] ?? match[3]
-    // Keep the opener itself; dropping it would rejoin two unrelated segments.
-    const afterOpener = match.index + match[0].length
-    kept += rest.slice(0, afterOpener)
-    const bodyStart = rest.indexOf('\n', afterOpener)
-    if (bodyStart === -1) return kept // opener with no body: nothing left to scan
-    const terminator = new RegExp(`\\n[ \\t]*${delimiter}[ \\t]*(?=\\n|$)`)
-    const offset = rest.slice(bodyStart).search(terminator)
+    const found = findOpener(rest, state)
+    if (!found) return kept + rest
+    const bodyStart = rest.indexOf('\n', found.end)
+    if (bodyStart === -1) return kept + rest // opener with no body: nothing left to scan
+    // The rest of the opener's own line runs too: `cat <<EOF > a && git push`.
+    kept += rest.slice(0, bodyStart)
+    const lines = rest.slice(bodyStart + 1).split('\n')
+    const last = lines.findIndex((line) => line.trim() === found.delimiter.trim())
     // An unterminated heredoc means the remainder is all body.
-    if (offset === -1) return kept
-    rest = rest.slice(bodyStart + offset)
+    if (last === -1) return kept
+    rest = `\n${lines.slice(last).join('\n')}`
   }
 }
 
