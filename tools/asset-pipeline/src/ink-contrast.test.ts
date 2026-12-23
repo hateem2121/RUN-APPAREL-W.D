@@ -78,6 +78,7 @@ const reading = (meshIndex: number, supportMeshIndex: number | null): PrimitiveR
   supportPrimitive: null,
   supportMeshIndex,
   supportPrimitiveIndex: supportMeshIndex === null ? null : 0,
+  supportAhead: 0,
   verdict: { overlay: true, confidence: 0.95, reason: 'test' },
 })
 

@@ -632,6 +632,7 @@ describe('extended content-keyed TextureProbeCache methods and cross-stage threa
           supportPrimitive: null,
           supportMeshIndex: 0,
           supportPrimitiveIndex: 0,
+          supportAhead: 0,
           verdict: { overlay: true, confidence: 0.95, reason: 'test' },
         },
       ],

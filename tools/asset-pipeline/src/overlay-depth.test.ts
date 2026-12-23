@@ -218,6 +218,36 @@ describe('measureOverlays — geometry, not names', () => {
     expect(cloth?.frontness).toBe(0)
   })
 
+  it('⚠️ reports how much of a print its OWN cloth crosses in front of', () => {
+    // 2026-12-23, The Aggressor Uniform: cloth and print are separate meshes, and on a fold the
+    // cloth cuts through the "46". Only a print whose cloth never does may lose its slope term.
+    const flat = scene({ y: 0, name: 'cloth' }, { y: 0.0001, name: 'print' })
+    expect(by(measureOverlays(flat), 'print')?.supportAhead).toBe(0)
+
+    // One of the print's two triangles dips 0.05 mm behind the cloth.
+    const dips = scene({ y: 0, name: 'cloth' }, { y: 0.0001, name: 'print' })
+    const print = dips.getRoot().listMeshes()[1]?.listPrimitives()[0]
+    const [up, down] = [0.0001, -0.00005]
+    print?.setIndices(null)
+    print
+      ?.getAttribute('POSITION')
+      ?.setArray(
+        new Float32Array([0, up, 0, 1, up, 0, 1, up, 1, 0, down, 0, 1, down, 1, 0, down, 1]),
+      )
+    print
+      ?.getAttribute('NORMAL')
+      ?.setArray(new Float32Array(18).map((_, i) => (i % 3 === 1 ? 1 : 0)))
+    expect(by(measureOverlays(dips), 'print')?.supportAhead).toBe(0.5)
+
+    // Another PRINT in front is not the cloth: that is the case the slope term is dropped for.
+    const stacked = scene(
+      { y: 0, name: 'cloth' },
+      { y: 0.0001, name: 'print' },
+      { y: 0.0002, name: 'number' },
+    )
+    expect(by(measureOverlays(stacked), 'print')?.supportAhead).toBe(0)
+  })
+
   it('leaves a surface with nothing behind it alone', () => {
     const readings = measureOverlays(scene({ y: 0, name: 'cloth' }))
     expect(by(readings, 'cloth')?.verdict.overlay).toBe(false)

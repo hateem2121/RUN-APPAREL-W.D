@@ -72,6 +72,7 @@ const reading = (over: Partial<PrimitiveReading> = {}): PrimitiveReading => ({
   gapMm: 0.1014,
   alignment: 1,
   supportPrimitive: 'Default Fabric_2915',
+  supportAhead: 0,
   verdict: { overlay: true, confidence: 0.987, reason: 'sits 0.101 mm in front' },
   ...over,
 })
@@ -225,6 +226,41 @@ describe('annotateGlbOverlays', () => {
       expect(biases(stack(), [print(1, 'brush')])).toEqual(alone)
       const thread = 'Topstitch 1_3590'
       expect(biases(stack(thread), [print(0, thread), print(1, 'brush')])).toEqual(alone)
+    })
+
+    it('⚠️ KEEPS it when the cloth crosses in front, flagged or not', () => {
+      // The Aggressor Uniform's "46" and the Kinetic Matrix Jacket's camouflage: the slope term is what
+      // hides the cloth there. Without it 4,780 and 130,307 px of cloth came through over ten views.
+      const crossed = { ...print(1, 'brush'), supportAhead: 0.002 }
+      expect(biases(stack(), [print(0, 'number'), crossed])[1]).toEqual(cutout)
+      const unflagged = { overlay: false, confidence: 0, reason: 'UNDERNEATH' }
+      const both = [print(0, 'number'), { ...crossed, verdict: unflagged }]
+      expect(biases(stack(), both)[1]).toBeUndefined()
+    })
+
+    it('⚠️ does not take it off another print that shares the material and carries nothing', () => {
+      const shared = stack()
+      const brush = shared.meshes[0]?.primitives[1]
+      if (!brush) throw new Error('fixture drifted')
+      shared.meshes[0]?.primitives.push(structuredClone(brush))
+      const { bytes } = annotateGlbOverlays(buildGlb(shared), [
+        print(0, 'number'),
+        print(1, 'brush'),
+        print(3, 'brush'),
+      ])
+      const { materials, meshes } = parseJson(bytes)
+      // The default colour, then colourway 2: both are shared, so both must be split.
+      const biasesOf = (index: number) => {
+        const primitive = meshes[0]?.primitives[index]
+        const variants = primitive?.extensions?.KHR_materials_variants as {
+          mappings: Array<{ material: number }>
+        }
+        return [primitive?.material, variants.mappings[0]?.material].map(
+          (material) => materials[material ?? -1]?.extras?.depthBias,
+        )
+      }
+      expect(biasesOf(1)).toMatchObject([{ factor: 0 }, { factor: 0 }])
+      expect(biasesOf(3)).toMatchObject([{ factor: -8 }, { factor: -8 }])
     })
 
     it('leaves a soft (BLEND) print alone: it was measured on cut-outs only', () => {

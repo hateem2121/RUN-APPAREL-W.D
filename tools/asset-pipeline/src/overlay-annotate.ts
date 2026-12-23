@@ -39,7 +39,8 @@ const CHUNK_BIN = 0x004e4942
  * Bumped when the detector's thresholds or the value it writes change, so a stale
  * annotation is identifiable. @2 (2026-09-27): factor 0 / units -64 replaced -8/-8.
  * @3 (2026-12-23): a cut-out print with another print on it is written factor 0.
- * @4 (2026-12-23): it is written even when the print itself was not flagged.
+ * @4 (2026-12-23): also when the print itself was not flagged; never when its own cloth crosses
+ * in front of it, and never on a print that only shares its material.
  */
 export const DETECTOR_VERSION = 'overlay-depth@4'
 
@@ -283,59 +284,57 @@ export function annotateGlbOverlays(
     if (under) carrying.add(under)
   }
 
-  // The lower print is often NOT flagged: with a print in front of it, it reads "underneath", as
-  // cloth does. But a cut-out with no record gets the viewer's own -8/-8, slope term included, so
-  // it needs one to lose that (Core Slogan Oversize, 2026-12-23). Cut-outs only: the viewer gives
-  // cloth and soft prints no nudge, so there is nothing to take off them.
-  const carriers = new Map<GltfPrimitive, PrimitiveReading>()
+  // Flagged or not: with a print in front of it, the lower one often reads "underneath", as cloth
+  // does, and a cut-out with no record gets the viewer's own -8/-8 (Core Slogan Oversize).
+  // ⚠️ But where a print's own cloth crosses in front of it, the slope term is what hides the cloth:
+  // without it The Aggressor Uniform's "46" fills with holes. Measured on every live garment,
+  // 2026-12-23: 0.0% on the four the rule cleans, 0.4 to 9.1% on the three it damages.
+  const lower = new Map<GltfPrimitive, PrimitiveReading>()
   for (const reading of alphaModes.includes('MASK') ? readings : []) {
     const primitive = meshes[reading.meshIndex]?.primitives?.[reading.primitiveIndex]
-    if (!primitive || !carrying.has(primitive) || overlaySet.has(primitive)) continue
+    if (!primitive || !carrying.has(primitive) || reading.supportAhead > 0) continue
     if (isThreadOrHardwareName(reading.materialName)) continue
     if (overrideFor(reading.materialName)?.force === 'skip') continue
-    carriers.set(primitiveOf(reading), reading)
+    lower.set(primitiveOf(reading), reading)
   }
 
-  /** The materials a record goes on: all of a flagged print's, a carrier's cut-outs only. */
-  const recorded = (primitive: GltfPrimitive): number[] => {
-    if (overlaySet.has(primitive)) return resolved(primitive)
-    if (!carriers.has(primitive)) return []
-    return resolved(primitive).filter((i) => materials[i]?.alphaMode === 'MASK')
+  /** What a primitive needs from one of its materials. Only a cut-out loses the slope term. */
+  const needOf = (primitive: GltfPrimitive, index: number): 'lower' | 'overlay' | 'none' => {
+    if (lower.has(primitive) && materials[index]?.alphaMode === 'MASK') return 'lower'
+    return overlaySet.has(primitive) ? 'overlay' : 'none'
   }
-  const nudged = [...overlaySet, ...carriers.keys()]
-  const wanted = new Set(nudged.flatMap(recorded))
 
-  // A material shared with a BODY primitive must be cloned, or biasing the overlay would
-  // drag the body forward too — the failure the viewer's own comment guards against.
-  const bodyUsers = new Map<number, number>()
+  // A material shared by primitives that need different things must be cloned: biasing the overlay
+  // would drag a BODY primitive forward too (the failure the viewer's own comment guards against),
+  // and a print that carries nothing would lose its slope term to one that does.
+  const needs = new Map<number, Set<string>>()
   for (const mesh of meshes)
-    for (const primitive of mesh.primitives ?? []) {
-      const own = recorded(primitive)
+    for (const primitive of mesh.primitives ?? [])
       for (const i of resolved(primitive))
-        if (!own.includes(i)) bodyUsers.set(i, (bodyUsers.get(i) ?? 0) + 1)
-    }
+        needs.set(i, (needs.get(i) ?? new Set()).add(needOf(primitive, i)))
 
-  const cloneOf = new Map<number, number>()
-  let clones = 0
-  for (const index of wanted) {
-    if (!bodyUsers.has(index)) continue
+  const cloneOf = new Map<string, number>()
+  const clonedFrom = new Map<number, number>()
+  for (const [index, wanted] of needs) {
     const source = materials[index]
+    // The original stays with whoever needs least; every other need gets a clone.
+    const [, ...others] = ['none', 'overlay', 'lower'].filter((need) => wanted.has(need))
     if (!source) continue
-    materials.push(structuredClone(source) as GltfMaterial)
-    const at = materials.length - 1
-    const clone = materials[at]
-    if (clone) clone.name = `${source.name ?? `material_${index}`}__overlay`
-    cloneOf.set(index, at)
-    clones++
-  }
-  if (clones) {
-    for (const primitive of nudged) {
-      const own = recorded(primitive)
-      const swap = (i: number) => (own.includes(i) ? (cloneOf.get(i) ?? i) : i)
-      if (primitive.material !== undefined) primitive.material = swap(primitive.material)
-      for (const m of primitive.extensions?.KHR_materials_variants?.mappings ?? [])
-        m.material = swap(m.material)
+    for (const need of others) {
+      const clone = structuredClone(source) as GltfMaterial
+      clone.name = `${source.name ?? `material_${index}`}__overlay`
+      cloneOf.set(`${index}/${need}`, materials.push(clone) - 1)
+      clonedFrom.set(materials.length - 1, index)
     }
+  }
+  if (clonedFrom.size) {
+    for (const mesh of meshes)
+      for (const primitive of mesh.primitives ?? []) {
+        const swap = (i: number) => cloneOf.get(`${i}/${needOf(primitive, i)}`) ?? i
+        if (primitive.material !== undefined) primitive.material = swap(primitive.material)
+        for (const m of primitive.extensions?.KHR_materials_variants?.mappings ?? [])
+          m.material = swap(m.material)
+      }
   }
 
   const record: Omit<DepthBiasRecord, 'reason' | 'confidence' | 'supportPrimitive' | 'distanceMm'> =
@@ -345,17 +344,18 @@ export function annotateGlbOverlays(
       units: OVERLAY_BIAS_UNITS,
       detector: DETECTOR_VERSION,
     }
-  const byMaterial = new Map<number, PrimitiveReading>()
-  for (const reading of [...chosen, ...carriers.values()]) {
+  const byMaterial = new Map<number, { reading: PrimitiveReading; need: string }>()
+  for (const reading of [...chosen, ...lower.values()]) {
     const primitive = meshes[reading.meshIndex]?.primitives?.[reading.primitiveIndex]
     if (!primitive) continue
-    for (const i of recorded(primitive)) if (!byMaterial.has(i)) byMaterial.set(i, reading)
+    for (const i of resolved(primitive)) {
+      const need = needOf(primitive, i)
+      if (need !== 'none' && !byMaterial.has(i)) byMaterial.set(i, { reading, need })
+    }
   }
 
-  const carriesPrint = new Set([...carrying].flatMap(resolved))
-
   const flagged: AnnotateResult['flagged'] = []
-  for (const [index, reading] of byMaterial) {
+  for (const [index, { reading, need }] of byMaterial) {
     const material = materials[index]
     if (!material) continue
     const override = overrideFor(reading.materialName)
@@ -363,9 +363,7 @@ export function annotateGlbOverlays(
     const solid = (material.alphaMode ?? 'OPAQUE') === 'OPAQUE'
     const factor =
       override?.factor ??
-      (solid || (material.alphaMode === 'MASK' && carriesPrint.has(index))
-        ? OVERLAY_BIAS_FACTOR
-        : CUTOUT_OVERLAY_BIAS_FACTOR)
+      (solid || need === 'lower' ? OVERLAY_BIAS_FACTOR : CUTOUT_OVERLAY_BIAS_FACTOR)
     const units = override?.units ?? (solid ? OVERLAY_BIAS_UNITS : CUTOUT_OVERLAY_BIAS_UNITS)
     if (!isFactorInBand(factor))
       throw new Error(
@@ -387,7 +385,7 @@ export function annotateGlbOverlays(
       distanceMm: Number(reading.gapMm.toFixed(4)),
     }
     material.extras = { ...(material.extras ?? {}), depthBias: bias }
-    const from = [...cloneOf.entries()].find(([, to]) => to === index)?.[0]
+    const from = clonedFrom.get(index)
     flagged.push({
       index,
       name: material.name ?? '',
@@ -407,7 +405,7 @@ export function annotateGlbOverlays(
     bytes: out,
     result: {
       flagged,
-      overlayPrimitives: nudged.length,
+      overlayPrimitives: new Set([...overlaySet, ...lower.keys()]).size,
       measured: readings.length,
       overlayReadings,
       skippedByAlphaMode,
@@ -416,7 +414,7 @@ export function annotateGlbOverlays(
       staleOverrides: overrides.filter(
         (o) => !used.has(o) && (!o.garment || o.garment === garment),
       ),
-      clones,
+      clones: clonedFrom.size,
       binIdentical,
       bytesIn: bytes.length,
       bytesOut: out.length,
