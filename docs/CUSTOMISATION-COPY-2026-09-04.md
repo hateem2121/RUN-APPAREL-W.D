@@ -432,8 +432,13 @@ decoration method, step 3 names none** and says the method is agreed at specific
 Where a record contradicts the garment's own 3D export (the catalogue's known defects,
 `.claude/rules/cms-scripted-writes.md`), the copy says neither version: SHORT RAGNAL
 SLEEVE's "V-shaped collar" (the export has a round neck) and CHEVRON V-NECK SOCCER
-JERSEY's "white chevron" and "polyester" (the export has neither; the record says nylon)
-are left out. The 50-piece fact appears in every intro, worded differently each time.
+JERSEY's "white chevron" (the export has none) are left out. The 50-piece fact appears in
+every intro, worded differently each time.
+
+**Corrected on 2026-12-23, by the owner's decision: the live Fabric line is right, not the printed
+catalogue.** Step 2 of `r-cvn`, `r-wsa` and `r-ifs` named the catalogue's nylon and its weight;
+it now names the garment's own fabric and weight. The intro and step 2 of `r-srs` say
+"recycled", as its Fabric line does. Do not put the catalogue's nylon back.
 
 ---
 
