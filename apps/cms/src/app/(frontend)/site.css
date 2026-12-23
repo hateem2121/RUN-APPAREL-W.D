@@ -1893,11 +1893,14 @@ a.contact-block__value:active {
   z-index: var(--z-dialog);
 }
 
+/* Its colours follow the theme. A fixed paper ground under theme text measured 2.17:1 in dark mode
+   (23 Dec 2026), and `color-scheme: light` here cannot fix it: the build settles each `light-dark()`
+   token once, at `:root` (footer.css has the same trap). */
 .cert__popover {
   max-inline-size: min(340px, calc(100vw - 32px));
   padding: 16px;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--bg);
+  color: var(--text);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   box-shadow: 0 12px 32px color-mix(in srgb, var(--ink) 18%, transparent);
@@ -1918,7 +1921,7 @@ a.contact-block__value:active {
   margin: -10px -10px -10px 0;
   border: 0;
   background: transparent;
-  color: var(--ink);
+  color: var(--text);
   font-size: var(--text-card-title);
   line-height: 1;
   cursor: pointer;
@@ -1931,7 +1934,7 @@ a.contact-block__value:active {
   margin: 0;
   font-size: var(--text-body);
   line-height: 1.5;
-  color: var(--ink);
+  color: var(--text);
 }
 
 .cert__popover-note {
@@ -1947,7 +1950,7 @@ a.contact-block__value:active {
   font-size: var(--text-mono-lg);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
-  color: var(--ink);
+  color: var(--text);
   text-decoration: underline;
   text-underline-offset: 4px;
 }

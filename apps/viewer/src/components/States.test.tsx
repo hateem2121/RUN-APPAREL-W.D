@@ -204,7 +204,7 @@ describe('UnavailableState', () => {
  * copy that is grammatical, branded, calm and false.
  */
 describe('UnreachableState', () => {
-  const RETIRED_COPY = /no longer live|no longer show here/i
+  const RETIRED_COPY = /not on our site|has no page here/i
 
   it('does not tell an offline visitor the garment has been retired', () => {
     render(<UnreachableState reason="offline" onRetry={() => {}} />)

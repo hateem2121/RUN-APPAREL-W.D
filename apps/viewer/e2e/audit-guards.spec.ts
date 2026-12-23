@@ -317,7 +317,7 @@ test.describe('a slow API shows a loading state (FA-P-07)', () => {
       ).toContain('Loading the product reference')
 
       // Nothing that would tell a buyer holding the garment that it is gone.
-      await expect(page.getByText(/no longer live|no longer show here/i)).toHaveCount(0)
+      await expect(page.getByText(/not on our site|has no page here/i)).toHaveCount(0)
 
       release()
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

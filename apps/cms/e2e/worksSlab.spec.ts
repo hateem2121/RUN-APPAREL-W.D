@@ -139,6 +139,25 @@ test.describe('X7 — №05 ends in one slab: where we ship | certification', ()
       const popover = page.locator('.cert__popover')
       await expect(popover).toBeVisible()
       await expect(popover.locator(`a[href="${faqPath}"]`)).toBeVisible()
+      // Every word readable in both themes: a fixed light ground kept the theme's text, 2.17:1 in the
+      // dark (23 Dec 2026).
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme })
+        const words = await popover.evaluate((box) => {
+          const ground = getComputedStyle(box).backgroundColor
+          return [...box.querySelectorAll('*')]
+            .filter((el) =>
+              [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim()),
+            )
+            .map((el) => ({ text: el.textContent, colour: getComputedStyle(el).color, ground }))
+        })
+        expect(words.length).toBeGreaterThanOrEqual(5)
+        for (const { text, colour, ground } of words)
+          expect(contrastOf(colour, ground), `${path}, ${colorScheme}: ${text}`).toBeGreaterThan(
+            4.5,
+          )
+      }
+      await page.emulateMedia({ colorScheme: null })
       await page.keyboard.press('Escape')
       await expect(popover).toBeHidden()
     }

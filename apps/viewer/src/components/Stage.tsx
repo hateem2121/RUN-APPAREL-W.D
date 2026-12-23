@@ -1614,12 +1614,15 @@ export function Stage({
       minDeg: parseFieldOfViewDeg(MIN_FIELD_OF_VIEW, 1),
       maxDeg: Math.max(home, from),
     })
+    dismissCue()
+    // Already at the limit (− at the opening view): nothing moves, so nothing is announced and FRONT
+    // stays lit. Until 23 Dec 2026 it said "Zoomed out."
+    if (Math.abs(fovDeg - from) < 0.01) return
     zoomGoal.current = fovDeg
     mv.fieldOfView = fieldOfView
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(null)
     announceAction(direction === 'in' ? words().announceZoomedIn : words().announceZoomedOut)
-    dismissCue()
   }
 
   /*

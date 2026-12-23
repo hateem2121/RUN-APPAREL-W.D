@@ -156,7 +156,7 @@ describe('ErrorBoundary', () => {
     expect(heading).toMatch(/this page ran into a/i)
     expect(host.textContent).toContain('Nothing has been discontinued')
     // The negative half is the point: grammatical, branded, calm and false.
-    expect(host.textContent).not.toMatch(/no longer live|no longer show here/i)
+    expect(host.textContent).not.toMatch(/not on our site|has no page here/i)
     expect(host.textContent).not.toContain('REFERENCE UNAVAILABLE')
 
     // The way out a crash needs, the two contact routes, and the catalog recovery link.
@@ -172,7 +172,7 @@ describe('ErrorBoundary', () => {
     expect((diagnostics[0]!.detail as Record<string, string>).kind).toBe('react-render-error')
   })
 
-  it('leaves the real 404 screen saying the reference is no longer live', () => {
+  it('leaves the real 404 screen saying the garment is not on our site', () => {
     // The 404 is drawn by App.tsx from the API's answer, not by this boundary, so nothing
     // throws here. The boundary must pass it through untouched; the browser half of this,
     // through App.tsx and a real 404, is e2e/viewer.spec.ts ("unknown product …").
@@ -184,7 +184,7 @@ describe('ErrorBoundary', () => {
       )
     })
 
-    expect(host.querySelector('h1')?.textContent).toMatch(/this reference is no longer/i)
+    expect(host.querySelector('h1')?.textContent).toMatch(/this garment is not on our site/i)
     expect(host.textContent).toContain('[ REFERENCE UNAVAILABLE ]')
     expect(host.textContent).not.toContain('[ PAGE ERROR ]')
     expect(diagnostics).toHaveLength(0)

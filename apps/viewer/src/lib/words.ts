@@ -110,11 +110,11 @@ export type ViewerWords = {
   readonly headingOffline: string
   readonly headingDidNotLoad: string
   readonly headingPageError: string
-  readonly headingNoLongerLive: string
+  readonly headingNotOnSite: string
   readonly bodyOffline: string
   readonly bodyDidNotLoad: string
   readonly bodyPageError: string
-  readonly bodyNoLongerLive: string
+  readonly bodyNotOnSite: string
   readonly trying: string
   readonly tryAgain: string
   readonly seeProductsIn3d: string
@@ -248,15 +248,17 @@ const EN: ViewerWords = {
   headingOffline: 'This device is offline',
   headingDidNotLoad: 'This reference did not load',
   headingPageError: 'This page ran into a problem',
-  headingNoLongerLive: 'This reference is no longer live',
+  headingNotOnSite: 'This garment is not on our site',
   bodyOffline:
     'This page is still here. Your device just has no connection right now. This page will load itself as soon as the signal returns.',
   bodyDidNotLoad:
     'Nothing has been discontinued: we could not reach the reference just now. Please try again in a moment.',
   bodyPageError:
     'Nothing has been discontinued: the garment is still here, but this page stopped working. Reload the page to see it again, or tell our team and we will send you the reference.',
-  bodyNoLongerLive:
-    'The QR code you scanned points to a garment we no longer show here. Browse the current references, or tell our team what you were looking at and we will send you the current reference for it.',
+  // True both for a garment that is not online yet and for one taken off (owner, 23 Dec 2026): 21 of the
+  // catalogue's tag codes open this page, and most of those garments were never here.
+  bodyNotOnSite:
+    'The code you scanned is for a garment that has no page here right now. Tell our team which one, and we will send you its details. You can also browse the garments we show in 3D.',
   trying: 'Trying…',
   tryAgain: 'Try Again',
   seeProductsIn3d: 'See products in 3D',
