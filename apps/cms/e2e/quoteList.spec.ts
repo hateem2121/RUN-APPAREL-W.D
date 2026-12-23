@@ -5,9 +5,10 @@ import { scriptsHaveRun } from './pageReady'
  * The quote list on /products (owner, 23 Dec 2026): pick garments, then open the form with all of
  * them. The list lives in the page's address and never on the device (`src/lib/quoteList.ts`).
  */
-for (const { path, contact, add, added, request } of [
+for (const { path, width, contact, add, added, request } of [
   {
     path: '/products',
+    width: 1280,
     contact: '/contact',
     add: 'Add to quote',
     added: 'In your quote',
@@ -15,15 +16,17 @@ for (const { path, contact, add, added, request } of [
   },
   {
     path: '/ru/products',
+    width: 390,
     contact: '/ru/contact',
     add: 'Добавить в запрос',
     added: 'В запросе',
     request: 'Запросить расчёт',
   },
 ]) {
-  test(`${path}: two colours picked open the form with both, and Back brings the list back`, async ({
+  test(`${path} at ${width}px: two colours picked open the form with both, and Back brings the list back`, async ({
     page,
   }) => {
+    await page.setViewportSize({ width, height: 844 })
     await page.goto(path)
     await scriptsHaveRun(page)
     const card = page.locator('.product-card').first()
@@ -56,6 +59,28 @@ for (const { path, contact, add, added, request } of [
     await expect(bar.getByRole('link', { name: `${request} (1)` })).toBeVisible()
   })
 }
+
+// On a phone the site's contact bar stands at the foot too, and covered the button whole. A click
+// did not notice: Playwright scrolls until a covered link comes free, and a person does not.
+test('on a phone the contact bar steps aside for the quote button', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/products')
+  await scriptsHaveRun(page)
+  const contactBar = page.locator('.site-action-bar')
+  const pick = page.locator('.product-card__ask').first()
+  await pick.evaluate((row) => row.scrollIntoView({ block: 'center' }))
+  await expect(contactBar).toBeVisible()
+  await pick.click()
+  await expect(contactBar).toBeHidden()
+  const onTop = () =>
+    page.locator('.quote-bar a').evaluate((link) => {
+      const box = link.getBoundingClientRect()
+      return link.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+    })
+  await expect.poll(onTop).toBe(true)
+  await pick.click()
+  await expect(contactBar).toBeVisible()
+})
 
 test('without scripts a card keeps its own link to the form', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false })

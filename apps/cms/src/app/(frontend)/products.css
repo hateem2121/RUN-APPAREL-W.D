@@ -916,11 +916,16 @@ button.product-card__ask:disabled {
  */
 .quote-bar {
   position: sticky;
-  inset-block-end: calc(16px + var(--consent-reserve, 0px));
+  inset-block-end: calc(16px + max(var(--consent-reserve, 0px), env(safe-area-inset-bottom, 0px)));
   z-index: var(--z-action-bar);
   display: flex;
   justify-content: center;
   pointer-events: none;
+}
+
+/* Keyboard focus scrolls clear of it (WCAG 2.4.11), as of the phone's contact bar. */
+:root:has(.quote-bar a):not(:has(.consent)) {
+  scroll-padding-block-end: calc(var(--action-bar-h) + 16px + env(safe-area-inset-bottom, 0px));
 }
 
 .quote-bar .btn {

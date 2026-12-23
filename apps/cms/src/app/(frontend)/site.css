@@ -5794,8 +5794,9 @@ html[data-preload="lifting"] .preloader__lockup {
   }
 }
 
-/* Tuck away when ConsentBanner is open, while the /about sticky hero owns the foot, or when data-tucked is set by MobileContactBar. */
+/* Tuck away when ConsentBanner is open, while the /about sticky hero owns the foot, while /products' own "Request a quote" stands there (it was covered whole, 23 Dec 2026), or when data-tucked is set by MobileContactBar. */
 :root:has(.consent) .site-action-bar,
+:root:has(.quote-bar a) .site-action-bar,
 :root:has(.about-hero__stage[data-edge="on"]) .site-action-bar {
   opacity: 0;
   visibility: hidden;
