@@ -87,6 +87,10 @@ rendered print is the only judge (its "Before you change the pipeline").
   names any flat view (`flatViews`, 🟡 flat in the CLI), and
   `instruments.browser.test.ts` drives the sequence both ways. Treat a 0.00% on a
   crop as "look at the picture", never as a pass.
+  🟡 **`render --no-instruments` is no truth for a cut-out print (2026-12-23).** It is clean where
+  one print lies on another and worst where print lies on cloth: judged against it, a rule that
+  let the cloth through The Aggressor Uniform's "46" scored 93% better. Compare with the owner's
+  CLO picture, or paint the layers flat colours and count which one wins each pixel.
   🟡 **Closed for N001 by `pnpm eval:artwork:real`**, the same method on the actual
   382 MB export — **manual and local** (why: "Before you change the pipeline"). Its
   ceilings and camera fingerprints live in `raw/CANONICAL.json`, recalibrated on the
