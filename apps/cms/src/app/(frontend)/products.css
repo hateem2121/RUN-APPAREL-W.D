@@ -1182,8 +1182,9 @@ button.product-card__ask:disabled {
  *
  * ⚠️ ASKED OF THE BUTTONS' OWN GROUP, NEVER OF A BOX ROUND THE CARDS (23 Dec 2026). These rules began
  * `.sport-scope:has(…)`, an ancestor of every card, and they cost every page that loads this file:
- * on /products, which has no such buttons, a first tap on a colour dot restyled 444 elements and a
- * tap on the filter button 248, against 254 and 124 like this (Chromium trace, 390px, 3 runs each).
+ * on /products, which has no such buttons, a first tap on a colour dot restyled about 450
+ * elements and a tap on the filter button 248, against about 255 and 124 like this (Chromium trace,
+ * 390px, six runs, 23 Dec 2026).
  *
  * While a sport is chosen the last-row rules above stand down. They find "the card before the last"
  * by its place in the HTML, which counts the cards not on show, so they would move a card of another
