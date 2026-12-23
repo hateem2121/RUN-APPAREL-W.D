@@ -126,7 +126,7 @@ export const OWNER_EXCEPTIONS = [
    * 2026-10-08: Structure Polo Set's posters were its brightened CLO studio renders (it was live as
    * "3D coming soon"), so they carried the waffle knit a 3D poster smooths away. Quality 50 would
    * have cleared 2× and visibly smoothed the knit; the owner chose quality 75 with this ceiling.
-   * Drawn from its 3D since 2026-12-23: 34,268–40,026 B, 0.97–1.13×.
+   * Drawn from its 3D since 2026-12-23: 34,268–40,026 B, 1.05–1.23×.
    */
   {
     product: 'r-sps',

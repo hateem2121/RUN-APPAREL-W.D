@@ -109,6 +109,9 @@ name. This has already cost two attempts — see `tools/asset-pipeline/CLAUDE.md
 
 ## ⚠️ STRUCTURE POLO SET must not be published as it stands
 
+> Settled 2026-12-23: a new export carries 845 colour links on 169 of 169 parts
+> (`raw/CANONICAL.json`), and its 3D is made from that one. What follows is about the August file.
+
 It declares five colourways — `Colorway A`, `Colorway 1`–`4` — and binds **none** of
 them. **0 of its 320 primitives carry a `KHR_materials_variants` mapping.** It is not
 partly mapped; it is not mapped at all. Every colourway renders identically, and the
