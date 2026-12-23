@@ -1,10 +1,13 @@
 {
   "name": "ci-install-guidepup",
   "private": true,
-  "description": "voiceover.yml installs this with `npm ci --ignore-scripts`, so Guidepup's and Playwright's own dependencies are the ones in package-lock.json, not whatever the registry holds that day (Scorecard Pinned-Dependencies, 25 Oct 2026).",
+  "description": "voiceover.yml installs this with `npm ci --ignore-scripts`, so Guidepup's and Playwright's own dependencies are the ones in package-lock.json, not whatever the registry holds that day (Scorecard Pinned-Dependencies, 25 Oct 2026). The plist override is GHSA-rwwr-mcmf-whxp (high; fixed in 5.0.1, completed in 5.1.2): Guidepup 0.41.1 still asks for ^4.0.0. Remove it when Guidepup asks for 5 or later.",
   "dependencies": {
     "@guidepup/guidepup": "0.41.0",
     "@guidepup/setup": "0.30.0",
     "playwright": "1.66.0"
+  },
+  "overrides": {
+    "plist": "5.2.2"
   }
 }
