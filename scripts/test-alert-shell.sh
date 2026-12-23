@@ -172,7 +172,10 @@ for wf in uptime heartbeat; do
     FAILED=1
   else
     export FAKE_ISSUES='[]'
-    if bash -c "$broken" 2>&1 | grep -q "ACTION=create"; then
+    # Not a pipe: under pipefail the shell's own exit code, or `grep -q` closing the pipe early, read
+    # as "no match", so this control said ok although the issue WAS created (SC2337, 2026-12-23).
+    broken_out=$(bash -c "$broken" 2>&1)
+    if grep -q "ACTION=create" <<<"$broken_out"; then
       echo "  FAIL  negative control: create still happened without '// empty'"
       FAILED=1
     else
