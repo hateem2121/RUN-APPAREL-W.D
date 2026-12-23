@@ -1,7 +1,7 @@
+import { PHONE_QUERY, THEME_COLOR } from '@run-apparel/shared'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { PHONE_QUERY, THEME_COLOR } from './themeColor'
 
 const UI = join(import.meta.dirname, '..', '..', '..', '..', 'packages', 'ui', 'src')
 const TOKENS = readFileSync(join(UI, 'tokens.css'), 'utf8')

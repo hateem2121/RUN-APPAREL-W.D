@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   attemptResult,
   headProblems,
+  otherFabric,
   payloadCopyProblems,
   readHead,
   runVerdict,
@@ -63,6 +64,79 @@ describe('payloadCopyProblems — the text the CMS serves for a garment', () => 
     expect(
       payloadCopyProblems('t', payload({ garmentFit: 'Seamless knit, streamlined fit' })),
     ).toEqual([])
+  })
+
+  /** R-CVN as the live CMS served it on 23 Dec 2026, then as corrected. */
+  const jersey = (en: string, ru: string) =>
+    payload({
+      fabricComposition: '100% Polyester',
+      gsm: '140–180 GSM',
+      customisationSteps: [{ title: 'LOCK THE SPECIFICATION', body: en }],
+      customisationStepsRu: [{ title: 'ФИКСИРУЕМ СПЕЦИФИКАЦИЮ', body: ru }],
+    })
+
+  it('names a build step that gives the garment another fabric, in either language', () => {
+    expect(
+      payloadCopyProblems(
+        'r-cvn',
+        jersey(
+          'We fix the 90% nylon / 10% spandex flex jersey at 160–240 GSM.',
+          'Фиксируем эластичный трикотаж 90% нейлон / 10% спандекс 160–240 GSM.',
+        ),
+      ),
+    ).toEqual(
+      ['customisationSteps', 'customisationStepsRu'].flatMap((key) =>
+        ['90% nylon', '10% spandex', '160-240 GSM'].map(
+          (fact) => `r-cvn ${key}[0].body: "${fact}" is not on the garment's Fabric line`,
+        ),
+      ),
+    )
+    expect(
+      payloadCopyProblems(
+        'r-cvn',
+        jersey(
+          'We fix the 100% polyester flex jersey at 140–180 GSM.',
+          'Фиксируем эластичный трикотаж 100% полиэстер 140–180 г/м².',
+        ),
+      ),
+    ).toEqual([])
+  })
+
+  it('reads the description and the intro too, in both languages', () => {
+    const wrong = { en: 'A tee in 100% cotton.', ru: 'Футболка из 100% хлопка.' }
+    const problems = payloadCopyProblems(
+      't',
+      payload({
+        fabricComposition: '100% Polyester',
+        shortDescription: wrong.en,
+        shortDescriptionRu: wrong.ru,
+        customisationIntroHtml: `<p>${wrong.en}</p>`,
+        customisationIntroHtmlRu: `<p>${wrong.ru}</p>`,
+      }),
+    )
+    expect(problems).toEqual(
+      [
+        'shortDescription',
+        'shortDescriptionRu',
+        'customisationIntroHtml',
+        'customisationIntroHtmlRu',
+      ].map((field) => `t ${field}: "100% cotton" is not on the garment's Fabric line`),
+    )
+  })
+
+  it.each([
+    // The line, the text, and what the text says beyond the line.
+    ['100% Recycled Polyester', '', 'a 100% polyester interlock', []],
+    ['100% Recycled Polyester', '', 'интерлок из 100% переработанного полиэстера', []],
+    ['100% Polyester', '', 'a 100% recycled polyester interlock', ['100% recycled polyester']],
+    ['100% Cotton', '', '100% органический хлопковый трикотаж', ['100% organic cotton']],
+    ['100% Textured Woven Polyester', '', 'из 100% фактурного тканого полиэстера', []],
+    ['65% Cotton / 35% Polyester', '', 'из 60% фактурного тканого хлопка', ['60% cotton']],
+    ['', '250 GSM', 'a pique at 240 GSM', ['240 GSM']],
+    ['', '40-70 GSM', 'between 40 and 70 GSM', []],
+    ['', '40-70 GSM', 'от 40 до 90 г/м²', ['40-90 GSM']],
+  ])('%s %s, beside "%s"', (fabricComposition, gsm, text, beyond) => {
+    expect(otherFabric(text, { fabricComposition, gsm })).toEqual(beyond)
   })
 
   it('names each rule broken, with the field — negative controls', () => {

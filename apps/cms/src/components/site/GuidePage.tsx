@@ -65,12 +65,11 @@ import { LinkPreview, type LinkPreviewData } from './LinkPreview'
 import { OnThisPage, type PageSection } from './OnThisPage'
 import { BuyerQuestionsChart } from './BuyerQuestionsChart'
 import { GuideLiveGarment, liveGarmentCard } from './GuideLiveGarment'
-import { GuideToolBlock } from './GuideTools'
+import { GuideToolBlock, TemplateDownload } from './GuideInteractive'
 import { GuideDiagramBlock } from './GuideDiagrams'
 import { GuideTable, isShortToken, isWideTable } from './GuideTable'
 import { OrderSteps } from './OrderSteps'
 import { PhotoStage } from './PhotoStage'
-import { TemplateDownload } from './TemplateDownload'
 import { HeadlineFonts } from './HeadlineFonts'
 
 /** A block's React key: its own first words, so a list of blocks keys without an index. */
@@ -471,7 +470,7 @@ export function Block({
       />
     )
   if (block.kind === 'tool') return <GuideToolBlock tool={block.tool} />
-  if (block.kind === 'chart') return <BuyerQuestionsChart />
+  if (block.kind === 'chart') return <BuyerQuestionsChart locale={locale} />
   // The stitch, seam and print diagrams (owner, 10 Dec 2026), in the page's language.
   if (block.kind === 'diagram') return <GuideDiagramBlock diagram={block.diagram} locale={locale} />
   if (block.kind === 'table') {

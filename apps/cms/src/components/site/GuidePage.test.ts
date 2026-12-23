@@ -3,7 +3,7 @@ import { GLOSSARY_INDEX } from '../../lib/glossary'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { stripUntilStable } from '../../../../../scripts/strip-until-stable.mjs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { FAMILY_PAGES } from '../../lib/familyPages'
 import { FAMILY_PAGES_RU } from '../../lib/familyPages.ru'
 import { FACTORY_PHOTOS, factoryPhotoWidths, wholePhoto } from '../../lib/factoryPhotos'
@@ -48,6 +48,13 @@ import {
   WholeWords,
   wordEm,
 } from './GuidePage'
+
+// Drawn directly here: `renderToStaticMarkup` cannot wait for a block that is a file of its own, as
+// Next's server does (GuideInteractive.tsx). The browser tests read the built page.
+vi.mock('./GuideInteractive', async () => ({
+  ...(await import('./GuideTools')),
+  ...(await import('./TemplateDownload')),
+}))
 
 /**
  * Polish X22 (audit of 3 October 2026): the guides were walls of text. What a visitor is given,

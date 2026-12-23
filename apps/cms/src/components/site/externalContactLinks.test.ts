@@ -37,6 +37,13 @@ import { MobileContactBar } from './MobileContactBar'
 import { SiteFooter } from './SiteFooter'
 import { TemplateDownload } from './TemplateDownload'
 
+// Drawn directly here: `renderToStaticMarkup` cannot wait for a block that is a file of its own, as
+// Next's server does (GuideInteractive.tsx). The browser tests read the built page.
+vi.mock('./GuideInteractive', async () => ({
+  ...(await import('./GuideTools')),
+  ...(await import('./TemplateDownload')),
+}))
+
 const SITE_DIR = import.meta.dirname
 const HOURS: FooterHours = { firstDay: 1, lastDay: 6, open: '08:00', close: '17:00' }
 

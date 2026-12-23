@@ -51,6 +51,58 @@ const PLAIN_FIELDS = [
   'retiredMessage',
 ]
 
+/** Each fibre's names, English and Russian (by the stem), so both languages state the same facts. */
+const FIBRES = {
+  nylon: 'nylon|polyamide|нейлон|полиамид',
+  polyester: 'polyester|полиэстер|полиэфир',
+  spandex: 'spandex|elastane|спандекс|эластан',
+  cotton: 'cotton|хлоп',
+  leather: 'leather|кож',
+  neoprene: 'polychloroprene|neoprene|полихлоропрен|неопрен',
+}
+/** A share and its fibre, with up to three words between ("100% textured woven polyester"). */
+const SHARE = new RegExp(
+  `(\\d+)% ((?:[a-zа-яё-]+ ){0,3}?)(${Object.values(FIBRES).join('|')})`,
+  'g',
+)
+/** A word that promises more than the fibre's name does. */
+const CLAIMS = { recycled: /recycled|переработанн/, organic: /organic|органическ/ }
+
+/** Each share of a fibre ("90% nylon", "100% recycled polyester") and each weight a text states. */
+function statedFabric(text) {
+  const plain = text
+    .toLowerCase()
+    .replaceAll('–', '-')
+    .replace(/(\d+) (?:to|and|до|и) (?=\d+ ?(?:gsm|g\/m|г\/м))/g, '$1-')
+  const shares = [...plain.matchAll(SHARE)].map(([, share, words, name]) => {
+    const fibre = Object.keys(FIBRES).find((key) => FIBRES[key].split('|').includes(name))
+    const claim = Object.keys(CLAIMS).find((key) => CLAIMS[key].test(words))
+    return `${share}% ${claim ? `${claim} ` : ''}${fibre}`
+  })
+  const weights = [...plain.matchAll(/\d+(?:-\d+)?(?= ?(?:gsm|g\/m|г\/м))/g)].map(
+    ([w]) => `${w} GSM`,
+  )
+  return [...shares, ...weights]
+}
+
+/**
+ * What a text says about the fabric that the garment's own Fabric line does not say.
+ *
+ * WHY (23 Dec 2026). Three live garments named two fabrics on one page: R-CVN's Fabric line said
+ * "100% Polyester, 140–180 GSM" and its second build step "90% nylon / 10% spandex … 160–240 GSM",
+ * in English and Russian. Somebody had corrected the line in the CMS, and nothing read the two
+ * together. A file cannot see that, so this runs on what the live CMS serves.
+ *
+ * A text may say LESS than the line ("100% polyester" under "100% Recycled Polyester"), never more:
+ * "recycled" or "organic" over a line without the word is a claim nothing on the page supports. A
+ * fibre named without its share is not read.
+ */
+export function otherFabric(text, { fabricComposition, gsm }) {
+  const line = statedFabric(`${fabricComposition ?? ''} ${gsm ?? ''}`)
+  const own = [...line, ...line.map((fact) => fact.replace(/% (?:recycled|organic) /, '% '))]
+  return statedFabric(text).filter((fact) => !own.includes(fact))
+}
+
 /**
  * The CMS-authored text of one `GET /api/public/viewer/<slug>` payload, against the copy
  * rules. Garment text may say "seamless" and mean the knitting method (GARMENT_TERMS).
@@ -83,6 +135,20 @@ export function payloadCopyProblems(slug, payload) {
     for (const mark of findEmoji(text)) problems.push(`${slug} ${field}: emoji ${mark}`)
     for (const mark of findPlaceholders(text))
       problems.push(`${slug} ${field}: placeholder "${mark}"`)
+  }
+  // Every sentence about the garment, in both languages, beside its Fabric line (`otherFabric`).
+  const aboutTheFabric = [
+    ...['shortDescription', 'customisationIntroHtml'].flatMap((key) => [
+      [key, product[key]],
+      [`${key}Ru`, product[`${key}Ru`]],
+    ]),
+    ...['customisationSteps', 'customisationStepsRu'].flatMap((key) =>
+      (product[key] ?? []).map((step, i) => [`${key}[${i}].body`, step.body]),
+    ),
+  ]
+  for (const [field, text] of aboutTheFabric) {
+    for (const fact of otherFabric(String(text ?? ''), product))
+      problems.push(`${slug} ${field}: "${fact}" is not on the garment's Fabric line`)
   }
   if (texts.every(([, text]) => !text.trim()))
     problems.push(`${slug}: the payload had no text at all`)

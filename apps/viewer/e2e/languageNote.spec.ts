@@ -128,6 +128,20 @@ test.describe('a browser that asks for Russian first, on the English page', () =
     await expect(note(page)).toHaveCount(0)
   })
 
+  test('its link follows the colour the visitor picks, and Back', async ({ page }) => {
+    // Until 23 Dec 2026 the link kept the colour the page opened on.
+    await open(page, EN)
+    await touchThePage(page)
+    const link = note(page).getByRole('link')
+    await expect(link).toHaveAttribute('href', /\/ru\/products\/n001\/wine$/)
+    await page.locator('.colourways [role="tab"][aria-selected="false"]').first().click()
+    await expect(page).not.toHaveURL(/\/n001\/wine$/)
+    const picked = new URL(page.url()).pathname
+    await expect(link).toHaveAttribute('href', new RegExp(`/ru${picked}$`))
+    await page.goBack()
+    await expect(link).toHaveAttribute('href', /\/ru\/products\/n001\/wine$/)
+  })
+
   test("the note's own link is remembered as the choice", async ({ page }) => {
     await open(page, EN)
     await touchThePage(page)

@@ -7,7 +7,7 @@ import {
 } from '../../../packages/shared/src/siteBar'
 import { parseCssColour, relativeLuminance } from '../../../scripts/contrast-rules.mjs'
 import { THEME_STORAGE_KEY } from '../src/lib/themeBoot'
-import { PHONE_QUERY, THEME_COLOR } from '../src/lib/themeColor'
+import { PHONE_QUERY, THEME_COLOR } from '@run-apparel/shared'
 
 const OPEN = `#${SITE_MENU_ID}:popover-open`
 

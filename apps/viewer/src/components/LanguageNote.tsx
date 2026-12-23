@@ -14,6 +14,12 @@ interface LanguageNoteProps {
   ready: boolean
   /** The garment, for the site's own telemetry. */
   product: string
+  /**
+   * The page's address now, colour included. ⚠️ A PROP, NOT READ HERE (23 Dec 2026): App.tsx
+   * memoises this component, so picking another colour never redrew it, and the link went to the
+   * colour the visitor had opened first.
+   */
+  pathname: string
 }
 
 /**
@@ -26,7 +32,7 @@ interface LanguageNoteProps {
  *   - `trackerEvent` (inside the shared controller): Google Analytics, only after Accept;
  *   - `track` (via `onEvent`): the site's own telemetry (`lib/telemetry.ts`).
  */
-export function LanguageNote({ ready, product }: LanguageNoteProps) {
+export function LanguageNote({ ready, product, pathname }: LanguageNoteProps) {
   const page = pageLocale()
   const [offer, setOffer] = useState<Locale | null>(null)
   const card = useRef<HTMLDivElement>(null)
@@ -72,10 +78,9 @@ export function LanguageNote({ ready, product }: LanguageNoteProps) {
     >
       <div className="language-note__card" ref={card}>
         <p className="language-note__text">{words.text}</p>
-        {/* The same address the bar's language link uses (Header.tsx). */}
         <a
           className="btn btn--ghost language-note__action"
-          href={`${SITE_ORIGIN}${garmentTwinPath(window.location.pathname)}`}
+          href={`${SITE_ORIGIN}${garmentTwinPath(pathname)}`}
           hrefLang={words.lang}
           onClick={() => controller.current?.followLink()}
         >

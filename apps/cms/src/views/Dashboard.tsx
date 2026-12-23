@@ -169,6 +169,8 @@ async function loadDrafts(payload: Payload, req: PayloadRequest): Promise<Drafts
   }
 }
 
+const uploadName = (upload: RawUpload) => upload.filename ?? `Upload ${upload.id}`
+
 export const Dashboard = async ({ payload, initPageResult }: AdminViewServerProps) => {
   const { req } = initPageResult
   const [waiting, processing, drafts] = await Promise.all([
@@ -205,9 +207,13 @@ export const Dashboard = async ({ payload, initPageResult }: AdminViewServerProp
             <ul>
               {processing.docs.map((upload) => (
                 <li key={upload.id}>
-                  <a href={`/admin/collections/raw-uploads/${upload.id}`}>
-                    {upload.filename ?? `Upload ${upload.id}`}
-                  </a>
+                  {/* An Editor's admin has no page for an upload (RawUploads.ts, `hidden`): the
+                      link was a 404 for them, so they read the name alone. */}
+                  {req.user?.role === 'admin' ? (
+                    <a href={`/admin/collections/raw-uploads/${upload.id}`}>{uploadName(upload)}</a>
+                  ) : (
+                    uploadName(upload)
+                  )}
                   {' — '}
                   {(upload.status && RAW_UPLOAD_STATUS_LABELS[upload.status]) ?? upload.status}
                 </li>

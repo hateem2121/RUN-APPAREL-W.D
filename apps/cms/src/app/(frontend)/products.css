@@ -1180,6 +1180,12 @@ button.product-card__ask:disabled {
  * Baseline, widely available since 19 December 2023 (web-guidance "child-state-based-styling",
  * index of 4 September 2026).
  *
+ * ⚠️ ASKED OF THE BUTTONS' OWN GROUP, NEVER OF A BOX ROUND THE CARDS (23 Dec 2026). These rules began
+ * `.sport-scope:has(…)`, an ancestor of every card, and they cost every page that loads this file:
+ * on /products, which has no such buttons, a tap on the filter button restyled 248 or 249 elements
+ * against 121 to 124 like this, and a first tap on a colour dot 363 to 455 against 254 to 299
+ * (Chromium traces at 390px, three pairs, 23 Dec 2026).
+ *
  * While a sport is chosen the last-row rules above stand down. They find "the card before the last"
  * by its place in the HTML, which counts the cards not on show, so they would move a card of another
  * sport or one in the middle, and leave a card alone. Each card carries its place among its own
@@ -1192,29 +1198,29 @@ button.product-card__ask:disabled {
  * lies the odd last card down needs no reset since polish D3b: it holds only while the whole list
  * shows (its `:not(…)`, below), and `data-lie` takes its place, in the same rule.
  */
-.sport-scope:has(.sport-filter__input:checked:not([value="all"])) .product-grid > .product-card {
+.sport-filter:has(.sport-filter__input:checked:not([value="all"])) ~ .product-grid > .product-card {
   grid-column: auto;
 }
 
 @media (min-width: 900px) and (max-width: 1439px) {
-  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
-    .product-grid
+  .sport-filter:has(.sport-filter__input:checked:not([value="all"]))
+    ~ .product-grid
     > .product-card[data-cut~="3"] {
     grid-column-start: 1;
   }
 }
 
 @media (min-width: 1440px) and (max-width: 1919px) {
-  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
-    .product-grid
+  .sport-filter:has(.sport-filter__input:checked:not([value="all"]))
+    ~ .product-grid
     > .product-card[data-cut~="4"] {
     grid-column-start: 1;
   }
 }
 
 @media (min-width: 1920px) {
-  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
-    .product-grid
+  .sport-filter:has(.sport-filter__input:checked:not([value="all"]))
+    ~ .product-grid
     > .product-card[data-cut~="5"] {
     grid-column-start: 1;
   }
@@ -1234,12 +1240,12 @@ button.product-card__ask:disabled {
  * as the second).
  */
 @media (min-width: 560px) and (max-width: 899px) {
-  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
-    .product-grid
+  .sport-filter:has(.sport-filter__input:checked:not([value="all"]))
+    ~ .product-grid
     > .product-card[data-lie],
   .product-grid
     > .product-card:last-child:nth-child(odd):not(:only-child):not(
-      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
+      .sport-filter:has(.sport-filter__input:checked:not([value="all"])) ~ * *
     ) {
     --ticket-seam: calc((100% - var(--grid-gap)) / 2);
     --ticket-rise-to: 0px;
@@ -1254,74 +1260,74 @@ button.product-card__ask:disabled {
     mask-composite: intersect;
   }
 
-  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
-    .product-grid
+  .sport-filter:has(.sport-filter__input:checked:not([value="all"]))
+    ~ .product-grid
     > .product-card[data-lie]::after,
   .product-grid
     > .product-card:last-child:nth-child(odd):not(:only-child):not(
-      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
+      .sport-filter:has(.sport-filter__input:checked:not([value="all"])) ~ * *
     )::after {
     inset: 16px auto 16px var(--ticket-seam);
     border-block-start: 0;
     border-inline-start: 1px dashed var(--line);
   }
 
-  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
-    .product-grid
+  .sport-filter:has(.sport-filter__input:checked:not([value="all"]))
+    ~ .product-grid
     > .product-card[data-lie]
     > .product-card__figure,
   .product-grid
     > .product-card:last-child:nth-child(odd):not(:only-child):not(
-      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
+      .sport-filter:has(.sport-filter__input:checked:not([value="all"])) ~ * *
     )
     > .product-card__figure {
     grid-area: 1 / 1 / 4 / 2;
   }
 
-  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
-    .product-grid
+  .sport-filter:has(.sport-filter__input:checked:not([value="all"]))
+    ~ .product-grid
     > .product-card[data-lie]
     > .product-card__link,
   .product-grid
     > .product-card:last-child:nth-child(odd):not(:only-child):not(
-      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
+      .sport-filter:has(.sport-filter__input:checked:not([value="all"])) ~ * *
     )
     > .product-card__link {
     grid-area: 1 / 2;
   }
 
-  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
-    .product-grid
+  .sport-filter:has(.sport-filter__input:checked:not([value="all"]))
+    ~ .product-grid
     > .product-card[data-lie]
     > .card-gallery__dots,
   .product-grid
     > .product-card:last-child:nth-child(odd):not(:only-child):not(
-      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
+      .sport-filter:has(.sport-filter__input:checked:not([value="all"])) ~ * *
     )
     > .card-gallery__dots {
     grid-area: 2 / 2;
   }
 
-  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
-    .product-grid
+  .sport-filter:has(.sport-filter__input:checked:not([value="all"]))
+    ~ .product-grid
     > .product-card[data-lie]
     > .product-card__ask,
   .product-grid
     > .product-card:last-child:nth-child(odd):not(:only-child):not(
-      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
+      .sport-filter:has(.sport-filter__input:checked:not([value="all"])) ~ * *
     )
     > .product-card__ask {
     grid-area: 3 / 2;
   }
 
   /* Laid open: in the band's flow, every line drawn. */
-  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
-    .product-grid
+  .sport-filter:has(.sport-filter__input:checked:not([value="all"]))
+    ~ .product-grid
     > .product-card[data-lie]
     .product-card__more,
   .product-grid
     > .product-card:last-child:nth-child(odd):not(:only-child):not(
-      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
+      .sport-filter:has(.sport-filter__input:checked:not([value="all"])) ~ * *
     )
     .product-card__more {
     position: static;
@@ -1329,14 +1335,14 @@ button.product-card__ask:disabled {
     padding: 0;
   }
 
-  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
-    .product-grid
+  .sport-filter:has(.sport-filter__input:checked:not([value="all"]))
+    ~ .product-grid
     > .product-card[data-lie]
     .product-card__more
     > *,
   .product-grid
     > .product-card:last-child:nth-child(odd):not(:only-child):not(
-      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
+      .sport-filter:has(.sport-filter__input:checked:not([value="all"])) ~ * *
     )
     .product-card__more
     > * {
@@ -1345,13 +1351,13 @@ button.product-card__ask:disabled {
   }
 
   /* The colour's name back in its row, before the dots, on the words' 20px edge. */
-  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
-    .product-grid
+  .sport-filter:has(.sport-filter__input:checked:not([value="all"]))
+    ~ .product-grid
     > .product-card[data-lie]
     .card-gallery__colour,
   .product-grid
     > .product-card:last-child:nth-child(odd):not(:only-child):not(
-      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
+      .sport-filter:has(.sport-filter__input:checked:not([value="all"])) ~ * *
     )
     .card-gallery__colour {
     position: static;
@@ -1366,23 +1372,23 @@ button.product-card__ask:disabled {
  * same as the `data-lie` branch of the lying rule above, and a card of another
  * sport must stay hidden even where that rule would draw it.
  */
-.sport-scope:has(.sport-filter__input[value="soccer"]:checked)
-  .product-grid
+.sport-filter:has(.sport-filter__input[value="soccer"]:checked)
+  ~ .product-grid
   > .product-card:not([data-sport="soccer"]),
-.sport-scope:has(.sport-filter__input[value="american-football"]:checked)
-  .product-grid
+.sport-filter:has(.sport-filter__input[value="american-football"]:checked)
+  ~ .product-grid
   > .product-card:not([data-sport="american-football"]),
-.sport-scope:has(.sport-filter__input[value="cycling"]:checked)
-  .product-grid
+.sport-filter:has(.sport-filter__input[value="cycling"]:checked)
+  ~ .product-grid
   > .product-card:not([data-sport="cycling"]),
-.sport-scope:has(.sport-filter__input[value="tennis-pickleball"]:checked)
-  .product-grid
+.sport-filter:has(.sport-filter__input[value="tennis-pickleball"]:checked)
+  ~ .product-grid
   > .product-card:not([data-sport="tennis-pickleball"]),
-.sport-scope:has(.sport-filter__input[value="training"]:checked)
-  .product-grid
+.sport-filter:has(.sport-filter__input[value="training"]:checked)
+  ~ .product-grid
   > .product-card:not([data-sport="training"]),
-.sport-scope:has(.sport-filter__input[value="water-sports"]:checked)
-  .product-grid
+.sport-filter:has(.sport-filter__input[value="water-sports"]:checked)
+  ~ .product-grid
   > .product-card:not([data-sport="water-sports"]) {
   display: none;
 }

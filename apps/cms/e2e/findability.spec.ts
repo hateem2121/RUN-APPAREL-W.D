@@ -1,6 +1,6 @@
 import { canonicalHrefs } from '../../../scripts/canonical-tags.mjs'
 import { PUBLIC_PAGE_SOURCES } from '../publicViewerHeaders.mjs'
-import { THEME_COLOR } from '../src/lib/themeColor'
+import { THEME_COLOR } from '@run-apparel/shared'
 import { expect, test } from './offlineMedia'
 
 /**

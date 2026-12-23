@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { otherFabric } from '../../../../scripts/live-copy.mjs'
 import {
   extractPlainTextFromHtml,
   PRODUCT_CUSTOMISATION_RU,
@@ -43,6 +44,38 @@ describe('PRODUCT_CUSTOMISATION_RU', () => {
           `| ${i + 1} | ${step.titleEn} | ${step.bodyEn} |`,
         )
     }
+  })
+
+  /**
+   * The three files that write a garment's text agree on its fabric. ⚠️ THIS CANNOT SEE THE LIVE
+   * PAGE: on 23 Dec 2026 these files agreed with each other and the Fabric line in the CMS said
+   * something else. `payloadCopyProblems` (scripts/live-copy.mjs) reads the live garments for that.
+   */
+  describe('step 2 and scripts/catalogue-products.json name one fabric and weight', () => {
+    const repoFile = (path: string) =>
+      readFileSync(join(import.meta.dirname, '../../../..', path), 'utf8')
+    const rows: { slug: string; fabricComposition: string; gsm: string }[] = JSON.parse(
+      repoFile('scripts/catalogue-products.json'),
+    ).products
+    const docSteps = new Map(
+      repoFile('docs/CUSTOMISATION-COPY-2026-09-04.md')
+        .split(/\n(?=## )/)
+        .map((part) => [
+          /^## \d+\..*`([a-z0-9-]+)` \(/.exec(part)?.[1] ?? '',
+          /^\| 2 \|[^|]*\|(.*)\|$/m.exec(part)?.[1] ?? '',
+        ]),
+    )
+
+    it.each(
+      rows
+        .filter(({ slug }) => PRODUCT_CUSTOMISATION_RU[slug])
+        .map((row) => [row.slug, row] as const),
+    )('%s', (slug, row) => {
+      const step = PRODUCT_CUSTOMISATION_RU[slug]!.steps[1]!
+      expect(otherFabric(step.bodyEn, row), 'English').toEqual([])
+      expect(otherFabric(step.bodyRu, row), 'Russian').toEqual([])
+      expect(otherFabric(docSteps.get(slug) ?? '', row), 'the doc').toEqual([])
+    })
   })
 
   it('extracts plain text from Payload richText HTML and decodes apostrophe entities', () => {
