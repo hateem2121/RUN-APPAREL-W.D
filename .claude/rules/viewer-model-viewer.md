@@ -160,7 +160,7 @@ waistband 2.5 mm in front of it and pierced the Soccer collar — damage 100% at
 `readOverlayBias` accepts factor −64…0 and units −64…−8, never positive, so old −8/−8
 files keep working until they are re-processed. **Cut-outs (MASK/BLEND) keep −8/−8**, but since
 2026-12-23 a cut-out with another print on it carries **0/−8** where its cloth never crosses it
-(`CUTOUT_OVERLAY_BIAS_*` in `tools/asset-pipeline/src/overlay-depth.ts`): the new value
+(`CUTOUT_OVERLAY_BIAS_*` in `tools/asset-pipeline/src/overlay-depth.ts`): **0/−64**
 was measured on solid layers only, and re-processing the Bib would have moved 7 cut-outs
 nobody measured. `apps/viewer/e2e/covered-print-webgl.spec.ts` renders the covered print
 with both records in one run — the old one must punch through, the new one must not.

@@ -321,6 +321,11 @@ describe('annotateGlbOverlays', () => {
         expect(biases(stack('number', 'BLEND'), soft)[1]).toBeUndefined()
       })
 
+      it('gets nothing when what lies on it is not a print but a surface underneath another', () => {
+        const readings = [under(0, 'number'), under(1, 'brush'), cloth]
+        expect(biases(stack(), readings)).toEqual([undefined, undefined, undefined, undefined])
+      })
+
       it('writes only the colourways that ARE cut-outs', () => {
         const mixed = stack()
         mixed.materials[3] = { name: 'brush in colour 2', alphaMode: 'OPAQUE' }
@@ -338,6 +343,7 @@ describe('annotateGlbOverlays', () => {
         const { bytes, result } = annotateGlbOverlays(buildGlb(shared), [
           print(0, 'number'),
           under(1, 'brush'),
+          under(3, 'brush'),
         ])
         const { materials, meshes } = parseJson(bytes)
         const [, carrier, , other] = meshes[0]?.primitives ?? []

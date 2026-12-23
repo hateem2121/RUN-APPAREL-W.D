@@ -40,7 +40,7 @@ const CHUNK_BIN = 0x004e4942
  * annotation is identifiable. @2 (2026-09-27): factor 0 / units -64 replaced -8/-8.
  * @3 (2026-12-23): a cut-out print with another print on it is written factor 0.
  * @4 (2026-12-23): also when the print itself was not flagged; never when its own cloth crosses
- * in front of it, and never on a print that only shares its material.
+ * in front of it. A flagged print that shares the material follows, under the same condition.
  */
 export const DETECTOR_VERSION = 'overlay-depth@4'
 
@@ -321,7 +321,7 @@ export function annotateGlbOverlays(
 
   // A material shared by primitives that need different things must be cloned: biasing the overlay
   // would drag a BODY primitive forward too (the failure the viewer's own comment guards against),
-  // and a print that carries nothing would lose its slope term to one that does.
+  // and a print its cloth crosses would lose the slope term to a neighbour that may lose it.
   const needs = new Map<number, Set<string>>()
   for (const mesh of meshes)
     for (const primitive of mesh.primitives ?? [])
