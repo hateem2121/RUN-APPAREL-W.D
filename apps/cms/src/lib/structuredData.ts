@@ -325,7 +325,6 @@ export function productListJsonLd(
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     name,
-    inLanguage: locale,
     ...(pageUrl ? { mainEntityOfPage: { '@id': `${pageUrl}#page` } } : {}),
     numberOfItems: products.length,
     itemListElement: products.map((product, index) => {
@@ -1044,7 +1043,7 @@ export function serviceJsonLd(
     description: page.description,
     serviceType,
     url,
-    inLanguage: locale,
+    // No `inLanguage`: schema.org has it on the page, not on a Service or an ItemList (its validator, 23 Dec 2026).
     provider: { '@id': `${SITE_ORIGIN}/#organization` },
     areaServed: locale === 'ru' ? AREA_SERVED_RU : 'Worldwide',
     mainEntityOfPage: { '@id': `${url}#page` },

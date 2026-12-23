@@ -876,7 +876,7 @@ test.describe('D42 — every step holds its words, and they read over the photos
         await open(page, 1440, 900, { path })
         const results = await new AxeBuilder({ page })
           .include('.order-stages')
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
           .analyze()
         expect(
           results.violations.map(

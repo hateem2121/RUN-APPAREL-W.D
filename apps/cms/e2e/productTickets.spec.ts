@@ -681,7 +681,7 @@ test.describe('contrast and names, one ticket open, in both themes', () => {
       await expect.poll(() => isOpen(second)).toBe(true)
       const results = await new AxeBuilder({ page })
         .include('.product-grid')
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze()
       expect(
         results.violations.map(

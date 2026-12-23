@@ -1131,7 +1131,7 @@ key encrypted with this secret and looks it up by a fingerprint made with it (se
 Followed as written on 2026-09-10, it left raw upload 14 stuck on **Queued**:
 - The robot's first call marks the row `processing` (`apps/shrink/src/index.ts`).
 - The CMS answered 403 three times, and the job dead-lettered.
-- The admin cannot move a Queued row. The Status field is read-only, and *Try this again* is refused unless the row is Failed or Ready (`apps/cms/src/collections/rawUploadRetry.ts`).
+- The admin cannot move a Queued row. The Status field is read-only, and *Retry* is refused unless the row is Failed or Ready (`apps/cms/src/collections/rawUploadRetry.ts`).
 
 The new secret took effect at once, with no redeploy. The robot's old key got its first 403 two minutes after the rotation.
 
@@ -1156,7 +1156,7 @@ Do all of it in one sitting, in this order, with `CLOUDFLARE_API_TOKEN` and
    robot was created. Check that *Last Modified* changed.
 4. Give the SAVED key to the robot, pasting it at the prompt:
    `npx --yes pnpm@12.15.0 --filter @run-apparel/shrink exec wrangler secret put CMS_ROBOT_API_KEY`
-5. **Only then**, tick *Try this again* on a finished raw upload whose product is already
+5. **Only then**, tick *Retry* on a finished raw upload whose product is already
    published (the robot will not attach to it), and wait for **Ready to review**.
    Ticking it before step 4 strands the row on Queued.
 
@@ -2436,7 +2436,7 @@ row changes and no work happens. There is no developer shortcut for this step.
    (the first real garment is id **1**).
 2. In the right-hand sidebar, **leave Detail as it is** unless you have a reason —
    see "What Detail can and cannot fix" above. Changing it changes the experiment.
-3. Tick **"Try this again"**.
+3. Tick **"Retry"**.
 4. Press **Save**.
 
 Processing takes roughly ten minutes. Refresh the page rather than waiting on it.

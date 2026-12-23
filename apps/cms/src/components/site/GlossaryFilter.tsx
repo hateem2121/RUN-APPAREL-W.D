@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useState } from 'react'
-import { RU_GLOSSARY_FILTER } from '../../lib/i18n/islandWords'
+import { RU_CATALOG_FILTER, RU_GLOSSARY_FILTER } from '../../lib/i18n/islandWords'
 import { useLocale } from '../../lib/i18n/uiClient'
 
 /**
@@ -77,6 +77,21 @@ export function GlossaryFilter({ total }: { total: number }) {
       <p className="glossary-filter__count" aria-live="polite">
         {ru ? RU_GLOSSARY_FILTER.count(shown, total) : `${shown} of ${total} terms`}
       </p>
+      {ready && shown === 0 ? (
+        <div className="glossary-filter__empty">
+          <p role="status">{ru ? RU_GLOSSARY_FILTER.empty : 'No terms match this search.'}</p>
+          <button
+            type="button"
+            className="btn btn--ghost"
+            onClick={() => {
+              setQuery('')
+              document.getElementById(id)?.focus()
+            }}
+          >
+            {ru ? RU_CATALOG_FILTER.clearSearch : 'Clear search'}
+          </button>
+        </div>
+      ) : null}
     </div>
   )
 }

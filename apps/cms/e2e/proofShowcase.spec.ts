@@ -364,7 +364,7 @@ test.describe('№03 — the colours, a growing pill (D43)', () => {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
       const results = await new AxeBuilder({ page })
         .include('.proof')
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze()
       expect(
         results.violations.map(

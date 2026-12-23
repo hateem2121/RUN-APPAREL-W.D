@@ -53,6 +53,11 @@ describe('a box left wrong', () => {
     expect(careersFieldError('phone', { ...ok, valid: false, patternMismatch: true })).toBe(
       'Enter a phone number with its country code, like +92 300 1234567.',
     )
+    // Out of range, a fraction or letters: the browser's own flags for a number box differ.
+    expect(careersFieldError('years', { ...ok, valid: false })).toBe(
+      'Enter your years of experience as a whole number, 0 to 60.',
+    )
+    expect(careersFieldError('years', ok)).toBeNull()
     expect(careersFieldError('email', { ...ok, valid: false, typeMismatch: true })).toBe(
       'Enter an email address like name@company.com.',
     )

@@ -193,7 +193,7 @@ describe('ProductsPage and AboutPage offer in-page inquiry CTAs in EN and RU', (
   })
 })
 
-describe('every buyer guide offers "Request a sample" in its closing block (and mid-guide CTA on 6+ section guides)', () => {
+describe('every buyer guide offers "Request a sample" in its closing block (and mid-guide CTA on 4+ section guides)', () => {
   const drawn = (path: string, locale: 'en' | 'ru') =>
     renderToStaticMarkup(
       createElement(GuidePage, {
@@ -204,18 +204,21 @@ describe('every buyer guide offers "Request a sample" in its closing block (and 
 
   for (const guide of GUIDES) {
     for (const locale of ['en', 'ru'] as const) {
-      it(`${locale} ${guide.path}: after the primary button in SiteClosing (and mid-guide CTA when 6+ sections)`, () => {
+      it(`${locale} ${guide.path}: after the primary button in SiteClosing (and mid-guide CTA when 4+ sections)`, () => {
         const html = drawn(guide.path, locale)
-        const expectedCount = guide.sections.length >= MID_GUIDE_MIN_SECTIONS ? 2 : 1
+        const expectedSampleCount = guide.sections.length >= MID_GUIDE_MIN_SECTIONS ? 2 : 1
+        const expectedPrimaryCount = expectedSampleCount + 1
         const { inquiryHref } = guideClosingContext(guide.path, locale)
         expect(sampleLinks(html).map((link) => link[2])).toEqual(
-          Array(expectedCount).fill(WORDS[locale]),
+          Array(expectedSampleCount).fill(WORDS[locale]),
         )
         const closing = html.slice(html.lastIndexOf('<div class="site-actions">'))
         expect(closing.indexOf(SAMPLE_HREF)).toBeGreaterThan(
           closing.indexOf(`href="${inquiryHref}"`),
         )
-        expect(countOf(html, `class="btn btn--primary" href="${inquiryHref}"`)).toBe(expectedCount)
+        expect(countOf(html, `class="btn btn--primary" href="${inquiryHref}"`)).toBe(
+          expectedPrimaryCount,
+        )
       })
     }
   }

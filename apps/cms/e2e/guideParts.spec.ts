@@ -559,7 +559,9 @@ test.describe('template guide hero jump link and calculator quote CTA', () => {
         for (const width of [390, 1440]) {
           await open(page, path, width, width === 390 ? 844 : 900)
           const metrics = await page.evaluate(() => {
-            const link = document.querySelector<HTMLElement>('.guide-intro__action a.btn--ghost')
+            const link = document.querySelector<HTMLElement>(
+              '.guide-intro__action a.btn--ghost[href="#template-download"]',
+            )
             const lede = document.querySelector('.site-hero .site-lede')?.getBoundingClientRect()
             const byline = document
               .querySelector('.site-hero .page-byline')
@@ -603,7 +605,7 @@ test.describe('template guide hero jump link and calculator quote CTA', () => {
     page,
   }) => {
     await open(page, '/guides/cost-to-start-an-activewear-brand', 390, 844)
-    await page.locator('.guide-intro__action a').click()
+    await page.locator('.guide-intro__action a[href="#template-download"]').click()
     await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#template-download')
     const landing = await page.evaluate(() => {
       const form = document.getElementById('template-download')?.getBoundingClientRect()
@@ -637,8 +639,10 @@ test.describe('template guide hero jump link and calculator quote CTA', () => {
       for (const path of [base, `/ru${base}`]) {
         for (const width of [390, 1440]) {
           await open(page, path, width, width === 390 ? 844 : 900)
-          const metrics = await page.evaluate(() => {
-            const link = document.querySelector<HTMLElement>('.guide-intro__action a.btn--ghost')
+          const metrics = await page.evaluate((targetHash) => {
+            const link = document.querySelector<HTMLElement>(
+              `.guide-intro__action a.btn--ghost[href="${targetHash}"]`,
+            )
             const byline = document
               .querySelector('.site-hero .page-byline')
               ?.getBoundingClientRect()
@@ -650,7 +654,7 @@ test.describe('template guide hero jump link and calculator quote CTA', () => {
               bylineBottom: byline?.bottom ?? Number.NaN,
               sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
             }
-          })
+          }, hash)
           expect(metrics.href, `${path} at ${width}px`).toBe(hash)
           expect(metrics.height, `${path} at ${width}px tap height`).toBeGreaterThanOrEqual(43.95)
           expect(metrics.top, `${path} at ${width}px below byline`).toBeGreaterThanOrEqual(
@@ -658,7 +662,7 @@ test.describe('template guide hero jump link and calculator quote CTA', () => {
           )
           expect(metrics.sideways, `${path} at ${width}px overflow`).toBeLessThanOrEqual(0)
 
-          await page.locator('.guide-intro__action a.btn--ghost').click()
+          await page.locator(`.guide-intro__action a.btn--ghost[href="${hash}"]`).click()
           await expect.poll(() => page.evaluate(() => window.location.hash)).toBe(hash)
           const landing = await page.evaluate((id) => {
             const target = document.getElementById(id)?.getBoundingClientRect()

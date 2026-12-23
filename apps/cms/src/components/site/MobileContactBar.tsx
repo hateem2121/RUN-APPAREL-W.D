@@ -17,7 +17,7 @@ export { isContactPath }
 
 /** The in-page primary CTAs the sticky bar steps aside for while they are on screen. */
 const IN_PAGE_PRIMARY_CTA =
-  'main .site-actions .btn--primary, main .works-ask__actions .btn--primary'
+  'main .site-actions .btn--primary, main .works-ask__actions .btn--primary, main .guide-intro__action .btn--primary'
 
 /** The site footer: the sticky bar steps aside while any of it is visible above the bar. */
 const FOOTER_SELECTOR = '.site-footer'

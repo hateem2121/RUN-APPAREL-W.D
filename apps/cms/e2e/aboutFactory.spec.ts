@@ -1186,7 +1186,9 @@ test.describe('the /about preloader', () => {
  */
 test.describe('no automated accessibility violations', () => {
   const axe = (page: import('@playwright/test').Page) =>
-    new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+    new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze()
   const named = (results: Awaited<ReturnType<typeof axe>>) =>
     results.violations.map((v) => `${v.id} (${v.nodes.length})`)
 
@@ -1210,7 +1212,7 @@ test.describe('no automated accessibility violations', () => {
      * how the viewer keeps a VoiceOver user inside it (found in WebKit, 2026-10-09).
      */
     const results = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .exclude('[data-base-ui-focus-guard]')
       .analyze()
     expect(named(results)).toEqual([])

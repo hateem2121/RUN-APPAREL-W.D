@@ -112,8 +112,9 @@ async function loadDrafts(payload: Payload, req: PayloadRequest): Promise<Drafts
           variantMode: product.variantMode,
           glbAsset: product.glbAsset,
           variantsVerified: product.variantsVerified,
+          modelComingSoon: product.modelComingSoon,
         },
-        toGateColourways(product.colourways),
+        toGateColourways(product.colourways, product.productName),
       ),
     }))
 
@@ -172,9 +173,20 @@ export const Dashboard = async ({ payload, initPageResult }: AdminViewServerProp
         {drafts.error ? (
           <p className="field-description">Could not load right now — try refreshing.</p>
         ) : (
-          <p>
-            {drafts.ready.length} draft{drafts.ready.length === 1 ? '' : 's'} ready to publish.
-          </p>
+          <>
+            <p>
+              {drafts.ready.length} draft{drafts.ready.length === 1 ? '' : 's'} ready to publish.
+            </p>
+            <ul>
+              {drafts.ready.map(({ product }) => (
+                <li key={product.id}>
+                  <a href={`/admin/collections/products/${product.id}`}>
+                    {product.productCode} — {product.productName}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
 

@@ -68,7 +68,7 @@ async function scan(page: Page, name: string) {
     })
 
   const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze()
 
   const seriousOrWorse = results.violations.filter(

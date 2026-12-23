@@ -1,18 +1,19 @@
 import { pageHeld } from '@run-apparel/shared'
 import Lenis from 'lenis'
-import { prefersReducedMotion } from '../lib/capabilities'
+import { isCoarsePointer, prefersReducedMotion } from '../lib/capabilities'
 import { SCROLL_DURATION_S } from '../lib/motion'
 
 /**
- * Buttery editorial smooth-scroll. Disabled entirely under reduced-motion and
- * automation. `data-lenis-prevent-wheel` marks the 3D stage: a plain wheel there is handed to
- * the glide below, a Ctrl/⌘ one zooms the garment (`Stage.tsx`). Returns a teardown.
+ * Buttery editorial smooth-scroll. Disabled entirely on coarse-pointer (touch-only) devices,
+ * under reduced-motion, and under automation. `data-lenis-prevent-wheel` marks the 3D stage:
+ * a plain wheel there is handed to the glide below, a Ctrl/⌘ one zooms the garment
+ * (`Stage.tsx`). Returns a teardown.
  */
 let instance: Lenis | null = null
 
 export function startSmoothScroll(): () => void {
   if (instance || typeof window === 'undefined') return () => {}
-  if (navigator.webdriver || prefersReducedMotion()) return () => {}
+  if (isCoarsePointer() || navigator.webdriver || prefersReducedMotion()) return () => {}
 
   const lenis = new Lenis({
     autoRaf: true,
