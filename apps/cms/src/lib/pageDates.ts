@@ -244,7 +244,13 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   ),
   // 15 Dec 2026: added `data-glossary-letter` and `data-glossary-letter-link` attributes to
   // GlossaryPage.tsx so client filtering keeps letter links synchronized with visible matches.
-  '/glossary': page(WAVE_1_PRODUCT_LINES, 'e7d9b0793b58', WAVE_1_PRODUCT_LINES, 'ce17595c9406'),
+  // 23 Dec 2026: the "OEM and ODM" entry, EN and RU (owner).
+  '/glossary': page(
+    '2026-12-23T09:20:45+05:00',
+    '240091cea81e',
+    '2026-12-23T09:20:45+05:00',
+    '56419f43fefc',
+  ),
   // 15 Dec 2026: merged non-activewear buyer page links/titles (`NON_ACTIVEWEAR_SEO_FAQS`,
   // 2026-12-15T08:40:27+05:00) with tech pack Excel title/description (`TEMPLATE_PREVIEWS`,
   // 2026-12-15T11:29:43+05:00, #797). Measured Asia/Karachi time from `date`.

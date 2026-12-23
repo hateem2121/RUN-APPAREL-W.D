@@ -59,14 +59,44 @@ const TALL_SIZES = `${MOTION_LAYOUT} max(100vw, 80vh), 100vw`
 const WIDE_SIZES = `${MOTION_LAYOUT} max(100vw, 178vh), 100vw`
 const [wide1280, wide1920, wide2560] = ABOUT_HERO_PHOTO.widths.heroWide
 
+/** "Lead a, b and c." with each name a link. */
+function LinkedList({
+  words: { lead, links, close },
+  ru,
+}: {
+  words: {
+    readonly lead: string
+    readonly links: readonly { readonly name: string; readonly href: string }[]
+    readonly close: string
+  }
+  ru: boolean
+}) {
+  const linked = links.slice(0, -1)
+  const last = links[links.length - 1]
+  return (
+    <>
+      {lead}{' '}
+      {linked.map((link, i) => (
+        <span key={link.href}>
+          <Link href={link.href}>{link.name}</Link>
+          {i < linked.length - 1 || !ru ? ', ' : ' '}
+        </span>
+      ))}
+      {last ? (
+        <>
+          {ru ? 'и' : 'and'} <Link href={last.href}>{last.name}</Link>
+        </>
+      ) : null}
+      {close.startsWith(',') || close.startsWith('.') ? close : ` ${close}`}
+    </>
+  )
+}
+
 export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
   // Russian section (2026-11-15): the same page, its words from aboutPages.ru.ts.
   const ru = locale === 'ru'
   const page = ru ? ABOUT_PAGE_RU : ABOUT_PAGE
   const trail = [{ name: ru ? 'О компании' : 'About', path: page.path }]
-  const { lead, links, close } = page.whatWeMake
-  const linked = links.slice(0, -1)
-  const last = links[links.length - 1]
 
   return (
     <>
@@ -174,19 +204,8 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
             <Byline path={page.path} locale={locale} />
           </div>
           <p className="site-lede about-lead">
-            {lead}{' '}
-            {linked.map((link, i) => (
-              <span key={link.href}>
-                <Link href={link.href}>{link.name}</Link>
-                {i < linked.length - 1 || !ru ? ', ' : ' '}
-              </span>
-            ))}
-            {last ? (
-              <>
-                {ru ? 'и' : 'and'} <Link href={last.href}>{last.name}</Link>
-              </>
-            ) : null}
-            {close.startsWith(',') || close.startsWith('.') ? close : ` ${close}`}
+            <LinkedList words={page.whatWeMake} ru={ru} />{' '}
+            <LinkedList words={page.linePages} ru={ru} />
           </p>
         </div>
       </section>

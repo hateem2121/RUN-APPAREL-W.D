@@ -147,14 +147,6 @@ const TECH_PACK_AND_TOOLS = '2026-11-06T20:34:06+05:00'
  */
 const HELD_GUIDES_LIVE = '2026-11-08T19:05:18+05:00'
 /**
- * Expanded 4th-generation profile on /about and self-service verification guidance plus redacted
- * sample AQL summary on /inside-the-factory (EN & RU, 2026-12-19). Measured `Asia/Karachi` time
- * from `date`. Replaced NEW_FACTORY_MEDIA (2026-12-09T19:05:17+05:00), RELATIONSHIP_SENTENCE
- * (2026-12-06T13:28:06+05:00), RU_RELATIONSHIP (2026-12-06T13:59:59+05:00), and RU_FACTORY_MEDIA
- * (2026-12-09T20:53:21+05:00), kept here in history.
- */
-const TRUST_AND_VERIFICATION = '2026-12-19T08:39:16+05:00'
-/**
  * The factory page's verification steps brought back to the approved copy: the CUIN record, not the
  * SECP name search; DURUS INDUSTRIES in the approved words only; a lead line that promises only
  * what a buyer can check (owner, 2026-12-19). Measured
@@ -201,13 +193,15 @@ const TOP_GUIDES_CONTENT_UPGRADE = '2026-12-15T19:04:07+05:00'
  * time from `date`.
  */
 const HERO_CALCULATOR_AND_YARN_GUIDE = '2026-12-15T18:49:38+05:00'
+/** /about names the five product lines with a page of their own, EN and RU (owner, 23 Dec 2026). */
+const LINE_PAGES_SENTENCE = '2026-12-23T09:20:45+05:00'
 /*
  * The words' fingerprints, as `bylines.test.ts` computes them. Filled from that test's failure
  * output the first time (the same way every date here is measured, never guessed); the test then
  * fails again if the words move without this moving.
  */
 const ABOUT_FACTORY_FINGERPRINTS = {
-  '/about': 'ea2e157bb078',
+  '/about': '6c07bf783325',
   '/inside-the-factory': '8cea49fa2a1d',
 } as const
 
@@ -545,10 +539,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/about': byline(
     AUTHORS.contentTeam,
     ABOUT_FACTORY_WORDS,
-    TRUST_AND_VERIFICATION,
+    LINE_PAGES_SENTENCE,
     ABOUT_FACTORY_FINGERPRINTS['/about'],
-    TRUST_AND_VERIFICATION,
-    '6d6d2fc3f3a7',
+    LINE_PAGES_SENTENCE,
+    '562fd63cfc7e',
   ),
   '/inside-the-factory': byline(
     AUTHORS.contentTeam,
