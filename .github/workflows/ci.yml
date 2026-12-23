@@ -2706,16 +2706,16 @@ jobs:
       # So the binary comes from the GitHub release, checked against a SHA-256 pinned here
       # (read 4 Nov from the release's checksums file, GitHub's asset digest and a local hash:
       # all three agree), and every Trivy step below says `skip-setup-trivy: 'true'`.
-      # 0.76.2, not the action's default 0.70.0 (0.76.1 until 29 Nov; the weekly check of 23 Nov found 0.76.2
+      # 0.77.0 since 23 Dec 2026, not the action's default 0.70.0 (0.76.2 before; 0.76.1 until 29 Nov; the weekly check of 23 Nov found 0.76.2
       # 18 days old; checksums read from the release's checksums file and matched by a local download).
       # security-scans.yml carries the SAME pins: apps/cms/src/toolVersions.test.ts fails if
       # the two drift, and scripts/check-tool-versions.mjs says weekly when a newer Trivy is out.
       # Never v0.69.4, the malicious release (.github/CLAUDE.md, CVE-2026-33634).
       - name: Install Trivy from its GitHub release (checksum pinned)
         env:
-          TRIVY_VERSION: 0.76.2
-          TRIVY_SHA256_X64: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
-          TRIVY_SHA256_ARM64: ab9d51f86e6a5fb936f605faff6b593ac51bc378fff4d3e8b9d58358b9c367c3
+          TRIVY_VERSION: 0.77.0
+          TRIVY_SHA256_X64: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+          TRIVY_SHA256_ARM64: fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595
         run: |
           set -euo pipefail
           case "$(uname -m)" in
