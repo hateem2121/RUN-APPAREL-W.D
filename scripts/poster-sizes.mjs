@@ -154,12 +154,18 @@ export const OWNER_EXCEPTIONS = [
    * 2026-12-10 (the files are not committed): the uploaded posters weigh 142,870–181,798 B,
    * 2.69–3.42× the Teamwear median of 53,096 B; a quality-45 re-encode came to 89–125 KB
    * (1.7–2.4×), so its heavier colours still flagged. The owner chose this ceiling over a softer
-   * print.
+   * print. Drawn from its 3D since 2026-12-23: 116,200–140,322 B, 2.19–2.64×.
    */
   {
     product: 'r-avn',
     maxRatio: 3.5,
     reason: 'owner chose a 3.5× ceiling on 2026-12-11: all-over brush-stroke print (2.69–3.42×)',
+  },
+  // Quality 40 only brought the two heaviest to 2.00–2.01×, by flattening the cloth.
+  {
+    product: 'r-kss',
+    maxRatio: 3,
+    reason: 'owner chose sharp posters on 2026-12-23: dense splatter print (1.80–2.80×)',
   },
 ]
 

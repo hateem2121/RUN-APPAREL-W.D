@@ -3108,5 +3108,30 @@
     "tool": "speller",
     "word": "коллекций",
     "reason": "Read in its sentence 2026-12-23 (owner approved the text that day): genitive plural of «коллекция» after «для лайфстайл-», correct as written; the speller reads the half after the hyphen alone (productCustomisation.ru.ts)."
+  },
+  {
+    "tool": "grammar",
+    "word": "спинкой-борцовкой",
+    "reason": "The racer back of a bra, the usual Russian retail word: «спинкой-борцовкой» on Kinetic Splatter Sports Bra, read in its sentence 2026-12-23 (owner approved the text that day)."
+  },
+  {
+    "tool": "grammar",
+    "word": "спинку-борцовку",
+    "reason": "The accusative of «спинка-борцовка» (racer back) on Kinetic Splatter Sports Bra, read in its sentence 2026-12-23 (owner approved the text that day)."
+  },
+  {
+    "tool": "grammar",
+    "word": "Спинка-борцовка",
+    "reason": "The feature line \"Racer back\" on Kinetic Splatter Sports Bra, read in its sentence 2026-12-23 (owner approved the text that day)."
+  },
+  {
+    "tool": "grammar",
+    "word": "влагоотводящий",
+    "reason": "Moisture-wicking, as the other forms of the word above: «влагоотводящий трикотаж» on Kinetic Splatter Sports Bra, read in its sentence 2026-12-23 (owner approved the text that day)."
+  },
+  {
+    "tool": "speller",
+    "word": "power knit",
+    "reason": "The fabric name as the English writes it: «трикотаж power knit» on Kinetic Splatter Sports Bra, read in its sentence 2026-12-23 (owner approved the text that day)."
   }
 ]

@@ -96,8 +96,9 @@ const client = createCmsClient({ base: API_BASE, key: API_KEY, apply: APPLY })
 // 16 -> 40 on 2026-09-28: the 24 garments processed on the owner's Mac (sections 17-40).
 // 40 -> 41 on 2026-10-08: Structure Polo Set (section 41), live as "3D coming soon".
 // 41 -> 48 on 2026-12-23: seven garments that were live with no copy (sections 42-48).
-// 48 -> 49 on 2026-12-23: Crystal Matrix Jacket (section 49), in the change that publishes it.
-const EXPECTED_PRODUCTS = 49
+// 48 -> 50 on 2026-12-23: Crystal Matrix Jacket and Kinetic Splatter Sports Bra (sections 49-50),
+// in the change that publishes them.
+const EXPECTED_PRODUCTS = 50
 const EXPECTED_STEPS = 4
 
 /** `| a | b | c |` -> ['a','b','c'], with escaped pipes preserved. */

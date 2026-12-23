@@ -1013,6 +1013,21 @@ intro and no steps. The Russian is in `apps/cms/src/lib/productCustomisation.ru.
 | 3 | ADD YOUR BRAND | Your logo is placed on the chest or the back, clear of the quilting lines. The decoration method is agreed at specification. |
 | 4 | SAMPLE, APPROVE, PRODUCE | You receive a development jacket to wear outdoors. We check the length, the quilting and the sleeves on a body, you approve the reference sample, and production is made to it. |
 
+## 50. KINETIC SPLATTER SPORTS BRA — `r-kss` (R-KSS)
+
+**Intro**
+
+> A women's sports bra with high-impact support, a splatter print and a racer back. We produce custom sports bras for activewear brands and private labels, to your specification. A first test order can be 50 pieces.
+
+**Steps**
+
+| # | Title | Body |
+|---|---|---|
+| 1 | START WHERE YOU ARE | A mood board, your size range, or a bra you want matched. Tell us the sport and the sizes first: the support depends on both. |
+| 2 | LOCK THE SPECIFICATION | We fix the 88% polyester / 12% spandex power knit at 220–260 GSM, the high-impact support, the racer back and the elastic band. |
+| 3 | ADD YOUR BRAND | Digital sublimation puts your artwork and colors into the fabric itself, so there is no raised print to crack or peel. Your own words can go on the band. |
+| 4 | SAMPLE, APPROVE, PRODUCE | A development bra is tested in movement across your sizes. We check the support, the straps and the band, you approve the reference sample, and production is made to it. |
+
 ---
 
 ## Garment fit values — owner-confirmed 2026-09-04

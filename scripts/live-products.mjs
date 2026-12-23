@@ -400,20 +400,25 @@ export const LIVE_PRODUCTS = [
     colourways: ['terracotta', 'burgundy', 'cream', 'olive', 'teal'],
     productCode: 'R-MPJ',
   },
-  // Live on its CLO renders until a usable re-export arrives: docs/CLO-EXPORT-CHECKLIST.md, item 9.
+  // Live on its CLO renders until 2026-12-23, when the re-export fitted under 4 GB.
   {
     slug: 'r-avn',
     colourway: 'black',
     colourways: ['black', 'ice-blue', 'white', 'navy', 'blush'],
     productCode: 'R-AVN',
-    modelComingSoon: true,
   },
-  // 2026-12-23, approved by the owner beside its CLO pictures.
+  // 2026-12-23, both approved by the owner beside their CLO pictures.
   {
     slug: 'r-cmj',
     colourway: 'maroon',
     colourways: ['maroon', 'terracotta', 'cream', 'olive', 'teal'],
     productCode: 'R-CMJ',
+  },
+  {
+    slug: 'r-kss',
+    colourway: 'tangerine',
+    colourways: ['tangerine', 'magenta', 'citron', 'plum', 'pebble'],
+    productCode: 'R-KSS',
   },
 ]
 
