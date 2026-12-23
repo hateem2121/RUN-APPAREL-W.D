@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Write a DRAFT garment's page text — its description and its feature list — from
+ * Write a garment's page text — its description and its feature list — from
  * scripts/catalogue-products.json, the file the whole catalogue was imported from.
  *
  * WHY (2026-12-10). The four garments launched that day carried their printed-catalogue text,
@@ -13,9 +13,11 @@
  * the record — and this script writes those two fields for the slugs named, and nothing else.
  *
  * WHAT IT REFUSES:
- *   - a PUBLISHED product. Its text is on a live page, and the Russian line beside each
- *     description (apps/cms/src/lib/productDescriptions.ru.ts) is matched to the English word
- *     for word, so changing a live description is its own deliberate step.
+ *   - a PUBLISHED product, unless `--published` is given. Its text is on a live page, and the
+ *     Russian line beside each description (apps/cms/src/lib/productDescriptions.ru.ts) is matched
+ *     to the English word for word, so changing a live description is its own deliberate step. Even
+ *     then the Russian line must translate exactly the words sent, and every feature must have its
+ *     note in both languages. Made for R-CVN and R-WSA on 2026-12-23.
  *   - a slug that is not in the dataset, or more than once in it.
  * It never sends `slug`, `productCode` or anything else (`slug` is printed on QR tags).
  * `performanceFeatures` is an array: a PATCH replaces it, which is what is meant here, and the
@@ -24,6 +26,7 @@
  * Usage (dry run unless --apply; the live CMS only with --production, like every script):
  *   node scripts/apply-product-text.mjs r-tt r-umj --production
  *   node scripts/apply-product-text.mjs r-tt r-umj --production --apply
+ *   node scripts/apply-product-text.mjs r-cvn r-wsa --published --production --apply
  */
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -34,13 +37,23 @@ import { productTextPlan, productTextReadBackProblems } from './live-garment-wri
 const here = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
 const APPLY = args.includes('--apply')
+const PUBLISHED = args.includes('--published')
 const slugs = args.filter((a) => !a.startsWith('--'))
 if (slugs.length === 0) {
-  console.error('usage: apply-product-text.mjs <slug> [<slug> …] [--production] [--apply]')
+  console.error(
+    'usage: apply-product-text.mjs <slug> [<slug> …] [--published] [--production] [--apply]',
+  )
   process.exit(2)
 }
 
 const dataset = JSON.parse(readFileSync(join(here, 'catalogue-products.json'), 'utf8')).products
+const { PRODUCT_DESCRIPTIONS_RU } = await import('../apps/cms/src/lib/productDescriptions.ru.ts')
+const { specNote } = await import('../packages/shared/src/specNotes.ts')
+const { FEATURE_NOTES_RU } = await import('../packages/shared/src/specNotes.ru.ts')
+const { noteKey } = await import('../packages/shared/src/specs.ts')
+// The Russian table itself: `specNoteRu` falls back to the English note, so it can never say no.
+const hasNote = (feature) =>
+  Boolean(specNote('performance', feature) && FEATURE_NOTES_RU[noteKey(feature)])
 const base = defaultCmsBase()
 const key = resolveCmsKey({ keychain: true, base })
 if (!key) throw new Error('CMS_API_KEY is required (or the Keychain entry, for the live CMS)')
@@ -55,7 +68,11 @@ for (const slug of slugs) {
     continue
   }
   const product = found.doc
-  const plan = productTextPlan(dataset, slug, product)
+  const plan = productTextPlan(dataset, slug, product, {
+    published: PUBLISHED,
+    translated: PRODUCT_DESCRIPTIONS_RU[slug]?.en,
+    hasNote,
+  })
   if ('refuse' in plan) {
     console.error(`✗ ${slug}: refusing — ${plan.refuse}`)
     failed++

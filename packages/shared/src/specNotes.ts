@@ -269,7 +269,7 @@ export const FEATURE_NOTES: Record<string, string> = {
   'adjustable sides': 'Sides that tighten, for a closer fit than a loose bib.',
   'lightweight 80–100 gsm build': 'A very light fabric, 80–100 grams per square meter.',
   'quick-dry lightweight fabric': 'A light fabric that dries fast.',
-  'contrast sleeve panels': 'Sleeves in a second color.',
+  'contrast collar and cuffs': 'The collar and cuffs in a second color.',
   '6-panel construction': 'Built from six panels for a shaped fit.',
   'cylindrical sleeve piping for airflow':
     'Rounded piping along the sleeves that moves air around the neck.',

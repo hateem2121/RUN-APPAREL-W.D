@@ -247,14 +247,28 @@ export function comingSoonRows(plan, productName) {
  * @param {Array<{ slug?: unknown, shortDescription?: unknown, performanceFeatures?: unknown }>} dataset
  * @param {string} slug
  * @param {{ status?: unknown, shortDescription?: unknown, performanceFeatures?: Array<{ feature?: unknown }> } | null} product
+ * @param {{ published?: boolean, translated?: string, hasNote?: (feature: string) => boolean }} [live] `published`: a live page was asked for by
+ *   name. `translated`: the English its Russian line translates (productDescriptions.ru.ts). They must
+ *   be the same words: 23 rows of the dataset were older than their live pages on 23 Dec 2026, and
+ *   each would have gone back live in English, its Russian gone with it. `hasNote`: whether the page
+ *   can explain a feature in both languages; an older spelling ("colour") loses its note.
  */
-export function productTextPlan(dataset, slug, product) {
+export function productTextPlan(dataset, slug, product, live = {}) {
   const rows = dataset.filter((p) => p.slug === slug)
   if (rows.length !== 1) return { refuse: `${rows.length} rows in catalogue-products.json` }
   if (!product) return { refuse: 'not in the CMS' }
-  if (product.status === 'published') return { refuse: 'it is published' }
   const want = rows[0]
   const text = String(want.shortDescription ?? '')
+  if (product.status === 'published') {
+    if (!live.published) return { refuse: 'it is published' }
+    if (live.translated !== text)
+      return {
+        refuse: 'its Russian line translates other English than this (productDescriptions.ru.ts)',
+      }
+    const bare = (want.performanceFeatures ?? []).filter((f) => !live.hasNote?.(String(f)))
+    if (bare.length > 0)
+      return { refuse: `no note in both languages for ${JSON.stringify(bare)} (specNotes.ts)` }
+  }
   const features = Array.isArray(want.performanceFeatures)
     ? want.performanceFeatures.map(String)
     : []
