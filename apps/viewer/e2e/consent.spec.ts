@@ -716,9 +716,8 @@ test.describe('the cookie choice on a garment page', () => {
     const tabKey = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
     const hidden: string[] = []
     let reachedCard = false
-    for (let stop = 0; stop < 55; stop += 1) {
-      await page.keyboard.press(tabKey)
-      const under = await page.evaluate(() => {
+    const readUnder = () =>
+      page.evaluate(() => {
         const el = document.activeElement
         const card = document.querySelector('.consent__card')
         const actionBar = document.querySelector('.action-bar')
@@ -742,6 +741,15 @@ test.describe('the cookie choice on a garment page', () => {
         }
         return null
       })
+    for (let stop = 0; stop < 55; stop += 1) {
+      await page.keyboard.press(tabKey)
+      let under = await readUnder()
+      // WebKit scrolls the focused control clear just AFTER the key press returns. Read at once, 12 of
+      // 29 CI runs caught it mid-scroll; 44 of 44 caught stops were clear 0.5 s later (23 Dec 2026).
+      for (let wait = 0; wait < 20 && /^(card|action-bar):/.test(under ?? ''); wait += 1) {
+        await page.waitForTimeout(50)
+        under = await readUnder()
+      }
       if (under === 'IN_CARD') reachedCard = true
       else if (under && under !== 'IN_ACTION_BAR') hidden.push(under)
     }
