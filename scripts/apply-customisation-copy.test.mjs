@@ -79,11 +79,22 @@ test('a write touches the named garments only, and only the two text fields', as
   )
 })
 
-test('a CMS that keeps other words in a step is a failure, not a success', async () => {
-  const { status } = await run(['--apply', '--only', 'r-avn'], (doc, patch) => ({
-    ...doc,
-    ...patch,
-    customisationSteps: patch.customisationSteps.map((s) => ({ ...s, body: 'old words' })),
-  }))
-  assert.equal(status, 1)
-})
+// The 4 Sep 2026 run lost ten of eleven intros behind a 200 and still reported success.
+for (const [fault, spoil] of [
+  ['drops the intro', (kept) => ({ ...kept, customisationIntro: null })],
+  ['drops the steps', (kept) => ({ ...kept, customisationSteps: [] })],
+  [
+    'keeps other words in a step',
+    (kept) => ({
+      ...kept,
+      customisationSteps: kept.customisationSteps.map((s) => ({ ...s, body: 'old words' })),
+    }),
+  ],
+]) {
+  test(`a CMS that ${fault} is a failure, not a success`, async () => {
+    const { status } = await run(['--apply', '--only', 'r-avn'], (doc, patch) =>
+      spoil({ ...doc, ...patch }),
+    )
+    assert.equal(status, 1)
+  })
+}
