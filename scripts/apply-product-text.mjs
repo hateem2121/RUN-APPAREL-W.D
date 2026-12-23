@@ -16,8 +16,8 @@
  *   - a PUBLISHED product, unless `--published` is given. Its text is on a live page, and the
  *     Russian line beside each description (apps/cms/src/lib/productDescriptions.ru.ts) is matched
  *     to the English word for word, so changing a live description is its own deliberate step. Even
- *     then the Russian line must translate exactly the words sent (first used 2026-12-23, R-CVN and
- *     R-WSA, after the release that carried their new Russian).
+ *     then the Russian line must translate exactly the words sent, and every feature must have its
+ *     note in both languages. Made for R-CVN and R-WSA on 2026-12-23.
  *   - a slug that is not in the dataset, or more than once in it.
  * It never sends `slug`, `productCode` or anything else (`slug` is printed on QR tags).
  * `performanceFeatures` is an array: a PATCH replaces it, which is what is meant here, and the
@@ -48,6 +48,10 @@ if (slugs.length === 0) {
 
 const dataset = JSON.parse(readFileSync(join(here, 'catalogue-products.json'), 'utf8')).products
 const { PRODUCT_DESCRIPTIONS_RU } = await import('../apps/cms/src/lib/productDescriptions.ru.ts')
+const { specNote } = await import('../packages/shared/src/specNotes.ts')
+const { specNoteRu } = await import('../packages/shared/src/specNotes.ru.ts')
+const hasNote = (feature) =>
+  Boolean(specNote('performance', feature) && specNoteRu('performance', feature))
 const base = defaultCmsBase()
 const key = resolveCmsKey({ keychain: true, base })
 if (!key) throw new Error('CMS_API_KEY is required (or the Keychain entry, for the live CMS)')
@@ -65,6 +69,7 @@ for (const slug of slugs) {
   const plan = productTextPlan(dataset, slug, product, {
     published: PUBLISHED,
     translated: PRODUCT_DESCRIPTIONS_RU[slug]?.en,
+    hasNote,
   })
   if ('refuse' in plan) {
     console.error(`✗ ${slug}: refusing — ${plan.refuse}`)

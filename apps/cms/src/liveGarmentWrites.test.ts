@@ -395,15 +395,23 @@ describe('productTextPlan and its read-back (apply-product-text.mjs, 2026-12-10)
     expect('refuse' in plan && plan.refuse).toContain(message)
   })
 
-  it('a live page needs asking for, and Russian that translates exactly these words', () => {
+  it('a live page needs asking for, its own Russian, and a note for every feature', () => {
     const live = { ...draft, status: 'published' }
-    const asked = (translated?: string) =>
-      productTextPlan([row], 'r-x', live, { published: true, translated })
+    const asked = (translated?: string, noted = ['Collar', 'Zip']) =>
+      productTextPlan([row], 'r-x', live, {
+        published: true,
+        translated,
+        hasNote: (feature) => noted.includes(feature),
+      })
     expect(asked(row.shortDescription)).toMatchObject({
       body: { shortDescription: row.shortDescription },
     })
     for (const other of [undefined, live.shortDescription])
       expect(asked(other)).toEqual({ refuse: expect.stringContaining('Russian line') })
+    // The same description with an older feature (R-IFS's "colour" in the file, 23 Dec 2026).
+    expect(asked(row.shortDescription, ['Collar'])).toEqual({
+      refuse: expect.stringContaining('["Zip"]'),
+    })
     expect(
       productTextPlan([row], 'r-x', live, { translated: row.shortDescription }),
       'not asked for',
