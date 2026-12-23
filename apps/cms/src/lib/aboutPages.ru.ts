@@ -61,6 +61,23 @@ export const ABOUT_PAGE_RU: Widen<typeof ABOUT_PAGE> = {
     ],
     close: '— и всё это по единому стандарту.',
   },
+  linePages: {
+    lead: 'У некоторых линий есть своя страница:',
+    links: [
+      {
+        name: 'форма для американского футбола',
+        href: '/custom-american-football-uniform-manufacturer',
+      },
+      {
+        name: 'легинсы и спортивные бюстгальтеры',
+        href: '/custom-leggings-and-sports-bra-manufacturer',
+      },
+      { name: 'худи и спортивные костюмы', href: '/custom-hoodie-and-tracksuit-manufacturer' },
+      { name: 'одежда с сублимацией', href: '/custom-sublimation-sportswear-manufacturer' },
+      { name: 'заказы малыми партиями', href: '/low-moq-sportswear-manufacturer' },
+    ],
+    close: '.',
+  },
   timeline: {
     label: '[ С 1889 ГОДА ДО НАШИХ ДНЕЙ ]',
     heading: 'Долгая дистанция.',
