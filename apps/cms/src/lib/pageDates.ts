@@ -108,9 +108,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // inquiry CTAs (`INQUIRY_CTAS` / `INQUIRY_CTAS_MERGED`, #732) and WCAG 2.2 SC 3.1.2 language
   // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`. Non-copy
   // `ProductsFilm` removed from the /products fingerprint without moving either date.
+  // 23 Dec 2026: the cards' "Add to quote" and the "Request a quote" button (owner).
   '/products': page(
-    '2026-12-22T21:22:21+05:00',
-    '57dcdfcdbd59',
+    '2026-12-23T09:16:35+05:00',
+    'd9ea0fc54f53',
     '2026-12-16T10:27:17+05:00',
     'e687846c09f7',
   ),

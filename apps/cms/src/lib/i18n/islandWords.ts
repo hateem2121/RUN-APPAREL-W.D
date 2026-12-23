@@ -96,4 +96,8 @@ export const RU_CARD_WORDS = {
   colours: (product: string) => `Расцветки ${product}`,
   show: (colour: string) => `Показать расцветку ${colour}`,
   ask: 'Запросить это изделие',
+  // The quote list on /ru/products (23 Dec 2026), in the form's own words («Изделия в запросе»).
+  pick: 'Добавить в запрос',
+  picked: 'В запросе',
+  request: (count: number) => `Запросить расчёт (${count})`,
 }

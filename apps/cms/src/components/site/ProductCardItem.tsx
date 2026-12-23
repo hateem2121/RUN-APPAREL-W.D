@@ -90,6 +90,7 @@ export function ProductCardItem({
         colours={product.colours}
         index={index}
         belowHero={belowHero}
+        quotable={catalogMeta !== undefined}
       >
         <div className="product-card__body">
           <Heading className="product-card__name" translate="no">

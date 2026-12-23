@@ -96,16 +96,11 @@ test('the arrow keys, Home and End move between the colours and choose each one'
     await expect(dots.nth(index)).toHaveAttribute('tabindex', '0')
     // Exactly one dot in the Tab order.
     await expect(card.locator('.card-gallery__dot[tabindex="0"]')).toHaveCount(1)
-    // The card's viewer and inquiry links both follow the chosen colour, as a press does.
+    // The card's viewer link and its "Add to quote" both follow the chosen colour, as a press does.
     const slug = await card.locator('.card-gallery__slide').nth(index).getAttribute('href')
     await expect(card.locator('.product-card__link')).toHaveAttribute('href', slug ?? '')
-    const parts = (slug ?? '').split('/').filter(Boolean)
-    const productSlug = parts[parts.length - 2] ?? ''
-    const colourSlug = parts[parts.length - 1] ?? ''
-    await expect(card.locator('.product-card__ask')).toHaveAttribute(
-      'href',
-      `/contact?garment=${encodeURIComponent(productSlug)}&colour=${encodeURIComponent(colourSlug)}#inquiry`,
-    )
+    const colour = (await dots.nth(index).getAttribute('aria-label'))?.replace('Show ', '') ?? ''
+    await expect(card.locator('.product-card__ask')).toContainText(colour)
   }
 
   await page.keyboard.press('ArrowRight')
