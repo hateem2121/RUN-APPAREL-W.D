@@ -238,7 +238,7 @@ describe('annotateGlbOverlays', () => {
       expect(biases(stack(), both)[1]).toBeUndefined()
     })
 
-    it('⚠️ does not take it off another print that shares the material and carries nothing', () => {
+    it('⚠️ does not take it off a print that shares the material and that the cloth crosses', () => {
       const shared = stack()
       const brush = shared.meshes[0]?.primitives[1]
       if (!brush) throw new Error('fixture drifted')
@@ -246,7 +246,7 @@ describe('annotateGlbOverlays', () => {
       const { bytes } = annotateGlbOverlays(buildGlb(shared), [
         print(0, 'number'),
         print(1, 'brush'),
-        print(3, 'brush'),
+        { ...print(3, 'brush'), supportAhead: 0.01 },
       ])
       const { materials, meshes } = parseJson(bytes)
       // The default colour, then colourway 2: both are shared, so both must be split.
@@ -261,6 +261,27 @@ describe('annotateGlbOverlays', () => {
       }
       expect(biasesOf(1)).toMatchObject([{ factor: 0 }, { factor: 0 }])
       expect(biasesOf(3)).toMatchObject([{ factor: -8 }, { factor: -8 }])
+    })
+
+    it('takes a print that shares the material along when that is safe, and splits nothing', () => {
+      // Athletic V-Neck Jersey: the sleeves share the body's brush print and went live this way.
+      // Splitting them off would give 749 px of pattern back at the armpits for nothing cleaned.
+      const shared = stack()
+      shared.meshes[0]?.primitives.push({ material: 1 })
+      const all = [print(0, 'number'), print(1, 'brush'), print(3, 'brush')]
+      const { bytes, result } = annotateGlbOverlays(buildGlb(shared), all)
+      expect(result.clones).toBe(0)
+      expect(parseJson(bytes).meshes[0]?.primitives[3]?.material).toBe(1)
+      expect(biases(shared, all)[1]).toEqual([0, -8])
+    })
+
+    it('counts only the prints it writes a record on, not the cloth that carries them', () => {
+      const cloth = {
+        ...print(2, 'cloth', 'OPAQUE'),
+        verdict: { overlay: false, confidence: 0, reason: 'UNDERNEATH' },
+      }
+      const all = [print(0, 'number'), print(1, 'brush'), cloth]
+      expect(annotateGlbOverlays(buildGlb(stack()), all).result.overlayPrimitives).toBe(2)
     })
 
     it('leaves a soft (BLEND) print alone: it was measured on cut-outs only', () => {

@@ -287,20 +287,35 @@ export function annotateGlbOverlays(
   // Flagged or not: with a print in front of it, the lower one often reads "underneath", as cloth
   // does, and a cut-out with no record gets the viewer's own -8/-8 (Core Slogan Oversize).
   // ⚠️ But where a print's own cloth crosses in front of it, the slope term is what hides the cloth:
-  // without it The Aggressor Uniform's "46" fills with holes. Measured on every live garment,
-  // 2026-12-23: 0.0% on the four the rule cleans, 0.4 to 9.1% on the three it damages.
-  const lower = new Map<GltfPrimitive, PrimitiveReading>()
-  for (const reading of alphaModes.includes('MASK') ? readings : []) {
-    const primitive = meshes[reading.meshIndex]?.primitives?.[reading.primitiveIndex]
-    if (!primitive || !carrying.has(primitive) || reading.supportAhead > 0) continue
-    if (isThreadOrHardwareName(reading.materialName)) continue
-    if (overrideFor(reading.materialName)?.force === 'skip') continue
-    lower.set(primitiveOf(reading), reading)
-  }
+  // without it The Aggressor Uniform's "46" fills with holes. Every live print of this kind was
+  // measured on 2026-12-23: the cloth is in front in 0.0% of samples on each one the rule cleans,
+  // and in 0.4 to 9.1% on each one it would damage.
+  const safe = (alphaModes.includes('MASK') ? readings : []).filter(
+    (reading) =>
+      reading.supportAhead === 0 &&
+      !isThreadOrHardwareName(reading.materialName) &&
+      overrideFor(reading.materialName)?.force !== 'skip',
+  )
+  const cutouts = (primitive: GltfPrimitive | undefined): number[] =>
+    primitive ? resolved(primitive).filter((i) => materials[i]?.alphaMode === 'MASK') : []
+  const rawPrimitive = (reading: PrimitiveReading): GltfPrimitive | undefined =>
+    meshes[reading.meshIndex]?.primitives?.[reading.primitiveIndex]
+  const carriers = safe.filter((reading) => {
+    const primitive = rawPrimitive(reading)
+    return !!primitive && carrying.has(primitive) && cutouts(primitive).length > 0
+  })
+  // A flagged print that shares a carrier's material goes along when that is safe for it too, so
+  // the material stays whole (the sleeves of the Athletic V-Neck Jersey).
+  const shared = new Set(carriers.flatMap((reading) => cutouts(rawPrimitive(reading))))
+  const sharers = chosen.filter(
+    (reading) =>
+      safe.includes(reading) && cutouts(rawPrimitive(reading)).some((index) => shared.has(index)),
+  )
+  const lower = new Map([...carriers, ...sharers].map((r) => [primitiveOf(r), r] as const))
 
   /** What a primitive needs from one of its materials. Only a cut-out loses the slope term. */
   const needOf = (primitive: GltfPrimitive, index: number): 'lower' | 'overlay' | 'none' => {
-    if (lower.has(primitive) && materials[index]?.alphaMode === 'MASK') return 'lower'
+    if (lower.has(primitive) && cutouts(primitive).includes(index)) return 'lower'
     return overlaySet.has(primitive) ? 'overlay' : 'none'
   }
 
@@ -346,7 +361,7 @@ export function annotateGlbOverlays(
     }
   const byMaterial = new Map<number, { reading: PrimitiveReading; need: string }>()
   for (const reading of [...chosen, ...lower.values()]) {
-    const primitive = meshes[reading.meshIndex]?.primitives?.[reading.primitiveIndex]
+    const primitive = rawPrimitive(reading)
     if (!primitive) continue
     for (const i of resolved(primitive)) {
       const need = needOf(primitive, i)

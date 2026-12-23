@@ -239,6 +239,10 @@ describe('measureOverlays — geometry, not names', () => {
       ?.setArray(new Float32Array(18).map((_, i) => (i % 3 === 1 ? 1 : 0)))
     expect(by(measureOverlays(dips), 'print')?.supportAhead).toBe(0.5)
 
+    // Wholly behind its cloth: nothing is behind it, so what covers it must count, not read "never".
+    const buried = scene({ y: 0.0001, name: 'cloth' }, { y: 0, name: 'print' })
+    expect(by(measureOverlays(buried), 'print')?.supportAhead).toBe(1)
+
     // Another PRINT in front is not the cloth: that is the case the slope term is dropped for.
     const stacked = scene(
       { y: 0, name: 'cloth' },

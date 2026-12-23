@@ -656,7 +656,8 @@ export function measureOverlays(document: Document): PrimitiveReading[] {
       supportPrimitive: top ? (meta[top[0]]?.materialName ?? null) : null,
       supportMeshIndex: top ? (meta[top[0]]?.meshIndex ?? null) : null,
       supportPrimitiveIndex: top ? (meta[top[0]]?.primitiveIndex ?? null) : null,
-      supportAhead: top ? (ahead.get(top[0]) ?? 0) / samples : 0,
+      // With nothing behind it, whatever covers it may be its cloth, so all of it counts.
+      supportAhead: samples ? (top ? (ahead.get(top[0]) ?? 0) : front) / samples : 0,
       verdict: classifyOverlay(metrics),
     })
   }
