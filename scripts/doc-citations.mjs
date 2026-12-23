@@ -63,7 +63,7 @@ export const ALLOWED_ABSENT = new Map([
   ],
   [
     'docs/ADR.md',
-    'cited in the PAST TENSE by docs/AI-TOOLING.md, which records that a hand-written ADR digest was added on 2026-08-01 and contradicted CLAUDE.md the same day — that is why the ADR store seeds from CLAUDE.md instead. The file was removed; the account of why is the point.',
+    'cited in the PAST TENSE by docs/AI-TOOLING.md, which records that a hand-written ADR digest was added on 2026-08-01 and contradicted CLAUDE.md the same day and was removed. docs/DESIGN.md cites it for the same lesson. The account of why is the point.',
   ],
   [
     '.github/workflows/artwork-real.yml',
@@ -135,7 +135,7 @@ export const ALLOWED_ABSENT = new Map([
   ],
   [
     '.claude/settings.local.json',
-    'gitignored per-machine agent config (.gitignore:66). docs/AI-TOOLING.md:335 says permissions "belong in" it and labels it "per machine, not committed" in the very code block beneath — the document states the reason for its own absence. Third of the three from 1723c3c. It outlived apps/viewer/dist by a few hours only because the machine that ran `pnpm test` had the file, which is the same asymmetry that entry records and the reason CI is the authority on this guard, not a local run.',
+    'gitignored per-machine agent config (.gitignore:66). docs/AI-TOOLING.md §4 lists it as not committed — the document states the reason for its own absence. Third of the three from 1723c3c. It outlived apps/viewer/dist by a few hours only because the machine that ran `pnpm test` had the file, which is the same asymmetry that entry records and the reason CI is the authority on this guard, not a local run.',
   ],
   // ── Removed from the PUBLIC repository and from its history, 2026-09-10 ────────
   // The repository went public on 2026-09-09. These audit reports listed weak spots in

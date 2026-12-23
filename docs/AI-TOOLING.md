@@ -13,14 +13,14 @@ depend on any of it.
 An audit on 2026-08-06 found **three** systems each behaving as though it were the
 project's memory, with no stated order between them. That is not a tidiness
 complaint: when two of them disagree, an agent picks one, and which one it picks is
-arbitrary. The order below is now the rule.
+arbitrary. The order below is now the rule. (One of the three, a code map's copy of
+`CLAUDE.md`, was removed on 2026-12-23: see §1.)
 
 | Rank | Store | What it is for | Who writes it |
 |---|---|---|---|
 | **1** | **`CLAUDE.md`** | **The authority.** Traps that have cost a session, and the reasoning behind them. If anything here conflicts with anything below, this wins. | Humans, deliberately |
 | 2 | `docs/` (`HARDENING-LOG`, `RUNBOOK`, `SESSION-*`, `DESIGN`, this file) | The long form behind `CLAUDE.md`'s one-liners. Never contradicts it. | Humans |
-| 3 | codebase-memory ADR store | A machine-readable **mirror of `CLAUDE.md`**, so graph queries return the same rules. Not a separate opinion — `scripts/index-ai.mjs` re-seeds it verbatim and re-reads to prove it landed. | `pnpm index:ai` |
-| 4 | The agent's own per-project memory dir, and any session-memory plugin | **Search over past sessions. Nothing more.** Useful for "did we try this already?" Never a source of truth about how the system behaves. | Agents, automatically |
+| 3 | The agent's own per-project memory dir, and any session-memory plugin | **Search over past sessions. Nothing more.** Useful for "did we try this already?" Never a source of truth about how the system behaves. | Agents, automatically |
 
 **There is currently no session-memory plugin installed, and that is deliberate.**
 `claude-mem` was tried and removed on 2026-08-06. It had produced **zero
@@ -32,318 +32,51 @@ of 354 jobs it could never process, retried every ~35 s, and occupied 444 MB.
 It was fixable: a `claude` binary exists inside the app bundle at
 `~/Library/Application Support/Claude-Work/claude-code/<version>/claude.app/Contents/MacOS/claude`,
 and `CLAUDE_CODE_PATH` in `~/.claude-mem/settings.json` would have pointed at it.
-Recorded so the option is known. It was removed anyway because rank 4 is the least
+Recorded so the option is known. It was removed anyway because rank 3 is the least
 load-bearing row in this table, and `docs/SESSION-*.md` already do that job by hand
 at rank 2. Full detail and the undo path:
 `~/.claude/backups/RESTORE-2026-08-06-tooling-plan.md`.
 
-**The rule for ranks 3 and 4: they are indexes, not authorities.** Anything an agent
+**The rule for rank 3: it is an index, not an authority.** Anything an agent
 reads there and intends to act on must be confirmed against `CLAUDE.md` or the code.
 A recalled note describes what was true when it was written; several things in this
 repo have been diagnosed wrongly and corrected later (the CSP cause on 2026-08-05,
 the `no-transform` claim), and the correction only ever lands in ranks 1–2.
 
 This is the same principle the repo already applies to derived documents: one
-maintained file, no second copy that gets to define anything. See the note in
-`scripts/index-ai.mjs`, and the header of `packages/ui/src/tokens.css`.
+maintained file, no second copy that gets to define anything. It was learned the hard way:
+a hand-written digest, `docs/ADR.md`, was added on 2026-08-01 and contradicted `CLAUDE.md`
+the same day. It still called the artwork issue undiagnosed and recommended
+`--keep-transparency`, which `CLAUDE.md` warned against, so it was deleted. The header of
+`packages/ui/src/tokens.css` applies the same rule to the design tokens.
 
 ---
 
-## 1. codebase-memory-mcp (code intelligence)
+## 1. Code map (codebase-memory-mcp): removed on 2026-12-23
 
-An MCP server that parses the repository with tree-sitter into a queryable graph
-of modules, functions and their call/usage edges. An agent can ask "where is
-variant validation done?" and get the answer without reading every file.
+This was a local program that read the repository into a graph of functions and calls, so
+an agent could ask "what uses this?" instead of searching. The owner chose to remove it on
+2026-12-23, because nothing used it and it did not beat plain search:
 
-**Registered in `.mcp.json` at the repo root**, so any agent that reads
-project-scoped MCP config (Claude Code, and others it auto-detects) picks it up
-on open.
+- **Zero calls.** Two separate counts of the chat logs from 4 to 23 December found none,
+  and no instruction file told an agent to use it.
+- **It lost its test.** On 10 merged pull requests (62 changed code files), it found 8 of
+  the files from the descriptions and plain search found 16. It won 3 of the 10; the bar
+  was 7. For files linked to one changed file it found 69 of 299, plain search 58.
+- **It cost 319 MB for the program and 259 MB for its index**, plus a helper process in
+  every session.
 
-```jsonc
-// .mcp.json
-{
-  "mcpServers": {
-    "codebase-memory": {
-      "command": "codebase-memory-mcp",
-      "args": []
-    }
-  }
-}
-```
+It also kept a copy of `CLAUDE.md`. On the day of removal that copy was the text of
+2026-09-26, almost three months old. All three stored copies matched a committed version of
+`CLAUDE.md` exactly, so nothing was lost with them.
 
-### One-time install (required)
+**Do not add it back, or a similar code map, without a new test that beats plain search.**
+The owner was offered CodeGraph the same day and said not now. The setup, tuning and
+measurements are in this file's git history, before 2026-12-23.
 
-`.mcp.json` invokes the binary by name, so it must be on your `PATH`. Install it
-once per machine, at the pinned version:
+---
 
-```bash
-npm install -g codebase-memory-mcp@0.12.1 --allow-scripts=codebase-memory-mcp
-codebase-memory-mcp --version   # expect: codebase-memory-mcp 0.12.1
-codebase-memory-mcp daemon start   # optional, recommended: see "Verified behaviour"
-```
-
-Upstream also ships a one-line installer that fetches the same pinned binary
-straight from GitHub Releases into `~/.local/bin` (SHA-256 verified), skipping
-the npm wrapper — equivalent for our purposes, since `.mcp.json` only needs the
-binary on `PATH`:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/DeusData/codebase-memory-mcp/main/install.sh | bash
-```
-
-**This is a ~335 MB download** (0.12.1, darwin-arm64: 334,786,400 bytes). The npm
-package is a thin wrapper whose `postinstall` pulls a platform-specific static binary
-from GitHub Releases, and on a cold cache that takes minutes, not seconds. npm 12
-blocks install scripts, with only a warning, unless the package is named in
-`--allow-scripts` (npm's `npm-install.md`, read 2026-11-20), and without the
-`postinstall` there is no binary.
-
-That size is exactly why the config does **not** use `npx -y codebase-memory-mcp`,
-which would otherwise be the zero-setup option: `npx` re-materializes the package
-when its cache is cold, so the download would run *during MCP server startup* and
-blow past the agent's init timeout. The server would look broken rather than slow.
-A one-time explicit install is the honest trade — the failure mode becomes a clear
-`command not found` instead of a silent hang.
-
-If the server fails to start, check `codebase-memory-mcp --version` first; a
-missing global install is the likeliest cause.
-
-Restart your agent after installing — project MCP config is read at startup, so
-editing `.mcp.json` in a running session does not register the server.
-
-### Indexing
-
-The index is **not** built automatically and is **not** committed — it lives in
-`~/.cache/codebase-memory-mcp` on each machine. Build it once per clone:
-
-```bash
-pnpm index:ai
-```
-
-That wraps `index_repository` **and** re-seeds the ADR store from `CLAUDE.md`,
-which is the only combination that leaves the index in a correct state — see the
-two traps below. After editing `.cbmignore`, use the cold path instead:
-
-```bash
-pnpm index:ai --cold
-```
-
-This repository indexes in ~0.4 s. Node/edge counts, each measured on the tree of
-the day: **1,810 / 3,141 (2026-08-06)**, 1,446 / ~2,550 (2026-08-01, after PRs
-#14/#15), 1,536 / 2,306 (2026-07-27, a smaller tree). The graph tracks the repo, so
-treat these as a growth curve rather than a target — what matters is that a re-index
-does not *shrink* it unexpectedly. The project name derives from the path —
-`Users-hateemjamshaid-Sites-Model-Viewer-main` on the owner's laptop, something else
-elsewhere; `pnpm index:ai` resolves it automatically, and `cli list_projects` prints
-it. Every query tool needs it as `--project`.
-
-Re-run after large refactors. `cli detect_changes` reports drift, and a stale
-index is the main failure mode worth knowing about: it answers confidently from
-the old structure. When in doubt, re-index — it costs a second.
-
-If you index by hand, know the two traps `pnpm index:ai` exists to absorb:
-
-⚠️ **Re-indexing an existing project is incremental**, and does *not* re-apply
-ignore rules to files that haven't changed. Edit `.cbmignore` and a plain re-index
-will report success and change nothing. You must `delete_project` first — that is
-what `--cold` does.
-
-⚠️ **The ADR store is scoped to the indexed commit.** Measured 2026-08-01 in an
-isolated throwaway repo, three trials each:
-
-| What you do | ADR |
-|---|---|
-| Re-index with HEAD unchanged | **survives** |
-| Commit (HEAD moves), then re-index | **wiped** |
-| `delete_project`, then re-index | **wiped** |
-
-Since you normally re-index *because* the code changed, in practice it is gone
-almost every time you would care. `CLAUDE.md` is the durable copy; `pnpm index:ai`
-re-seeds from it and fails loudly if the read-back comes up empty.
-
-Use the installed binary, **not** `npx` — for the same reason `.mcp.json` doesn't
-(see above): `npx` re-materializes ~335 MB on a cold cache.
-
-### Useful calls
-
-| Tool | What it answers |
-|---|---|
-| `search_graph --project P --query "..."` | Ranked symbols matching a concept |
-| `search_code --project P --pattern "..."` | Literal pattern, with file + line hits |
-| `get_architecture --project P` | High-level module/dependency overview |
-| `trace_path --project P` | Call path between two symbols |
-| `detect_changes --project P` | What drifted since the last index |
-| `index_status --project P` | Freshness and node/edge counts |
-| `manage_adr --project P --mode get` | The recorded architecture decisions |
-
-Note the arguments are `repo_path` / `pattern` / `project` — passing `path` or
-omitting `project` fails with a validation error, not a useful message.
-
-Two caveats about what the graph will and won't answer:
-
-- **`search_graph` can't see config files.** Its BM25 mode filters out
-  File/Folder/Module/Variable labels, and config keys are Variables — so the
-  `wrangler.jsonc` bindings are indexed but not *searchable*. Reach them
-  structurally instead:
-  `query_graph --query "MATCH (v:Variable) WHERE v.file_path CONTAINS 'wrangler' RETURN v.file_path, v.name"`
-- **The `Route` list is not an API inventory — it contains none of our endpoints.**
-  Traced file-by-file, re-checked 2026-08-01 after PRs #14/#15. All 17:
-
-  | Origin | Count | Examples |
-  |---|---|---|
-  | Test-file string literals | 8 | `/a/b/c`, `/N001/Navy` (`slugs.test.ts`); `/media/x.webp`, `/media/n001.glb` (`projectViewer.test.ts`) |
-  | A literal in normal source | 1 | `/n001/navy` in `packages/shared/src/slugs.ts` |
-  | **Outbound** calls to the CMS API | 6 | `/api/media`, `/api/products/:id`, `/api/raw-uploads` — made *by* `apps/shrink`, not served here |
-  | Infra URLs in CI YAML | 2 | `.github/workflows/{ci,uptime}.yml` |
-
-  **Zero** of the five endpoints this app actually defines
-  (`apps/cms/src/endpoints/{events,health,pipelinePlan,projectViewer,publicViewer}.ts`)
-  appear. Most Route nodes carry an empty `file_path`, so they cannot even be
-  attributed from the graph. Upstream extraction behaviour; no config fixes it.
-  Read `apps/cms/src/endpoints/` for the real list.
-
-### Index tuning
-
-Two committed config files shape what gets indexed. Both were added 2026-08-01
-after measuring what the default index actually contained.
-
-**`.cbmignore`** (gitignore syntax) excludes `apps/cms/src/migrations/*.json`. Those
-six `payload migrate:create` schema snapshots generate **1,252 nodes** of pure
-generated-schema noise. Re-measured 2026-08-01 on the post-merge tree by indexing it
-twice: **2,698 nodes without it, 1,446 with — a 46% reduction**, and 1,255 of the
-1,633 Variable nodes were migration JSON. (The 1,252-node saving has held constant
-across every measurement; the percentage only moves as the rest of the repo grows.)
-
-Excluding them costs nothing. Verified repo-wide: **no file references any of the six
-`.json` snapshots** (`migrations/index.ts` imports only the `.ts` modules), so not a
-single edge is lost. The migration *logic* lives in those `.ts` files and stays fully
-indexed. Removing the snapshots also fixed a bookkeeping quirk where the `.ts`
-migrations had no File node of their own.
-
-Note `.cbmignore` can only **narrow**, never re-include: a `!negation` for a file
-that `.gitignore` already excludes does **not** bring it back (tested 2026-08-01).
-
-**Do not delete `.cbmignore` to "index more".** It halves the graph without losing
-a single edge of value. If you do change it, re-index with `pnpm index:ai --cold` —
-an incremental run will not re-apply the rules and the edit will appear to do nothing.
-
-**`.codebase-memory.json`** maps `.jsonc` → `json`, which is the only reason the
-three `wrangler.jsonc` files and `wrangler.migrate.jsonc` — the D1/R2 bindings,
-routes, custom domains and the `workers_dev` cutover state — are visible at all.
-
-What remains deliberately unindexed: `package.json`, `tsconfig.json`,
-`package-lock.json` and `yarn.lock` are skipped **by name**, so no config can pull
-them in. Proven 2026-08-01 by indexing a throwaway repo containing six
-byte-identical JSON files differing only in filename: `aacontrol.json` and
-`zzcontrol.json` were indexed, the four above were not. `.gitignore`/`.dockerignore`
-and the binary `studio-soft.hdr` are also absent. None of this is worth working around.
-
-### Architecture decisions (ADR)
-
-The server stores a per-project ADR document, readable with `manage_adr --mode get`.
-`pnpm index:ai` seeds it from **`CLAUDE.md`**, so an agent whose client surfaces
-`manage_adr` starts with the same brief a human is told to read first.
-
-**`CLAUDE.md` is the source of truth.** Edit there. The copy inside the index is
-disposable — it is scoped to the indexed commit and is lost as soon as HEAD moves
-(see the table above), which is why `scripts/index-ai.mjs` re-seeds it as part of the
-same command and verifies the read-back rather than trusting the write.
-
-It seeds from `CLAUDE.md` rather than a purpose-written summary because that was
-tried and failed. A hand-written `docs/ADR.md` digest of `docs/HARDENING-LOG.md` and
-`docs/RAW-UPLOAD-PIPELINE.md` was added on 2026-08-01 and contradicted `CLAUDE.md`
-the same day: it still described the artwork issue as undiagnosed and recommended
-`--keep-transparency`, which `CLAUDE.md` warns against. A derived summary drifts from
-the moment it is written. It was deleted; one maintained file, no second copy.
-
-### Scope note
-
-This is a **small** repository (~14.6k lines across 122 TypeScript files), and an
-agent can read it directly without help. The graph earns its keep mainly on
-impact analysis ("what touches `buildVariantId`?") rather than on context saving.
-Keep an eye on whether it actually gets used. To remove it: delete `.mcp.json`,
-`.cbmignore`, `.codebase-memory.json`, `scripts/index-ai.mjs` and the `index:ai`
-script from `package.json`, then `npm uninstall -g codebase-memory-mcp` and
-`rm -rf ~/.cache/codebase-memory-mcp` to reclaim the ~335 MB binary (0.12.1: 334,786,400 bytes) and the index. Run
-`codebase-memory-mcp daemon stop` first if the helper is running.
-Nothing else in the repo depends on any of it.
-
-### Verified behaviour
-
-**Re-measured on 0.12.1, 2026-11-20** (owner-approved upgrade from 0.11.0), on the
-`cbm-0-12-1` worktree at `eef393e0`, same tree for both builds, Apple-silicon Mac:
-
-| | 0.11.0 | 0.12.1 | 0.12.1 + `daemon start` |
-| --- | --- | --- | --- |
-| tools at startup (stdio handshake) | 17 | **17** (same names) | — |
-| full index (`pnpm index:ai --cold`) | 11.0 s, 16,586 nodes / 61,919 edges | 11.3 s, 16,687 / 65,062 | — |
-| incremental index (`pnpm index:ai`) | — | 6.5 s | 2.5 s |
-| one `cli search_graph` | — | 2.0 s | 0.5 s |
-
-- The tree has roughly doubled since September, which is why the 0.11.0 column no longer
-  matches the table below: compare builds only within one table.
-- The +3,143 edges are 0.12's documentation layer and new edge classes. On this tree:
-  `MENTIONS` 1,272 (doc section → the code it names), `SPAWNS` 66 (program launches,
-  which 0.11 guessed as `CALLS`), `DIAGRAM_ARROW` 41 (Mermaid and other diagrams in
-  Markdown). The 27 edge types, counted with one `query_graph`, add up to 65,062.
-- **The raw-JSON `cli` argument is deprecated in 0.12.** Passing raw JSON positionally
-  prints "passing raw JSON to 'cli <tool>' is deprecated and will be removed in a future
-  release" to stderr. `scripts/index-ai.mjs` now passes each tool's JSON payload through
-  `--args-file` (with a temporary directory cleaned up after every call), so it no longer
-  sends deprecated raw JSON arguments or blocks future `PINNED_VERSION` bumps.
-- 0.12 replaces the graph UI on port 9749 with "CBM Lens" (loopback only). The daemon
-  measured ~9 MB of memory and 0.7% CPU just after indexing, listening on
-  `127.0.0.1:9749` only.
-- **One install at a time.** A daemon of another build refuses the new binary outright
-  ("a conflicting CBM process is active"), and `daemon stop` refuses while any open
-  agent session still uses it. Close every session in this repo before upgrading.
-
-**Measured on 0.11.0, 2026-09-26** (owner-approved upgrade from 0.9.0), on the
-`upgrades` worktree, same tree for both builds:
-
-| | 0.9.0 | 0.11.0 | 0.11.0 + `daemon start` |
-| --- | --- | --- | --- |
-| tools at startup (stdio handshake) | 8 | **17** | 17 |
-| full index (`pnpm index:ai --cold`) | 1.5 s, 7,975 nodes / 18,088 edges | 28.4 s, 8,004 / 22,840 | — |
-| incremental index (`pnpm index:ai`) | — | 19.2 s | 8.6 s |
-| one `cli search_graph` | — | 4.2 s | 1.7 s |
-
-- Protocol `2025-06-18`, `capabilities.tools.listChanged: false`. The 17: the 8 below
-  plus `get_file_outline`, `compare_graphs`, `list_projects`, `delete_project`,
-  `index_status`, `check_index_coverage`, `detect_changes`, `manage_adr`, `ingest_traces`.
-- The extra edges are 0.10.0's new `CALL_REFERENCE` class. Upstream says warm re-index
-  is "still slower than v0.9.0-era"; the table agrees.
-- ⚠️ **The `cli` contract changed**: one JSON argument object instead of `--key value`
-  flags, and text output unless `--json` plus `format: 'json'` — see `cli()` in
-  `scripts/index-ai.mjs`, which the 0.9 version of would have failed on every call.
-- **The daemon** (`codebase-memory-mcp daemon start|stop|status`) is optional and
-  **permanent** once started — it survives session ends until stopped or the Mac
-  restarts. Measured: ~12 MB of memory, 0.4% CPU; it also serves a local graph UI on
-  port 9749. It sends nothing anywhere and spends no model tokens: it only cuts each
-  command's startup cost. Owner chose to run it (2026-09-26).
-
-The 0.9.0 measurements below are kept as the history of how the index was tuned.
-Checked against this repo on 2026-07-27 and re-verified 2026-08-01, so the claims
-here are measured rather than quoted from upstream:
-
-- MCP handshake over stdio succeeds; server reports `codebase-memory-mcp 0.9.0`,
-  protocol `2024-11-05`
-- **8 tools are exposed at startup** — `index_repository`, `search_graph`,
-  `search_code`, `query_graph`, `trace_path`, `get_code_snippet`,
-  `get_architecture`, `get_graph_schema`. Upstream advertises 14–15; the rest
-  (`list_projects`, `index_status`, `detect_changes`, `manage_adr`, …) are
-  available through the `cli` subcommand but are not in the startup tool list.
-  Re-verified 2026-07-27: the server reports `capabilities.tools.listChanged:
-  false` and the list is still 8 on a second `tools/list` after settling, so it
-  never expands. Some agent clients wrap the `cli` subcommand and *surface* the
-  extra tools anyway — if your client shows ~14, that is the client, not this
-  registration, and the 8 above is still what `.mcp.json` yields.
-  **Re-confirmed 2026-08-01 by a direct stdio handshake: still exactly 8**, while
-  Claude Code's tool list showed 14 — the wrapping described above, as predicted
-- Full index of this repo: **~0.4s**, 1,446 nodes / ~2,550 edges (2026-08-01, after
-  the index tuning above and PRs #14/#15; it was 2,698 / 3,943 without `.cbmignore`,
-  and 1,536 / 2,306 when first measured on 2026-07-27 on a smaller tree)
-- Warm query: **~0.07s**
+## Running the checks on this machine
 
 ### Full-suite verification, 2026-08-01
 
@@ -363,7 +96,6 @@ globally.
 | `audit-ci` | ✅ passed (2 high advisories, allowlisted in `audit-ci.jsonc`) |
 | `lhci autorun` | ✅ all assertions passed |
 | gitleaks | ✅ no leaks, 81 commits (run via the official Docker image) |
-| `index:ai` / `--cold` | ✅ both, through pnpm |
 
 Run `pnpm install --frozen-lockfile` after any merge that moves `pnpm-lock.yaml` —
 otherwise new deps are missing and the failure looks like a code error. It is exempt
@@ -390,68 +122,6 @@ bare `vitest run` (and IDE Vitest integrations) still broken.
 
 Still worth doing: **use Node 26 locally**, matching CI (and the Active LTS from
 2026-10-28).
-
-### Hardening — where `CBM_ALLOWED_ROOT` lives
-
-`CBM_ALLOWED_ROOT=<absolute path>` restricts what the indexer is allowed to read.
-It is not in `.mcp.json` because the value is machine-specific.
-
-Since 2026-08-06 it belongs in **`.claude/settings.local.json`**, which is
-gitignored, so each machine sets its own. It cannot go in the shared
-`.claude/settings.json`: an absolute path is not portable, and settings files do
-**not** expand `${CLAUDE_PROJECT_DIR}` — or any variable — inside the `env` block
-(checked against the Claude Code settings reference on 2026-08-06; the expansion
-exists for *hook commands*, which is why the guard hook below can be shared and
-this cannot).
-
-```jsonc
-// .claude/settings.local.json — per machine, not committed
-{ "env": { "CBM_ALLOWED_ROOT": "/absolute/path/to/this/repo" } }
-```
-
-### Upgrading
-
-**Pinned at `0.12.1`** (published 2026-10-16; upgraded 2026-11-20 from 0.11.0). Before
-bumping again, read every release's notes between the two. 0.12.0 (2026-10-15) moved
-the index format from 1 to 2 (one full rebuild, ADRs carried over), listed breaking
-changes that are all outside this TypeScript repo (C macro and field names, Java/C#/Rust
-fields, Windows `search_code`, stricter Cypher `SKIP`/`LIMIT`) apart from the edge-set
-changes counted above, and deprecated the raw-JSON `cli` argument. Its npm package
-could not install on any platform; 0.12.1 fixed that and changed image identities (one
-more rebuild). Earlier: 0.11.0 (2026-09-15; upgraded 2026-09-26 from 0.9.0, the stable
-release since 2026-07-08). 0.10.0 added the daemon and a 43-client installer (the npm
-`postinstall` only downloads and checksum-verifies the binary; the installer is the
-separate `codebase-memory-mcp install` command, not run here), and 0.11.0 rebuilt the
-index format once (ADRs preserved) and changed the `cli` output contract.
-
-**`.mcp.json` cannot pin the version.** That file invokes the binary by bare name
-(`"args": []`), so whatever is on your `PATH` is what runs — for the MCP server and
-for `pnpm index:ai` alike. A later `npm install -g codebase-memory-mcp` would
-silently move the whole project to a new build, and the first symptom is a graph
-that answers differently. Dependabot does not watch any of this.
-
-**Since 2026-08-06 the pin is enforced in `scripts/index-ai.mjs`** instead, by a
-`PINNED_VERSION` constant asserted against `codebase-memory-mcp --version` before
-anything is indexed. A mismatch refuses to run and names both directions of the
-fix. It is checked first, and deliberately: the failure it guards against is
-silent, so it has to present as a message rather than as a subtly different answer
-three questions later.
-
-That is a *local* guard, not a global one — it cannot stop the MCP server itself
-from starting on a different build, because nothing in the MCP protocol lets a
-project demand a version. It does mean the mismatch is caught the next time anyone
-re-indexes, which in practice is the same session.
-
-To bump: change `PINNED_VERSION`, run `pnpm index:ai --cold`, and re-measure the
-node/edge counts above in the same commit — they are claims about a specific build.
-
-**Since 2026-10-03 the owner's Mac reminds instead of updating** (owner decision, when
-everything else was set to update itself — §6). Its weekly script prints a reminder and
-shows a notification when a newer release is out, and a session bumps it on purpose, as
-above. Install with `npm install -g codebase-memory-mcp@<version>
---allow-scripts=codebase-memory-mcp`: npm now blocks install scripts by default, and this
-package's `postinstall` is what downloads and checksum-verifies the binary, so without the
-flag the update leaves the server with no program to run.
 
 ---
 
@@ -516,7 +186,7 @@ the cookbook is the reference for how to call it — not a thing to copy wholesa
 |---|---|---|
 | `launch.json` | yes | Dev-server definitions for viewer (5173) and cms (3000). Invokes pnpm via `npx --yes pnpm@12.15.0`, because pnpm is not necessarily on `PATH` — see the note under "Full-suite verification". |
 | `settings.json` | yes | Permission allowlist for read-only commands, the guard hooks below (each with `"onFailure": "block"`, see "The guards fail closed"), the Impeccable design plugin (`enabledPlugins` and `extraKnownMarketplaces`) — see "The Impeccable design plugin" below — and two of Anthropic's own plugins, see "Two Anthropic plugins". Its `env` block caps helper agents at the owner's rule (2026-12-03): `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` `2` (at most two running at once) and `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` `1` (a helper cannot start its own), both from Anthropic's environment-variables page (Claude Code 2.1.217+), and holds `ENABLE_CODE_SECURITY_REVIEW` at `0`. |
-| `settings.local.json` | **no** (gitignored) | `CBM_ALLOWED_ROOT`. Machine-specific; see above. |
+| `settings.local.json` | **no** (gitignored) | What only this machine needs: absolute paths, which `.mcp.json` servers it has approved, and its own plugins (§6). |
 | `hooks/guard-pipeline-input.mjs` | yes | The guard below. |
 | `skills/` | yes | Our own skills plus vendored third-party ones, each pinned to a commit. Provenance, licences, the reason for each, what was dropped and why, and a review date are in `.claude/skills/README.md`. |
 
@@ -748,7 +418,6 @@ setup, written down so a session can tell why something changed overnight.
 | MCP connectors started by npx, pipx or uvx | The newest release at each start (`@latest`; pipx reuses a download for up to 14 days) | `~/.claude.json` and the desktop app's `claude_desktop_config.json` |
 | Homebrew tools and apps | Daily at 11:00 | `brew autoupdate` (tap `domt4/autoupdate`) |
 | npm global tools, pipx apps, `uv` | Mondays at 11:30 | `~/Library/LaunchAgents/help.wear-run.weekly-tool-updates.plist`, which runs `~/.local/bin/weekly-tool-updates.sh` (log in `~/Library/Logs/`) |
-| codebase-memory-mcp | **A reminder only**; a session updates it (§1, "Upgrading") | the same weekly script |
 | Vendored agent skills | A pull request every Monday | `.github/workflows/refresh-skills.yml` |
 | Website, CMS, pipeline and shrink-container libraries, the shrink base image, GitHub Actions | Pull requests every Monday | `.github/dependabot.yml` |
 

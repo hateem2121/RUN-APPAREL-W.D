@@ -83,16 +83,13 @@ blob-report/
 .playwright-mcp/
 .lighthouseci/
 
-# codebase-memory-mcp index artifact (machine-local, rebuildable — see docs/AI-TOOLING.md)
-.codebase-memory/
-
 # Mimosa security-scanner plugin state: a per-session hook cache, machine-local and
 # rebuilt on demand. It rode one `git add -A` into a branch on 2026-11-08 — 5,007 files
 # of it — because nothing ignored it; this line is the fix.
 .mimosa/
 
-# Machine-local agent settings. Holds CBM_ALLOWED_ROOT, which is an ABSOLUTE path
-# and therefore cannot be shared — settings.json does not expand ${CLAUDE_PROJECT_DIR}
+# Machine-local agent settings. Holds ABSOLUTE paths, which cannot be shared:
+# settings.json does not expand ${CLAUDE_PROJECT_DIR}
 # (or any other variable) inside its `env` block, verified against the Claude Code
 # settings reference on 2026-08-06. The checked-in .claude/settings.json carries
 # everything that IS portable: the permission allowlist and the pipeline guard hook.

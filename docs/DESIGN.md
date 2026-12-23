@@ -17,8 +17,8 @@ It was **reconstructed from the code**, not from memory or intent. Every value
 below was read out of `tokens.css`, `base.css` and `page.css`; nothing here is a
 preference someone recalled. That direction matters and must not reverse: this
 repo has twice been bitten by a derived document drifting from the thing it
-describes (`docs/RAW-UPLOAD-PIPELINE.md` contradicted `CLAUDE.md` the same day it
-was written and was deleted; `scripts/index-ai.mjs` records the same lesson).
+describes (`docs/ADR.md` contradicted `CLAUDE.md` the same day it was written and was
+deleted; `docs/AI-TOOLING.md` tells that story).
 
 **So: `tokens.css` is the source of truth. This file is its prose index.** If the
 two disagree, the CSS is right and this file is stale. Change a token here only by
