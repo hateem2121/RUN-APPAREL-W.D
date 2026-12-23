@@ -165,7 +165,7 @@ export {
   CLIMATE_COMMITMENT,
 } from './standardsLogos.ts'
 export { specGroups } from './specs.ts'
-export type { SpecItem, SpecGroup } from './specs.ts'
+export type { SpecItem, SpecGroup, SpecGroupKey } from './specs.ts'
 export {
   FIBRE_NOTES,
   FIT_NOTES,
@@ -176,7 +176,15 @@ export {
 } from './specNotes.ts'
 export { specGroupsRu } from './specNotes.ru.ts'
 export {
-  translateFabricPartRu,
+  hasEnglishWords,
+  translateCustomisationIntroRu,
+  translateCustomisationStepRu,
+  translateFitRu,
+  translateGsmRu,
+  translatePerformanceFeatureRu,
+  translateSpecPartRu,
+} from './specs.ru.ts'
+export {
   translateFabricCompositionRu,
   panelsRu,
 } from './fabricComposition.ru.ts'

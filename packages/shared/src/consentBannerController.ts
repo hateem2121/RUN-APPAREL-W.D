@@ -300,8 +300,12 @@ export function createConsentBannerController(
     const reopen = (event: ConsentBannerEvent) => {
       if (!questionAvailable(storage(), nav)) return
       event.preventDefault?.()
+      const already = open
       returnTo = isFocusableElement(doc.activeElement) ? doc.activeElement : null
       setOpen(true)
+      // Already on the page, unasked: nothing reopens, so no `open` change brings the focus to it, and
+      // the "Cookies" link did nothing at all for a keyboard (live, 23 Dec 2026).
+      if (already && returnTo !== null) getCard()?.focus()
     }
     doc.addEventListener(CONSENT_OPEN_EVENT, reopen)
 

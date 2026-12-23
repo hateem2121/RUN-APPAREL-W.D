@@ -1,6 +1,7 @@
 import {
   COLOUR_FAMILIES,
   COLOUR_NAME_STYLES,
+  hasEnglishWords,
   type ViewerApiSuccess,
   type ViewerColourway,
   type ViewerMediaAsset,
@@ -14,7 +15,6 @@ import { COLOUR_NAMES_RU, translateColourNameRu } from './colourNames.ru'
 import type { OgCard } from './og-cards'
 import { MAX_DESCRIPTION, REWRITTEN_META, buildPreview } from './preview'
 import { PREVIEW_RU } from './preview.ru'
-import { hasEnglishWords } from './specs.ru'
 
 /**
  * The link-preview decisions, tested on plain objects.

@@ -9,8 +9,8 @@ import { russian } from './locale'
 
 /**
  * THE GARMENT PAGE'S OWN WORDS, IN ENGLISH AND RUSSIAN (owner, 2026-11-16: Russian garment pages at
- * `/ru/products/<product>/<colour>`, the page's words in Russian, the garment's CMS-typed text as
- * the team types it). The English is the page's text as it stood that day, moved here unchanged;
+ * `/ru/products/<product>/<colour>`, the page's words in Russian; since 23 Dec 2026 the garment's
+ * facts too, `packages/shared/src/specs.ru.ts`, and its name and colours as the team types them). The English is the page's text as it stood that day, moved here unchanged;
  * `words.test.ts` holds the two halves to the same keys.
  *
  * Russian notes. «Расцветка» is the trade's word for a colorway. A garment's and a colour's names

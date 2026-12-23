@@ -5,6 +5,7 @@ import { ABOUT_PORTRAITS, wholePhoto } from '../src/lib/factoryPhotos'
 import { RELATIONSHIP_RU } from '../src/lib/faqs.ru'
 import { PRELOADER_CEILING_MS, PRELOADER_FINISH_MS, PRELOADER_HOLD_MS } from '../src/lib/preloader'
 import { expect, test } from './offlineMedia'
+import { scriptsHaveRun } from './pageReady'
 
 /**
  * The about and factory pages (the about-factory build, 2026-10-09), in a real browser: what a
@@ -355,6 +356,8 @@ test.describe('the /about portraits (owner, 2026-11-05: whole, never cut)', () =
       // The year is decoration: the card above already says it, so screen readers skip it.
       const year = stage.locator('.photo-stage__year')
       await expect(year).toHaveAttribute('aria-hidden', 'true')
+      // Drawn, not only in the page: a rule out of order hid both from 14 to 23 Dec 2026, unseen here.
+      await expect(year).toBeVisible()
       // ONE year, never a range (owner, 2026-11-05: "only keep a single year, no –").
       await expect(year).toHaveText(portrait.shownYear)
       expect(await year.textContent()).toMatch(/^\d{4}$/)
@@ -378,6 +381,7 @@ test.describe('the /about portraits (owner, 2026-11-05: whole, never cut)', () =
     await img.scrollIntoViewIfNeeded()
     const box = await img.boundingBox()
     expect(box?.width).toBeCloseTo(390, 0)
+    await expect(page.locator('.photo-stage__year').first()).toBeHidden()
     // Its own shape, so nothing is cut and nothing is letterboxed.
     const photo = wholePhoto(ABOUT_PORTRAITS[0].slug)
     expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(photo.ratio[0] / photo.ratio[1], 1)
@@ -652,6 +656,27 @@ for (const path of ['/about', '/inside-the-factory']) {
   }
 }
 
+// The inspection table's last column was cut off on a phone, by 123px in Russian (live, 23 Dec 2026).
+for (const path of ['/inside-the-factory', '/ru/inside-the-factory']) {
+  test(`${path}: the inspection table is whole on a phone, each cell under its column's name`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(path)
+    const table = page.locator('.factory-verify__aql table')
+    expect(
+      await table.evaluate((el) => {
+        const box = el.parentElement as HTMLElement
+        return box.scrollWidth - box.clientWidth
+      }),
+    ).toBeLessThanOrEqual(0)
+    const cell = table.locator('td').first()
+    expect(await cell.evaluate((el) => getComputedStyle(el, '::before').content)).toContain(
+      (await cell.getAttribute('data-label')) ?? 'no label',
+    )
+  })
+}
+
 /**
  * The gallery's photo viewer. base-ui 1.8.0 sets no `aria-modal`, so the trap and the
  * hidden page are proved here, not assumed; and the page behind is proved still with the smooth
@@ -714,6 +739,19 @@ test.describe('the factory photo viewer', () => {
    * key's target was `factory-gallery__open`. Here the key is sent to that link on purpose, in every
    * engine, so the test does not depend on how fast focus arrives.
    */
+  test('its buttons answer a pointer, as the garment pages’ do', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto('/inside-the-factory')
+    await scriptsHaveRun(page)
+    await page.locator('.factory-gallery__open').first().click()
+    const button = page.locator('.photo-viewer__button').first()
+    const ground = () => button.evaluate((el) => getComputedStyle(el).backgroundColor)
+    await expect(button).toBeVisible()
+    const still = await ground()
+    await button.hover()
+    await expect.poll(ground).not.toBe(still)
+  })
+
   test('an arrow pressed before the viewer has focus still steps the photos', async ({ page }) => {
     await page.goto('/inside-the-factory')
     const count = await links(page).count()

@@ -71,3 +71,38 @@
     visibility: hidden;
   }
 }
+
+@keyframes ship-map-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ship-map-breathe {
+  from {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+@keyframes live-garment-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes live-garment-hint-in {
+  from {
+    opacity: 0;
+    translate: -50% 6px;
+  }
+}

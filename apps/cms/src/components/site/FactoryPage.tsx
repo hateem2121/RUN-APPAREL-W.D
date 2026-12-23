@@ -6,6 +6,7 @@ import { Breadcrumb } from './Breadcrumb'
 import { factoryPhoto } from './CompanyParts'
 import { FactoryFigure, FULL_COLUMN_SIZES, HALF_COLUMN_SIZES } from './FactoryFigure'
 import { FactoryPhotoViewer, type ViewerPhoto } from './FactoryPhotoViewer'
+import { GuideTable } from './GuideTable'
 import { JsonLd } from './JsonLd'
 import { Marquee } from './Marquee'
 import { PhotoHero } from './PhotoHero'
@@ -366,32 +367,23 @@ export function FactoryPage({
           <div className="factory-verify__aql">
             <h3 className="factory-verify__aql-heading">{page.verification.sampleAql.heading}</h3>
             <p className="factory-verify__aql-note">{page.verification.sampleAql.note}</p>
-            <div
-              className="factory-verify__table-wrap"
-              role="region"
-              aria-label={page.verification.sampleAql.heading}
-              // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroll area must take focus so a keyboard can scroll it (WCAG 2.1.1)
-              tabIndex={0}
-            >
-              <table className="factory-verify__table">
-                <thead>
-                  <tr>
-                    <th scope="col">{page.verification.sampleAql.columns.checkpoint}</th>
-                    <th scope="col">{page.verification.sampleAql.columns.standard}</th>
-                    <th scope="col">{page.verification.sampleAql.columns.outcome}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {page.verification.sampleAql.rows.map((row) => (
-                    <tr key={row.checkpoint}>
-                      <th scope="row">{row.checkpoint}</th>
-                      <td>{row.standard}</td>
-                      <td>{row.outcome}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {/* Stacked on a phone, as the guides' tables: its last column was cut off there. */}
+            <GuideTable
+              hideCaption
+              table={{
+                caption: page.verification.sampleAql.heading,
+                columns: [
+                  page.verification.sampleAql.columns.checkpoint,
+                  page.verification.sampleAql.columns.standard,
+                  page.verification.sampleAql.columns.outcome,
+                ],
+                rows: page.verification.sampleAql.rows.map((row) => [
+                  row.checkpoint,
+                  row.standard,
+                  row.outcome,
+                ]),
+              }}
+            />
           </div>
           <div className="site-actions">
             {page.verification.links.map((link) => (

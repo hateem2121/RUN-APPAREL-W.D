@@ -2285,6 +2285,36 @@
     "reason": "The acceptance number c of a sampling plan, a Latin symbol beside n, as ISO 2859 and ANSI Z1.4 write it."
   },
   {
+    "tool": "grammar",
+    "word": "Воротник-стойка",
+    "reason": "Read in its sentence 2026-12-23 (owner approved the text that day): capital form of «воротник-стойка», already listed (specs.ru.ts)."
+  },
+  {
+    "tool": "grammar",
+    "word": "лайфстайл-брендов",
+    "reason": "Read in its sentence 2026-12-23 (owner approved the text that day): «лайфстайл-» with a noun, as the «лайфстайл-» entry (productCustomisation.ru.ts)."
+  },
+  {
+    "tool": "grammar",
+    "word": "лайфстайл-коллекций",
+    "reason": "Read in its sentence 2026-12-23 (owner approved the text that day): «лайфстайл-» with a noun, as the «лайфстайл-» entry (productCustomisation.ru.ts)."
+  },
+  {
+    "tool": "grammar",
+    "word": "лонгсливы",
+    "reason": "Read in its sentence 2026-12-23 (owner approved the text that day): plural of «лонгслив», a long-sleeve tee, the trade's word (productCustomisation.ru.ts)."
+  },
+  {
+    "tool": "grammar",
+    "word": "Оверсайз-футболка",
+    "reason": "Read in its sentence 2026-12-23 (owner approved the text that day): singular of «Оверсайз-футболки», already listed (productCustomisation.ru.ts)."
+  },
+  {
+    "tool": "grammar",
+    "word": "референса",
+    "reason": "Read in its sentence 2026-12-23 (owner approved the text that day): genitive of «референс», the trade's word for a reference image, already listed in other forms (productCustomisation.ru.ts)."
+  },
+  {
     "tool": "speller",
     "word": "Авиакурьером",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
@@ -3068,5 +3098,10 @@
     "tool": "speller",
     "word": "ZPRJ",
     "reason": "A Latin name kept as the English writes it: a company, standard, certificate, file type or person."
+  },
+  {
+    "tool": "speller",
+    "word": "коллекций",
+    "reason": "Read in its sentence 2026-12-23 (owner approved the text that day): genitive plural of «коллекция» after «для лайфстайл-», correct as written; the speller reads the half after the hyphen alone (productCustomisation.ru.ts)."
   }
 ]

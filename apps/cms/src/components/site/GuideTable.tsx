@@ -48,8 +48,11 @@ export function isWideTable(table: Pick<SpecTableData, 'columns'>): boolean {
 export function GuideTable({
   table,
   renderCell,
+  hideCaption = false,
 }: {
   table: SpecTableData
+  /** Where a heading right above the table already shows the caption's words. */
+  hideCaption?: boolean
   renderCell?: (cell: string) => ReactNode
 }) {
   const stack = isWideTable(table)
@@ -58,7 +61,9 @@ export function GuideTable({
       className={stack ? 'guide-table guide-table--stack' : 'guide-table'}
       role={stack ? 'table' : undefined}
     >
-      <caption className="product-card__name">{table.caption}</caption>
+      <caption className={hideCaption ? 'visually-hidden' : 'product-card__name'}>
+        {table.caption}
+      </caption>
       <thead role={stack ? 'rowgroup' : undefined}>
         <tr role={stack ? 'row' : undefined}>
           {table.columns.map((column) => (

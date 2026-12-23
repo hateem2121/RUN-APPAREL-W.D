@@ -14,6 +14,12 @@ import {
   RU_GARMENT_PATH_PREFIX,
   ruPath,
   seeAllInCategoryLabel,
+  translateCustomisationIntroRu,
+  translateCustomisationStepRu,
+  translateFabricCompositionRu,
+  translateFitRu,
+  translateGsmRu,
+  translatePerformanceFeatureRu,
   type ViewerApiSuccess,
 } from '@run-apparel/shared'
 import { SITE_ORIGIN } from '../src/lib/siteLinks'
@@ -21,14 +27,6 @@ import { translateColourNameRu } from './colourNames.ru'
 import type { OgCard } from './og-cards'
 import { PREVIEW_RU } from './preview.ru'
 import { richTextParagraphs } from './richText'
-import {
-  translateCustomisationIntroRu,
-  translateCustomisationStepRu,
-  translateFabricCompositionRu,
-  translateFitRu,
-  translateGsmRu,
-  translatePerformanceFeatureRu,
-} from './specs.ru'
 
 /**
  * What a shared link should say, for one garment in one colourway.
@@ -444,8 +442,8 @@ function buildCrawlerBody(
   const selected = payload.selectedColourway
   const { origin, prefix, image } = context
   const onSite = prefix !== ''
-  // The Russian copy's own words, the app's (apps/viewer/src/lib/words.ts); the garment's CMS
-  // text stays as the team types it (owner, 2026-11-16).
+  // The Russian copy's own words, the app's (apps/viewer/src/lib/words.ts); the garment's
+  // facts come from the shared Russian tables, where they hold one (`specs.ru.ts`).
   const ru = context.lang === 'ru'
   const site = (enPath: string) => `${origin}${ru ? ruPath(enPath) : enPath}`
   const familyName = (category: string) => (ru ? (FAMILY_RU[category] ?? category) : category)

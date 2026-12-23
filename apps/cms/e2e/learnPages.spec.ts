@@ -202,6 +202,23 @@ test.describe('the glossary', () => {
     })
   }
 
+  test('/ru/glossary finds a word typed with «е» for «ё», and one typed with two spaces', async ({
+    page,
+  }) => {
+    await page.goto('/ru/glossary')
+    await scriptsHaveRun(page)
+    const search = page.locator('.glossary-filter__input')
+    const shown = page.locator('[data-glossary-term]:visible')
+    await search.fill('термобельё')
+    await expect.poll(() => shown.count()).toBeGreaterThan(0)
+    const found = await shown.count()
+    for (const typed of ['термобелье', ' Термобелье  ']) {
+      await search.fill('')
+      await search.fill(typed)
+      await expect(shown).toHaveCount(found)
+    }
+  })
+
   test('filtering /ru/glossary syncs Cyrillic letter links with visible matches', async ({
     page,
   }) => {

@@ -99,6 +99,7 @@ export const RU_CARD_WORDS = {
   // The quote list on /ru/products (23 Dec 2026), in the form's own words («Изделия в запросе»).
   pick: 'Добавить в запрос',
   picked: 'В запросе',
+  full: (count: number) => `В запросе уже ${count} изделий`,
   request: (count: number) => `Запросить расчёт (${count})`,
   none: 'В запросе ничего нет',
 }

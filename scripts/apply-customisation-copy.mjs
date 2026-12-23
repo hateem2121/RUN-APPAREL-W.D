@@ -28,15 +28,15 @@
  * success, which is the failure mode worth engineering against here.
  *
  * Usage:
- *   node scripts/apply-customisation-copy.mjs                 # dry run, prints a diff
+ *   node scripts/apply-customisation-copy.mjs                 # dry run, lists what the doc holds
  *   node scripts/apply-customisation-copy.mjs --only rxps     # dry run, one product
- *   node scripts/apply-customisation-copy.mjs --apply         # write every product
- *   node scripts/apply-customisation-copy.mjs --only rxps --apply
+ *   node scripts/apply-customisation-copy.mjs --only r-avn,r-tt --apply   # a write names its products
  *
  * Env:
  *   CMS_API_KEY   required for --apply. A Payload API key on a user with the
  *                 editor or admin role: `Authorization: users API-Key <key>`, the
- *                 same form scripts/import-catalogue-products.mjs already uses.
+ *                 same form scripts/import-catalogue-products.mjs already uses. Aimed at the live
+ *                 CMS with none set, it is read from this Mac's Keychain (cms-client.mjs).
  *   CMS_API_BASE  the CMS origin (default http://localhost:4174, this machine; add --production
  *                 for the live CMS, https://cms.wear-run.help).
  *
@@ -58,7 +58,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const DOC = path.join(HERE, '..', 'docs', 'CUSTOMISATION-COPY-2026-09-04.md')
 
 const API_BASE = defaultCmsBase()
-const API_KEY = resolveCmsKey()
+const API_KEY = resolveCmsKey({ keychain: true })
 
 // The copy and the API key both travel in every request below. The address is
 // operator-supplied, so an http:// value would put them on the wire in cleartext
@@ -70,7 +70,16 @@ exitIfBaseUnsafe(API_BASE)
 const args = process.argv.slice(2)
 const APPLY = args.includes('--apply')
 const onlyAt = args.indexOf('--only')
-const ONLY = onlyAt === -1 ? null : args[onlyAt + 1]
+const ONLY = onlyAt === -1 ? [] : (args[onlyAt + 1] ?? '').split(',').filter(Boolean)
+// This doc is older than the live text of the garments already done (rxps, r-sps), so a write names
+// its garments: without this, a forgotten name put the old English back on 41 of them, and their
+// Russian, shown only while the English matches, went with it (review of 23 Dec 2026).
+if (APPLY && ONLY.length === 0) {
+  console.error(
+    '--apply needs --only <slug>[,<slug>…]: this doc is not the live text of every garment.',
+  )
+  process.exit(2)
+}
 const client = createCmsClient({ base: API_BASE, key: API_KEY, apply: APPLY })
 
 /**
@@ -86,7 +95,8 @@ const client = createCmsClient({ base: API_BASE, key: API_KEY, apply: APPLY })
  */
 // 16 -> 40 on 2026-09-28: the 24 garments processed on the owner's Mac (sections 17-40).
 // 40 -> 41 on 2026-10-08: Structure Polo Set (section 41), live as "3D coming soon".
-const EXPECTED_PRODUCTS = 41
+// 41 -> 48 on 2026-12-23: seven garments that were live with no copy (sections 42-48).
+const EXPECTED_PRODUCTS = 48
 const EXPECTED_STEPS = 4
 
 /** `| a | b | c |` -> ['a','b','c'], with escaped pipes preserved. */
@@ -237,11 +247,12 @@ if (problems.length > 0) {
   process.exit(2)
 }
 
-const targets = ONLY ? parsed.filter((p) => p.slug === ONLY) : parsed
-if (targets.length === 0) {
-  console.error(`--only ${ONLY} matched none of: ${parsed.map((p) => p.slug).join(', ')}`)
+const unknown = ONLY.filter((slug) => !parsed.some((p) => p.slug === slug))
+if (unknown.length > 0) {
+  console.error(`--only: no ${unknown.join(', ')} among: ${parsed.map((p) => p.slug).join(', ')}`)
   process.exit(2)
 }
+const targets = ONLY.length > 0 ? parsed.filter((p) => ONLY.includes(p.slug)) : parsed
 
 console.log(
   `Parsed ${parsed.length} products, ${parsed.length * EXPECTED_STEPS} steps, ` +
@@ -315,6 +326,11 @@ for (const p of targets) {
       }
       if (storedSteps.length !== p.steps.length) {
         mismatches.push(`expected ${p.steps.length} steps, ${storedSteps.length} stored`)
+      }
+      for (const [i, step] of p.steps.entries()) {
+        const kept = storedSteps[i]
+        if (kept && (kept.title !== step.title || kept.body !== step.body))
+          mismatches.push(`step ${step.number} differs from the doc`)
       }
       if (patch.garmentFit && String(stored?.garmentFit || '').trim() !== patch.garmentFit) {
         mismatches.push(`fit did not persist (stored "${String(stored?.garmentFit || '')}")`)

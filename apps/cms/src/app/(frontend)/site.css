@@ -1756,15 +1756,7 @@ a.contact-block__value:active {
   opacity: 0;
 }
 
-@keyframes ship-map-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-
-  to {
-    stroke-dashoffset: 0;
-  }
-}
+/* @keyframes ship-map-draw lives in ./site-keyframes.css (imported at top). */
 
 .ship-map__pin::after {
   content: "";
@@ -1785,17 +1777,7 @@ a.contact-block__value:active {
   animation-delay: calc(var(--showpiece) * 0.5 + 13 * var(--stagger));
 }
 
-@keyframes ship-map-breathe {
-  from {
-    opacity: 0.9;
-    transform: scale(0.6);
-  }
-
-  to {
-    opacity: 0;
-    transform: scale(2.6);
-  }
-}
+/* @keyframes ship-map-breathe lives in ./site-keyframes.css (imported at top). */
 
 @media (prefers-reduced-motion: reduce) {
   .ship-map[data-seen] .ship-map__pin::after,
@@ -3794,8 +3776,8 @@ a.contact-block__value:active {
  * on it would follow the link as it did. A 24px target round a 14px dot: WCAG 2.2's minimum target
  * (2.5.8, Understanding page updated 2 November 2026), 4px apart. The micro-interactions: a dot grows
  * under the pointer, the ring slides to the chosen dot, a press sinks it, and a colour with no picture
- * is a dashed, unpressable ring. No `forced-color-adjust: none`: the site never forces its palette
- * over a visitor's high-contrast colours (`publicSite.test.ts`); the audit's section 8 owns that call.
+ * is a dashed, unpressable ring. In high contrast the painted dot alone keeps its colour, as the
+ * product cards' does (the forced-colors rule below; owner, 23 Dec 2026).
  */
 .family-card__colour {
   display: none;
@@ -3877,6 +3859,23 @@ a.contact-block__value:active {
 @media (hover: hover) and (pointer: fine) {
   .family-card__dot:hover:not(:disabled, [aria-pressed="true"])::before {
     scale: 1.25;
+  }
+}
+
+/* The product cards' dots' rule, for the same reason (products.css, `.card-gallery__dot`): every dot
+   was one system colour, and the clear outline of the other four was drawn as a ring too. */
+@media (forced-colors: active) {
+  .family-card__dot::before {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+  }
+
+  .family-card__dot:not([aria-pressed="true"])::before {
+    outline-style: none;
+  }
+
+  .family-card__dot[aria-pressed="true"]::before {
+    outline-color: Highlight;
   }
 }
 
@@ -5059,11 +5058,7 @@ a.contact-block__value:active {
   animation: live-garment-spin var(--slow) linear infinite;
 }
 
-@keyframes live-garment-spin {
-  to {
-    rotate: 360deg;
-  }
-}
+/* @keyframes live-garment-spin lives in ./site-keyframes.css (imported at top). */
 
 @media (prefers-reduced-motion: reduce) {
   .live-garment__spinner {
@@ -5109,12 +5104,7 @@ a.contact-block__value:active {
   flex: 0 0 auto;
 }
 
-@keyframes live-garment-hint-in {
-  from {
-    opacity: 0;
-    translate: -50% 6px;
-  }
-}
+/* @keyframes live-garment-hint-in lives in ./site-keyframes.css (imported at top). */
 
 /* Compact bottom-anchored pill for embedded 3D frames (LiveGarment). */
 .viewer-ctrl-pill--embedded {

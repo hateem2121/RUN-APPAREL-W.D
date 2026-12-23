@@ -5,6 +5,7 @@ import {
   type Locale,
   localeOf,
   type SpecGroup,
+  type SpecGroupKey,
   type TranslatedFabricText,
   type ViewerProduct,
   type WhatsAppContext,
@@ -14,8 +15,8 @@ import type { ViewerWords } from './words'
 /**
  * WHICH LANGUAGE THIS GARMENT PAGE SPEAKS (owner, 2026-11-16): `/ru/products/<product>/<colour>` is
  * the Russian copy of `/products/<product>/<colour>`. The page's own words follow the address; the
- * garment's CMS-typed text (name, description, colours, the customisation story) stays as the team
- * types it. Read from the address on every call: the address is the only truth, and a test can
+ * garment's name and colours stay as the team types them. Its facts, summary and build steps are
+ * Russian where an approved Russian text exists (owner, 23 Dec 2026). Read from the address on every call: the address is the only truth, and a test can
  * set it. A language change is always a full page load (the other language is another document).
  *
  * ⚠️ THE RUSSIAN WORDS ARE A SEPARATE CHUNK, LOADED BEFORE A RUSSIAN PAGE DRAWS (`main.tsx` →
@@ -45,8 +46,8 @@ export type RussianPack = {
   readonly productLineLabel: (path: string, english: string) => string
   /** The four spec groups with Russian headings and notes (`specNotes.ru.ts`). */
   readonly specGroups: (product: ViewerProduct) => SpecGroup[]
-  /** Translates a single fabric composition bullet into Russian (`fabricComposition.ru.ts`). */
-  readonly translateFabricPart: (part: string) => TranslatedFabricText
+  /** Translates one bullet of the garment's facts into Russian (`specs.ru.ts`). */
+  readonly translateSpecPart: (group: SpecGroupKey, part: string) => TranslatedFabricText
   /** Russian mailto link builder (`contact.ru.ts`). */
   readonly buildMailtoUrl: (email: string, ctx: EnquiryContext) => string
   /** Russian WhatsApp link builder (`contact.ru.ts`). */

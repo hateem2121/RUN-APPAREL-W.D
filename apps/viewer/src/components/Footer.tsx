@@ -242,7 +242,7 @@ export function Footer({
 
           <div className="footer-legal">
             <span translate="no">{settings.legalLine}</span>
-            <span>{settings.footerLine}</span>
+            <span lang={russian() ? 'en' : undefined}>{settings.footerLine}</span>
             {c.footerLinks.map((link) => {
               const target =
                 garment && (link.href === '/contact' || link.href === sitePath('/contact'))

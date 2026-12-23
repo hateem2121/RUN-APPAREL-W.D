@@ -14,7 +14,7 @@ import {
   PRODUCT_LINE_LABELS_RU,
   ruFooter,
   specGroupsRu,
-  translateFabricPartRu,
+  translateSpecPartRu,
   UNAVAILABLE_ENQUIRY_RU,
   UNREACHABLE_ENQUIRY_RU,
 } from '@run-apparel/shared'
@@ -35,7 +35,7 @@ export const RU_PACK: RussianPack = {
   garmentType: (english) => garmentTypeRuTitle(english) ?? english,
   productLineLabel: (path, english) => PRODUCT_LINE_LABELS_RU[path] ?? english,
   specGroups: specGroupsRu,
-  translateFabricPart: translateFabricPartRu,
+  translateSpecPart: translateSpecPartRu,
   buildMailtoUrl: buildMailtoUrlRu,
   buildWhatsAppUrl: buildWhatsAppUrlRu,
   buildContextualWhatsAppUrl: buildContextualWhatsAppUrlRu,

@@ -248,6 +248,27 @@ describe('Russian fabric composition translation on /ru routes', () => {
     expect(item?.getAttribute('lang')).toBeNull()
   })
 
+  it('draws weight, fit and performance in Russian too', () => {
+    window.history.replaceState({}, '', '/ru/products/rxps/wine')
+    registerRussian(RU_PACK)
+    mount(
+      product({
+        gsm: '160–220 GSM',
+        garmentFit: 'Race fit',
+        performanceFeatures: ['Moisture management', 'Glow in the dark'],
+        specs: undefined,
+      }),
+    )
+    const lines = [...host.querySelectorAll('.spec-item__text')].map((item) => [
+      item.textContent,
+      item.getAttribute('lang'),
+    ])
+    expect(lines).toContainEqual(['160–220\u00a0г/м²', null])
+    expect(lines).toContainEqual(['Гоночная посадка', null])
+    expect(lines).toContainEqual(['Отвод влаги', null])
+    expect(lines).toContainEqual(['Glow in the dark', 'en'])
+  })
+
   it('keeps unmatched fabric strings in English tagged with lang="en"', () => {
     window.history.replaceState({}, '', '/ru/products/r-prs/black')
     registerRussian(RU_PACK)

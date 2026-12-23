@@ -318,6 +318,24 @@ describe('Footer', () => {
     expect(bottomContact()?.getAttribute('href')).toBe(`${SITE_ORIGIN}/contact`)
   })
 
+  it("marks the English line in the Russian footer as English, as the website's footer does", () => {
+    const line = () =>
+      [...host.querySelectorAll('.site-footer span')].find(
+        (span) => span.textContent === settings.footerLine,
+      )
+    render(<Footer settings={settings} />)
+    expect(line()?.getAttribute('lang')).toBeNull()
+    window.history.pushState({}, '', '/ru/products/n001/wine')
+    registerRussian(RU_PACK)
+    try {
+      render(<Footer settings={{ ...settings }} />)
+      expect(line()?.getAttribute('lang')).toBe('en')
+    } finally {
+      window.history.pushState({}, '', '/')
+      registerRussian(null)
+    }
+  })
+
   it('carries garment and colour context to /ru/contact on Russian pages', async () => {
     const before = window.location.pathname
     try {

@@ -59,7 +59,7 @@ export const JobApplications: CollectionConfig = {
   labels: { singular: 'Job application', plural: 'Job applications' },
   access: SUBMISSION_ACCESS,
   admin: {
-    group: 'Content',
+    group: 'Buyers and applicants',
     useAsTitle: 'name',
     defaultColumns: ['name', 'role', 'phone', 'status', 'createdAt', 'deleteAfter'],
     description:

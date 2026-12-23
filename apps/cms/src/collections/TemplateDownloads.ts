@@ -94,7 +94,7 @@ export const TemplateDownloads: CollectionConfig = {
   labels: { singular: 'Template download', plural: 'Template downloads' },
   access: SUBMISSION_ACCESS,
   admin: {
-    group: 'Content',
+    group: 'Buyers and applicants',
     useAsTitle: 'name',
     defaultColumns: [
       'name',

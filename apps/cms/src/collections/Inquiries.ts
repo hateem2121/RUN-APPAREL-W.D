@@ -49,7 +49,7 @@ export const Inquiries: CollectionConfig = {
   labels: { singular: 'Inquiry', plural: 'Inquiries' },
   access: SUBMISSION_ACCESS,
   admin: {
-    group: 'Content',
+    group: 'Buyers and applicants',
     useAsTitle: 'name',
     defaultColumns: ['name', 'company', 'email', 'acquisitionChannel', 'status', 'createdAt'],
     description:

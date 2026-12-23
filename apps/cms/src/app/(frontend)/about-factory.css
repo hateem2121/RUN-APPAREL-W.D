@@ -941,40 +941,6 @@
   max-width: var(--site-measure);
 }
 
-.factory-verify__table-wrap {
-  overflow-x: auto;
-  border-block: 1px solid var(--line);
-}
-
-.factory-verify__table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: var(--text-sm);
-}
-
-.factory-verify__table th,
-.factory-verify__table td {
-  padding: 12px 14px;
-  vertical-align: top;
-  border-block-start: 1px solid var(--line);
-}
-
-.factory-verify__table thead th {
-  border-block-start: 0;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-lg);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  font-weight: 500;
-}
-
-.factory-verify__table tbody th {
-  color: var(--heading);
-  font-weight: 500;
-}
-
 @media (width >= 900px) {
   .factory-verify__checks {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1311,11 +1277,40 @@
   min-width: var(--target-min);
   min-height: var(--target-min);
   padding: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
+  transition:
+    scale var(--instant) var(--ease),
+    background-color var(--ui) var(--ease),
+    color var(--ui) var(--ease),
+    border-color var(--ui) var(--ease);
+}
+
+.photo-viewer__button:active {
+  scale: 0.97;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .photo-viewer__button:hover {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+}
+
+@media (forced-colors: active) {
+  .photo-viewer__button {
+    border-color: ButtonText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-viewer__button {
+    transition: none;
+  }
 }
 
 .photo-viewer__button:focus-visible {
@@ -1366,7 +1361,13 @@
   inset: 0;
 }
 
-@media (min-width: 900px) {
+/* Phones have no room for it. ⚠️ BEFORE the rule for computers: #731 left this at the end of the file,
+   where it hid the years there too, from 14 to 23 Dec 2026. */
+.photo-stage__year {
+  display: none;
+}
+
+@media screen and (min-width: 900px) {
   /* A portrait's year: huge, quiet, and the card's own (the timeline above says it small). */
   .photo-stage__year {
     display: block;
@@ -1397,8 +1398,4 @@
   .photo-stage--tall .photo-stage__img {
     object-position: 72% 50%;
   }
-}
-
-.photo-stage__year {
-  display: none;
 }

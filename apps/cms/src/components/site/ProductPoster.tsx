@@ -36,9 +36,12 @@ export function ProductPoster({
   srcSet,
   sizes,
   leaving,
+  lang,
 }: {
   src: string
   alt: string
+  /** The alt text's language where it is not the page's (WCAG 2.2, 3.1.2). */
+  lang?: 'en'
   /** The card's position in the gallery. Omitted means off the first screen: lazy. */
   index?: number
   /** Card-sized copies to choose between (`lib/cardImage.ts`); absent, the one file serves all. */
@@ -102,6 +105,7 @@ export function ProductPoster({
       srcSet={srcSet}
       sizes={sizes}
       alt={alt}
+      lang={lang}
       loading={loading}
       fetchPriority={fetchPriority}
       decoding="async"

@@ -55,6 +55,44 @@ const PROCESSING_DISPLAY_LIMIT = 50
 // than a fact, and the guess would look exactly like the real count.
 const MISSING_DISPLAY_LIMIT = 100
 
+/** What a person sent and nobody has dealt with yet, as each list's own status says (23 Dec 2026). */
+const WAITING = [
+  {
+    label: 'New buyer inquiries',
+    collection: 'inquiries',
+    where: { status: { equals: 'new' } },
+    query: 'where[status][equals]=new',
+  },
+  {
+    label: 'Template requests waiting for your decision',
+    collection: 'template-downloads',
+    where: { requestStatus: { equals: 'requested' } },
+    query: 'where[requestStatus][equals]=requested',
+  },
+  {
+    label: 'New job applications',
+    collection: 'job-applications',
+    where: { status: { equals: 'new' } },
+    query: 'where[status][equals]=new',
+  },
+] as const
+
+/** Each list's count, or null for one that could not be read: the others still show. */
+function loadWaiting(payload: Payload, req: PayloadRequest): Promise<(number | null)[]> {
+  return Promise.all(
+    WAITING.map(async ({ collection, where }) => {
+      try {
+        return (await payload.count({ collection, where, overrideAccess: false, req })).totalDocs
+      } catch (err) {
+        payload.logger.error(
+          `Dashboard: failed to count ${collection}: ${err instanceof Error ? err.message : String(err)}`,
+        )
+        return null
+      }
+    }),
+  )
+}
+
 type ProcessingResult = { error: true } | { error: false; docs: RawUpload[]; notShown: number }
 
 type EvaluatedDraft = { product: Product; problems: string[] }
@@ -133,7 +171,8 @@ async function loadDrafts(payload: Payload, req: PayloadRequest): Promise<Drafts
 
 export const Dashboard = async ({ payload, initPageResult }: AdminViewServerProps) => {
   const { req } = initPageResult
-  const [processing, drafts] = await Promise.all([
+  const [waiting, processing, drafts] = await Promise.all([
+    loadWaiting(payload, req),
     loadProcessing(payload, req),
     loadDrafts(payload, req),
   ])
@@ -141,6 +180,19 @@ export const Dashboard = async ({ payload, initPageResult }: AdminViewServerProp
   return (
     <Gutter className="dashboard">
       <h1>What needs doing</h1>
+
+      <section style={{ marginBottom: 32 }}>
+        <h2>Waiting for you</h2>
+        <ul>
+          {WAITING.map(({ label, collection, query }, index) => (
+            <li key={collection}>
+              <a href={`/admin/collections/${collection}?${query}`}>{label}</a>
+              {': '}
+              {waiting[index] ?? 'could not load right now — try refreshing.'}
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section style={{ marginBottom: 32 }}>
         <h2>Being processed</h2>
