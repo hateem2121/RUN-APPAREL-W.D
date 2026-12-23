@@ -17,7 +17,7 @@ export const WORDS_RU: ViewerWords = {
   shareLink: 'Поделиться ссылкой',
   linkCopied: 'Ссылка скопирована',
   shareFailed: 'Скопируйте ссылку из\u00a0адресной строки',
-  printSpecSheet: 'Распечатать спецификацию',
+  printSpecSheet: 'Печать или PDF',
   shareText: (name, colour) => `${name}, расцветка ${colour} — RUN APPAREL`,
   developWith: ['Разработаем это ', 'вместе'],
   filledIn: () =>

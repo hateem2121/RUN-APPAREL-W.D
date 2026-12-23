@@ -4,6 +4,7 @@ import {
   askAboutGarmentPath,
   containedBox,
   type DyeRun,
+  MAX_QUOTE_GARMENTS,
   playDye,
   readDyeTiming,
   ruPath,
@@ -27,6 +28,7 @@ import { garmentColour, productPictureAltRu } from '../../lib/i18n/garmentColour
 import { RU_CARD_WORDS } from '../../lib/i18n/islandWords'
 import { useLocale } from '../../lib/i18n/uiClient'
 import type { CardColour } from '../../lib/projectPublic'
+import { toggleQuote, useQuoteList } from '../../lib/quoteList'
 import { ProductPoster } from './ProductPoster'
 import { ViewerCue } from './ViewerCue'
 
@@ -372,6 +374,7 @@ export function CardGallery({
   colours,
   index,
   belowHero,
+  quotable,
   children,
 }: {
   productSlug: string
@@ -382,6 +385,8 @@ export function CardGallery({
   index: number
   /** Cards sit below a full-bleed hero, so even card 0 loads lazily behind the hero still. */
   belowHero?: boolean
+  /** On /products the last row collects the colour showing into one quote (`lib/quoteList.ts`). */
+  quotable?: boolean
   children: ReactNode
 }) {
   const [active, setActive] = useState(0)
@@ -405,6 +410,9 @@ export function CardGallery({
   const href = colourHref(garmentPages, productSlug, showing?.slug ?? '')
   const askPath = showing ? askAboutGarmentPath(productSlug, showing.slug) : '/contact#inquiry'
   const askHref = ru ? ruPath(askPath) : askPath
+  const quote = useQuoteList()
+  const pair = `${productSlug}:${showing?.slug}`
+  const picked = quote?.includes(pair) ?? false
 
   /**
    * A card far down the page waits to be drawn (`data-far`, site.css has why). Once it comes within
@@ -772,10 +780,34 @@ export function CardGallery({
           </span>
         </div>
       ) : null}
-      <a className="product-card__ask" href={askHref}>
-        <span>{ru ? RU_CARD_WORDS.ask : 'Ask about this garment'}</span>
-        <span aria-hidden="true">&rarr;</span>
-      </a>
+      {quotable && quote && showing ? (
+        <button
+          type="button"
+          className="product-card__ask"
+          disabled={!picked && quote.length >= MAX_QUOTE_GARMENTS}
+          onClick={() => toggleQuote(pair)}
+        >
+          <span>
+            {picked
+              ? ru
+                ? RU_CARD_WORDS.picked
+                : 'In your quote'
+              : ru
+                ? RU_CARD_WORDS.pick
+                : 'Add to quote'}
+            <span className="visually-hidden">
+              : {garmentColour(productName, showing.name, ru)}
+            </span>
+          </span>
+          <span aria-hidden="true">{picked ? '✓' : '+'}</span>
+        </button>
+      ) : (
+        // Also what /products shows until its scripts run, and without them.
+        <a className="product-card__ask" href={askHref}>
+          <span>{ru ? RU_CARD_WORDS.ask : 'Ask about this garment'}</span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+      )}
     </>
   )
 }

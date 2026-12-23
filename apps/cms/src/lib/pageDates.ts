@@ -108,9 +108,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // inquiry CTAs (`INQUIRY_CTAS` / `INQUIRY_CTAS_MERGED`, #732) and WCAG 2.2 SC 3.1.2 language
   // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`. Non-copy
   // `ProductsFilm` removed from the /products fingerprint without moving either date.
+  // 23 Dec 2026: the cards' "Add to quote" and the "Request a quote" button (owner).
   '/products': page(
-    '2026-12-22T21:22:21+05:00',
-    '57dcdfcdbd59',
+    '2026-12-23T09:16:35+05:00',
+    'd9ea0fc54f53',
     '2026-12-16T10:27:17+05:00',
     'e687846c09f7',
   ),
@@ -244,7 +245,13 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   ),
   // 15 Dec 2026: added `data-glossary-letter` and `data-glossary-letter-link` attributes to
   // GlossaryPage.tsx so client filtering keeps letter links synchronized with visible matches.
-  '/glossary': page(WAVE_1_PRODUCT_LINES, 'e7d9b0793b58', WAVE_1_PRODUCT_LINES, 'ce17595c9406'),
+  // 23 Dec 2026: the "OEM and ODM" entry, EN and RU (owner).
+  '/glossary': page(
+    '2026-12-23T09:20:45+05:00',
+    '240091cea81e',
+    '2026-12-23T09:20:45+05:00',
+    '56419f43fefc',
+  ),
   // 15 Dec 2026: merged non-activewear buyer page links/titles (`NON_ACTIVEWEAR_SEO_FAQS`,
   // 2026-12-15T08:40:27+05:00) with tech pack Excel title/description (`TEMPLATE_PREVIEWS`,
   // 2026-12-15T11:29:43+05:00, #797). Measured Asia/Karachi time from `date`.
@@ -286,9 +293,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 19 Dec 2026: added hidden InquiryAttributionFields inside the contact form (markup).
   // 20 Dec 2026: consolidated split phone code + number into one international #inquiry-phone input
   // with international format guidance in PHONE_FIELD_NOTE / PHONE_FIELD_NOTE_RU.
+  // 23 Dec 2026: the Russian page's garment search got Russian words (data, nothing shown): date kept.
   '/contact': page(
     '2026-12-22T21:22:21+05:00',
-    'f089259da9de',
+    '9a7a0c90a152',
     '2026-12-20T09:48:33+00:00',
     'b64366aef5e6',
   ),

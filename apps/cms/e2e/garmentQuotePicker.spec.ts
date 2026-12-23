@@ -133,6 +133,15 @@ test.describe('multi-garment quote picker', () => {
     const message = await page.locator('#inquiry-message').inputValue()
     expect(message).toContain('Меня интересуют 2 изделия:')
     expect(message).toContain('N001')
+
+    // Russian words find a garment (23 Dec 2026); until then only its English name and code did.
+    const search = picker.getByRole('combobox')
+    await search.fill('спортивная')
+    // The results open in a layer of their own, outside the picker.
+    const results = page.locator('#garment-picker-listbox [role="option"]')
+    await expect(results).toHaveText([/N001/])
+    await search.fill('велосипед')
+    await expect(results).toHaveCount(0)
   })
 
   test('fits desktop and mobile viewports in dark mode and high contrast without horizontal overflow', async ({

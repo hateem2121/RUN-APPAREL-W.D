@@ -96,6 +96,21 @@ export const ABOUT_PAGE = {
     ],
     close: ', all made to the same standard.',
   },
+  /** The product lines inside those categories that have a page of their own (owner, 23 Dec 2026). */
+  linePages: {
+    lead: 'Some lines have a page of their own:',
+    links: [
+      {
+        name: 'American football uniforms',
+        href: '/custom-american-football-uniform-manufacturer',
+      },
+      { name: 'leggings and sports bras', href: '/custom-leggings-and-sports-bra-manufacturer' },
+      { name: 'hoodies and tracksuits', href: '/custom-hoodie-and-tracksuit-manufacturer' },
+      { name: 'sublimated sportswear', href: '/custom-sublimation-sportswear-manufacturer' },
+      { name: 'low-MOQ orders', href: '/low-moq-sportswear-manufacturer' },
+    ],
+    close: '.',
+  },
   timeline: {
     label: '[ 1889 TO TODAY ]',
     heading: 'The long run.',

@@ -27,7 +27,7 @@ import type { InquiryInput } from './inquiry'
 export type SpamReason = 'robot-company' | 'job-is-subject' | 'unknown-dial-code' | 'sales-pitch'
 
 /** Every calling code a country uses, from the same generated list the form's code box fills from. */
-const DIAL_CODES: ReadonlySet<string> = new Set(COUNTRIES.map((country) => country.dial))
+const DIAL_CODES: readonly string[] = COUNTRIES.map((country) => country.dial)
 
 /**
  * Phrases from the sales pitches that reached production, and nothing broader. "leads", "SEO" or a
@@ -48,10 +48,12 @@ export function spamReasons(value: Typed): SpamReason[] {
   // subject is one of the form's answers or their own words under "Something else…".
   if (value.jobTitle && value.jobTitle === value.subject) reasons.push('job-is-subject')
 
-  // "+8316 89528415162": no country's calling code has four digits or starts "83". Judged only when
-  // the number has a "+code " group to judge; a number typed with no space or no + has none.
+  // "+8316 89528415162": no country's calling code starts "83". Judged only when the number has a
+  // "+code " group to judge; a number typed with no space or no + has none. ⚠️ The group only has to
+  // START with a real code: it was compared whole until 23 Dec 2026, and "+447911 123456", a normal
+  // way to write a UK mobile, was held as spam. Of 50 held messages none was held by this sign alone.
   const code = /^\+(\d+)\s/.exec(value.phone)?.[1]
-  if (code && !DIAL_CODES.has(code)) reasons.push('unknown-dial-code')
+  if (code && !DIAL_CODES.some((dial) => code.startsWith(dial))) reasons.push('unknown-dial-code')
 
   if (SALES_PITCH.test(value.message)) reasons.push('sales-pitch')
 

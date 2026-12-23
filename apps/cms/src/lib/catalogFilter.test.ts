@@ -7,8 +7,8 @@ import {
   evaluateCatalogFilter,
   initialCatalogFacetCounts,
   matchesCatalogQuery,
-  normalizeCatalogText,
 } from './catalogFilter'
+import { normalizeCatalogText } from './garmentSearch'
 import type { ProductCard } from './projectPublic'
 
 const makeProduct = (overrides: Partial<ProductCard>): ProductCard => ({
@@ -84,6 +84,17 @@ describe('catalogFilter normalization and matching', () => {
     expect(matchesCatalogQuery(text, 'велошорты')).toBe(true)
     expect(matchesCatalogQuery(text, 'велоспорт')).toBe(true)
     expect(matchesCatalogQuery(text, 'wetsuit')).toBe(false)
+  })
+
+  it('finds a garment by its weight, the ends of the range and the tens inside it', () => {
+    const text = buildCatalogSearchText(makeProduct({ gsm: '160–220 GSM' }))
+    for (const query of ['160', '200', '200 gsm', '220 GSM', '160–220'])
+      expect(matchesCatalogQuery(text, query), query).toBe(true)
+    expect(matchesCatalogQuery(text, '230')).toBe(false)
+    // "3 mm neoprene (about 700 g/m²)" and "420–445 g" are not fabric ranges: found as written only.
+    const wetsuit = buildCatalogSearchText(makeProduct({ gsm: '3 mm neoprene (about 700 g/m²)' }))
+    expect(matchesCatalogQuery(wetsuit, '700')).toBe(true)
+    expect(matchesCatalogQuery(wetsuit, '200')).toBe(false)
   })
 
   it('intersects keyword, sport, and audience filters and updates live facet counts', () => {

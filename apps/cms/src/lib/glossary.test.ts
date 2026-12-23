@@ -44,6 +44,8 @@ describe('the glossary terms', () => {
       'A sleeve sewn on a diagonal from the neck to the underarm, for free arm movement.',
     ripstop: 'A fabric woven with a grid that stops tears spreading.',
     'private-label': 'Private label means the garment leaves under your brand, not ours.',
+    'oem-odm':
+      'OEM means the factory makes a garment to your own design. ODM means it starts from a design the factory already has, which you then change. Either way the garment leaves under your brand. With us you can send a tech pack or a sketch, or start from a garment on our Products page.',
     'tech-pack':
       'The document that describes a garment for the factory: its measurements, fabrics, trims, colors and artwork. A sketch is enough to start; a reference garment or a tech pack is better.',
     // Owner, 11-12 Dec 2026: clothing's standard minimum is 250 per style, with a 50-piece first-order

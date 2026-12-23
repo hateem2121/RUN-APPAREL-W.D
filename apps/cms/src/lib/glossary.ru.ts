@@ -392,6 +392,14 @@ export const GLOSSARY_TERMS_RU: readonly GlossaryTerm[] = [
     seeAlso: [PACKAGING_GUIDE, CASUAL_WEAR_PAGE],
   },
   {
+    id: 'oem-odm',
+    name: 'OEM и ODM',
+    category: 'Ordering and production',
+    definition:
+      'OEM означает, что фабрика шьёт изделие по вашему дизайну. ODM — что за основу берут готовую модель фабрики, а вы её меняете. В обоих случаях одежда выходит под вашим брендом. Нам можно прислать ТЗ или эскиз либо начать с изделия на странице «Продукция».',
+    seeAlso: [TECH_PACK_GUIDE, ORDER_GUIDE, '/products'],
+  },
+  {
     id: 'cut-and-sew',
     name: 'Крой и пошив',
     category: 'Ordering and production',

@@ -342,6 +342,15 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     definition: 'Private label means the garment leaves under your brand, not ours.',
     seeAlso: [PACKAGING_GUIDE, CASUAL_WEAR_PAGE],
   },
+  // Owner's yes to the entry, 23 Dec 2026.
+  {
+    id: 'oem-odm',
+    name: 'OEM and ODM',
+    category: 'Ordering and production',
+    definition:
+      'OEM means the factory makes a garment to your own design. ODM means it starts from a design the factory already has, which you then change. Either way the garment leaves under your brand. With us you can send a tech pack or a sketch, or start from a garment on our Products page.',
+    seeAlso: [TECH_PACK_GUIDE, ORDER_GUIDE, '/products'],
+  },
   // F26 (owner, 2026-10-07), as the placement print.
   {
     id: 'cut-and-sew',

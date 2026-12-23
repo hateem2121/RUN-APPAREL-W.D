@@ -1,4 +1,5 @@
 import { FAMILY_NAMES_RU } from './families.ru'
+import { normalizeCatalogText } from './garmentSearch'
 import { RU_CATALOG_FILTER } from './i18n/islandWords'
 import { russianDescription } from './productDescriptions.ru'
 import type { ProductCard } from './projectPublic'
@@ -54,11 +55,6 @@ const WOMENS_WORDS =
 const MENS_WORDS = /\b(?:men(?:[\u0027’]s)?|man(?:[\u0027’]s)?|masculine|male)\b/i
 const UNISEX_WORDS = /\bunisex\b/i
 
-/** Normalizes text for case-insensitive EN/RU substring search (folds Cyrillic U+0451 to U+0435). */
-export function normalizeCatalogText(input: string): string {
-  return input.toLowerCase().replaceAll('\u0451', '\u0435').replace(/\s+/g, ' ').trim()
-}
-
 /**
  * Derives a garment's sport from `garmentType` first (matching `sports.ts` precedence), then falls
  * back to `shortDescription` so outerwear/sportswear pieces like cycling wind shells also match.
@@ -91,6 +87,15 @@ export function audienceOf(garmentType: string, shortDescription: string): Audie
   return 'unisex'
 }
 
+/** The tens inside a weight range, so "200" finds "160–220 GSM", which does not contain it. */
+function weightsBetween(gsm: string): string {
+  const [, low, high] = /(\d+)–(\d+) GSM/.exec(gsm) ?? []
+  const tens: number[] = []
+  for (let gram = Math.ceil(Number(low) / 10) * 10; gram <= Number(high); gram += 10)
+    tens.push(gram)
+  return tens.join(' ')
+}
+
 /** Builds the normalized searchable string across every public ProductCard attribute (EN + RU). */
 export function buildCatalogSearchText(product: ProductCard): string {
   const familyRu = product.category ? (FAMILY_NAMES_RU[product.category] ?? '') : ''
@@ -112,6 +117,8 @@ export function buildCatalogSearchText(product: ProductCard): string {
       product.shortDescription,
       descRu,
       product.fabricComposition,
+      product.gsm,
+      weightsBetween(product.gsm ?? ''),
       product.garmentFit,
       ...(product.performanceFeatures ?? []),
       sportEntry?.label ?? '',

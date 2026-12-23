@@ -35,7 +35,7 @@ describe('spamReasons — the robot that sent 61 of 69 spam rows', () => {
     expect(
       spamReasons({ ...buyer, jobTitle: 'Hi about prices', subject: 'Hi about prices' }),
     ).toEqual(['job-is-subject'])
-    expect(spamReasons({ ...buyer, phone: '+8455 81627723737' })).toEqual(['unknown-dial-code'])
+    expect(spamReasons({ ...buyer, phone: '+8316 81627723737' })).toEqual(['unknown-dial-code'])
   })
 })
 
@@ -72,6 +72,12 @@ describe('spamReasons — real buyers pass', () => {
       '+92 300 1234567',
       '+880 1712 345678', // three digits
       '+923001234567', // typed with no space: no code group to judge, so no signal
+      // The space after the operator's digits, as people write mobiles. All were held until 23 Dec 2026.
+      '+447911 123456',
+      '+49170 1234567',
+      '+92300 1234567',
+      '+1415 5550100',
+      '+5511 987654321',
       '4182185162', // no + at all: a number typed alone is kept as typed (joinPhone)
       '',
     ]) {

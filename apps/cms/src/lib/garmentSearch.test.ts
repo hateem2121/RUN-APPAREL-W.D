@@ -22,4 +22,11 @@ describe('the colour a search offers', () => {
     expect(pick('lime', colours.slice(0, 2))).toBeUndefined()
     expect(pick('velocity orange')).toBeUndefined()
   })
+
+  it('finds a garment by its Russian words, with \u0451 or \u0435', () => {
+    const russian = 'R-WCP r-wcp Женская укороченная стёганая куртка Верхняя одежда'
+    for (const query of ['куртка', 'Стеганая', 'стёганая lime', 'верхняя одежда'])
+      expect(colourForSearch(russian, colours, query), query).toBeDefined()
+    expect(colourForSearch(russian, colours, 'платье')).toBeUndefined()
+  })
 })

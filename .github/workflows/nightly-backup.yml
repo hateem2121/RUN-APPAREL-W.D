@@ -117,8 +117,8 @@ jobs:
         id: age
         continue-on-error: true
         env:
-          AGE_VERSION: 1.3.2
-          AGE_SHA256_X64: cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10
+          AGE_VERSION: 1.4.0
+          AGE_SHA256_X64: 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
         run: |
           set -euo pipefail
           curl -fsSL --retry 60 --retry-delay 15 --retry-max-time 900 --retry-all-errors \

@@ -1,3 +1,8 @@
+/** Normalizes text for case-insensitive EN/RU substring search (folds Cyrillic U+0451 to U+0435). */
+export function normalizeCatalogText(input: string): string {
+  return input.toLowerCase().replaceAll('\u0451', '\u0435').replace(/\s+/g, ' ').trim()
+}
+
 /**
  * The colour to offer for what a buyer typed in the quote picker, or undefined when the garment does
  * not match. Every word must be in the garment's names or in THAT colour's name, so "velocity lime"
@@ -8,9 +13,11 @@ export function colourForSearch<Colour extends { name: string }>(
   freeColours: readonly Colour[],
   query: string,
 ): Colour | undefined {
-  const garment = names.toLowerCase()
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const garment = normalizeCatalogText(names)
+  const words = normalizeCatalogText(query).split(' ').filter(Boolean)
   return freeColours.find((colour) =>
-    words.every((word) => garment.includes(word) || colour.name.toLowerCase().includes(word)),
+    words.every(
+      (word) => garment.includes(word) || normalizeCatalogText(colour.name).includes(word),
+    ),
   )
 }

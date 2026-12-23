@@ -6,14 +6,14 @@ const CASES = [
     path: '/products/n001/wine',
     share: 'Share link',
     copied: 'Link copied',
-    print: 'Print spec sheet',
+    print: 'Print or save PDF',
   },
   {
     lang: 'ru',
     path: '/ru/products/n001/wine',
     share: 'Поделиться ссылкой',
     copied: 'Ссылка скопирована',
-    print: 'Распечатать спецификацию',
+    print: 'Печать или PDF',
   },
 ] as const
 
@@ -85,7 +85,7 @@ test('share copies current URL with live feedback and print hides both button ro
   const copied = await page.evaluate(() => (window as unknown as { __copied: string[] }).__copied)
   expect(copied).toEqual([page.url()])
 
-  await specRow.getByRole('button', { name: 'Print spec sheet' }).click()
+  await specRow.getByRole('button', { name: 'Print or save PDF' }).click()
   const printed = await page.evaluate(() => (window as unknown as { __printed: number }).__printed)
   expect(printed).toBe(1)
 
