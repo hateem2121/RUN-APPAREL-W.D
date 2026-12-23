@@ -2475,8 +2475,10 @@ summary.spec-item__row:focus-visible {
  * holding the same words; these are the only copy, so they are real content. After the rules
  * above on purpose: they refine them, and a refinement written first would lose to them.
  *
- * NO BOX BEHIND THEM (the owner's note on the mockup): the window's grid shows through, and a
- * soft glow in the page's own colour keeps the letters readable if the garment turns under them.
+ * NO BOX BEHIND THEM (the owner's note on the mockup): the window's grid shows through, and a thin
+ * outline in the page's own colour keeps the letters readable over the garment (owner, 2026-12-23,
+ * beside pictures). It was a soft 6px glow, which turned to a grey smudge on a dark sleeve: "QUILTED"
+ * on the Crystal Matrix Jacket's dark red was hard to read.
  *
  * ⚠️ THE TOP PAIR STARTS BELOW THE AR BUTTON, NOT AT THE MOCKUP'S 6%. `.stage__ar` is a 44px cube
  * 12px from the top-right on every iPhone AND iPad (model-viewer shows its slot wherever AR can
@@ -2486,7 +2488,7 @@ summary.spec-item__row:focus-visible {
  *
  * Each column is at most 30% of the window: `.stage__hint`'s note measured the garment across the
  * middle 39% at 1440x900, so the facts sit beside it, and where a wider garment reaches under a
- * corner the glow keeps both readable.
+ * corner the outline keeps both readable.
  *
  * ⚠️ NO `align-self: end` ON THE BOTTOM PAIR (audit FA-D-07, 2026-09-07). Anchoring each bottom
  * group to the bottom edge lets their headings float apart by however many features the CMS
@@ -2508,9 +2510,16 @@ summary.spec-item__row:focus-visible {
   /* The window under the facts stays the garment's: only a bullet or an open note takes a press. */
   pointer-events: none;
   text-shadow:
-    0 0 6px var(--bg),
-    0 0 3px var(--bg),
-    0 0 1px var(--bg);
+    1.5px 0 var(--bg),
+    1.1px 1.1px var(--bg),
+    0 1.5px var(--bg),
+    -1.1px 1.1px var(--bg),
+    -1.5px 0 var(--bg),
+    -1.1px -1.1px var(--bg),
+    0 -1.5px var(--bg),
+    1.1px -1.1px var(--bg),
+    0 0 4px var(--bg),
+    0 0 4px var(--bg);
 }
 
 .spec-groups--corners summary,
@@ -2528,7 +2537,7 @@ summary.spec-item__row:focus-visible {
   text-transform: uppercase;
 }
 
-/* A note over the window may cross the garment: the full text colour, so the glow has a dark
+/* A note over the window may cross the garment: the full text colour, so the outline has a dark
    letter to frame (muted grey on a dark sleeve read as a smudge at 1024x640, 2026-10-04). */
 .spec-groups--corners .spec-item__note {
   color: var(--text);
