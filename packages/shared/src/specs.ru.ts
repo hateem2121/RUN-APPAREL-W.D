@@ -76,7 +76,8 @@ const FIT_RU: Readonly<Record<string, string>> = {
 }
 
 export function translateFitRu(fit: string): TranslatedText {
-  const trimmed = fit.trim()
+  // One space between words, so no pattern below re-scans a run of them (the code scan, #1063).
+  const trimmed = fit.trim().replace(/\s+/g, ' ')
   if (!trimmed) return { text: '', translated: true }
   const direct = FIT_RU[normalizeKey(trimmed)]
   if (direct) return { text: direct, translated: true }
@@ -84,7 +85,7 @@ export function translateFitRu(fit: string): TranslatedText {
   const ballMatch = /^Size\s+(\d+),\s*([\d.,]+)\s*cm\s+circumference\s*\(([^)]+)\)$/i.exec(trimmed)
   if (ballMatch) {
     const [, size, cm, range] = ballMatch
-    const ruRange = (range ?? '').replace(/\s*cm\b/gi, '\u00a0см').replaceAll('.', ',')
+    const ruRange = (range ?? '').replace(/ ?cm\b/gi, '\u00a0см').replaceAll('.', ',')
     return {
       text: `Размер ${size}, окружность ${cm}\u00a0см (${ruRange})`,
       translated: true,
@@ -105,14 +106,14 @@ const WEIGHT_RU: Readonly<Record<string, string>> = {
  * plus common units (`mm`, `cm`, `g`, `oz`) and weight qualifiers (`insulation`, `neoprene`).
  */
 export function translateGsmRu(gsm: string): TranslatedText {
-  const trimmed = gsm.trim()
+  const trimmed = gsm.trim().replace(/\s+/g, ' ')
   if (!trimmed) return { text: '', translated: true }
   const whole = WEIGHT_RU[normalizeKey(trimmed)]
   if (whole) return { text: whole, translated: true }
-  let out = trimmed
+  const out = trimmed
     .replace(/(\d)\.(\d)/g, '$1,$2')
-    .replace(/\s*\bGSM\b/gi, '\u00a0г/м²')
-    .replace(/\s*\bg\/m2\b/gi, '\u00a0г/м²')
+    .replace(/ ?\bGSM\b/gi, '\u00a0г/м²')
+    .replace(/ ?\bg\/m2\b/gi, '\u00a0г/м²')
     .replace(/\binsulation\b/gi, 'утеплитель')
     .replace(/\bneoprene\b/gi, 'неопрен')
     .replace(/\bthickness\b/gi, 'толщина')
@@ -120,7 +121,6 @@ export function translateGsmRu(gsm: string): TranslatedText {
     .replace(/(\d)\s*cm\b/gi, '$1\u00a0см')
     .replace(/(\d)\s*oz\b/gi, '$1\u00a0унц.')
     .replace(/(\d)\s*g\b/gi, '$1\u00a0г')
-  out = out.replace(/ {2,}/g, ' ').trim()
   return { text: out, translated: !hasEnglishWords(out) }
 }
 
