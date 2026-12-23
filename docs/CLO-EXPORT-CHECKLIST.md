@@ -20,7 +20,7 @@ In CLO's Colorway editor, check that each colourway really changes the fabric co
 - **Seen on:** *Matrix-Puff Jacket* and *Structure Polo Set* — five colourways each, but
   no fabric attached to any of them. Matrix-Puff goes live as "3D coming soon" on its five
   studio pictures (owner, 2026-12-10; the same file, still 0 colour links). Its export of
-  2026-12-23, made on the owner's Windows PC, carries 655 links, so its 3D could follow.
+  2026-12-23, made on the owner's Windows PC, carries 655 links and is what its 3D is made from.
   Structure Polo's re-export of 2026-10-08 had the same fault (31 materials, one per panel,
   0 colour links), so it went live as "3D coming soon" on its studio pictures (RUNBOOK,
   "Publishing a garment before its 3D file"); the 3D is added once an export carries the links.
@@ -102,14 +102,16 @@ Before exporting, shrink very large texture pictures (or export them as JPEG) so
   the file opens, but those pictures are simply not in it, so nothing can process it.
 - **Seen on:** *Athletic V-Neck Jersey* (2026-09-27) — its pictures add up to 4,318,896,259
   bytes, over the 4,294,967,296 limit; CLO kept 256 MB and dropped 91 of its 103 textures.
-  It goes live as "3D coming soon" on its studio pictures (owner, 2026-12-10); its 3D waits
-  for a smaller export.
+  It went live as "3D coming soon" on its studio pictures (owner, 2026-12-10). The export of
+  2026-12-23, with its brush print at 2750 × 4096, is 125 MB and complete.
 - **One picture can be too big on its own, too.** Keep every picture under 16,384 px on its
   longest side: the robot cannot open one over about 268 million pixels. *Upward Momentum
   Jersey* (2026-12-10) carried the same "17" number print at 17,787 × 18,856 that *Motion-X
   Training Zipper* and *Velocity Performance Jersey* did; like theirs, it was swapped for a
   3,864 × 4,096 copy in a copy of the export (`raw/CANONICAL.json` records each), and the
   original stays as exported. Export the print at 4,096 px in CLO and none of this is needed.
+  *Athletic V-Neck Jersey* (2026-12-23) was refused for its pictures TOGETHER: 332 MB of phone
+  memory against the 256 MB limit, 60 of it the plain "17". Three pictures were shrunk in a copy.
 
 ### 10. Faded prints come out bold
 

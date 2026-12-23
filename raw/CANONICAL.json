@@ -542,6 +542,32 @@
       "$liveModelComment": "The published GLB at media.wear-run.help descends from this file. That is what makes the fingerprint worth having: it is the only way to prove which export a live garment came from, and the ingest bucket expires raw uploads after 14 days so nothing else records it.",
       "calibrated": false,
       "$calibratedComment": "eval:artwork:real has never been run against this garment."
+    },
+    "r-avn": {
+      "description": "Raw CLO export: ATHLETIC V-NECK JERSEY (exported 2026-12-23 on the owner's Windows PC with CLO 2025.2.236, 5 colourways, 125,037,300 bytes), with THREE pictures shrunk in a copy, because the robot refused the export: 332 MiB of phone memory against the 256 MiB review budget. Image 15, the \"17\", 4831x6855 -> 1443x2048; image 18, the 2 cm hem patch, 2333x2558 -> 934x1024; image 7, the neck tape's weave, 1918x1891 -> 1024x1010 (sharp, fit inside, lanczos3, the pipeline's own resize). 690 of 690 other bufferViews byte-identical, JSON identical apart from offsets and lengths; 247.9 MiB after. Its prints lie on a print, so it needs overlay-depth@3 (tools/asset-pipeline/src/overlay-annotate.ts): with @2 the brush print broke through the number. Approved by the owner beside its CLO pictures on 2026-12-23. NOT CALIBRATED.",
+      "localFile": "raw/ATHLETIC V-NECK JERSEY (17 at 2048px).glb",
+      "bytes": 121876516,
+      "sha256": "3124b98d61d8693253fb5d83e4f81b209856ec6e463fb3e5ac59506f21fd2cb9",
+      "productSlug": "r-avn",
+      "sourceFolder": "ATHLETIC V-NECK JERSEY - live source (17 at 2048px)",
+      "$sourceFolderComment": "The garment folder holding this copy as its only zip. Pass it: process-local.mjs r-avn --folder \"<this>\". \"ATHLETIC V-NECK JERSEY - export 23 Dec 2026 (unmodified)\" holds the export itself, which this fingerprint refuses on purpose. localFile is not on this Mac's raw/; check-canonical-raw reports it missing, which is not a failure.",
+      "liveModel": true,
+      "$liveModelComment": "The published GLB at media.wear-run.help descends from this file. That is what makes the fingerprint worth having: it is the only way to prove which export a live garment came from, and the ingest bucket expires raw uploads after 14 days so nothing else records it.",
+      "calibrated": false,
+      "$calibratedComment": "eval:artwork:real has never been run against this garment."
+    },
+    "r-kss": {
+      "description": "Raw CLO export: KINETIC SPLATTER SPORTS BRA (exported 2026-12-23 on the owner's Windows PC with CLO 2025.2.236, 5 colourways, 545,166,040 bytes, 83% of it the same pictures written once per colourway). One texture has no picture: 24 metal/roughness references to it, removed by the pipeline's own repair. Approved by the owner beside its CLO pictures on 2026-12-23. NOT CALIBRATED.",
+      "localFile": "raw/KINETIC SPLATTER SPORTS BRA.glb",
+      "bytes": 545166040,
+      "sha256": "510fe28ebe65127624b3c627912c4a736d94ace85feb5df4e504887c08946507",
+      "productSlug": "r-kss",
+      "sourceFolder": "KINETIC SPLATTER SPORTS BRA",
+      "$sourceFolderComment": "localFile is not on this Mac's raw/; check-canonical-raw reports it missing, which is not a failure.",
+      "liveModel": true,
+      "$liveModelComment": "The published GLB at media.wear-run.help descends from this file. That is what makes the fingerprint worth having: it is the only way to prove which export a live garment came from, and the ingest bucket expires raw uploads after 14 days so nothing else records it.",
+      "calibrated": false,
+      "$calibratedComment": "eval:artwork:real has never been run against this garment."
     }
   }
 }

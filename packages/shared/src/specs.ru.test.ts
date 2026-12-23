@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { SpecGroupKey } from './specs.ts'
 import { hasEnglishWords, translateSpecPartRu } from './specs.ru.ts'
 
-/** Every weight, fit and performance line of the 52 live garments, read from their public data on 23 Dec 2026. */
+/** Every weight, fit and performance line of the 54 live garments, read from their public data on 23 Dec 2026. */
 const LIVE: Record<Exclude<SpecGroupKey, 'fabric'>, readonly string[]> = {
   weight: [
     '1.2 mm thickness',
@@ -53,6 +53,7 @@ const LIVE: Record<Exclude<SpecGroupKey, 'fabric'>, readonly string[]> = {
     'Ergonomic athletic fit',
     'Extended modern commuter fit',
     'Flexible compression fit',
+    'High-impact support',
     'High-stretch, unrestricted fit',
     'High-support compression',
     'Kinetic athletic fit',
@@ -115,6 +116,7 @@ const LIVE: Record<Exclude<SpecGroupKey, 'fabric'>, readonly string[]> = {
     'Convertible stand collar',
     'Core ventilation system',
     'Cotton-poly balance fabric',
+    'Custom sublimation',
     'Cylindrical sleeve piping for airflow',
     'DTF print',
     'DTF print and embroidery',
@@ -159,6 +161,7 @@ const LIVE: Record<Exclude<SpecGroupKey, 'fabric'>, readonly string[]> = {
     'High-density branding',
     'High-density screen print',
     'High-flexibility construction',
+    'High-impact support',
     'High-loft sherpa fleece',
     'High-loft synthetic fill',
     'High-neck scuba hood with toggles',
@@ -197,6 +200,7 @@ const LIVE: Record<Exclude<SpecGroupKey, 'fabric'>, readonly string[]> = {
     'Poly stretch knit',
     'Poly-stretch interlock',
     'Power knit and waffle knit panels',
+    'Power knit fabric',
     'Pre-shrunk fabric',
     'Precision-finished cuffs and hem',
     'Premium ribbed trim',
@@ -207,6 +211,7 @@ const LIVE: Record<Exclude<SpecGroupKey, 'fabric'>, readonly string[]> = {
     'Quick-dry handle',
     'Quick-dry lightweight fabric',
     'Quilted puffer body',
+    'Racer back',
     'Rebound at 20°C: 135–155 cm',
     'Rebound at 5°C: 125 cm min',
     'Recycled interlock knit',

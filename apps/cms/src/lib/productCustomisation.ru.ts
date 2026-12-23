@@ -2072,6 +2072,46 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
       },
     ],
   },
+  'r-kss': {
+    intro: {
+      en: "A women's sports bra with high-impact support, a splatter print and a racer back. We produce custom sports bras for activewear brands and private labels, to your specification. A first test order can be 50 pieces.",
+      ru: 'Женский спортивный бюстгальтер с поддержкой для высоких нагрузок, принтом в виде брызг и спинкой-борцовкой. Мы производим спортивные бюстгальтеры на заказ для брендов спортивной одежды и частных марок по вашей спецификации. Первая пробная партия — от 50 штук.',
+    },
+    steps: [
+      {
+        titleEn: 'START WHERE YOU ARE',
+        titleRu: STEP_TITLE_RU.start,
+        bodyEn:
+          'A mood board, your size range, or a bra you want matched. Tell us the sport and the sizes first: the support depends on both.',
+        bodyRu:
+          'Мудборд, размерная сетка или модель, которую нужно повторить. Сначала назовите вид спорта и размеры: от них зависит поддержка.',
+      },
+      {
+        titleEn: 'LOCK THE SPECIFICATION',
+        titleRu: STEP_TITLE_RU.lock,
+        bodyEn:
+          'We fix the 88% polyester / 12% spandex power knit at 220–260 GSM, the high-impact support, the racer back and the elastic band.',
+        bodyRu:
+          'Фиксируем трикотаж power knit (88% полиэстер / 12% спандекс, 220–260 г/м²), поддержку для высоких нагрузок, спинку-борцовку и эластичный пояс.',
+      },
+      {
+        titleEn: 'ADD YOUR BRAND',
+        titleRu: STEP_TITLE_RU.brand,
+        bodyEn:
+          'Digital sublimation puts your artwork and colors into the fabric itself, so there is no raised print to crack or peel. Your own words can go on the band.',
+        bodyRu:
+          'Цифровая сублимация переносит ваш рисунок и цвета прямо в ткань, поэтому нет накладного принта, который трескается или отслаивается. На поясе можно разместить вашу надпись.',
+      },
+      {
+        titleEn: 'SAMPLE, APPROVE, PRODUCE',
+        titleRu: STEP_TITLE_RU.sample,
+        bodyEn:
+          'A development bra is tested in movement across your sizes. We check the support, the straps and the band, you approve the reference sample, and production is made to it.',
+        bodyRu:
+          'Рабочий образец проверяют в движении на ваших размерах. Мы проверяем поддержку, бретели и пояс, вы утверждаете эталон, и партия шьётся по нему.',
+      },
+    ],
+  },
   kaizen: ballCustomisation('Kaizen', 16),
   maxfly: ballCustomisation('MAXFLY', 20),
   kura: ballCustomisation('KURA', 12),

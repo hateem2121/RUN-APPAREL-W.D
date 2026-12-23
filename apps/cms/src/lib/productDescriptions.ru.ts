@@ -225,10 +225,14 @@ export const PRODUCT_DESCRIPTIONS_RU: Readonly<
     en: 'A soccer jersey with a bold brush-stroke pattern sublimated across the whole body, for a loud, hand-painted look. A clean V-neck with a contrast collar keeps the traditional silhouette, matching contrast cuffs finish the sleeves, and contemporary construction delivers a modern athletic fit. Space on the chest for a sponsor and a number completes the team look.',
     ru: 'Футбольное джерси со смелым узором из мазков кисти, нанесённым сублимацией по всему изделию, — яркий эффект ручной росписи. Аккуратный V-образный вырез с контрастным воротником сохраняет классический силуэт, такие же контрастные манжеты завершают рукава, а современный крой обеспечивает спортивную посадку. Место на груди для спонсора и номера дополняет командный образ.',
   },
-  // 2026-12-23: approved with the garment's pictures.
+  // 2026-12-23: both approved with the garments' pictures.
   'r-cmj': {
     en: 'A men’s hybrid jacket with a quilted puffer body and smooth softshell sleeves. The high stand collar closes with a full-length front zip, there are two front pockets, and the RUN mark sits on the chest and the back. A light layer for commuting, training and time outdoors.',
     ru: 'Мужская гибридная куртка со стёганым корпусом и гладкими рукавами из софтшелла. Высокий воротник-стойка застёгивается на молнию во всю длину, спереди два кармана, а знак RUN нанесён на грудь и спину. Лёгкий слой для города, тренировок и отдыха на воздухе.',
+  },
+  'r-kss': {
+    en: 'A women’s sports bra that pairs high-impact support with an energetic splatter print. The print covers the front and the racer back, the RUN mark sits at the neckline, and the elastic band carries “To Never Look Back”. Premium moisture-wicking power knit stretches and breathes, from a HIIT session to a day out.',
+    ru: 'Женский спортивный бюстгальтер, в котором поддержка для высоких нагрузок сочетается с энергичным принтом в виде брызг. Принт покрывает перед и спинку-борцовку, знак RUN нанесён у выреза, а на эластичном поясе надпись «To Never Look Back». Премиальный влагоотводящий трикотаж power knit тянется и дышит: и на интервальной тренировке, и в течение дня.',
   },
 }
 
