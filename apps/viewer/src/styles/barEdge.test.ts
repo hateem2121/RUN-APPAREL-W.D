@@ -138,19 +138,15 @@ describe('the bar leaves', () => {
   })
 
   it('is instant under reduced motion, because the shared rule reaches every transition and delay', () => {
-    const rule =
+    const rules =
       BASE.match(
         // The root-qualified selector is load-bearing (base.css explains why, #965, 19 Dec 2026).
-        /@media \(prefers-reduced-motion: reduce\)\s*\{(?:\s|\/\*[\s\S]*?\*\/|\*(?:::before|::after)?,|\*::after \{\s*transition-property: none;\s*\})*:root:not\(\[data-keeps-motion\]\) \*,\s*:root:not\(\[data-keeps-motion\]\) \*::before,\s*:root:not\(\[data-keeps-motion\]\) \*::after\s*\{([^}]*)\}/,
-      )?.[1] ?? ''
-    expect(rule, 'the universal reduced-motion rule is gone').not.toBe('')
-    expect(rule).toMatch(/transition-duration:\s*0\.01ms\s*!important/)
-    expect(rule).toMatch(/transition-delay:\s*0s\s*!important/)
-  })
-
-  it('gives no transition to what asked for none, or a changed value waits a painted frame (23 Dec 2026)', () => {
-    expect(BASE).toMatch(
-      /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\*,\s*\*::before,\s*\*::after\s*\{\s*transition-property: none;\s*\}/,
-    )
+        /@media \(prefers-reduced-motion: reduce\) \{\s*\*,\s*\*::before,\s*\*::after \{([^}]*)\}\s*:root:not\(\[data-keeps-motion\]\) \*,\s*:root:not\(\[data-keeps-motion\]\) \*::before,\s*:root:not\(\[data-keeps-motion\]\) \*::after \{([^}]*)\}/,
+      ) ?? []
+    expect(rules, 'the universal reduced-motion rules are gone').toHaveLength(3)
+    // What names no transition has none, or a changed value waits a painted frame (23 Dec 2026).
+    expect(rules[1]).toContain('transition-property: none;')
+    expect(rules[2]).toMatch(/transition-duration:\s*0\.01ms\s*!important/)
+    expect(rules[2]).toMatch(/transition-delay:\s*0s\s*!important/)
   })
 })
