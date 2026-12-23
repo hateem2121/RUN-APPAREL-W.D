@@ -438,7 +438,8 @@ every intro, worded differently each time.
 **Corrected on 2026-12-23, by the owner's decision: the live Fabric line is right, not the printed
 catalogue.** Step 2 of `r-cvn`, `r-wsa` and `r-ifs` named the catalogue's nylon and its weight;
 it now names the garment's own fabric and weight. The intro and step 2 of `r-srs` say
-"recycled", as its Fabric line does. Do not put the catalogue's nylon back.
+"recycled", as its Fabric line does. Do not put the catalogue's nylon back. The same day `r-cvn`'s
+"contrast sleeves" became "contrast collar and cuffs", which is what its 3D shows.
 
 ---
 
@@ -860,15 +861,15 @@ it now names the garment's own fabric and weight. The intro and step 2 of `r-srs
 
 **Intro**
 
-> A soccer jersey in a lightweight, quick-dry flex jersey knit with contrast sleeve
-> panels, made for matches and training. We make custom soccer jerseys for clubs,
+> A soccer jersey in a lightweight, quick-dry flex jersey knit with a contrast collar
+> and cuffs, made for matches and training. We make custom soccer jerseys for clubs,
 > schools and leagues from your design.
 > Orders can start from 50 pieces.
 
 | # | Title | Body |
 |---|---|---|
-| 1 | START WHERE YOU ARE | Club colors, a crest, a sponsor list and numbering. The contrast sleeves are a second color decision in their own right. |
-| 2 | LOCK THE SPECIFICATION | We fix the 100% polyester flex jersey at 140–180 GSM, the contrast sleeve panels and the ergonomic athletic fit. |
+| 1 | START WHERE YOU ARE | Club colors, a crest, a sponsor list and numbering. The contrast collar and cuffs are a second color decision in their own right. |
+| 2 | LOCK THE SPECIFICATION | We fix the 100% polyester flex jersey at 140–180 GSM, the contrast collar and cuffs and the ergonomic athletic fit. |
 | 3 | ADD YOUR BRAND | A DTF print places crests, numbers and sponsor marks cleanly on the body and holds up through match washing. |
 | 4 | SAMPLE, APPROVE, PRODUCE | A development jersey is played in. Number placement and sleeve fit are checked before you approve the reference sample. |
 

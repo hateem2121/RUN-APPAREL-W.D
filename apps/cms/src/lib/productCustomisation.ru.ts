@@ -1673,25 +1673,25 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
   },
   'r-cvn': {
     intro: {
-      en: 'A soccer jersey in a lightweight, quick-dry flex jersey knit with contrast sleeve panels, made for matches and training. We make custom soccer jerseys for clubs, schools and leagues from your design. Orders can start from 50 pieces.',
-      ru: 'Футбольное джерси из лёгкого быстросохнущего эластичного трикотажа с контрастными панелями рукавов — для матчей и тренировок. Мы шьём кастомные футбольные джерси для клубов, школ и лиг по вашему дизайну. Заказы — от 50 штук.',
+      en: 'A soccer jersey in a lightweight, quick-dry flex jersey knit with a contrast collar and cuffs, made for matches and training. We make custom soccer jerseys for clubs, schools and leagues from your design. Orders can start from 50 pieces.',
+      ru: 'Футбольное джерси из лёгкого быстросохнущего эластичного трикотажа с контрастным воротником и манжетами — для матчей и тренировок. Мы шьём кастомные футбольные джерси для клубов, школ и лиг по вашему дизайну. Заказы — от 50 штук.',
     },
     steps: [
       {
         titleEn: 'START WHERE YOU ARE',
         titleRu: STEP_TITLE_RU.start,
         bodyEn:
-          'Club colors, a crest, a sponsor list and numbering. The contrast sleeves are a second color decision in their own right.',
+          'Club colors, a crest, a sponsor list and numbering. The contrast collar and cuffs are a second color decision in their own right.',
         bodyRu:
-          'Клубные цвета, герб, список спонсоров и нумерация. Контрастные рукава — самостоятельное цветовое решение.',
+          'Клубные цвета, герб, список спонсоров и нумерация. Контрастные воротник и манжеты — самостоятельное цветовое решение.',
       },
       {
         titleEn: 'LOCK THE SPECIFICATION',
         titleRu: STEP_TITLE_RU.lock,
         bodyEn:
-          'We fix the 100% polyester flex jersey at 140–180 GSM, the contrast sleeve panels and the ergonomic athletic fit.',
+          'We fix the 100% polyester flex jersey at 140–180 GSM, the contrast collar and cuffs and the ergonomic athletic fit.',
         bodyRu:
-          'Фиксируем эластичный трикотаж 100% полиэстер 140–180 GSM, контрастные панели рукавов и эргономичную спортивную посадку.',
+          'Фиксируем эластичный трикотаж 100% полиэстер 140–180 GSM, контрастные воротник и манжеты и эргономичную спортивную посадку.',
       },
       {
         titleEn: 'ADD YOUR BRAND',

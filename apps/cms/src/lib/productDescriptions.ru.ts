@@ -165,16 +165,16 @@ export const PRODUCT_DESCRIPTIONS_RU: Readonly<
     ru: 'Для тренировок высокого уровня, двусторонних игр и упражнений, когда команды нужно быстро и на время разделить по тактическим причинам. Сетка aero liner не даёт игрокам перегреваться, а регулируемые бока дают более точную и надёжную посадку, чем обычная свободная манишка.',
   },
   'r-wsa': {
-    en: 'A tennis dress drawn from the Great Pyramid of Egypt. The digital sublimation across the bra echoes the texture of the moon, the skirt takes the pyramid’s conical shape, and the compression belt is textured after the stone blocks themselves. Built in interlock spandex with cotton and neoprene detailing for court movement.',
-    ru: 'Теннисное платье по мотивам Великой пирамиды Египта. Цифровая сублимация на бра повторяет фактуру Луны, юбка — коническую форму пирамиды, а компрессионный пояс фактурой напоминает сами каменные блоки. Спандекс-интерлок с отделкой из хлопка и неопрена — для движения на корте.',
+    en: 'A tennis dress drawn from the Great Pyramid of Egypt. The digital sublimation across the bra echoes the texture of the moon, the skirt takes the pyramid’s conical shape, and the compression belt is textured after the stone blocks themselves. Built in interlock spandex for court movement.',
+    ru: 'Теннисное платье по мотивам Великой пирамиды Египта. Цифровая сублимация на бра повторяет фактуру Луны, юбка — коническую форму пирамиды, а компрессионный пояс фактурой напоминает сами каменные блоки. Спандекс-интерлок — для движения на корте.',
   },
   'r-ifs': {
     en: 'A premium comfort sweatshirt in a soft, durable flex jersey with a smooth, breathable feel for all-day wear. The relaxed but refined fit allows unrestricted movement, making it equally suited to training warm-ups, travel and everyday use. A clean crew neckline and precision-finished cuffs and hem hold their shape, and the rich indigo-toned fabric is fade-resistant.',
     ru: 'Премиальный свитшот из мягкого и прочного трикотажа flex jersey — гладкий и дышащий, для носки весь день. Свободная, но аккуратная посадка не стесняет движений: подходит для разминок, поездок и на каждый день. Чистая горловина и тщательно обработанные манжеты и низ держат форму, а насыщенная ткань цвета индиго не выцветает.',
   },
   'r-cvn': {
-    en: 'A soccer jersey that stands out for a sleek pattern, a sharp white chevron and contrast white sleeves. Lightweight quick-dry polyester and breathable moisture-wicking fabric keep airflow up, and an ergonomic athletic fit allows unrestricted movement through intense matches and training.',
-    ru: 'Футбольное джерси с лаконичным узором, чётким белым шевроном и контрастными белыми рукавами. Лёгкий быстросохнущий полиэстер и дышащая влагоотводящая ткань улучшают вентиляцию, а эргономичный спортивный крой не стесняет движений на напряжённых матчах и тренировках.',
+    en: 'A soccer jersey with a contrast collar and sleeve cuffs, and room for a sponsor, a crest and a number. Lightweight quick-dry polyester and breathable moisture-wicking fabric keep airflow up, and an ergonomic athletic fit allows unrestricted movement through intense matches and training.',
+    ru: 'Футбольное джерси с контрастным воротником и манжетами и местом для спонсора, герба и номера. Лёгкий быстросохнущий полиэстер и дышащая влагоотводящая ткань улучшают вентиляцию, а эргономичный спортивный крой не стесняет движений на напряжённых матчах и тренировках.',
   },
   'r-sps': {
     en: 'A women’s co-ord in a heavyweight waffle-knit cotton blend, pairing a structured quarter-zip polo collar and boxy cropped silhouette with wide-leg flow pants. Tonal high-density branding, an elastic high-rise waist and premium ribbed trim give it a tailored lounge fit with textured thermal warmth. Built for remote work, casual travel and elevated off-duty style.',

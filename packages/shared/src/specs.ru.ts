@@ -287,7 +287,7 @@ const PERFORMANCE_FEATURES_RU: Readonly<Record<string, string>> = {
   'adjustable sides': 'Регулируемые боковые завязки',
   'lightweight 80-100 gsm build': 'Лёгкая ткань 80–100\u00a0г/м²',
   'quick-dry lightweight fabric': 'Быстросохнущая лёгкая ткань',
-  'contrast sleeve panels': 'Контрастные вставки на рукавах',
+  'contrast collar and cuffs': 'Контрастные воротник и манжеты',
   '6-panel construction': 'Крой из шести панелей',
   'cylindrical sleeve piping for airflow': 'Округлый кант на рукавах для вентиляции',
   'v-shape collar': 'V-образный воротник',

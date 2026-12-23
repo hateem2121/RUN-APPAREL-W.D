@@ -57,6 +57,7 @@ export function productTextPlan(
     shortDescription?: unknown
     performanceFeatures?: Array<{ feature?: unknown }>
   } | null,
+  live?: { published?: boolean; translated?: string },
 ):
   | { refuse: string }
   | {
