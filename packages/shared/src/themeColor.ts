@@ -1,11 +1,11 @@
-import type { Viewport } from 'next'
-
 /**
  * A phone, as the status-area strip in packages/ui/src/notch.css defines one (visual audit VA-50,
  * owner decision: phones only). The same string in both places, so the strip and the browser
  * bar always agree on what a phone is.
  */
 export const PHONE_QUERY = '(width < 720px) and (hover: none)'
+
+type Theme = 'light' | 'dark'
 
 /**
  * The colour a phone paints its browser bar, per scheme (audit CO-05), and on phones the bar's
@@ -30,4 +30,30 @@ export const THEME_COLOR = [
   { media: `(prefers-color-scheme: dark) and ${PHONE_QUERY}`, color: '#363c2f' },
   { media: '(prefers-color-scheme: light)', color: '#f1efea' },
   { media: '(prefers-color-scheme: dark)', color: '#1c1f18' },
-] satisfies NonNullable<Viewport['themeColor']>
+]
+
+/** One `<meta name="theme-color">` (structural: this package names no DOM types). */
+interface ThemeColorTag {
+  getAttribute(name: string): string | null
+  setAttribute(name: string, value: string): void
+}
+
+/**
+ * `media` follows the OS and cannot see `data-theme`, so an explicit choice recolours every tag
+ * to the chosen theme — the phone tags to the bar's colour, the rest to the page's. Both theme
+ * switches call this: the garment pages' did not until 23 Dec 2026, so the browser bar kept the
+ * old colour until a reload.
+ *
+ * ⚠️ ONLY THE COLOUR CHANGES, NEVER `media` (VA-50). This used to strip `media` from every tag,
+ * which was harmless with two tags of one kind; with phone tags first it would make them match
+ * everywhere, desktops included, and the HTML standard requires each media value to stay unique.
+ */
+export function paintBrowserBar(theme: Theme, tags: Iterable<ThemeColorTag>): void {
+  for (const tag of tags) {
+    const phone = tag.getAttribute('media')?.includes(PHONE_QUERY) === true
+    const entry = THEME_COLOR.find(
+      ({ media }) => media.includes(theme) && media.includes(PHONE_QUERY) === phone,
+    )
+    if (entry) tag.setAttribute('content', entry.color)
+  }
+}

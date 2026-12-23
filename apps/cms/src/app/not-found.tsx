@@ -8,7 +8,7 @@ import '@run-apparel/ui/footer.css'
 import '@run-apparel/ui/footer-prompt.css'
 import './(frontend)/site.css'
 
-import { DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
+import { DEFAULT_SITE_SETTINGS, THEME_COLOR } from '@run-apparel/shared'
 import type { Metadata, Viewport } from 'next'
 import { IntentLink as Link } from '../components/site/IntentLink'
 import { Cursor } from '../components/site/Cursor'
@@ -17,7 +17,6 @@ import { SiteHeader } from '../components/site/SiteHeader'
 import { SmoothScroll } from '../components/site/SmoothScroll'
 import { ThemeBoot } from '../components/site/ThemeBoot'
 import { FALLBACK_SITE_SETTINGS } from '../lib/projectPublic'
-import { THEME_COLOR } from '../lib/themeColor'
 
 /**
  * The page a mistyped or retired URL lands on.

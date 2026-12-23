@@ -14,6 +14,7 @@ import {
   validSlug,
 } from '../lib/journalHooks'
 import { firstPublishedAtField, publishedOrSignedIn } from './JournalPosts'
+import { IMAGE_MIME_TYPES } from './mediaRules'
 
 /**
  * A case study (PLAN.md D9, E7, Phase 5): what was made, for whom, how many, how long, the
@@ -131,7 +132,13 @@ export const CaseStudies: CollectionConfig = {
       validate: (value: unknown, { siblingData }: { siblingData: Record<string, unknown> }) =>
         clientPermissionRequired(value, siblingData),
     },
-    { name: 'images', type: 'upload', relationTo: 'media', hasMany: true },
+    {
+      name: 'images',
+      type: 'upload',
+      relationTo: 'media',
+      hasMany: true,
+      filterOptions: { mimeType: { in: [...IMAGE_MIME_TYPES] } },
+    },
     {
       name: 'relatedProducts',
       label: 'Garments',
@@ -144,6 +151,7 @@ export const CaseStudies: CollectionConfig = {
       type: 'upload',
       relationTo: 'media',
       required: true,
+      filterOptions: { mimeType: { in: [...IMAGE_MIME_TYPES] } },
       admin: {
         description: 'The picture shown when the case study is shared. At least 1200 × 630.',
       },

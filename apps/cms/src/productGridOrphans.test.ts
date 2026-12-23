@@ -119,7 +119,7 @@ function nth(formula: string, position: number): boolean {
  * `:not(<this> *)`: it lies down only while the whole list shows. The full list is what `layOut`
  * models, so there that guard always holds.
  */
-const FILTERED_SCOPE = '.sport-scope:has(.sport-filter__input:checked:not([value="all"]))'
+const FILTERED_SCOPE = '.sport-filter:has(.sport-filter__input:checked:not([value="all"])) ~'
 
 /** A pseudo-class list such as `:last-child:nth-child(odd):not(:only-child)`, against card `index` of `count`. */
 function matchesPseudos(pseudos: string, index: number, count: number): boolean {
@@ -430,7 +430,7 @@ describe('one sport shown alone ends its rows as a list of its own would (polish
       (rule) => rule.selector.startsWith(CARD) && rule.selector.includes(':nth-child(odd)'),
     )
     expect(lying.length, 'no rule lies the odd last card down').toBeGreaterThan(0)
-    for (const rule of lying) expect(rule.selector).toContain(`:not(${FILTERED_SCOPE} *)`)
+    for (const rule of lying) expect(rule.selector).toContain(`:not(${FILTERED_SCOPE} * *)`)
   })
 
   // 60 counts x every width, laid out twice: pure arithmetic, nothing to wait for. Measured 2026-10-05:

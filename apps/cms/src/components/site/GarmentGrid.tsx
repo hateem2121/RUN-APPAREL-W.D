@@ -11,7 +11,7 @@ import { TicketDismiss } from './TicketDismiss'
  * A family's garments on its buyer page; on the Teamwear page, a button for each sport above them
  * (polish S7; the six groups are the owner's, Q44, 2026-10-04).
  *
- * ⚠️ NO SCRIPT. The buttons are radios, and site.css shows the chosen sport's cards (`.sport-scope`,
+ * ⚠️ NO SCRIPT. The buttons are radios, and site.css shows the chosen sport's cards (products.css,
  * "One sport at a time"), so the page filters with scripting off, draws nothing late and moves
  * nothing as it loads. Every garment is in the HTML whichever sport is chosen (D1). "All" is chosen
  * first, and the choice is kept in no address (the owner's answer Q27).

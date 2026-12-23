@@ -1,5 +1,6 @@
 import {
   BUYER_QUESTIONS,
+  chartBars,
   CSV_PATH,
   COUNT_DATE_ISO,
   COUNT_GAP,
@@ -171,6 +172,14 @@ const buyerQuestionRowsRu = (): string[][] => [
   }),
   ['Все учтённые запросы', countCellRu(TOTAL_INQUIRIES), '100%', ''],
 ]
+
+/** The chart's bars with the table's own Russian names; the ratios are the English chart's. */
+export const chartBarsRu = (): ReturnType<typeof chartBars> =>
+  chartBars().map((bar, at) => ({
+    ...bar,
+    topic: ruQuestion(bar.topic).topic,
+    label: countCellRu(BUYER_QUESTIONS[at]?.count ?? null),
+  }))
 
 const buyerQuestionLinksRu = (): GuideLink[] => {
   const seen = new Map<string, GuideLink>()

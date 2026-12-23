@@ -1,24 +1,17 @@
 'use client'
 
-import { isMotionReduced, THEME_SWITCH_NAMES, THEME_SWITCH_WORDS } from '@run-apparel/shared'
+import {
+  isMotionReduced,
+  paintBrowserBar,
+  THEME_SWITCH_NAMES,
+  THEME_SWITCH_WORDS,
+} from '@run-apparel/shared'
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { isRussianPath, RU_THEME_NAMES, RU_THEME_WORDS } from '../../lib/i18n/islandWords'
 import { THEME_STORAGE_KEY } from '../../lib/themeBoot'
-import { PHONE_QUERY, THEME_COLOR } from '../../lib/themeColor'
 
 type Theme = 'light' | 'dark'
-
-/** One colour per theme for one kind of tag — the phone's (the bar) or the page's — as pinned. */
-function coloursFor(phone: boolean): Record<Theme, string> {
-  const pick = (theme: Theme) =>
-    THEME_COLOR.find(
-      (entry) => entry.media.includes(theme) && entry.media.includes(PHONE_QUERY) === phone,
-    )?.color ?? ''
-  return { light: pick('light'), dark: pick('dark') }
-}
-const PHONE_COLOUR = coloursFor(true)
-const PAGE_COLOUR = coloursFor(false)
 
 function storedTheme(): Theme | null {
   try {
@@ -35,20 +28,7 @@ function appliedTheme(): Theme {
   )
 }
 
-/**
- * `media` follows the OS and cannot see `data-theme`, so an explicit choice recolours every tag
- * to the chosen theme — the phone tags to the bar's colour, the rest to the page's.
- *
- * ⚠️ ONLY THE COLOUR CHANGES, NEVER `media` (VA-50). This used to strip `media` from every tag,
- * which was harmless with two tags of one kind; with phone tags first it would make them match
- * everywhere, desktops included, and the HTML standard requires each media value to stay unique.
- */
-function paintBrowserBar(theme: Theme) {
-  for (const tag of document.querySelectorAll('meta[name="theme-color"]')) {
-    const phone = tag.getAttribute('media')?.includes(PHONE_QUERY) === true
-    tag.setAttribute('content', (phone ? PHONE_COLOUR : PAGE_COLOUR)[theme])
-  }
-}
+const themeColorTags = () => document.querySelectorAll('meta[name="theme-color"]')
 
 function setTheme(theme: Theme) {
   const apply = () => {
@@ -58,7 +38,7 @@ function setTheme(theme: Theme) {
     } catch {
       /* storage unavailable — the attribute still applies for this visit */
     }
-    paintBrowserBar(theme)
+    paintBrowserBar(theme, themeColorTags())
   }
   // The viewer's cross-fade (apps/viewer/src/lib/theme.ts, and why `ready` is caught there).
   type ViewTransitionLike = { ready?: Promise<unknown> }
@@ -95,7 +75,7 @@ export function ThemeSwitch() {
     const theme = appliedTheme()
     setTitle(theme === 'dark' ? names.toLight : names.toDark)
     // A returning visitor's choice reaches the phone's browser bar too.
-    if (storedTheme()) paintBrowserBar(theme)
+    if (storedTheme()) paintBrowserBar(theme, themeColorTags())
   }, [names])
 
   const onClick = () => {

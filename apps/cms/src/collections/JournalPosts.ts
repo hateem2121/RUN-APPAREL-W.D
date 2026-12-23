@@ -29,6 +29,7 @@ import {
   requireShareImageSize,
   validSlug,
 } from '../lib/journalHooks'
+import { IMAGE_MIME_TYPES } from './mediaRules'
 
 /**
  * ⚠️ DRAFTS ARE PRIVATE. A signed-in PERSON reads everything; everyone else reads published
@@ -151,12 +152,20 @@ export const JournalPosts: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     firstPublishedAtField,
-    { name: 'heroImage', type: 'upload', relationTo: 'media', required: true },
+    {
+      name: 'heroImage',
+      type: 'upload',
+      relationTo: 'media',
+      required: true,
+      // Pictures only, as on a product: a 3D file has no size, so the page drops it without a word.
+      filterOptions: { mimeType: { in: [...IMAGE_MIME_TYPES] } },
+    },
     {
       name: 'shareImage',
       type: 'upload',
       relationTo: 'media',
       required: true,
+      filterOptions: { mimeType: { in: [...IMAGE_MIME_TYPES] } },
       admin: {
         description:
           'The picture shown when the post is shared. At least 1200 × 630. Upload a JPEG (.jpg) for reliable social link previews; WebP files fall back to the Journal share card.',

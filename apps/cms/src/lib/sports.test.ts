@@ -106,7 +106,7 @@ describe('site.css shows each sport’s cards alone', () => {
 
   const hides = (key: string) =>
     css.includes(
-      `.sport-scope:has(.sport-filter__input[value="${key}"]:checked) .product-grid > .product-card:not([data-sport="${key}"])`,
+      `.sport-filter:has(.sport-filter__input[value="${key}"]:checked) ~ .product-grid > .product-card:not([data-sport="${key}"])`,
     )
 
   it('one rule hides the other sports’ cards, for every sport', () => {

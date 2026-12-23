@@ -1609,9 +1609,9 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
         titleEn: 'LOCK THE SPECIFICATION',
         titleRu: STEP_TITLE_RU.lock,
         bodyEn:
-          'We fix the 90% nylon / 10% spandex interlock at 160–240 GSM, the textured compression belt and the conical skirt construction.',
+          'We fix the 88% polyester / 12% spandex interlock at 180–240 GSM, the textured compression belt and the conical skirt construction.',
         bodyRu:
-          'Фиксируем интерлок 90% нейлон / 10% спандекс 160–240 GSM, фактурный компрессионный пояс и конструкцию конической юбки.',
+          'Фиксируем интерлок 88% полиэстер / 12% спандекс 180–240 GSM, фактурный компрессионный пояс и конструкцию конической юбки.',
       },
       {
         titleEn: 'ADD YOUR BRAND',
@@ -1649,9 +1649,9 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
         titleEn: 'LOCK THE SPECIFICATION',
         titleRu: STEP_TITLE_RU.lock,
         bodyEn:
-          'We fix the 90% nylon / 10% spandex flex jersey at 160–240 GSM, the crew neckline, the precision-finished cuffs and hem, and the relaxed, refined fit.',
+          'We fix the 90% polyester / 10% spandex flex jersey at 180–220 GSM, the crew neckline, the precision-finished cuffs and hem, and the relaxed, refined fit.',
         bodyRu:
-          'Фиксируем эластичный трикотаж 90% нейлон / 10% спандекс 160–240 GSM, круглый вырез, аккуратно обработанные манжеты и низ и свободную выверенную посадку.',
+          'Фиксируем эластичный трикотаж 90% полиэстер / 10% спандекс 180–220 GSM, круглый вырез, аккуратно обработанные манжеты и низ и свободную выверенную посадку.',
       },
       {
         titleEn: 'ADD YOUR BRAND',
@@ -1689,9 +1689,9 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
         titleEn: 'LOCK THE SPECIFICATION',
         titleRu: STEP_TITLE_RU.lock,
         bodyEn:
-          'We fix the 90% nylon / 10% spandex flex jersey at 160–240 GSM, the contrast sleeve panels and the ergonomic athletic fit.',
+          'We fix the 100% polyester flex jersey at 140–180 GSM, the contrast sleeve panels and the ergonomic athletic fit.',
         bodyRu:
-          'Фиксируем эластичный трикотаж 90% нейлон / 10% спандекс 160–240 GSM, контрастные панели рукавов и эргономичную спортивную посадку.',
+          'Фиксируем эластичный трикотаж 100% полиэстер 140–180 GSM, контрастные панели рукавов и эргономичную спортивную посадку.',
       },
       {
         titleEn: 'ADD YOUR BRAND',

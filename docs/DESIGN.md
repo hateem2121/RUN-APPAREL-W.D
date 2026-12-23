@@ -850,7 +850,7 @@ chose one page per job (Q24–Q26, 2026-10-04, decision D27). So:
 - The Teamwear page has a button per sport over its garments (polish S7; the owner's six groups,
   Q44): All, Soccer, American football, Cycling, Tennis & pickleball, Training, Water sports, each
   with its count, filtering in place with no new address (Q27). They are radios in a fieldset and
-  CSS does the showing (`.sport-scope`, site.css), so they work with scripting off. A garment's
+  CSS does the showing (`.sport-filter:has(…) ~ .product-grid`, products.css), so they work with scripting off. A garment's
   sport is read from its garment type (`apps/cms/src/lib/sports.ts`); while one sport is shown, each card's
   `data-cut` / `data-lie` stand in for the grid's last-row rules, so no card is left alone (VA-42).
 - The garment pages' trail and "See all … in 3D" open the family's page too (`categoryPath` in

@@ -1,7 +1,7 @@
 import { SITE_MEDIA_ORIGIN } from '@run-apparel/shared'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { stripUntilStable } from '../../../../../scripts/strip-until-stable.mjs'
 import { type Guide, type GuideTool, GUIDES, GUIDES_INDEX, guideAt } from '../../lib/guides'
 import { toolHeading } from '../../lib/guideTools'
@@ -17,6 +17,13 @@ import {
   SOURCES_ID,
   sectionIds,
 } from './GuidePage'
+
+// Drawn directly here: `renderToStaticMarkup` cannot wait for a block that is a file of its own, as
+// Next's server does (GuideInteractive.tsx). The browser tests read the built page.
+vi.mock('./GuideInteractive', async () => ({
+  ...(await import('./GuideTools')),
+  ...(await import('./TemplateDownload')),
+}))
 
 /**
  * The guides audit of 23 and 24 November 2026, read as HTML: every part of a guide has an address

@@ -63,7 +63,7 @@ import { robotsFor, searchVisibility } from '../../lib/searchVisibility'
 import { LLMS_TXT_ALTERNATE, SITE_ORIGIN } from '../../lib/seo'
 import { GARMENT_PREFETCH_RULES } from '../../lib/speculationRules'
 import { organizationJsonLd } from '../../lib/structuredData'
-import { THEME_COLOR } from '../../lib/themeColor'
+import { THEME_COLOR } from '@run-apparel/shared'
 
 /**
  * The phone's browser bar, one colour per scheme (audit CO-05). The viewer has declared it

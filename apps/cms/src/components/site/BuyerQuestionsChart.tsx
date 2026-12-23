@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react'
 import { chartBars } from '../../lib/buyerQuestions'
+import { chartBarsRu } from '../../lib/guideLibrary.ru.b'
+import type { Locale } from '../../lib/locale'
 
 /**
  * The bar chart of what buyers asked us about (C7, owner approved the page's words on 6 Nov 2026):
@@ -12,13 +14,14 @@ import { chartBars } from '../../lib/buyerQuestions'
  * carries a topic's name and its count, both from the list, so there is no caption to approve.
  * A bar's length is a unitless ratio handed to CSS as a custom property (`--bar`), never a width in
  * pixels, so no size is written here (`tokens.test.ts` scans JSX as well as CSS). A count still owed,
- * or hidden because it is below 3, has no bar and says so in words.
+ * or hidden because it is below 3, has no bar and says so in words. The Russian page draws the Russian
+ * table's own names (until 23 Dec 2026 it drew the English ones above that table).
  */
-export function BuyerQuestionsChart() {
+export function BuyerQuestionsChart({ locale = 'en' }: { locale?: Locale }) {
   return (
     <div className="buyer-chart" aria-hidden="true">
       <ul className="buyer-chart__bars">
-        {chartBars().map((bar) => (
+        {(locale === 'ru' ? chartBarsRu() : chartBars()).map((bar) => (
           <li className="buyer-chart__row" key={bar.topic}>
             <span className="buyer-chart__topic">{bar.topic}</span>
             <span className="buyer-chart__track">

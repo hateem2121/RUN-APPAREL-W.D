@@ -1,3 +1,4 @@
+import { paintBrowserBar } from '@run-apparel/shared'
 import { prefersReducedMotion } from './capabilities'
 
 export type Theme = 'light' | 'dark'
@@ -30,6 +31,7 @@ export function setTheme(theme: Theme): void {
     } catch {
       /* storage unavailable — the attribute still applies for this visit */
     }
+    paintBrowserBar(theme, document.querySelectorAll('meta[name="theme-color"]'))
   }
   // Silky cross-fade between themes via the View Transitions API where
   // available; instant swap otherwise or under reduced motion.

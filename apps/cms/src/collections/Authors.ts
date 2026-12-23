@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 import { isAdminOrEditor, isAdminOrEditorPerson, isAdminPerson } from '../access/roles'
 import { keptPagesAfterChange, keptPagesAfterDelete } from '../lib/contentVersion'
 import { consentRecorded, linkedinUrl } from '../lib/journalHooks'
+import { IMAGE_MIME_TYPES } from './mediaRules'
 
 /**
  * The people who write Journal posts (PLAN.md E7, T14; G19).
@@ -40,7 +41,12 @@ export const Authors: CollectionConfig = {
     { name: 'name', type: 'text', required: true },
     { name: 'role', type: 'text', admin: { description: 'For example, "Merchandiser".' } },
     { name: 'bio', type: 'textarea', maxLength: 300, admin: { description: 'One line.' } },
-    { name: 'photo', type: 'upload', relationTo: 'media' },
+    {
+      name: 'photo',
+      type: 'upload',
+      relationTo: 'media',
+      filterOptions: { mimeType: { in: [...IMAGE_MIME_TYPES] } },
+    },
     {
       name: 'linkedinUrl',
       label: 'LinkedIn page',

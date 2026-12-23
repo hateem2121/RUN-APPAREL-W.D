@@ -341,7 +341,7 @@ after MOQ, so that is the next-biggest gap — see the end of this file.
 | # | Title | Body |
 |---|---|---|
 | 1 | START WHERE YOU ARE | A sketch, a hoodie you want bettered, or a description of where it will be worn — yoga studio, recovery, street. Crop length and hood volume are the two decisions that define this garment, and a photograph of the look you want settles both faster than a spec sheet. |
-| 2 | LOCK THE SPECIFICATION | We fix the soft-touch tech fleece at 140–180 GSM in a 98% recycled polyester / 2% spandex blend, the relaxed flow fit, the structured raglan panelling, and the ribbed hemline that holds the crop where you want it. Wide bell sleeves and the oversized hood are specified to your proportions, not to one house block. |
+| 2 | LOCK THE SPECIFICATION | We fix the soft-touch tech fleece at 340–380 GSM in a 98% recycled polyester / 2% spandex blend, the relaxed flow fit, the structured raglan paneling, and the ribbed hemline that holds the crop where you want it. Wide bell sleeves and the oversized hood are specified to your proportions, not to one house block. |
 | 3 | ADD YOUR BRAND | The body takes a high-density screen print, so a chest logo sits raised and solid rather than sinking into the fleece pile. Placement is set against the raglan seams before printing, so a mark never breaks across a panel join. |
 | 4 | SAMPLE, APPROVE, PRODUCE | A development hoodie is worn and washed, not just measured. Crop length and hood weight are the usual corrections; you approve a reference sample and production is manufactured to that approved standard. |
 
@@ -467,7 +467,7 @@ are left out. The 50-piece fact appears in every intro, worded differently each 
 | # | Title | Body |
 |---|---|---|
 | 1 | START WHERE YOU ARE | How the suit will be used — training, instruction or recreation — and any colors or marks you need. Water temperature and use decide more of this garment than its looks do, so that comes first. |
-| 2 | LOCK THE SPECIFICATION | We fix the laminated neoprene at 1400–1600 GSM, the ergonomic neckline, the anatomically engineered panels, the reinforced chest and shoulder zones, and the flatlock and bonded seams. Seam type is agreed once and held for every suit. |
+| 2 | LOCK THE SPECIFICATION | We fix the laminated neoprene at 3 mm (about 700 g/m²), the ergonomic neckline, the anatomically engineered panels, the reinforced chest and shoulder zones, and the flatlock and bonded seams. Seam type is agreed once and held for every suit. |
 | 3 | ADD YOUR BRAND | The tonal geometric design is part of the panel layout, and your marks are placed where the neoprene stretches least, so they keep their shape on a body. The decoration method is agreed at specification. |
 | 4 | SAMPLE, APPROVE, PRODUCE | A development suit is tried in the water, not only on a stand, because fit at the neckline and shoulders only shows in use. You approve a reference suit and production follows it. |
 
@@ -827,7 +827,7 @@ are left out. The 50-piece fact appears in every intro, worded differently each 
 | # | Title | Body |
 |---|---|---|
 | 1 | START WHERE YOU ARE | Club colors, marks, or this dress recolored. The printed bra panel and the textured belt are the two features that carry a design. |
-| 2 | LOCK THE SPECIFICATION | We fix the 90% nylon / 10% spandex interlock at 160–240 GSM, the textured compression belt and the conical skirt construction. |
+| 2 | LOCK THE SPECIFICATION | We fix the 88% polyester / 12% spandex interlock at 180–240 GSM, the textured compression belt and the conical skirt construction. |
 | 3 | ADD YOUR BRAND | Digital sublimation carries the moon-texture graphic and your colors into the bra panel itself, so it stays clear through stretch. Your marks are placed within it. |
 | 4 | SAMPLE, APPROVE, PRODUCE | A development dress is played in. Belt compression and skirt movement are checked before you approve the reference dress. |
 
@@ -845,7 +845,7 @@ are left out. The 50-piece fact appears in every intro, worded differently each 
 | # | Title | Body |
 |---|---|---|
 | 1 | START WHERE YOU ARE | Artwork, a palette, or this design recolored. The all-over pattern can carry your colors, so share them before it is redrawn. |
-| 2 | LOCK THE SPECIFICATION | We fix the 90% nylon / 10% spandex flex jersey at 160–240 GSM, the crew neckline, the precision-finished cuffs and hem, and the relaxed, refined fit. |
+| 2 | LOCK THE SPECIFICATION | We fix the 90% polyester / 10% spandex flex jersey at 180–220 GSM, the crew neckline, the precision-finished cuffs and hem, and the relaxed, refined fit. |
 | 3 | ADD YOUR BRAND | Digital printing carries the all-over pattern and your marks across the body, including the raglan sleeves. |
 | 4 | SAMPLE, APPROVE, PRODUCE | A development sweatshirt is worn and washed to check fade resistance. You approve the reference sample and production follows it. |
 
@@ -863,7 +863,7 @@ are left out. The 50-piece fact appears in every intro, worded differently each 
 | # | Title | Body |
 |---|---|---|
 | 1 | START WHERE YOU ARE | Club colors, a crest, a sponsor list and numbering. The contrast sleeves are a second color decision in their own right. |
-| 2 | LOCK THE SPECIFICATION | We fix the 90% nylon / 10% spandex flex jersey at 160–240 GSM, the contrast sleeve panels and the ergonomic athletic fit. |
+| 2 | LOCK THE SPECIFICATION | We fix the 100% polyester flex jersey at 140–180 GSM, the contrast sleeve panels and the ergonomic athletic fit. |
 | 3 | ADD YOUR BRAND | A DTF print places crests, numbers and sponsor marks cleanly on the body and holds up through match washing. |
 | 4 | SAMPLE, APPROVE, PRODUCE | A development jersey is played in. Number placement and sleeve fit are checked before you approve the reference sample. |
 

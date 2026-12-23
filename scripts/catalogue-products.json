@@ -24,7 +24,12 @@
     "",
     "Descriptions are rewritten from each spread's own paragraph: sentence case, and the",
     "PDF text layer's dropped `ti` ligature repaired by hand against the page ('Athle c',",
-    "'Mo on', 'func onality'). Facts are the catalogue's; the shouting is not."
+    "'Mo on', 'func onality'). Facts are the catalogue's; the shouting is not.",
+    "",
+    "CORRECTED SINCE, SO THE FILE SAYS WHAT THE LIVE PAGE SAYS: the fabric and weight of R-CVN,",
+    "R-WSA and R-IFS (owner, 2026-12-23: their live Fabric line is right), and the weight of R-CCH",
+    "and R-SNP, as both lines of their live pages say. `productCustomisation.ru.test.ts` holds each",
+    "garment's step 2 to these rows."
   ],
   "products": [
     {
@@ -75,8 +80,8 @@
       "slug": "r-wsa",
       "productName": "WOMEN’S ATHLETIC TENNIS DRESS",
       "category": "Teamwear & Uniforms",
-      "fabricComposition": "90% Nylon / 10% Spandex",
-      "gsm": "160-240 GSM",
+      "fabricComposition": "88% Polyester / 12% Spandex",
+      "gsm": "180-240 GSM",
       "garmentFit": "",
       "shortDescription": "A tennis dress drawn from the Great Pyramid of Egypt. The digital sublimation across the bra echoes the texture of the moon, the skirt takes the pyramid’s conical shape, and the compression belt is textured after the stone blocks themselves. Built in interlock spandex with cotton and neoprene detailing for court movement.",
       "performanceFeatures": [
@@ -272,8 +277,8 @@
       "slug": "r-cvn",
       "productName": "CHEVRON V-NECK SOCCER JERSEY",
       "category": "Teamwear & Uniforms",
-      "fabricComposition": "90% Nylon / 10% Spandex",
-      "gsm": "160-240 GSM",
+      "fabricComposition": "100% Polyester",
+      "gsm": "140-180 GSM",
       "garmentFit": "Ergonomic athletic fit",
       "shortDescription": "A soccer jersey that stands out for a sleek pattern, a sharp white chevron and contrast white sleeves. Lightweight quick-dry polyester and breathable moisture-wicking fabric keep airflow up, and an ergonomic athletic fit allows unrestricted movement through intense matches and training.",
       "performanceFeatures": [
@@ -458,7 +463,7 @@
       "productName": "SCUBA-NECK PERFORMANCE",
       "category": "Teamwear & Uniforms",
       "fabricComposition": "88% Polychloroprene / 12% Nylon",
-      "gsm": "1400-1600 GSM",
+      "gsm": "3 mm neoprene (about 700 g/m²)",
       "garmentFit": "Anatomical, low-bulk fit",
       "shortDescription": "A scuba suit combining high-stretch laminated neoprene with a tonal geometric design for a streamlined, low-bulk profile. The ergonomic neckline supports unrestricted movement, while anatomically engineered panels improve fit, hydrodynamics and thermal efficiency. Reinforced chest and shoulder zones raise abrasion resistance, and flatlock and bonded seams give long-lasting durability underwater.",
       "performanceFeatures": [
@@ -699,8 +704,8 @@
       "slug": "r-ifs",
       "productName": "INDIGO FLOW SWEATSHIRT",
       "category": "Sportswear",
-      "fabricComposition": "90% Nylon / 10% Spandex",
-      "gsm": "160-240 GSM",
+      "fabricComposition": "90% Polyester / 10% Spandex",
+      "gsm": "180-220 GSM",
       "garmentFit": "Relaxed, refined fit",
       "shortDescription": "A premium comfort sweatshirt in a soft, durable flex jersey with a smooth, breathable feel for all-day wear. The relaxed but refined fit allows unrestricted movement, making it equally suited to training warm-ups, travel and everyday use. A clean crew neckline and precision-finished cuffs and hem hold their shape, and the rich indigo-toned fabric is fade-resistant.",
       "performanceFeatures": [
@@ -984,7 +989,7 @@
       "productName": "CAPSULE CORE HOODIE",
       "category": "Casual Wear",
       "fabricComposition": "98% Recycled Polyester / 2% Spandex",
-      "gsm": "140-180 GSM",
+      "gsm": "340-380 GSM",
       "garmentFit": "Relaxed flow fit",
       "shortDescription": "A women’s crop hoodie in soft-touch tech fleece with structured raglan panelling and a modern cropped silhouette. Wide bell sleeves and an oversized hood give it shape, and a ribbed hemline finishes it. Breathable warmth and high-density logo printing make it a premium lifestyle layer for the yoga studio, recovery and urban streetwear.",
       "performanceFeatures": [

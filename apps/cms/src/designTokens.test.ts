@@ -367,7 +367,7 @@ const COPIES = [
   'apps/cms/src/app/(frontend)/*.css',
   'apps/viewer/src/styles/*.css',
   'apps/viewer/index.html',
-  'apps/cms/src/lib/themeColor.ts',
+  'packages/shared/src/themeColor.ts',
   'infra/apex-404/page.js',
   'packages/shared/src/tokenContract.ts',
   'docs/DESIGN.md',

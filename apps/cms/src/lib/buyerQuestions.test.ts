@@ -13,7 +13,9 @@ import {
   shareCell,
   TOTAL_INQUIRIES,
 } from './buyerQuestions'
-import { guideAt } from './guides'
+import { chartBarsRu } from './guideLibrary.ru.b'
+import { guideAt, type Guide } from './guides'
+import { guideAtRu } from './i18n/ruNames'
 
 /**
  * C7's one list (`buyerQuestions.ts`) feeds the chart, both tables and the CSV file. What would have
@@ -113,6 +115,21 @@ describe('one list, four views', () => {
     expect(csv[2]).toBe('Price per piece,fewer than 3,fewer than 3')
     expect(csv[3]).toBe('Samples,10,10 percent')
     expect(csv.at(-2)).toBe('All inquiries counted,100,100 percent')
+  })
+
+  it('the Russian chart says what the Russian table under it says, with the English bars', () => {
+    // Until 23 Dec 2026 the Russian page drew this chart in English, straight above its table.
+    const page = guideAtRu('/guides/what-sportswear-buyers-ask') as Guide
+    const table = page.sections
+      .flatMap((section) => section.blocks)
+      .find((block) => block.kind === 'table')
+    const rows = table?.kind === 'table' ? table.rows.slice(0, BUYER_QUESTIONS.length) : []
+    expect(rows).toHaveLength(BUYER_QUESTIONS.length)
+    expect(chartBarsRu().map((bar) => [bar.topic, bar.label])).toEqual(
+      rows.map((row) => [row[0], row[1]]),
+    )
+    expect(chartBarsRu().map((bar) => bar.ratio)).toEqual(chartBars().map((bar) => bar.ratio))
+    for (const bar of chartBarsRu()) expect(bar.topic).toMatch(/^[А-Яа-яЁё ,и]+$/)
   })
 
   it('the file leaves a count owed EMPTY, never the table’s marker', () => {

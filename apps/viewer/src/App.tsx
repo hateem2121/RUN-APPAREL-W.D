@@ -826,7 +826,11 @@ export default function App() {
             reading order, `position: fixed` like the cookie card, so no part of the layout the
             stage band is measured against. Nothing until a person touches the page and the
             opening screen has gone (LanguageNote.tsx). */}
-        <MemoLanguageNote ready={preloaderGone} product={data.product.productCode} />
+        <MemoLanguageNote
+          ready={preloaderGone}
+          product={data.product.productCode}
+          pathname={window.location.pathname}
+        />
         {/* `tabIndex={-1}` is what makes the skip link actually skip. <main> is not
             focusable by default, so following the fragment moves the SCROLL
             position but leaves focus in the header — the next Tab then walks back

@@ -1,6 +1,9 @@
 import type { Field } from 'payload'
 import { describe, expect, it } from 'vitest'
 import { colourwaysField } from '../fields/colourways'
+import { Authors } from './Authors'
+import { CaseStudies } from './CaseStudies'
+import { JournalPosts } from './JournalPosts'
 import { Media } from './Media'
 import { Products } from './Products'
 import { RawUploads } from './RawUploads'
@@ -118,6 +121,17 @@ describe('media picker filters', () => {
   it("a colour's own 3D file offers models and NOT pictures", () => {
     const types = mimeIn(findField(colourwaysField.fields, 'glbAsset'))
     expect(types).toEqual([...MODEL_MIME_TYPES])
+  })
+
+  // Until 23 Dec 2026 these five offered every garment's 3D file among the photos.
+  it.each([
+    ['a Journal post’s main picture', JournalPosts, 'heroImage'],
+    ['a Journal post’s share picture', JournalPosts, 'shareImage'],
+    ['a case study’s pictures', CaseStudies, 'images'],
+    ['a case study’s share picture', CaseStudies, 'shareImage'],
+    ['a writer’s photo', Authors, 'photo'],
+  ])('%s offers pictures and NOT models', (_, collection, name) => {
+    expect(mimeIn(findField(collection.fields, name))).toEqual([...IMAGE_MIME_TYPES])
   })
 
   it('keeps application/octet-stream selectable as a model', () => {

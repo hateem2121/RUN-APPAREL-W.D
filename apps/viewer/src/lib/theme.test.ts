@@ -1,3 +1,4 @@
+import { PHONE_QUERY, THEME_COLOR } from '@run-apparel/shared'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { appliedTheme, setTheme, storedTheme, toggleTheme } from './theme'
 
@@ -51,6 +52,31 @@ describe('setTheme / toggleTheme', () => {
     setTheme('dark')
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
     expect(localStorage.getItem('run-theme')).toBe('dark')
+  })
+  it('recolours the browser bar at once, the phone tags to the bar and the rest to the page', () => {
+    // Until 23 Dec 2026 a press turned the page dark and left these on light until a reload.
+    document.head.innerHTML = THEME_COLOR.map(
+      ({ media, color }) => `<meta name="theme-color" media="${media}" content="${color}">`,
+    ).join('')
+    const painted = () =>
+      [...document.querySelectorAll('meta[name="theme-color"]')].map((tag) => [
+        tag.getAttribute('media'),
+        tag.getAttribute('content'),
+      ])
+    const all = (theme: 'light' | 'dark') =>
+      THEME_COLOR.map(({ media }) => [
+        media,
+        THEME_COLOR.find(
+          (entry) =>
+            entry.media.includes(theme) &&
+            entry.media.includes(PHONE_QUERY) === media.includes(PHONE_QUERY),
+        )?.color,
+      ])
+    setTheme('dark')
+    expect(painted()).toEqual(all('dark'))
+    setTheme('light')
+    expect(painted()).toEqual(all('light'))
+    document.head.innerHTML = ''
   })
   it('toggles from the currently applied theme', () => {
     setTheme('light')
