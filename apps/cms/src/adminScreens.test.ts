@@ -1,10 +1,11 @@
+import { createElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 /** The admin's own screens, drawn from plain data: what each says when there is work, and when a read fails. */
 const form = vi.hoisted(() => ({ fields: {} as Record<string, { value?: unknown }> }))
 vi.mock('@payloadcms/ui', () => ({
-  Gutter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  Gutter: ({ children }: { children: ReactNode }) => createElement('div', null, children),
   useForm: () => ({ addFieldRow: vi.fn() }),
   useFormFields: (read: (state: unknown[]) => unknown) => read([form.fields]),
 }))
@@ -88,8 +89,8 @@ describe('the colours found in a file', () => {
       },
       colourways: { value: 0 },
     }
-    const Panel = ImportColoursFromFile as unknown as () => React.ReactNode
-    const html = renderToStaticMarkup(<Panel />)
+    const Panel = ImportColoursFromFile as unknown as () => ReactNode
+    const html = renderToStaticMarkup(createElement(Panel))
     expect(html).toContain('We found 1 colour')
     expect(html).toMatch(/<button[^>]* disabled=""[^>]*>Add the ticked colours/)
     expect(html).toContain('role="status"')
