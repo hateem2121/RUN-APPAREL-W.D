@@ -286,9 +286,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 19 Dec 2026: added hidden InquiryAttributionFields inside the contact form (markup).
   // 20 Dec 2026: consolidated split phone code + number into one international #inquiry-phone input
   // with international format guidance in PHONE_FIELD_NOTE / PHONE_FIELD_NOTE_RU.
+  // 23 Dec 2026: the Russian page's garment search got Russian words (data, nothing shown): date kept.
   '/contact': page(
     '2026-12-22T21:22:21+05:00',
-    'f089259da9de',
+    '9a7a0c90a152',
     '2026-12-20T09:48:33+00:00',
     'b64366aef5e6',
   ),

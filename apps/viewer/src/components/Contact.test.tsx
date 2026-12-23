@@ -428,10 +428,10 @@ describe('ContactSection', () => {
 })
 
 describe('GarmentSharePrintButtons', () => {
-  it('renders Share link and Print spec sheet ghost buttons in ContactSection only', () => {
+  it('renders Share link and Print or save PDF ghost buttons in ContactSection only', () => {
     render(<ContactSection settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />)
     const buttons = [...host.querySelectorAll<HTMLButtonElement>('.contact__buttons button')]
-    expect(buttons.map((b) => b.textContent)).toEqual(['Share link', 'Print spec sheet'])
+    expect(buttons.map((b) => b.textContent)).toEqual(['Share link', 'Print or save PDF'])
     expect(buttons.every((b) => b.classList.contains('btn--ghost'))).toBe(true)
     expect(
       host.querySelector('.contact__buttons [role="status"][aria-live="polite"]'),
@@ -564,7 +564,7 @@ describe('GarmentSharePrintButtons', () => {
     }
   })
 
-  it('calls window.print() and emits spec_sheet_printed on Print spec sheet click', () => {
+  it('calls window.print() and emits spec_sheet_printed on Print or save PDF click', () => {
     const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {})
     const events: Record<string, string>[] = []
     const listen = (event: Event) =>
@@ -592,10 +592,7 @@ describe('GarmentSharePrintButtons', () => {
       window.history.replaceState({}, '', '/ru/products/n001/wine')
       render(<GarmentSharePrintButtons enquiry={ENQUIRY} garment={GARMENT} />)
       const buttons = [...host.querySelectorAll<HTMLButtonElement>('button')]
-      expect(buttons.map((b) => b.textContent)).toEqual([
-        'Поделиться ссылкой',
-        'Распечатать спецификацию',
-      ])
+      expect(buttons.map((b) => b.textContent)).toEqual(['Поделиться ссылкой', 'Печать или PDF'])
 
       await act(async () => {
         buttons[0]?.click()

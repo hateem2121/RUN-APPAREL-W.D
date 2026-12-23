@@ -56,6 +56,8 @@ import { CONTACT_STEPS, CONTACT_STEPS_HEADING } from '../../lib/contactSteps'
 import { CONTACT_STEPS_HEADING_RU, CONTACT_STEPS_RU } from '../../lib/contactSteps.ru'
 import { russianCountryName } from '../../lib/dialCode'
 import { CONTACT_HERO_PHOTO_ALT_RU } from '../../lib/factoryPhotos.ru'
+import { FAMILY_NAMES_RU } from '../../lib/families.ru'
+import { GARMENT_TYPE_RU } from '../../lib/garmentTypes.ru'
 import { t } from '../../lib/i18n/ui'
 import {
   inquiryNoticeRu,
@@ -186,6 +188,10 @@ export async function ContactPageView({
       slug: card.slug,
       productName: card.productName,
       productCode: card.productCode,
+      // Not the catalogue's whole search text: that would add 18 KB zipped to this page (23 Dec 2026).
+      searchWords: ru
+        ? `${GARMENT_TYPE_RU[card.garmentType ?? ''] ?? ''} ${FAMILY_NAMES_RU[card.category ?? ''] ?? ''}`
+        : undefined,
       colours: card.colours.map((colour) => ({
         slug: colour.slug,
         name: colour.name,

@@ -24,6 +24,8 @@ export interface PickerCatalogItem {
   slug: string
   productName: string
   productCode: string
+  /** More words the search finds it by: on the Russian page, its type and family in Russian. */
+  searchWords?: string
   colours: readonly PickerCatalogColour[]
 }
 
@@ -219,7 +221,7 @@ export function GarmentQuotePicker({
   const availableMatches = useMemo(() => {
     return catalog.flatMap((item) => {
       const free = item.colours.filter((c) => !selectedKeys.has(`${item.slug}:${c.slug}`))
-      const names = `${item.productName} ${item.productCode} ${item.slug}`
+      const names = `${item.productName} ${item.productCode} ${item.slug} ${item.searchWords ?? ''}`
       const nextColour = colourForSearch(names, free, query)
       return nextColour ? [{ item, nextColour }] : []
     })
