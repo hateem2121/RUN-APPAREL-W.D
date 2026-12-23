@@ -259,7 +259,7 @@ export function UnavailableState({ settings }: { settings?: ViewerSiteSettings }
   return (
     <main id="main-content" tabIndex={-1} className="unavailable blueprint">
       <span className="label">{words().labelReferenceUnavailable}</span>
-      <h1 className="display display--hero">{headingWithAccent(words().headingNoLongerLive)}</h1>
+      <h1 className="display display--hero">{headingWithAccent(words().headingNotOnSite)}</h1>
       {/*
         THE COPY AND THE BUTTONS CHANGED TOGETHER on 2026-09-04, and they had to.
 
@@ -290,7 +290,7 @@ export function UnavailableState({ settings }: { settings?: ViewerSiteSettings }
         where the visitor arrived with intent, holding the garment — got the two
         enquiry buttons and nothing else. That is the wrong way round.
       */}
-      <p style={{ color: 'var(--muted)' }}>{words().bodyNoLongerLive}</p>
+      <p style={{ color: 'var(--muted)' }}>{words().bodyNotOnSite}</p>
       {/*
         ONE PRIMARY, STILL. `btn--primary` moved to Email on 2026-09-04 because this
         is the only screen where the visitor arrived with intent and got nothing, so

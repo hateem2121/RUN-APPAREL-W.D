@@ -10,7 +10,8 @@ import { attachMobileBarFocusClearance } from './MobileContactBar'
 /**
  * The button that opens the contact form with every garment picked on /products filled in
  * (`lib/quoteList.ts`). Drawn only once something is picked; the status box around it is always
- * there, so a screen reader hears the count change.
+ * there, so a screen reader hears the count change, and hears it when the last garment is taken out
+ * (an emptied status says nothing by itself).
  */
 export function QuoteBar() {
   const ru = useLocale() === 'ru'
@@ -28,7 +29,9 @@ export function QuoteBar() {
         <a className="btn btn--primary" href={ru ? ruPath(path) : path}>
           {ru ? RU_CARD_WORDS.request(list.length) : `Request a quote (${list.length})`}
         </a>
-      ) : null}
+      ) : (
+        <span className="visually-hidden">{ru ? RU_CARD_WORDS.none : 'Nothing in your quote'}</span>
+      )}
     </div>
   )
 }

@@ -1532,12 +1532,19 @@ test('+ and − zoom the garment, quick presses add up, and FRONT brings it home
       (element as unknown as { getFieldOfView: () => number }).getFieldOfView(),
     )
   const zoomIn = page.getByRole('button', { name: 'Zoom in' })
+  const zoomOut = page.getByRole('button', { name: 'Zoom out' })
+  const front = page.getByRole('button', { name: 'front', exact: true })
   const home = await fov()
+  // − at the opening view has nowhere to go: it says nothing and leaves FRONT lit (23 Dec 2026).
+  await front.click()
+  await zoomOut.click()
+  await expect(front).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('Zoomed out.')).toHaveCount(0)
   await zoomIn.click()
   await expect.poll(fov, 'one press of + did not zoom').toBeLessThan(home * 0.95)
   await page.waitForTimeout(800)
   const one = await fov()
-  await page.getByRole('button', { name: 'front', exact: true }).click()
+  await front.click()
   await expect.poll(async () => Math.abs((await fov()) - home)).toBeLessThan(0.5)
 
   // Three presses inside one glide: each starts from the last goal, not from the pose in flight.
@@ -1547,8 +1554,9 @@ test('+ and − zoom the garment, quick presses add up, and FRONT brings it home
   await expect.poll(fov, 'quick presses did not add up').toBeLessThan(one * 0.95)
   await page.waitForTimeout(800)
   const three = await fov()
-  await page.getByRole('button', { name: 'Zoom out' }).click()
+  await zoomOut.click()
   await expect.poll(fov, '− did not zoom out').toBeGreaterThan(three * 1.05)
+  await expect(page.getByText('Zoomed out.')).toHaveCount(1)
 })
 
 test('Ctrl + wheel at the very centre of the garment zooms it, and never scrolls the page', async ({

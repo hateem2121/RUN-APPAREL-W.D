@@ -100,4 +100,5 @@ export const RU_CARD_WORDS = {
   pick: 'Добавить в запрос',
   picked: 'В запросе',
   request: (count: number) => `Запросить расчёт (${count})`,
+  none: 'В запросе ничего нет',
 }

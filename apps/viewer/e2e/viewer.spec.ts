@@ -226,7 +226,7 @@ test.describe('RUN APPAREL 3D viewer', () => {
     await expect(page.getByText('[ REFERENCE UNAVAILABLE ]')).toBeVisible()
     // The one screen that may say this, because the API said 404. A crash has its own
     // screen since 2026-10-14 (CrashedState), and must not have taken this one's words.
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/no longer live/i)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/not on our site/i)
     await expect(page.getByText('[ PAGE ERROR ]')).toHaveCount(0)
     // Shared header navigation stays available on error screens.
     await expect(page.locator('header.notch-shell')).toBeVisible()
@@ -463,7 +463,7 @@ test.describe('RUN APPAREL 3D viewer', () => {
  */
 test.describe('the payload failed, the garment did not', () => {
   const API = '**/api/public/viewer/**'
-  const RETIRED = /no longer live|no longer show here/i
+  const RETIRED = /not on our site|has no page here/i
 
   /*
    * ⚠️ THE SERVICE WORKER IS BLOCKED HERE, AND THE PAGE ASKING AGAIN IS WHY. The second ask

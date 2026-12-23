@@ -5,7 +5,7 @@ import { scriptsHaveRun } from './pageReady'
  * The quote list on /products (owner, 23 Dec 2026): pick garments, then open the form with all of
  * them. The list lives in the page's address and never on the device (`src/lib/quoteList.ts`).
  */
-for (const { path, width, contact, add, added, request } of [
+for (const { path, width, contact, add, added, request, none } of [
   {
     path: '/products',
     width: 1280,
@@ -13,6 +13,7 @@ for (const { path, width, contact, add, added, request } of [
     add: 'Add to quote',
     added: 'In your quote',
     request: 'Request a quote',
+    none: 'Nothing in your quote',
   },
   {
     path: '/ru/products',
@@ -21,6 +22,7 @@ for (const { path, width, contact, add, added, request } of [
     add: 'Добавить в запрос',
     added: 'В запросе',
     request: 'Запросить расчёт',
+    none: 'В запросе ничего нет',
   },
 ]) {
   test(`${path} at ${width}px: two colours picked open the form with both, and Back brings the list back`, async ({
@@ -57,6 +59,11 @@ for (const { path, width, contact, add, added, request } of [
     await expect(open).toBeVisible()
     await card.locator('.product-card__ask').click()
     await expect(bar.getByRole('link', { name: `${request} (1)` })).toBeVisible()
+    // Emptied, the status still has words: with none, a screen reader hears nothing (23 Dec 2026).
+    await card.locator('.card-gallery__dot').nth(1).click()
+    await card.locator('.product-card__ask').click()
+    await expect(bar.getByRole('link')).toHaveCount(0)
+    await expect(bar).toHaveText(none)
   })
 }
 

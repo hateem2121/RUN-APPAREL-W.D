@@ -858,7 +858,7 @@ test.describe(() => {
     ).toBeGreaterThan(0)
     // The garment page is still the garment page.
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading ?? '')
-    await expect(page.getByText(/no longer live|no longer show here/i)).toHaveCount(0)
+    await expect(page.getByText(/not on our site|has no page here/i)).toHaveCount(0)
     await expect(page.getByText('[ PAGE ERROR ]')).toHaveCount(0)
     await expect(note.getByRole('button', { name: 'Reload Page' })).toBeEnabled()
     expect(reports, 'the failure is reported, not swallowed').toHaveLength(1)
