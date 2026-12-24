@@ -1873,7 +1873,6 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     while (page.timers.length > 0) page.timers.shift()?.()
     session.removeItem('run-attribution')
     writeConsent(consent, 'declined')
-    delete page.win.runAttribution
     const registered: Array<Record<string, unknown>> = []
     page.win.posthog = {
       register_for_session: (props: Record<string, unknown>) => registered.push(props),
@@ -2043,6 +2042,67 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     delayedContact.win.document.referrer = 'https://wear-run.com/products/rxps/wine'
     startTrackers(delayedContact.win)
     expect(midSession.getItem(ATTRIBUTION_STORAGE_KEY)).toBeNull()
+  })
+
+  /**
+   * PostHog, left to itself, writes `document.referrer`'s host as the visit's source. For a page
+   * reached from another of ours that is wear-run.com: 8 visits in the 30 days to 24 Dec 2026, one
+   * with 3 contact taps, were counted as sent by our own site.
+   */
+  it('never lets PostHog name one of our own pages as the source of a visit', () => {
+    const contactFrom = (referrer: string, record?: Record<string, string>) => {
+      const page = beaconWindow({
+        hostname: 'wear-run.com',
+        href: 'https://wear-run.com/contact',
+        pathname: '/contact',
+      })
+      const session = fakeStorage()
+      if (record) session.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(record))
+      page.win.sessionStorage = session
+      page.win.localStorage = acceptedStore()
+      page.win.document.referrer = referrer
+      startTrackers(page.win)
+      trackerEvent(page.win, 'contact_click', { method: 'whatsapp' })
+      page.firePagehide()
+      while (page.timers.length > 0) page.timers.shift()?.()
+      const beacon = JSON.parse(page.beacons[0]?.body ?? '{}').properties
+      return {
+        registered: (page.win.posthog as unknown[]).filter(
+          (entry) => Array.isArray(entry) && entry[0] === 'register_for_session',
+        ),
+        beacon: [beacon.$referrer, beacon.$referring_domain],
+        kept: session.getItem(ATTRIBUTION_STORAGE_KEY),
+      }
+    }
+
+    // Accept pressed on the second page: where the visit came from is lost, so it is unknown.
+    for (const own of ['https://wear-run.com/pages/careers', 'https://cms.wear-run.help/x']) {
+      expect(contactFrom(own)).toEqual({
+        registered: [['register_for_session', { $referrer: '', $referring_domain: '' }]],
+        beacon: ['', ''],
+        kept: null,
+      })
+    }
+
+    // Our record says the visit was typed or tapped open: PostHog's own word for that.
+    const direct = contactFrom('https://wear-run.com/products/rxps/wine', { landingPage: '/' })
+    expect(direct.registered).toEqual([
+      ['register_for_session', { $referrer: '$direct', $referring_domain: '$direct' }],
+    ])
+    expect(direct.beacon).toEqual(['$direct', '$direct'])
+
+    // A real source is still the source: a tagged link opened from an app, as PostHog records it.
+    expect(
+      contactFrom('https://wear-run.com/', { landingPage: '/', utm_source: 'chatgpt.com' })
+        .registered,
+    ).toEqual([
+      [
+        'register_for_session',
+        { $referrer: '$direct', $referring_domain: '$direct', utm_source: 'chatgpt.com' },
+      ],
+    ])
+    // With no referrer at all, PostHog is left to say so itself.
+    expect(contactFrom('').registered).toEqual([])
   })
 
   it('never sends beacons from automated browsers (navigator.webdriver or HeadlessChrome / Chrome-Lighthouse)', () => {
