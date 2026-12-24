@@ -183,6 +183,42 @@
           /* storage unavailable — system preference applies */
         }
       })()
+      // For seconds after a release a Cloudflare location can still be on the old version. It answers
+      // this page's script with the page's own HTML, to be kept for a year, and the garment had no 3D
+      // for good (23 Dec 2026). So when the script fails, ask for the page's files past the browser's
+      // cache until they are scripts, then reload. Three times in a tab at most, and not within 10 s
+      // of a tap or a page change: a reload would undo it, and an iPhone may not send beforeunload.
+      ;(() => {
+        let moved = -1e4
+        for (const sign of ['click', 'beforeunload']) addEventListener(sign, () => (moved = performance.now()), true)
+        addEventListener(
+          'error',
+          ({ target }) => {
+            if (target.tagName !== 'SCRIPT' || !target.src.startsWith(`${location.origin}/assets/`)) return
+            const files = [...document.querySelectorAll('script[src^="/assets/"], link[rel=modulepreload]')]
+            const mend = async (wait) => {
+              try {
+                const tries = Number(sessionStorage.getItem('run:entry-reload'))
+                if (!(tries < 3)) return
+                const whole = await Promise.all(
+                  files.map(async (file) => {
+                    const answer = await fetch(file.src || file.href, { cache: 'reload' })
+                    await answer.blob()
+                    return answer.ok && answer.headers.get('content-type').includes('javascript')
+                  }),
+                )
+                if (whole.every(Boolean) && performance.now() - moved > 1e4) {
+                  sessionStorage.setItem('run:entry-reload', tries + 1)
+                  return location.reload()
+                }
+              } catch {}
+              setTimeout(mend, wait, wait * 2)
+            }
+            mend(4000)
+          },
+          true,
+        )
+      })()
     </script>
     <!-- Web Analytics: embedded manually, never via Automatic Setup. Why, and why
          type=module: scripts/csp.mjs. Token is a public site tag, not a secret.

@@ -2691,7 +2691,7 @@ whether to deploy again; a failed deploy is never re-run without the owner's yes
 **What it does not cover.**
 - For the few seconds a deploy takes to reach every Cloudflare location, a NEW page's file
   request can reach a location still on the old version (Cloudflare, "Version skew and static
-  assets", last updated 12 Nov 2026).
+  assets", last updated 12 Nov 2026). Garment pages mend themselves: the next section.
 - A rollback restores an older version with its own file set: files of releases newer than it
   are not in it.
 - With KV `front-door` = `full` or `off` the site-only build's list is not reachable from outside,
@@ -2700,6 +2700,37 @@ whether to deploy again; a failed deploy is never re-run without the owner's yes
 **To stop it:** remove the keep step from `.github/workflows/ci.yml` and the
 `keep-earlier-files.mjs` call from the two `upload` scripts in `apps/cms/package.json`. The next
 release then carries only its own files.
+
+### A garment page opened while a deploy is spreading
+
+**What happened.** On 23 Dec 2026 a release switched versions from 23:48:23 to 23:48:34 PKT (run
+51408235018), and three openings of the live site between 23:48:23 and 23:48:40 had no 3D after two
+minutes; two of them reported their script answered as `text/html`. The new page asked for its
+script, a location still on the old version did not have it, and the viewer answers any missing
+`/assets/` file with the page's HTML, status 200, marked `max-age=31536000, immutable`.
+
+**What the visitor had** (the live page with that answer planted, 24 Dec): the first screen the
+Worker draws, so the photo, the text and the Ask, WhatsApp and Email links. No 3D, and colour dots
+that do nothing. When the Worker had no data in time, only "PREPARING…". And the browser keeps the
+bad answer: on a test copy giving it once, Chrome was still broken after a reload and in a new tab,
+Safari's engine after a reload; Firefox recovered on a reload.
+
+**What the page does since then.** When its script fails, it asks for its own script files again
+past the browser's cache, at once and then after 4, 8, 16 s and so on, and reloads when all of them
+are scripts. Three reloads at most in a tab, and none within 10 seconds of a tap, or of a page change
+the browser announces (an iPhone may not). Offline, it never reloads. It is the first inline script in `apps/viewer/index.html`; the test is
+`apps/viewer/e2e/release-gap.spec.ts`. With a gap of 10 seconds on the test copy, which caches as a
+visitor's browser does, Chromium, WebKit and Firefox each recovered after 12 seconds with one reload.
+
+**What did not work, so nobody tries it again** (24 Dec 2026).
+- A plain reload: in Chrome it finds the kept copy (still broken after four page loads).
+- Asking for the script under another address (`?retry`): six later pieces, the footer among them,
+  import the main script by its exact name, so the app would start twice.
+- `not_found_handling: "none"` in `apps/viewer/wrangler.jsonc`: in Cloudflare's local runtime a
+  missing file then answers 404 and still carries `max-age=31536000, immutable`, from `_headers`.
+
+A Cloudflare rule marking such answers `no-store` was offered and turned down (owner, 24 Dec 2026):
+the page no longer needs it. Not covered: a background piece asked for in the same seconds.
 
 ## Link previews — what a shared link looks like
 
