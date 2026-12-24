@@ -2704,17 +2704,22 @@ release then carries only its own files.
 ### A garment page opened while a deploy is spreading
 
 **What happened.** On 23 Dec 2026 a release switched versions from 23:48:23 to 23:48:34 PKT (run
-51408235018), and three openings of the live site between 23:48:23 and 23:48:40 ended on
-"PREPARING…" for good. The new page asked for its script, a location still on the old version did
-not have it, and the viewer answers any missing `/assets/` file with the page's HTML, status 200,
-marked `max-age=31536000, immutable`. So a browser also keeps it. On a test copy giving that answer
-once (24 Dec), Chrome stayed broken after a reload and in a new tab, Safari's engine after a reload,
-and Firefox recovered on a reload.
+51408235018), and three openings of the live site between 23:48:23 and 23:48:40 had no 3D after two
+minutes; two of them reported their script answered as `text/html`. The new page asked for its
+script, a location still on the old version did not have it, and the viewer answers any missing
+`/assets/` file with the page's HTML, status 200, marked `max-age=31536000, immutable`.
+
+**What the visitor has** (the live page with that answer planted, 24 Dec): the first screen the
+Worker draws, so the photo, the text and working Ask, WhatsApp and Email links. No 3D, and colour
+dots that do nothing. When the Worker had no data in time, only "PREPARING…".
+
+**A browser also keeps the bad answer.** On a test copy giving it once (24 Dec), Chrome stayed broken
+after a reload and in a new tab, Safari's engine after a reload, and Firefox recovered on a reload.
 
 **Two cures, and the first needs the second.**
 - *The page reloads itself* when its script fails: after 4, 8 and 16 seconds, at most three times
-  in a tab, and never while the visitor is leaving it (the first inline script in
-  `apps/viewer/index.html`; `apps/viewer/e2e/release-gap.spec.ts`).
+  in a tab, never while the visitor is leaving it, and at once when they come back to it with Back
+  (the first inline script in `apps/viewer/index.html`; `apps/viewer/e2e/release-gap.spec.ts`).
 - *A Cloudflare rule keeps the bad answer out of the browser*: a Response Header Transform Rule on
   `wear-run.com`, body in `infra/cloudflare/viewer-missing-files.wear-run.com.json`. Without it a
   reload finds the kept copy again. On the test copy, with a gap of 10 seconds, the reload alone was

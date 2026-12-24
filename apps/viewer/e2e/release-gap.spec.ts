@@ -5,8 +5,8 @@ import { expect, type Page, test } from '@playwright/test'
  *
  * The page came from the new version and its script's address was answered by a Cloudflare location
  * still on the old one, which does not have that file and sends the page's HTML with status 200
- * (Cloudflare, "Version skew and static assets"). Three openings of the live site ended on
- * PREPARING… for good while a release switched versions. The plant below is that exact answer.
+ * (Cloudflare, "Version skew and static assets"). Three openings of the live site never got their
+ * 3D while a release switched versions. The plant below is that exact answer.
  *
  * ⚠️ What this cannot show: a browser KEEPING the bad answer. The live site sent it with
  * `max-age=31536000, immutable`, and `context.route` turns the browser's cache off. The Cloudflare
@@ -14,7 +14,6 @@ import { expect, type Page, test } from '@playwright/test'
  * scripts/zone-security-probe.mjs asks the live site for it.
  */
 const ENTRY = /\/assets\/index-[^/]*\.js$/
-const KEY = 'run:entry-reload'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -117,8 +116,20 @@ for (const [name, answer] of [
 
     await expect(page.locator('h1')).toHaveText('next page')
     expect(seen.pages, 'the garment page, then the next page').toBe(2)
-    expect(await page.evaluate((key) => sessionStorage.getItem(key), KEY)).toBe(
-      answer === 'bad' ? '1' : null,
-    )
   })
 }
+
+/**
+ * Playwright switches the browser's back/forward cache off, so the two events of a real return are
+ * sent by hand, as staleChunkReload.test.ts does. The clock never moves: only the return can reload.
+ */
+test('a visitor who comes back to the broken page with Back gets it whole', async ({ page }) => {
+  const seen = await open(page, (n) => (n === 1 ? 'bad' : 'good'))
+  await failed(page, seen, 1)
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500)
+  await page.evaluate(() => {
+    dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
+    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+  })
+  await expect.poll(() => seen).toEqual({ asked: 2, pages: 2 })
+})

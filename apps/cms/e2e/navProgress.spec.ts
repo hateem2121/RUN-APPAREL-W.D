@@ -106,8 +106,8 @@ test.describe('the loading line', () => {
       const response = await route.fetch()
       await released
       // The test can be over while a second held request is still here, and Firefox on CI then failed
-      // it twice with "Fetch response has been disposed" (24 Dec 2026). An answer the page needed and
-      // did not get still fails the test: it waits for the new page itself.
+      // it twice with "Fetch response has been disposed" (24 Dec 2026). The test below that needs the
+      // answer waits for the new page itself, so one that never came still fails it.
       await route.fulfill({ response }).catch(() => {})
     })
     return { release, held: () => held }

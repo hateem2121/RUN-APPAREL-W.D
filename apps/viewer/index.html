@@ -184,7 +184,7 @@
         }
       })()
       // A release takes seconds to reach every Cloudflare location: this page can be the new one and
-      // its script's address answered by the old one, which left it on PREPARING for good (23 Dec
+      // its script's address answered by the old one, which left it without 3D for good (23 Dec
       // 2026). Reload after 4, 8 and 16 s: three tries in a tab, then stop. staleChunkReload.ts is
       // the same cure for the pieces loaded later, and says why a page being left must not reload.
       ;(() => {
@@ -196,9 +196,11 @@
             if (target.tagName !== 'SCRIPT' || !target.src.startsWith(`${location.origin}/assets/`)) return
             try {
               const tries = Number(sessionStorage.getItem('run:entry-reload'))
-              if (!(tries < 3) || leaving || !navigator.onLine) return
+              if (!(tries < 3) || !navigator.onLine) return
               sessionStorage.setItem('run:entry-reload', tries + 1)
               setTimeout(() => leaving || location.reload(), 4000 * 2 ** tries)
+              // Come back to with Back, the page is as it was left: no script, and its timer stood down.
+              addEventListener('pageshow', (event) => event.persisted && location.reload())
             } catch {}
           },
           true,
