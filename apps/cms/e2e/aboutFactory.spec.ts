@@ -1,7 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { ABOUT_PAGE } from '../src/lib/aboutPages'
 import { RELATIONSHIP } from '../src/lib/companyFacts'
-import { ABOUT_PORTRAITS, wholePhoto } from '../src/lib/factoryPhotos'
 import { RELATIONSHIP_RU } from '../src/lib/faqs.ru'
 import { PRELOADER_CEILING_MS, PRELOADER_FINISH_MS, PRELOADER_HOLD_MS } from '../src/lib/preloader'
 import { expect, test } from './offlineMedia'
@@ -85,187 +84,52 @@ test.describe('the factory page', () => {
 })
 
 /**
- * The /about hero. Where the engine has scroll timelines with ranges and motion is
- * allowed, it is a 250svh section whose stage sticks while the building opens from a card; anywhere
- * else (Firefox in October 2026, reduced motion, a screen under 700px tall) it is the still photo
- * hero. Each check below can fail the way the first build did: the timeline began 84px early (the
- * card already 6% open at the top), and an ease-out flung the words off at a tenth of the way.
+ * The /about page, version A (owner, 2026-12-24). Until that day its hero and its timeline held the
+ * screen still while their words slid off it; `aboutScroll.spec.ts` scrolls the page for that. These
+ * read the page as it stands: what is on the first screen, what is beside what, and what stays away.
  */
-type HeroState = {
-  sticky: boolean
-  sectionOverScreen: number
-  cardWidth: number
-  partsOnScreen: boolean
-  partsTranslate: string[]
-}
-
-async function heroAt(page: import('@playwright/test').Page, fraction: number) {
-  return page.evaluate((f) => {
-    const section = document.querySelector('.about-hero') as HTMLElement
-    const stage = document.querySelector('.about-hero__stage') as HTMLElement
-    const run = section.getBoundingClientRect().height - innerHeight
-    scrollTo(0, Math.max(0, Math.round(run * f)))
-    // The visible card: the photo's clip-path inset, read back as the box it leaves. Engines keep
-    // it as `calc(50% - 144px)`, so each side is resolved against the photo's width here.
-    const photo = document.querySelector('.about-hero .site-hero__photo') as HTMLElement
-    const clip = getComputedStyle(photo).clipPath
-    const sides = clip.startsWith('inset(')
-      ? (clip.slice(6).split(' round')[0] ?? '').match(/calc\([^)]*\)|[-\d.]+(?:px|%)/g)
-      : null
-    const resolve = (length: string) =>
-      [...length.matchAll(/([-+]?)\s*([\d.]+)(px|%)/g)].reduce((sum, [, sign, n, unit]) => {
-        const value = unit === '%' ? (Number(n) / 100) * photo.clientWidth : Number(n)
-        return sum + (sign === '-' ? -value : value)
-      }, 0)
-    const horizontal = sides ? (sides[1] ?? sides[0] ?? '0px') : '0px'
-    const cardWidth = photo.clientWidth - 2 * resolve(horizontal)
-    const parts = [...document.querySelectorAll('.about-hero__part')] as HTMLElement[]
-    return {
-      sticky: getComputedStyle(stage).position === 'sticky',
-      sectionOverScreen: section.getBoundingClientRect().height / innerHeight,
-      cardWidth: Math.round(cardWidth),
-      // The WORDS, not the boxes: each half is a full-column grid item with its words aligned
-      // inside, so its box crossed the edge while every letter was still on screen (measured).
-      partsOnScreen: parts.every((part) => {
-        const range = document.createRange()
-        range.selectNodeContents(part)
-        const box = range.getBoundingClientRect()
-        return box.left >= 0 && box.right <= innerWidth
-      }),
-      partsTranslate: parts.map((part) => getComputedStyle(part).translate),
-    } satisfies HeroState
-  }, fraction)
-}
-
-test.describe('the /about hero', () => {
+test.describe('the /about page, version A', () => {
+  // 664px is what an iPhone's Safari shows of its 844 with both bars out.
   for (const [width, height] of [
-    [1440, 900],
+    [390, 664],
     [390, 844],
+    [1440, 700],
+    [1440, 900],
   ] as const) {
-    test(`opens from a card as it scrolls, where scroll timelines run, at ${width}x${height}`, async ({
+    test(`the headline, the works and a way to write are on the first screen at ${width}x${height}`, async ({
       page,
     }) => {
-      await page.emulateMedia({ reducedMotion: 'no-preference' })
       await page.setViewportSize({ width, height })
       await page.goto('/about')
-      const supported = await page.evaluate(() =>
-        CSS.supports('(animation-timeline: view()) and (animation-range: entry)'),
-      )
-      const start = await heroAt(page, 0)
-      if (!supported) {
-        // Firefox: the still hero, no tall section.
-        expect(start.sticky).toBe(false)
-        expect(start.sectionOverScreen).toBeLessThan(1.2)
-        return
-      }
-      await page.waitForTimeout(200)
-      const top = await heroAt(page, 0)
-      expect(top.sticky, 'the stage does not stick').toBe(true)
-      expect(top.sectionOverScreen).toBeCloseTo(2.5, 1)
-      // At the very top: a card (clamp(240px, 32vmin, 420px)), and both halves on screen, unmoved.
-      const card = Math.min(420, Math.max(240, 0.32 * Math.min(width, height)))
-      expect(top.cardWidth, 'the card is not closed at the top').toBeCloseTo(card, -1)
-      expect(top.partsOnScreen, 'the headline is not all on screen at the top').toBe(true)
-      // `none` or `0px`, depending on the engine: unmoved either way.
-      // WebKit reports a resting value as ±0.000073px, Chromium as 0px: unmoved, both.
-      for (const value of top.partsTranslate)
-        expect(Number.parseFloat(value) || 0).toBeCloseTo(0, 1)
-      // A tenth of the way: the words have barely moved (linear, not flung).
-      await heroAt(page, 0.1)
-      await page.waitForTimeout(150)
-      const early = await heroAt(page, 0.1)
-      expect(early.partsOnScreen, 'the words left at a tenth of the way').toBe(true)
-      // The end: the card is at least 90% of the screen wide and the words are gone.
-      // Asked until it is so, not once after a fixed 150 ms: the card follows the scroll a frame
-      // later, and on CI's WebKit a frame took longer than that (389px of the 1,294 due, on both
-      // tries, 22 Nov 2026: 5 times in 55 runs). A card that never opens still fails, after 5 s.
-      await expect
-        .poll(async () => (await heroAt(page, 1)).cardWidth, {
-          message: 'the card did not open to 90% of the screen at the end of the scroll',
-        })
-        .toBeGreaterThanOrEqual(Math.floor(width * 0.9) - 2)
-      await expect.poll(async () => (await heroAt(page, 1)).partsOnScreen).toBe(false)
+      const button = page.locator('.about-hero .btn--primary')
+      await expect(button).toBeInViewport({ ratio: 1 })
+      await expect(page.locator('.about-hero h1')).toBeInViewport({ ratio: 1 })
+      await expect(page.locator('.about-hero__photo img')).toBeInViewport({ ratio: 0.9 })
+      // Not behind the bar that floats over the page.
+      const covered = await button.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+        return !(top && element.contains(top))
+      })
+      expect(covered, 'something lies over the button').toBe(false)
     })
   }
 
-  /*
-   * ⚠️ SAFARI'S BAR COLOUR (site check-up, 2026-10-22). In Safari's Compact layout the strip under
-   * the bar stayed paper at the end of /about, under the dark footer, 2 times of 2 (iOS 27.0
-   * simulator). Safari tints that strip from the first fixed or sticky box at least 90% of the
-   * screen wide at the foot, and keeps it while the box stays visible (lib/footEdge.ts). This walks
-   * up from the foot the way WebKit does at the top of the page, scrolls to the end, and asks that
-   * the box it found has hidden itself. The control keeps the stage visible, as it was before.
-   */
-  for (const fixed of [true, false]) {
-    test(
-      fixed
-        ? "the hero's sticky stage hides once the page's end is reached, so Safari lets go of it"
-        : 'NEGATIVE CONTROL: a stage that stays visible is caught',
-      async ({ page }) => {
-        await page.emulateMedia({ reducedMotion: 'no-preference' })
-        await page.setViewportSize({ width: 390, height: 844 })
-        await page.goto('/about')
-        const supported = await page.evaluate(() =>
-          CSS.supports('(animation-timeline: view()) and (animation-range: entry)'),
-        )
-        test.skip(!supported, 'no scroll timeline here, so the stage never sticks (Firefox)')
-        if (!fixed)
-          await page.addStyleTag({ content: '.about-hero__stage{visibility:visible!important}' })
-        await page.waitForTimeout(300)
-        const found = await page.evaluate(() => {
-          let element = document.elementFromPoint(innerWidth / 2, innerHeight - 4)
-          while (element) {
-            const style = getComputedStyle(element)
-            const wide = element.getBoundingClientRect().width >= innerWidth * 0.9
-            if ((style.position === 'fixed' || style.position === 'sticky') && wide) {
-              element.setAttribute('data-foot-probe', '')
-              return element.className
-            }
-            element = element.parentElement
-          }
-          return null
-        })
-        expect(found, 'the hero stage is not the box at the foot at the top').toContain(
-          'about-hero__stage',
-        )
-        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-        const visibility = () =>
-          page
-            .locator('[data-foot-probe]')
-            .evaluate((element) => getComputedStyle(element).visibility)
-        if (fixed) await expect.poll(visibility).toBe('hidden')
-        else {
-          await page.waitForTimeout(500)
-          expect(await visibility(), 'the control did not keep the stage visible').toBe('visible')
-        }
-        // Nothing on screen changes: the hero's photo is still drawn while the stage is hidden.
-        if (fixed)
-          expect(
-            await page
-              .locator('.about-hero .site-hero__photo')
-              .evaluate((element) => getComputedStyle(element).visibility),
-          ).toBe('visible')
-      },
-    )
-  }
-
-  test('keeps the still hero under reduced motion', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/about')
-    const still = await heroAt(page, 0)
-    expect(still.sticky).toBe(false)
-    expect(still.sectionOverScreen).toBeLessThan(1.2)
-    expect(still.partsOnScreen).toBe(true)
-  })
-
-  test('keeps the still hero on a screen under 700px tall', async ({ page }) => {
+  // Motion allowed, where the old page stuck: a box that sticks is how its words came to slide.
+  test('nothing in the page is held still while it scrolls', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.setViewportSize({ width: 320, height: 568 })
-    await page.goto('/about')
-    const still = await heroAt(page, 0)
-    expect(still.sticky).toBe(false)
-    expect(still.sectionOverScreen).toBeLessThan(1.6)
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/about')
+      const held = await page
+        .locator('main *')
+        .evaluateAll((all) =>
+          all
+            .filter((element) => ['sticky', 'fixed'].includes(getComputedStyle(element).position))
+            .map((element) => element.className),
+        )
+      expect(held, `at ${width}px`).toEqual([])
+    }
   })
 
   test('nothing scrolls sideways at 320px, and the byline is under the opening paragraph', async ({
@@ -277,190 +141,49 @@ test.describe('the /about hero', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )
     expect(sideways).toBeLessThanOrEqual(0)
-    const lead = await page.locator('.about-lead').first().boundingBox()
+    const lead = await page.locator('.about-lead').boundingBox()
     const byline = await page.locator('main .page-byline').boundingBox()
     if (!lead || !byline) throw new Error('the opening paragraph or the byline was not drawn')
     expect(byline.y).toBeGreaterThan(lead.y + lead.height - 1)
   })
-})
 
-/**
- * The timeline, the walkthrough and the word rows, measured where they move and where
- * they must hold still. The timeline's travel is CSS arithmetic (`100cqw - 100%`), so the check is
- * that its LAST entry ends at the stage's right edge, which a wrong travel misses at any width.
- */
-async function scrollThrough(page: import('@playwright/test').Page, selector: string, f: number) {
-  // Twice: measured before the scroll, a section still rising in (`site-reveal`, 24px down) put
-  // the first scroll 24px past its start; measured again once it has risen, the second lands.
-  for (let pass = 0; pass < 2; pass += 1) {
-    await page.evaluate(
-      ([sel, fraction]) => {
-        const element = document.querySelector(sel as string) as HTMLElement
-        const top = element.getBoundingClientRect().top + scrollY
-        const run = element.getBoundingClientRect().height - innerHeight
-        scrollTo(0, Math.round(top + run * (fraction as number)))
-      },
-      [selector, f] as const,
-    )
-    await page.waitForTimeout(200)
-  }
-}
-
-const timelinesRun = (page: import('@playwright/test').Page) =>
-  page.evaluate(() => CSS.supports('(animation-timeline: view()) and (animation-range: entry)'))
-
-test.describe('the /about portraits (owner, 2026-11-05: whole, never cut)', () => {
-  test('two whole archive portraits follow the timeline, each a screen, with a hidden year', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/about')
-    const stages = page.locator('.about-portraits .photo-stage')
-    await expect(stages).toHaveCount(ABOUT_PORTRAITS.length)
-    // After the timeline, which keeps all of its cards (nothing moved into a portrait's screen).
-    expect(
-      await page.evaluate(() => {
-        const timeline = document.querySelector('.about-timeline-section')
-        const portraits = document.querySelector('.about-portraits')
-        return Boolean(
-          timeline &&
-            portraits &&
-            timeline.compareDocumentPosition(portraits) & Node.DOCUMENT_POSITION_FOLLOWING,
-        )
-      }),
-    ).toBe(true)
-    await expect(page.locator('.about-timeline__entry')).toHaveCount(
-      ABOUT_PAGE.timeline.entries.length,
-    )
-    for (const [index, portrait] of ABOUT_PORTRAITS.entries()) {
-      const photo = wholePhoto(portrait.slug)
-      const stage = stages.nth(index)
-      await stage.scrollIntoViewIfNeeded()
-      const img = stage.locator('img.photo-stage__img')
-      await expect(img).toHaveAttribute('alt', photo.alt)
-      await expect
-        .poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth))
-        .toBeGreaterThan(0)
-      const drawn = await img.evaluate((el) => {
-        const image = el as HTMLImageElement
-        return {
-          fit: getComputedStyle(image).objectFit,
-          natural: image.naturalWidth / image.naturalHeight,
-        }
-      })
-      expect(drawn.fit, `${portrait.slug} is cropped by CSS`).toBe('contain')
-      expect(drawn.natural, `${portrait.slug} is not the original's shape`).toBeCloseTo(
-        photo.ratio[0] / photo.ratio[1],
-        2,
-      )
-      // The year is decoration: the card above already says it, so screen readers skip it.
-      const year = stage.locator('.photo-stage__year')
-      await expect(year).toHaveAttribute('aria-hidden', 'true')
-      // Drawn, not only in the page: a rule out of order hid both from 14 to 23 Dec 2026, unseen here.
-      await expect(year).toBeVisible()
-      // ONE year, never a range (owner, 2026-11-05: "only keep a single year, no –").
-      await expect(year).toHaveText(portrait.shownYear)
-      expect(await year.textContent()).toMatch(/^\d{4}$/)
-      // Its tone follows what it sits over (owner, 2026-11-05: "darken it"): Sandal's is over a
-      // bright wall, so ink; Ghafuree's is over dark ground, so paper. Read off the computed colour.
-      const luma = await year.evaluate((el) => {
-        const colour = getComputedStyle(el).color
-        const [r = 0, g = 0, b = 0] = (colour.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
-        const scale = colour.startsWith('color(') ? 255 : 1
-        return (0.2126 * r + 0.7152 * g + 0.0722 * b) * scale
-      })
-      if (portrait.yearTone === 'dark') expect(luma, `${portrait.slug}'s year`).toBeLessThan(128)
-      else expect(luma, `${portrait.slug}'s year`).toBeGreaterThan(128)
-    }
-  })
-
-  test('is one screen each on a phone, the picture edge to edge and whole', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/about')
-    const img = page.locator('.about-portraits .photo-stage__img').first()
-    await img.scrollIntoViewIfNeeded()
-    const box = await img.boundingBox()
-    expect(box?.width).toBeCloseTo(390, 0)
-    await expect(page.locator('.photo-stage__year').first()).toBeHidden()
-    // Its own shape, so nothing is cut and nothing is letterboxed.
-    const photo = wholePhoto(ABOUT_PORTRAITS[0].slug)
-    expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(photo.ratio[0] / photo.ratio[1], 1)
-  })
-})
-
-test.describe('the /about timeline', () => {
-  test('runs sideways on a wide screen, its last entry ending at the stage edge', async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/about')
-    const entries = page.locator('.about-timeline__entry')
-    if (!(await timelinesRun(page))) {
-      // Firefox: the vertical list, every entry left-aligned in its column.
-      const lefts = await entries.evaluateAll((all) =>
-        all.map((e) => e.getBoundingClientRect().left),
-      )
-      expect(new Set(lefts.map(Math.round)).size).toBeLessThanOrEqual(2)
-      return
-    }
-    await scrollThrough(page, '.about-timeline-section', 0)
-    const firstLeft = await entries.first().evaluate((e) => e.getBoundingClientRect().left)
-    const stage = await page.locator('.about-timeline__stage').evaluate((e) => {
-      const box = e.getBoundingClientRect()
-      const style = getComputedStyle(e)
-      return {
-        left: box.left + Number.parseFloat(style.paddingLeft),
-        right: box.right - Number.parseFloat(style.paddingRight),
-      }
-    })
-    expect(
-      Math.abs(firstLeft - stage.left),
-      'the track did not start at the stage edge',
-    ).toBeLessThan(24)
-    await scrollThrough(page, '.about-timeline-section', 1)
-    await page.waitForTimeout(150)
-    const lastRight = await entries.last().evaluate((e) => e.getBoundingClientRect().right)
-    expect(
-      Math.abs(lastRight - stage.right),
-      'the last entry does not end at the edge',
-    ).toBeLessThan(4)
-    const sideways = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    )
-    expect(sideways).toBeLessThanOrEqual(0)
-  })
-
-  for (const [label, width, motion] of [
-    ['under reduced motion', 1440, 'reduce'],
-    ['on a phone', 390, 'no-preference'],
-  ] as const) {
-    test(`is the vertical list ${label}`, async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: motion })
+  test('each of today’s numbers stands under its own photo, on one line', async ({ page }) => {
+    for (const width of [320, 390, 834, 1440]) {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/about')
-      const section = await page
-        .locator('.about-timeline-section')
-        .evaluate((e) => e.getBoundingClientRect().height / innerHeight)
-      expect(section, 'the timeline section is still the tall motion one').toBeLessThan(2.5)
-      expect(
-        await page.locator('.about-timeline').evaluate((e) => getComputedStyle(e).display),
-      ).toBe('grid')
-    })
-  }
-})
+      const items = await page.locator('.about-floor__item').evaluateAll((all) =>
+        all.map((item) => {
+          const photo = item.querySelector('img')?.getBoundingClientRect()
+          const value = item.querySelector('strong')
+          const range = document.createRange()
+          if (value) range.selectNodeContents(value)
+          const box = value?.getBoundingClientRect()
+          return {
+            value: value?.textContent,
+            under: Boolean(photo && box && box.top >= photo.bottom && box.top < photo.bottom + 40),
+            inside: Boolean(photo && box && box.left >= photo.left - 1 && box.right <= photo.right),
+            lines: range.getClientRects().length,
+          }
+        }),
+      )
+      expect(items).toEqual(
+        ABOUT_PAGE.floor.figures.map(({ value }) => ({
+          value,
+          under: true,
+          inside: true,
+          lines: 1,
+        })),
+      )
+    }
+  })
 
-/*
- * The look-and-feel audit of 2026-11-28 (owner: the page "feels like AI slop"). His answers that day
- * took out the mission quote, the word strip, the six-figure band, the facts table, the three
- * department cards and the closing message block, renamed "Our certification ecosystem", and turned
- * the people into the family line under the portraits. Each check below fails on the page as it was
- * before that day (run against it first, 2026-11-28), and each reads what a visitor gets: the drawn
- * page, not the source.
- */
-test.describe('the /about page after the 28 November rework', () => {
+  /*
+   * The look-and-feel audit of 2026-11-28 (owner: the page "feels like AI slop") took out the mission
+   * quote, the word strip, the six-figure band, the facts table and the three department cards. The
+   * numbers came back on 2026-12-24 as captions of photos; those blocks did not.
+   */
   for (const path of ['/about', '/ru/about']) {
-    test(`${path}: nothing the home page or footer already says, and one way out`, async ({
+    test(`${path}: the blocks removed on 28 November stay out, and one way into the factory`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: 1440, height: 900 })
@@ -473,92 +196,92 @@ test.describe('the /about page after the 28 November rework', () => {
         '.about-table',
         '[data-quote]',
         '.about-people__card',
+        '.about-timeline',
       ])
         await expect(main.locator(gone), `${gone} is still drawn`).toHaveCount(0)
       await expect(main).not.toContainText(/ecosystem|экосистем|система сертификации/i)
-      // The page's one call before the footer is the factory link; the footer asks for a message.
-      await expect(main.locator('a[href$="/contact"]')).toHaveCount(0)
       await expect(main.locator('a[href$="/inside-the-factory"]')).toHaveCount(1)
+      // The post on why RUN APPAREL began: English only, so both pages open the same address.
+      await expect(
+        main.locator('a[href="/journal/why-we-started-run-apparel"]'),
+        'the way to the journal post',
+      ).toHaveCount(1)
     })
   }
 
-  test('the family line follows the portraits, four names in the owner’s order', async ({
+  test('the four generations share a row on a computer and a column on a phone', async ({
     page,
   }) => {
+    const steps = page.locator('ol.about-family > li')
+    const boxes = () =>
+      steps.evaluateAll((all) =>
+        all.map((step) => {
+          const { left, top } = step.getBoundingClientRect()
+          const photo = step.querySelector('img')?.getBoundingClientRect()
+          return {
+            left: Math.round(left),
+            top: Math.round(top),
+            photo: Math.round(photo?.top ?? 0),
+          }
+        }),
+      )
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/about')
-    const steps = page.locator('ol.about-family > li')
-    await expect(steps).toHaveCount(4)
     await expect(steps.locator('.about-family__name')).toHaveText(
       ABOUT_PAGE.people.generations.map((step) => step.name),
     )
-    expect(
-      await page.evaluate(() => {
-        const portraits = document.querySelector('.about-portraits')
-        const family = document.querySelector('.about-family')
-        return Boolean(
-          portraits &&
-            family &&
-            portraits.compareDocumentPosition(family) & Node.DOCUMENT_POSITION_FOLLOWING,
-        )
-      }),
-    ).toBe(true)
-    // One row on a computer, so it reads as a line from 1889 to today.
-    const tops = await steps.evaluateAll((all) =>
-      all.map((step) => Math.round(step.getBoundingClientRect().top)),
-    )
-    expect(new Set(tops).size, `rows at ${tops.join(', ')}`).toBe(1)
+    const wide = await boxes()
+    expect(wide).toHaveLength(4)
+    expect(new Set(wide.map(({ top }) => top)).size, 'the four are not in one row').toBe(1)
+    expect(new Set(wide.map(({ photo }) => photo)).size, 'the four photos do not line up').toBe(1)
+    await page.setViewportSize({ width: 390, height: 844 })
+    expect(new Set((await boxes()).map(({ left }) => left)).size).toBe(1)
   })
 
-  test('on a phone the family line is one column and nothing runs off the screen', async ({
+  // A byline links a guide's author here (`authorProfilePath`): his name must not land under the bar.
+  test('the link to M. Hateem Jamshaid lands with his name clear of the bar', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/about#m-hateem-jamshaid')
+    const step = page.locator('#m-hateem-jamshaid')
+    await expect(step).toBeInViewport()
+    await expect(step.locator('h3')).toHaveText('M. Hateem Jamshaid')
+    await expect(step.locator('h3')).toBeInViewport({ ratio: 1 })
+  })
+
+  // The marks are the bodies' reversed artwork: on paper "Sedex" is white on white (seen in the demo).
+  test('the certificate marks stand on ink in both themes, each beside its holder', async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/about')
-    const lefts = await page
-      .locator('ol.about-family > li')
-      .evaluateAll((all) => all.map((step) => Math.round(step.getBoundingClientRect().left)))
-    expect(lefts).toHaveLength(4)
-    expect(new Set(lefts).size).toBe(1)
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      ),
-    ).toBeLessThanOrEqual(0)
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await page.goto('/about')
+      const ground = await page
+        .locator('.about-check')
+        .evaluate((element) => getComputedStyle(element).backgroundColor)
+      const light = Math.max(...(ground.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number))
+      expect(light, `${colorScheme}: ${ground}`).toBeLessThan(80)
+      const lines = page.locator('.about-cert li')
+      await expect(lines.nth(0).locator('img')).toHaveCount(2)
+      await expect(lines.nth(0)).toContainText('DURUS INDUSTRIES')
+      await expect(lines.nth(1).locator('img')).toHaveCount(3)
+      await expect(lines.nth(1)).toContainText('suppliers')
+    }
   })
 
-  // With the mission gone, one column of opening words would leave the right half of a computer
-  // screen blank (the audit's "wide empty areas"). The answer and the categories share the row.
-  test('the opening words fill the row on a computer, side by side', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/about')
-    const row = await page.locator('.about-intro').evaluate((intro) => {
-      const box = intro.getBoundingClientRect()
-      const leads = [...intro.querySelectorAll('.about-lead')].map((p) => p.getBoundingClientRect())
-      return {
-        count: leads.length,
-        sameTop: leads.length === 2 && Math.abs((leads[0]?.top ?? 0) - (leads[1]?.top ?? 0)) < 4,
-        reach: leads.length ? (Math.max(...leads.map((r) => r.right)) - box.left) / box.width : 0,
-      }
-    })
-    expect(row.count).toBe(2)
-    expect(row.sameTop, 'the categories sit under the answer, not beside it').toBe(true)
-    expect(row.reach, 'the words stop well short of the row').toBeGreaterThan(0.85)
-  })
-
-  // A guard, not a change: the audit read "13-15px body text", and measured on 2026-11-28 the
-  // paragraphs already draw at the site's body size, `--text-body` (17px at the browser default);
-  // the small text was the facts table's labels, which left the page. Keep it that way.
-  test('the opening and the timeline read at the body size', async ({ page }) => {
+  // A guard since 2026-11-28: the audit read "13-15px body text". The words a buyer reads are 17px.
+  test('the opening and the family’s story read at the body size', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/about')
     const sizes = await page
-      .locator('.about-lead, .about-timeline__entry > p:not(.about-timeline__year)')
+      .locator('.about-lead, .about-run, .about-years dd, .about-order p')
       .evaluateAll((all) => all.map((el) => Number.parseFloat(getComputedStyle(el).fontSize)))
-    expect(sizes.length, 'nothing was measured').toBeGreaterThan(5)
+    expect(sizes.length, 'nothing was measured').toBeGreaterThan(10)
     for (const size of sizes) expect(size).toBeGreaterThanOrEqual(17)
   })
 })
+
+const timelinesRun = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => CSS.supports('(animation-timeline: view()) and (animation-range: entry)'))
 
 test.describe('the factory walkthrough and the word rows', () => {
   test('a checkpoint lands as a tilted stamp where motion runs, and stays flat under reduced motion', async ({
@@ -1258,67 +981,22 @@ test.describe('no automated accessibility violations', () => {
 })
 
 /*
- * 2026-11-11 (owner: "use the originals"). The /about hero keeps its two files and their shapes
- * (the 4:5 crop up to 700px wide, the 16:9 one above), and is now told how wide it is PAINTED in
- * the motion layout, where it fills a 100svh stage by `cover`; the factory hero's card takes its own
- * 4:5 crop from 900px. What would have to break: a screen handed a file of another shape than
- * before (a zoomed or a differently cut picture), or a motion layout still handed a file narrower
- * than its paint (the stretch the site check measured, 1.9-2.9x).
+ * 2026-11-11 (owner: "use the originals"). A hero is told how wide it is PAINTED, not how wide its box
+ * is. What would have to break: a file of another shape than the hero's, or one narrower than its
+ * paint (the stretch the site check measured, 1.9-2.9x). /about's pictures: `aboutScroll.spec.ts`.
  */
-test.describe('2026-11-11 — each hero is handed a file as wide as it is painted, in its old shape', () => {
+test.describe('2026-11-11 — the factory hero is handed a file as wide as it is painted', () => {
   const pick = (page: import('@playwright/test').Page, selector: string) =>
     page.locator(selector).evaluate(async (element) => {
       const img = element as HTMLImageElement
       await img.decode().catch(() => undefined)
-      // The layout box, not getBoundingClientRect: the hero's opening `scale` (1.12 at the top,
-      // about-factory.css) is an effect of the scroll, not the size the page lays the photo out at.
+      // The layout box, not getBoundingClientRect: a scroll effect's scale is not a layout size.
       const box = { width: img.offsetWidth, height: img.offsetHeight }
       const src = new URL(img.currentSrc).pathname
       // The file's own width is in its name; `naturalWidth` is divided by the density picked.
       const file = Number(src.match(/-(\d+)\.\w+$/)?.[1])
-      const shape = /-tall-|-card-/.test(src) ? 4 / 5 : 16 / 9
-      return {
-        src,
-        file,
-        ratio: box.width / box.height,
-        painted: Math.max(box.width, box.height * shape),
-        sticky: getComputedStyle(img.closest('.about-hero__stage') ?? img).position === 'sticky',
-        // The motion layout's own guard (about-factory.css): Firefox, in November 2026, has none.
-        timelines:
-          CSS.supports('animation-timeline: view()') && CSS.supports('animation-range: entry'),
-      }
+      return { src, file, painted: Math.max(box.width, (box.height * 16) / 9) }
     })
-
-  for (const [width, height, motion] of [
-    [390, 844, 'no-preference'],
-    [768, 1024, 'no-preference'],
-    [820, 1180, 'no-preference'],
-    [1440, 900, 'no-preference'],
-    [390, 844, 'reduce'],
-    [768, 1024, 'reduce'],
-    [1440, 900, 'reduce'],
-  ] as const) {
-    test(`/about at ${width}x${height}, motion ${motion}`, async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: motion })
-      await page.setViewportSize({ width, height })
-      await page.goto('/about')
-      const hero = await pick(page, '.about-hero .site-hero__img')
-      const label = `${hero.src} (${hero.file}px) painted ${Math.round(hero.painted)}px`
-      // The same shape of file as before this change, everywhere.
-      expect(hero.src, label).toMatch(
-        width <= 700
-          ? /^\/factory\/about-hero-tall-\d+\.(avif|webp)$/
-          : /^\/factory\/about-hero-wide-\d+\.(avif|webp)$/,
-      )
-      // Where the stage sticks (the motion layout), the file covers its paint at this 1x screen.
-      if (hero.sticky) {
-        expect(hero.file, `${label}: stretched`).toBeGreaterThanOrEqual(hero.painted * 0.99)
-      }
-      // The control that the layout under test is the one meant: motion is the sticky stage, in a
-      // browser with scroll timelines.
-      expect(hero.sticky, label).toBe(motion === 'no-preference' && hero.timelines)
-    })
-  }
 
   for (const width of [1024, 1440, 1920]) {
     // Since 28 Nov 2026 the hero's whole background, the home page's own 16:9 crops (PhotoHero.tsx).

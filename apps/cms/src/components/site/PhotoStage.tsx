@@ -17,25 +17,13 @@ import { type WholePhoto, wholePhotoImage } from '../../lib/factoryPhotos'
  *
  * ⚠️ WORDS SIT ON AN INK PANEL, NOT BARE ON THE PICTURE (`.photo-stage__copy`), as the photo hero's
  * wash is at least 80% ink: axe cannot compute contrast over an image, so the arithmetic is the
- * check (site.css, "the photo hero"). A portrait has no words, only a decorative year.
+ * check (site.css, "the photo hero").
  *
  * ⚠️ LAZY AND SIZED: a stage is far below a page's first screen. The width and height attributes
  * reserve its space before a byte arrives (`composition.spec.ts` fails an `<img>` without both).
  * A server component: complete with scripting off, no motion.
  */
-export function PhotoStage({
-  photo,
-  children,
-  copy = 'panel',
-  tone = 'light',
-}: {
-  photo: WholePhoto
-  children?: ReactNode
-  /** `panel`: words on an ink panel. `year`: only a decorative, hidden-from-readers year. */
-  copy?: 'panel' | 'year'
-  /** A year's colour: `light` over a dark ground, `dark` over a bright part of the picture. */
-  tone?: 'light' | 'dark'
-}) {
+export function PhotoStage({ photo, children }: { photo: WholePhoto; children?: ReactNode }) {
   const image = wholePhotoImage(photo)
   const [ow, oh] = photo.ratio
   const tall = oh > ow
@@ -62,19 +50,10 @@ export function PhotoStage({
         decoding="async"
       />
       {children ? (
-        <div
-          className={
-            copy === 'year'
-              ? `photo-stage__year${tone === 'dark' ? ' photo-stage__year--dark' : ''}`
-              : 'photo-stage__copy'
-          }
-          aria-hidden={copy === 'year' ? 'true' : undefined}
-        >
+        <div className="photo-stage__copy">
           {children}
           {/* Small and quiet, but readable: a disclosure nobody can read is none (owner, 2026-12-24). */}
-          {copy === 'panel' && photo.aiLabel ? (
-            <small className="mono">{photo.aiLabel}</small>
-          ) : null}
+          {photo.aiLabel ? <small className="mono">{photo.aiLabel}</small> : null}
         </div>
       ) : null}
     </div>

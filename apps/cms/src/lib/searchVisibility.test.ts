@@ -569,7 +569,7 @@ describe('CMS page images in the sitemap', () => {
     )
     expect(at(`${origin}/about`)?.images).toEqual(
       expect.arrayContaining([
-        `${origin}/factory/about-hero-wide-2560.webp`,
+        `${origin}/factory/works-front-wide-3200.webp`,
         `${origin}/factory/portrait-ghafuree-1156.webp`,
       ]),
     )

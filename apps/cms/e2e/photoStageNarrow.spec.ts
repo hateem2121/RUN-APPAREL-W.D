@@ -9,9 +9,10 @@ import { expect, test } from './offlineMedia'
  * and Russian) showed every photo twice on phones and tablets. Every earlier stage test measured
  * the `<img>` alone, so the extra box never counted.
  */
+// A buyer page's tall photo and a guide's wide one. /about left on 24 Dec 2026: it draws no stage now.
 const PAGES = [
-  '/about',
-  '/ru/about',
+  '/custom-outerwear-manufacturer',
+  '/ru/custom-outerwear-manufacturer',
   '/guides/sportswear-fabrics-and-weights',
   '/ru/guides/sportswear-fabrics-and-weights',
 ]
@@ -44,11 +45,11 @@ for (const path of PAGES) {
 }
 
 // The computer layout is untouched: the copy is the blurred backdrop behind the whole picture.
-test('/about at 1440px: the blurred copy stays behind the photo, taking no room', async ({
+test('a buyer page at 1440px: the blurred copy stays behind the photo, taking no room', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/about')
+  await page.goto('/custom-outerwear-manufacturer')
   const stage = page.locator('.photo-stage').first()
   const ext = stage.locator('.photo-stage__ext')
   await expect(ext).toBeVisible()

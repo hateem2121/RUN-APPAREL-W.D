@@ -163,15 +163,16 @@ describe('ProductsPage and AboutPage offer in-page inquiry CTAs in EN and RU', (
       expect(closing).toContain(WORDS[locale])
     })
 
+    // The way into the factory stands beside the first button since version A (owner, 2026-12-24).
     it(`${locale} /about: hero and closing both offer Start a conversation`, async () => {
       const html = renderToStaticMarkup((await AboutPage({ locale })) as ReactElement)
       const hero = /<section class="site-hero[^"]*">[\s\S]*?<\/section>/.exec(html)?.[0] ?? ''
       expect(hero).toContain('href="/contact#inquiry"')
       expect(hero).toContain(startWords)
+      expect(hero).toContain('href="/inside-the-factory"')
       const closing = html.slice(html.lastIndexOf('<div class="site-actions">'))
       expect(closing).toContain('href="/contact#inquiry"')
       expect(closing).toContain(startWords)
-      expect(closing).toContain('href="/inside-the-factory"')
     })
   }
 

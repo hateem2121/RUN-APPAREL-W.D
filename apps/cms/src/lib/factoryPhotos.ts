@@ -274,16 +274,16 @@ export const FACTORY_PHOTOS: readonly FactoryPhoto[] = [
  * `object-fit: contain` over a blurred, darkened copy of themselves, so nothing in a picture is
  * ever cut off and the screen is still all picture. Two kinds:
  *
- * - the two archive portraits, one full screen each on /about (real archive photographs, publish
- *   OK): Allah Ditta Ghafuree, whose year is 1889, and M. Iqbal Sandal, 1956–1992 (the years of the
- *   timeline cards that name them).
+ * - the two archive portraits on /about (real archive photographs, publish OK): Allah Ditta Ghafuree
+ *   and M. Iqbal Sandal. One full screen each until 2026-12-24; since then each stands over its own
+ *   generation, cut to one 4:5 frame in CSS so the four line up (owner, from the demo of version A).
  * - the four buyer pages' photos, one different picture each (`ORDER_PHOTO_BY_FAMILY`,
  *   `familyPages.ts`): the same pictures as `FACTORY_PHOTOS`' screen-printing, stitching, inspection
  *   and tagging, but whole where those are cut to 8:5 and 4:5. Their `alt` is those pictures' own.
  *
  * ⚠️ NO CAPTION, NO NEW WORDS on a portrait (the owner's 2026-10-05 rule: "remove all the image
  * names"); the `alt` is what a screen reader hears, in the spelling the page already prints
- * ("Ghafuree"). A test fails if a name here drifts from the timeline's text.
+ * ("Ghafuree"). A test fails if a name here drifts from its generation's.
  *
  * ⚠️ `ratio` IS THE ORIGINAL'S SIZE IN PIXELS, so the file's shape is exact, never rounded to a tidy
  * 4:5. `scripts/build-factory-photos.mjs` (`WHOLE_SOURCES`) writes `/factory/<slug>-<width>.webp`
@@ -342,6 +342,21 @@ export const WHOLE_PHOTOS: readonly WholePhoto[] = [
     widths: [640, 1280, 1920, 2560],
     alt: 'Rows of workers stitching soccer balls by hand at white benches in a long, bright hall.',
   },
+  // The testing lab whole, beside the certificates on /about (2026-12-24): `WHOLE_SOURCES` says why.
+  {
+    slug: 'whole-lab',
+    ratio: [2141, 1205],
+    widths: [640, 1280, 1600, 2141],
+    alt: altOf('lab'),
+  },
+  // /about's old leather ball (owner, 2026-12-24). Its age is not known, so it never stands beside a
+  // year, and the page says so on the picture (`balls.note`, aboutPages.ts).
+  {
+    slug: 'whole-old-ball',
+    ratio: [1211, 1121],
+    widths: [400, 800],
+    alt: 'An old brown leather football on a small stand.',
+  },
   // Three guide photos (owner, 2026-11-19), each the whole background of the section that names it:
   // the yarn guide's spun and filament cones, the outerwear guide's taped seams, the labels guide's
   // three label kinds. The files are the owner's screenshots; `WHOLE_SOURCES` in the script says
@@ -388,24 +403,8 @@ export const WHOLE_PHOTOS: readonly WholePhoto[] = [
   },
 ]
 
-/**
- * The two archive portraits on /about, in the order of the timeline, each with the card year it
- * follows and the tone of that year drawn huge behind it (`PhotoStage.tsx`).
- *
- * ⚠️ THE TONE FOLLOWS WHAT THE YEAR SITS OVER (owner, 2026-11-05: "darken it"). Ghafuree's year sits
- * on the dark blurred ground at the left of a tall picture, so a light year reads; Sandal's wide
- * picture runs the whole screen and his year sits over its bright wall, where a light year was only
- * half readable ("1956–" showed and "1992" did not), so his is dark.
- *
- * ⚠️ `year` IS THE CARD'S LABEL (it finds the card, and a test reads the man's name in it);
- * `shownYear` IS WHAT IS DRAWN HUGE: ONE YEAR, NEVER A RANGE (owner, 2026-11-05: "only keep a single
- * year, no –"). A range over a picture reads as two numbers. Sandal's is 1956, the year his card
- * says he joins Loyal Sports; the card itself keeps its range.
- */
-export const ABOUT_PORTRAITS = [
-  { slug: 'portrait-ghafuree', year: '1889', shownYear: '1889', yearTone: 'light' },
-  { slug: 'portrait-sandal', year: '1956–1992', shownYear: '1956', yearTone: 'dark' },
-] as const
+/** The archive portraits on /about, in the order of the generations they belong to. */
+export const ABOUT_PORTRAITS = ['portrait-ghafuree', 'portrait-sandal'] as const
 
 export function wholePhoto(slug: string): WholePhoto {
   const photo = WHOLE_PHOTOS.find((entry) => entry.slug === slug)
@@ -503,16 +502,23 @@ export function contactHeroSrc(
 }
 
 /**
- * The /about hero (the about-factory build, 2026-10-09): the building, in the home hero's two
- * crops. The original is 3555x2000, so the 16:9 crop is the whole frame and its widest file is
- * no upscale; the 4:5 crop is the 1600x2000 centre.
+ * The /about hero (owner's version A, 2026-12-24): the front of the works, from his panorama. A 5:2 band
+ * for a computer and a square of the entrance for a phone (`ABOUT_HERO_SOURCES` in the script). It is the
+ * page's largest paint. Until that day it was another photo of the same building, in the home hero's crops.
  */
 export const ABOUT_HERO_PHOTO = {
   alt: 'A red-brick factory building with wide steps in front, under a cloudy sky.',
-  // 1,600 tall since 2026-11-11: the 4:5 crop is 1,600 wide, and a 3x phone or an upright tablet
-  // stretched the 1,080 file 1.9-2.9x (site check).
-  widths: { heroWide: [1280, 1920, 2560], heroTall: [640, 1080, 1600] },
-} as const satisfies { alt: string; widths: Record<HeroShape, readonly number[]> }
+  widths: { heroWide: [1280, 1600, 1920, 2560, 3200], heroTall: [640, 760, 1200, 1600] },
+  aspect: { heroWide: 5 / 2, heroTall: 1 },
+} as const satisfies {
+  alt: string
+  widths: Record<HeroShape, readonly number[]>
+  aspect: Record<HeroShape, number>
+}
+
+/** "What we make" on /about: `/factory/<slug>-<width>`, each garment whole on a clear 4:5 ground. */
+export const MAKE_PICTURE_WIDTHS = [240, 480] as const
+export const MAKE_PICTURE_ASPECT = 4 / 5
 
 /**
  * The order step card's own crops (2026-11-11, owner: "Yes, tall copies"), for the eight step
@@ -556,11 +562,11 @@ export function stepPhotoSrcSet(photo: FactoryPhoto, kind: 'phone' | 'card'): st
 }
 
 const ABOUT_HERO_FILE: Record<HeroShape, string> = {
-  heroWide: 'about-hero-wide',
-  heroTall: 'about-hero-tall',
+  heroWide: 'works-front-wide',
+  heroTall: 'works-front-tall',
 }
 
-/** `/factory/about-hero-wide-<width>.webp` or `…-tall-<width>.webp`; every crop in `.avif` too. */
+/** `/factory/works-front-wide-<width>.webp` or `…-tall-<width>.webp`; every crop in `.avif` too. */
 export function aboutHeroSrc(
   shape: HeroShape,
   width: number,

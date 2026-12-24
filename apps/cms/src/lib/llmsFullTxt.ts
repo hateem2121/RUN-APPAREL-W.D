@@ -277,13 +277,15 @@ export function buildLlmsFullTxt(
   }).join('\n')
 
   /*
-   * The family's history (the about-factory build, 2026-10-09), from the timeline constants the
+   * The family's history (the about-factory build, 2026-10-09), from the four generations the
    * /about page draws — never a second typed copy, so an answer engine cannot quote a year this
    * page does not state. No year count and no founding date: 1889 is when the family began
    * manufacturing and exporting (`LINEAGE`).
    */
-  const history = ABOUT_PAGE.timeline.entries
-    .map((entry) => `- **${entry.year} — ${entry.title}** ${entry.body}`)
+  const history = ABOUT_PAGE.people.generations
+    .flatMap(({ generation, name, years }) =>
+      years.map(({ year, body }) => `- **${year} — ${name}, ${generation.toLowerCase()}** ${body}`),
+    )
     .join('\n')
 
   const families = FAMILIES.map(
@@ -378,7 +380,7 @@ ${policies}
 
 ## 2. The Family's History (Since 1889)
 
-${LINEAGE} This is the timeline the [About page](${siteOrigin}/about) shows:
+${LINEAGE} This is the story the [About page](${siteOrigin}/about) tells, by year:
 
 ${history}
 

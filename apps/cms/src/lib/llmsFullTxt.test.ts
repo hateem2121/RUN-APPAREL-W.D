@@ -289,7 +289,7 @@ describe('guide bylines and sources in llms-full.txt', () => {
 })
 
 /**
- * The family's history (the about-factory build, 2026-10-09): the /about timeline, from the same
+ * The family's history (the about-factory build, 2026-10-09): /about's four generations, from the same
  * constants, so an answer engine quotes only what the page states — and never a founding date or
  * a year count (BUILD rule: 1889 is when the family began manufacturing and exporting).
  */
@@ -298,11 +298,12 @@ describe("the family's history in llms-full.txt", () => {
   const history =
     full.split("## 2. The Family's History (Since 1889)")[1]?.split('\n---\n')[0] ?? ''
 
-  it('opens with the lineage words and lists every timeline entry the page shows', () => {
+  it('opens with the lineage words and lists every year the page shows, with its person', () => {
     expect(history, 'no history section was found, so nothing was measured').not.toBe('')
     expect(history).toContain(LINEAGE)
-    for (const entry of ABOUT_PAGE.timeline.entries) {
-      expect(history).toContain(`- **${entry.year} — ${entry.title}** ${entry.body}`)
+    for (const { generation, name, years } of ABOUT_PAGE.people.generations) {
+      for (const { year, body } of years)
+        expect(history).toContain(`- **${year} — ${name}, ${generation.toLowerCase()}** ${body}`)
     }
   })
 

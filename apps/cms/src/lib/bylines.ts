@@ -181,15 +181,19 @@ const TOP_GUIDES_CONTENT_UPGRADE = '2026-12-15T19:04:07+05:00'
 const HERO_CALCULATOR_AND_YARN_GUIDE = '2026-12-15T18:49:38+05:00'
 /** The AI-made inspector gave way to a real photo, and two AI items got their label (owner, 24 Dec 2026). */
 const REAL_INSPECTION_PHOTO = '2026-12-24T15:07:20+05:00'
-/** /about says who started, joined and founded each family company, EN and RU (owner, 24 Dec 2026). */
-const FAMILY_LINE_FIX = '2026-12-24T11:11:32+05:00'
+/**
+ * /about, version A (owner, 24 Dec 2026): today's works and numbers, the family's story told once, a
+ * first order. Measured `Asia/Karachi` time from `date`; the Russian words were finished after the English.
+ */
+const ABOUT_VERSION_A = '2026-12-24T15:05:12+05:00'
+const RU_ABOUT_VERSION_A = '2026-12-24T15:06:40+05:00'
 /*
  * The words' fingerprints, as `bylines.test.ts` computes them. Filled from that test's failure
  * output the first time (the same way every date here is measured, never guessed); the test then
  * fails again if the words move without this moving.
  */
 const ABOUT_FACTORY_FINGERPRINTS = {
-  '/about': '7c8a9a9d66b9',
+  '/about': 'fccc9aa83322',
   '/inside-the-factory': '29282bdc9e17',
 } as const
 
@@ -532,10 +536,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/about': byline(
     AUTHORS.contentTeam,
     ABOUT_FACTORY_WORDS,
-    FAMILY_LINE_FIX,
+    ABOUT_VERSION_A,
     ABOUT_FACTORY_FINGERPRINTS['/about'],
-    FAMILY_LINE_FIX,
-    '50ea2f3e4104',
+    RU_ABOUT_VERSION_A,
+    'fab4c3706750',
   ),
   '/inside-the-factory': byline(
     AUTHORS.contentTeam,

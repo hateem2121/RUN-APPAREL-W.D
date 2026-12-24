@@ -54,7 +54,7 @@ const PAYMENT_TERMS_RU = `Производство начинается посл
 export const LEAD_TIME_RU = `Обычно ${figureIn(LEAD_TIME, 0)}–${figureIn(LEAD_TIME, 1)} недели с момента подтверждения заказа; точная дата указана в коммерческом предложении.`
 
 /** `SAMPLE_TIME`. */
-const SAMPLE_TIME_RU = `Обычно ${SAMPLE_DAYS} рабочих дней; точный срок указан в коммерческом предложении.`
+export const SAMPLE_TIME_RU = `Обычно ${SAMPLE_DAYS} рабочих дней; точный срок указан в коммерческом предложении.`
 
 /** `RELATIONSHIP`: «родственные компании», as the owner ruled. */
 export const RELATIONSHIP_RU =

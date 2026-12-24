@@ -25,7 +25,7 @@ const FOOTER_SELECTOR = '.site-footer'
 /** The cookie consent banner: the sticky bar steps aside while it is open. */
 const CONSENT_SELECTOR = '.consent'
 
-/** Full-bleed sticky stages that own the bottom edge of the viewport while on screen. */
+/** Full-bleed stages that own the bottom edge of the viewport while on screen. */
 const FULL_BLEED_STAGE_SELECTOR = '.order-stages, .about-hero'
 
 /** How long after a focus move the returning bar still counts as brought back by it. */
@@ -142,7 +142,7 @@ export function attachMobileBarFocusClearance(
  * Renders both links in server HTML so navigation works with JavaScript disabled. Automatically
  * sets `data-tucked` (non-interactive and removed from keyboard tab order) on `/contact` and
  * `/ru/contact`, whenever `SiteFooter` enters view, whenever an in-page `.site-actions` primary
- * CTA is visible, whenever a full-bleed sticky stage (`.order-stages` or `.about-hero`)
+ * CTA is visible, whenever a full-bleed stage (`.order-stages` or `.about-hero`)
  * occupies the viewport, or while `ConsentBanner` is open.
  */
 export function MobileContactBar({

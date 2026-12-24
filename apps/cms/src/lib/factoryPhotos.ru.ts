@@ -2,12 +2,12 @@
  * Russian twin of the words in `factoryPhotos.ts`: every `alt` and `caption` of `FACTORY_PHOTOS`
  * and `WHOLE_PHOTOS`, keyed by the photo's `slug`, field names as in English (`caption` only where
  * the English has one; no caption is drawn since 2026-10-05, but the words stay, as in English).
- * `ABOUT_PORTRAITS` carries no words (years and tones only), so it has no entry here. The four
+ * `ABOUT_PORTRAITS` only names two of these photos, so it has no entry here. The four
  * `whole-*` buyer-page photos reuse their cut twin's Russian `alt`, as the English does (`altOf`).
  * The heroes' `alt`s, which have no slug, follow as their own constants.
  *
  * The two archive portraits keep the names in Latin letters, as the English page prints them,
- * because a test holds each name to the timeline's text; a Cyrillic spelling is the owner's call.
+ * because a test holds each name to its generation on /about; a Cyrillic spelling is the owner's call.
  */
 
 /** `AI_LABEL`, in Russian. */
@@ -21,6 +21,8 @@ const HAND_INSPECTION_ALT =
   'Руки проверяют шов оливкового худи на белом столе, рядом ножницы для ниток.'
 const STITCHING_ALT =
   'Ряды швейных машин, операторы в красных рубашках, в проходе красные ящики с кроеными деталями.'
+const LAB_ALT =
+  'Два лаборанта в халатах за рабочими столами, рядом световая кабина для оценки цвета и сушильный шкаф.'
 const TAGGING_ALT = 'Руки прикрепляют бирку к тёмно-синим брюкам пистолетом для бирок.'
 const EXTERIOR_ALT =
   'Краснокирпичное здание фабрики с широкой лестницей перед входом, облачное небо.'
@@ -42,7 +44,7 @@ export const FACTORY_PHOTO_TEXT_RU: Readonly<Record<string, FactoryPhotoTextRu>>
   'screen-printing': { alt: SCREEN_PRINTING_ALT, caption: 'Шелкография' },
   stitching: { alt: STITCHING_ALT, caption: 'Швейный цех' },
   lab: {
-    alt: 'Два лаборанта в халатах за рабочими столами, рядом световая кабина для оценки цвета и сушильный шкаф.',
+    alt: LAB_ALT,
     caption: 'Испытательная лаборатория',
   },
   tagging: { alt: TAGGING_ALT, caption: 'Навешивание бирок' },
@@ -105,6 +107,8 @@ export const FACTORY_PHOTO_TEXT_RU: Readonly<Record<string, FactoryPhotoTextRu>>
   'whole-ball-stitching': {
     alt: 'Ряды работников вручную сшивают футбольные мячи за белыми столами в длинном светлом цехе.',
   },
+  'whole-lab': { alt: LAB_ALT },
+  'whole-old-ball': { alt: 'Старый коричневый кожаный мяч на небольшой подставке.' },
   'whole-yarn-cones': {
     alt: 'Бобина штапельной хлопковой пряжи рядом с бобиной комплексной полиэфирной нити, на каждой указан номер.',
   },

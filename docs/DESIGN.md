@@ -305,7 +305,7 @@ not do — swapping the import silently flattens every headline back to normal w
 .display--hero    clamp(34px, 5.4vw, 72px) · --tracking-display-lg · colour --headline
 .display--section clamp(26px, 4vw, 46px)  · --tracking-display-sm
 .footer-q         clamp(27px, 4.3vw, 52px) · --tracking-display-sm · the site footer's question
-.photo-stage__year clamp(72px, 13vw, 210px) · --tracking-display-large · a portrait's year on /about, decoration only (2026-11-05)
+.about-floor__fact .display min(clamp(26px, 4vw, 46px), 20cqi) · one of today's numbers on /about (2026-12-24)
 ```
 
 These ranges, and the narrower variants below, are the only `clamp()` font sizes the
@@ -342,9 +342,9 @@ does the same since each role became a link (28 Nov 2026): `.careers-roles__link
 `min(var(--text-lead), 10cqi)`, each group its own container, because the link's row grew to its
 longest word and the page scrolled 35px sideways at twice the text. The widest word, the Russian
 "Администраторы", needs 267px of a 280px row there.
-The Russian pages took three more (29 Nov 2026), each its own box the container: the about
-timeline's `.about-timeline__title` is `min(var(--text-lead), 12cqi)` ("производством." needs
-267px of a 280px entry), `.guide-card .product-card__name` is `min(var(--text-card-title), 9.5cqi)`
+/about's numbers took one (24 Dec 2026): "193,000" is 4.7em wide and ran 104px off the screen from half
+a 320px phone. The Russian pages took two more (29 Nov 2026), each its own box the container:
+`.guide-card .product-card__name` is `min(var(--text-card-title), 9.5cqi)`
 ("Водонепроницаемые" needs 227px of a 238px card), and the answer chips' `.inquiry-form__answer`
 is `min(var(--text-mono-lg), 7.5cqi)` ("АДМИНИСТРИРОВАНИЕ" makes a 277px chip in a 280px row).
 A paragraph's word wider than its column wraps inside itself instead (`overflow-wrap:
@@ -1540,7 +1540,7 @@ place as they scroll in, as the sections already do (`site-reveal`). `@keyframes
 - **Tests:** `apps/cms/e2e/motion.spec.ts` (a card is lowered while it enters and in place once on
   screen, on `/products` and `/`; under reduced motion no card moves), proven both ways.
 
-### The about and factory pages move with the scroll (2026-10-09, D36)
+### The factory page moves with the scroll (2026-10-09, D36; /about too until 2026-12-24)
 
 All of it is CSS in `apps/cms/src/app/(frontend)/about-factory.css` (their own sheet, so every other
 page keeps D35's single file) under the `card-rise` guards, and the
@@ -1549,19 +1549,10 @@ before 159), reduced motion, print and short screens get the still layouts, whic
 Movement that only follows the scroll is `linear` (D36). Tests: `apps/cms/e2e/aboutFactory.spec.ts`,
 in Chromium, Firefox and WebKit.
 
-- **The expanding hero (/about).** The section grows to 250svh and its stage sticks; the photo opens
-  from a 4:5 card (`clamp(240px, 32vmin, 420px)`) to 90vw x 75svh by `clip-path`, settling from 1.12
-  to 1, while the headline's halves slide out either side, gone by 60%. ⚠️ Three things measured:
-  the section must be `overflow: clip`, because `.site-hero`'s `hidden` makes it a scroll container
-  and the stage would never stick; `view-timeline-inset: 0`, because `auto` takes the page's
-  scroll-padding (the bar's clearance) and started the run 84px early; and its tokens are handed
-  back with `color-scheme: inherit`, because the photo hero forces dark and the words sit on the
-  page's ground here.
-- **The sideways timeline (/about, from 900px).** The `<ol>` lies down as a track in a sticky stage
-  that is a size container, and moves left by `calc(100cqw - 100%)`, so its last entry ends at the
-  stage's edge at any width; the years run at 0.85 of its speed and a line draws under it. ⚠️ The
-  track has an exact width, never `max-content`: WebKit sums the entries' text for a flex row's
-  max-content, and the track stopped 692px short.
+- **/about holds nothing still since 24 Dec 2026 (D66).** Its expanding hero and sideways timeline stuck
+  to the screen while their words slid off it, and the owner read that as broken. The page now moves as
+  every page does, by its sections' small rise. `apps/cms/e2e/aboutScroll.spec.ts` scrolls it at five
+  sizes and fails on a cut word, a word across a picture's edge or a screen more than half empty.
 - **The walkthrough (/inside-the-factory, from 900px).** Each stage holds 80svh with its photos
   pinned (`position: sticky` inside the stage), the photos fade in, the checkpoint lands like a
   stamp (scale 1.6 to 1, -8deg to -3deg, `--settle` on `--ease-out-expo`, no overshoot) and a rail

@@ -1,5 +1,16 @@
 import { COUNTRY_NAME, POSTAL_ADDRESS } from '@run-apparel/shared'
-import { FACTS, RELATIONSHIP, SITE_COMPANY } from './companyFacts'
+import { ABOUT } from './aboutCopy'
+import {
+  CUTTING_LINES,
+  FACTS,
+  LEAD_TIME,
+  PRECISION_MACHINES,
+  RELATIONSHIP,
+  SAMPLE_TIME,
+  SHIPS_TO,
+  SITE_COMPANY,
+  STANDARD_MINIMUM,
+} from './companyFacts'
 import { AUTHORS } from './bylines'
 import { FAMILY_SINCE } from './press'
 import { POLICIES } from './policies'
@@ -16,7 +27,7 @@ import { POLICIES } from './policies'
  * ⚠️ 1889 IS THE FAMILY'S START, NEVER A FOUNDING DATE, and no year count is stated anywhere —
  * both are owner rulings the copy guard holds.
  *
- * The two pages' shapes are their own (a timeline, five stages, gallery sets): they do not fit
+ * The two pages' shapes are their own (four generations, five stages, gallery sets): they do not fit
  * `CompanyPage`'s section blocks, which is why this module exists beside `companyPages.ts`. The
  * paths themselves are registered in `COMPANY_PATHS` there, so the route ↔ list ↔ sources checks
  * keep one source of truth.
@@ -28,26 +39,29 @@ const factValue = (prefix: string): string =>
 
 const FLOOR = factValue('Sq m')
 
-export type TimelineEntry = {
-  /** The card's range, as the deck writes it: "1889", "1904–1980". */
-  readonly year: string
-  readonly title: string
-  readonly body: string
+/** A fact's label as the end of a phrase: "People at the works" → "200 people at the works". */
+const lower = (label: string): string => label.charAt(0).toLowerCase() + label.slice(1)
+
+/** One of today's numbers, under the photo of the thing it counts (owner's version A, 2026-12-24). */
+export type FloorFigure = {
+  /** The photo above it: a slug of `factoryPhotos.ts`. */
+  readonly photo: string
+  readonly value: string
+  readonly words: string
 }
 
-/** One step of the family line on /about (owner, 2026-11-28). */
+/** One of the four generations: the picture, the person, then what happened, by year. */
 export type Generation = {
   /** Optional anchor fragment for named leadership profiles linked from article bylines. */
   readonly id?: string
   /** Which generation, in words. */
   readonly generation: string
-  /** The year or years the timeline gives this step. */
-  readonly when: string
   readonly name: string
-  /** A few words: the craft, the companies or the job, never a new claim. */
-  readonly line: string
-  /** Concise verified biography for named leadership profiles. */
-  readonly bio?: string
+  /** The picture over it: a slug of `factoryPhotos.ts`. */
+  readonly photo: string
+  /** A small line on the picture, only where it could be read as older than it is. */
+  readonly note?: string
+  readonly years: readonly { readonly year: string; readonly body: string }[]
   /** Verified editorial and operational scope for named leadership profiles. */
   readonly scope?: string
 }
@@ -81,20 +95,132 @@ export const ABOUT_PAGE = {
     subtitle: `Private label sportswear from Sialkot, Pakistan. The family behind it has made and exported from this city since ${FAMILY_SINCE}.`,
   },
   quickAnswer: `Since 1889, one family in Sialkot has made gear for the world's athletes: first leather footballs/soccer balls, today performance fabric. RUN APPAREL is that family's apparel company, and a sister company of DURUS INDUSTRIES. We engineer and export private label sportswear for partners who go the extra mile.`,
-  // The mission quote left the page on 2026-11-28 (owner): the audit read it as the clearest sign of
-  // a generated page, and the answer above already says who we are.
+  /*
+   * Version A (owner, 2026-12-24, chosen from a demo of three, each word shown to him old beside new).
+   * The page had told the family's story three times (a timeline, two portraits, a family line) and
+   * never showed today's works, a machine or a garment. So: today first, each number under the photo
+   * that proves it; the story once, a person at a time; then the garments, the audits and what a
+   * first order takes. The mission quote, word strip, figures band, facts table and department cards
+   * he took out on 2026-11-28 stay out (`aboutPages.test.ts`).
+   */
+  floor: {
+    heading: 'On the floor today.',
+    // The home page's own sentence, one copy.
+    body: ABOUT.body,
+    figures: [
+      { photo: 'whole-stitching', value: factValue('People'), words: lower('People at the works') },
+      {
+        photo: 'sewing-machine',
+        value: PRECISION_MACHINES.value,
+        words: lower(PRECISION_MACHINES.label),
+      },
+      { photo: 'cutting', value: CUTTING_LINES.value, words: lower(CUTTING_LINES.label) },
+      { photo: 'packing', value: factValue('Pieces'), words: lower('Pieces per month') },
+      { photo: 'solar-roof', value: FLOOR, words: lower('Sq m under roof') },
+    ] as const satisfies readonly FloorFigure[],
+  },
+  /*
+   * The family's story, told once (owner, 2026-12-24). Who started, joined and founded what is his
+   * correction of that day: Allah Ditta Ghafuree started Sandal Trading Corporation and renamed it
+   * Loyal Sports; M. Iqbal Sandal joined it, then founded DURUS INDUSTRIES with his sons, who are the
+   * third generation. The 1904–1980 and 1956–1992 texts are his words, unchanged. No year count and no
+   * worker count, both ruled out.
+   */
+  people: {
+    heading: 'Four generations on.',
+    lead: 'First leather footballs, today performance fabric. One family, in one city.',
+    generations: [
+      {
+        generation: 'First generation',
+        name: 'Allah Ditta Ghafuree',
+        photo: 'portrait-ghafuree',
+        years: [
+          {
+            year: '1889',
+            body: 'Allah Ditta Ghafuree, a Sialkot leather artisan, begins the family’s craft. He shapes leather footballs by hand.',
+          },
+          { year: '1904', body: 'The business takes the name Ghafuree Industries.' },
+          {
+            year: '1904–1980',
+            body: "Allah Ditta Ghafuree helps scale Pakistan's daily football output to 200,000. He starts Sandal Trading Corporation in 1942 and renames it Loyal Sports in 1952. The family was exporting to Europe by 1958.",
+          },
+        ],
+      },
+      {
+        generation: 'Second generation',
+        name: 'M. Iqbal Sandal',
+        photo: 'portrait-sandal',
+        years: [
+          {
+            year: '1956–1992',
+            body: 'M. Iqbal Sandal joins Loyal Sports in 1956. PU-on-leather bonding, synthetic laminated footballs and fiber-texture lamination make balls that are perfectly round. These methods help bring the world’s leading football brands to Pakistani manufacturing.',
+          },
+          {
+            year: '1992',
+            body: `He founds ${SITE_COMPANY} with his sons, Jamshaid Iqbal and Junaid Iqbal.`,
+          },
+        ],
+      },
+      {
+        generation: 'Third generation',
+        name: 'Jamshaid Iqbal and Junaid Iqbal',
+        photo: 'works-front-tall',
+        // Today's building over "1992": the line keeps the photo from claiming that year.
+        note: 'The building today',
+        years: [
+          {
+            year: '1992',
+            // "start", not "found": beside "they", "found" reads as the past of "find".
+            body: `With their father, they start ${SITE_COMPANY}. It brings the family’s businesses together as one. In Arabic, “Durus” means strength, durability and endurance.`,
+          },
+        ],
+      },
+      {
+        id: 'm-hateem-jamshaid',
+        generation: 'Fourth generation',
+        // The guides' author, by the same name and title (owner, 2026-10-26, site check S-04). His own
+        // name and title without a photo of him (owner, 2026-12-24): the picture is the showroom.
+        name: AUTHORS.hateem.name,
+        photo: 'showroom',
+        years: [
+          {
+            year: 'Today',
+            body: `${AUTHORS.hateem.jobTitle}, RUN APPAREL. Leads buyer partnerships, OEM/ODM costing, pre-production 3D references, and private label program onboarding from Sialkot.`,
+          },
+        ],
+        scope:
+          'Author of RUN APPAREL buyer guides on manufacturing cost, country sourcing, and 3D pre-production review.',
+      },
+    ] as const satisfies readonly Generation[],
+    /** RUN APPAREL itself, under the four; the linked words open the journal post on why it began. */
+    run: {
+      before: 'Members of the family',
+      link: { name: 'start RUN APPAREL', href: '/journal/why-we-started-run-apparel' },
+      after: `for apparel, apart from sports equipment. ${RELATIONSHIP} RUN APPAREL is built for athletic brands, teams, corporate programs and fitness organizations. The fourth generation of the family leads the company today.`,
+    },
+    /** The old ball beside the hall where balls are stitched now. */
+    balls: {
+      note: 'An old leather football. Its date is not known.',
+      // The soccer-ball guide's approved line, with IMAC's name in full: a buyer does not know it.
+      body: 'We still make soccer balls. Our balls are stitched in our own hall, which the Independent Monitoring Association for Child Labor (IMAC) monitors.',
+    },
+  },
   whatWeMake: {
-    lead: 'We make more than athletic wear. Our core categories are',
+    heading: 'What we make.',
+    lead: 'We make more than athletic wear, all to the same standard.',
+    /** Each category by one garment from its own page: `make-<id>` in /factory (`MAKE_SOURCES`). */
     links: [
-      { name: 'teamwear', href: '/custom-teamwear-manufacturer' },
-      { name: 'football kits', href: '/custom-football-kit-manufacturer' },
-      { name: 'activewear', href: '/custom-activewear-manufacturer' },
-      { name: 'casual wear', href: '/private-label-casual-wear-manufacturer' },
-      { name: 'outerwear', href: '/custom-outerwear-manufacturer' },
-      { name: 'soccer balls', href: '/custom-soccer-ball-manufacturer' },
-      { name: 'sports accessories', href: '/custom-sports-accessories-manufacturer' },
+      { name: 'Teamwear', href: '/custom-teamwear-manufacturer', id: 'teamwear' },
+      { name: 'Football kits', href: '/custom-football-kit-manufacturer', id: 'football-kits' },
+      { name: 'Activewear', href: '/custom-activewear-manufacturer', id: 'activewear' },
+      { name: 'Casual wear', href: '/private-label-casual-wear-manufacturer', id: 'casual-wear' },
+      { name: 'Outerwear', href: '/custom-outerwear-manufacturer', id: 'outerwear' },
+      { name: 'Soccer balls', href: '/custom-soccer-ball-manufacturer', id: 'soccer-balls' },
     ],
-    close: ', all made to the same standard.',
+    also: {
+      lead: 'We also make',
+      link: { name: 'sports accessories', href: '/custom-sports-accessories-manufacturer' },
+    },
   },
   /** The product lines inside those categories that have a page of their own (owner, 23 Dec 2026). */
   linePages: {
@@ -111,99 +237,23 @@ export const ABOUT_PAGE = {
     ],
     close: '.',
   },
-  timeline: {
-    label: '[ 1889 TO TODAY ]',
-    heading: 'The long run.',
-    entries: [
-      {
-        year: '1889',
-        title: 'The first ball.',
-        body: "Allah Ditta Ghafuree, a Sialkot leather artisan, begins the family's craft. He shapes leather footballs by hand, in the city that would become the world's sports-goods hub.",
-      },
-      {
-        year: '1904',
-        title: 'A workshop becomes an industry.',
-        body: 'The business takes the name Ghafuree Industries. Alum-chrome tanning, leather stretching frames and ball lamination set new standards for every ball that follows.',
-      },
-      {
-        year: '1904–1980',
-        title: 'The scale years.',
-        // The owner's words of 2026-10-09, corrected by him on 2026-12-24: Allah Ditta Ghafuree, not
-        // his sons, started the 1942 company and renamed it. Nothing added back (no "leads for 76
-        // years", no worker count — both ruled out).
-        body: "Allah Ditta Ghafuree helps scale Pakistan's daily football output to 200,000. He starts Sandal Trading Corporation in 1942 and renames it Loyal Sports in 1952. The family was exporting to Europe by 1958.",
-      },
-      {
-        year: '1956–1992',
-        title: 'Engineering the modern ball.',
-        body: 'M. Iqbal Sandal joins Loyal Sports in 1956. PU-on-leather bonding, synthetic laminated footballs and fiber-texture lamination make balls that are perfectly round. These methods help bring the world’s leading football brands to Pakistani manufacturing.',
-      },
-      {
-        year: '1992',
-        title: 'Durus.',
-        // Who founded it: the owner, 2026-12-24.
-        body: `M. Iqbal Sandal founds ${SITE_COMPANY} with his sons, Jamshaid Iqbal and Junaid Iqbal. It brings the family's businesses together as one. In Arabic, "Durus" means strength, durability and endurance.`,
-      },
-      {
-        year: 'Today',
-        title: 'RUN.',
-        // Its two sentences about DURUS INDUSTRIES became `RELATIONSHIP`, word for word, and "It is
-        // built" became "RUN APPAREL is built", so "It" does not read as the buildings (owner,
-        // 2026-12-06, question tool). The rest is the entry as it was.
-        body: `Members of the family start RUN APPAREL for apparel, apart from sports equipment. ${RELATIONSHIP} RUN APPAREL is built for athletic brands, teams, corporate programs and fitness organizations. The fourth generation of the family leads the company today. The city is the same; the standard is too.`,
-      },
-    ] as const satisfies readonly TimelineEntry[],
-  },
-  /*
-   * The family line (owner, 2026-11-28): it replaced the name card and the three department cards
-   * (Merchandising, Production, HR), which named no one. Names and order corrected by the owner on
-   * 2026-12-24: M. Iqbal Sandal is the second generation, not the third; his sons, Jamshaid Iqbal
-   * and Junaid Iqbal, are the third. Each line stays a few words, so the timeline's sentences are
-   * not told twice.
-   */
-  people: {
-    label: '[ THE FAMILY ]',
-    heading: 'Four generations on.',
-    generations: [
-      {
-        generation: 'First generation',
-        when: '1889',
-        name: 'Allah Ditta Ghafuree',
-        line: 'Leather artisan, founder of Loyal Sports',
-      },
-      {
-        generation: 'Second generation',
-        when: '1956 · 1992',
-        name: 'M. Iqbal Sandal',
-        line: `Joined Loyal Sports, founded ${SITE_COMPANY}`,
-      },
-      {
-        generation: 'Third generation',
-        when: '1992',
-        name: 'Jamshaid Iqbal and Junaid Iqbal',
-        line: SITE_COMPANY,
-      },
-      {
-        id: 'm-hateem-jamshaid',
-        generation: 'Fourth generation',
-        when: 'Today',
-        // The guides' author, by the same name and title (owner, 2026-10-26, site check S-04).
-        name: AUTHORS.hateem.name,
-        line: `${AUTHORS.hateem.jobTitle}, RUN APPAREL`,
-        bio: 'Leads buyer partnerships, OEM/ODM costing, pre-production 3D references, and private label program onboarding from Sialkot.',
-        scope:
-          'Author of RUN APPAREL buyer guides on manufacturing cost, country sourcing, and 3D pre-production review.',
-      },
-    ] as const satisfies readonly Generation[],
-  },
-  // No figures band and no facts table since 2026-11-28 (owner): each figure and row is on the
-  // home page or in the footer already, and the site says nothing twice.
   certificates: {
     // "Our certification ecosystem" until 2026-11-28; the owner kept the lines and asked for plain
     // words.
     heading: 'Audits and certificates',
     // The lines and the closing promise come from `companyFacts.ts` at render time, marked
     // `data-facts` as the policies hub marks them.
+  },
+  /** The buying facts, as one measured line: our days solid, the buyer's dotted (owner, 2026-12-24). */
+  order: {
+    heading: 'What a first order takes.',
+    lead: `Our standard minimum is ${STANDARD_MINIMUM} pieces per style. For a first order, you can start with a test run of ${factValue('Minimum')} pieces per style.`,
+    steps: [
+      { title: 'Your sample', body: SAMPLE_TIME },
+      { title: 'You approve it', body: '' },
+      { title: 'Your order', body: LEAD_TIME },
+      { title: 'Shipped', body: SHIPS_TO },
+    ],
   },
   crossLink: { name: "See how it's made", href: '/inside-the-factory' },
 } as const

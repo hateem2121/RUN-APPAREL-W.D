@@ -723,14 +723,6 @@ describe('raw values in component stylesheets', () => {
       selector: '.related__body .related__name',
       value: 'clamp(var(--text-xs), 12.3cqi, var(--text-card-title))',
     },
-    // The About page's portrait screens (owner, 2026-11-05): a portrait's year, drawn huge and quiet
-    // behind the picture. Decoration only, hidden from screen readers (`PhotoStage.tsx`), so the
-    // range is a look and not a reading size: 72px to 210px.
-    {
-      file: 'about-factory.css',
-      selector: '.photo-stage__year',
-      value: 'clamp(4.5rem, 13vw, 13.125rem)',
-    },
     // Site check-up (2026-10-22): a careers step's name shrinks with its step when the reader's
     // text is large, rather than run off a 320px phone or break inside a word. The step is the
     // container; `apps/cms/e2e/bigText.spec.ts` sets seven pages at twice the text.
@@ -742,14 +734,16 @@ describe('raw values in component stylesheets', () => {
       selector: '.careers-roles__link',
       value: 'min(var(--text-lead), 10cqi)',
     },
-    // The Russian pages at twice the text (29 Nov 2026): a word wider than its column made the page
-    // scroll sideways, so each of these shrinks with its own box and never breaks a word. The
-    // timeline entry, the guide card and the row of answers are the containers.
+    // One of today's numbers on /about (24 Dec 2026): the section heading's size, or less when half a
+    // phone is too narrow for "193,000" at twice the reader's text. Its figure is the container.
     {
       file: 'about-factory.css',
-      selector: '.about-timeline__title',
-      value: 'min(var(--text-lead), 12cqi)',
+      selector: '.about-floor__fact .display',
+      value: 'min(clamp(1.625rem, 4vw, 2.875rem), 20cqi)',
     },
+    // The Russian pages at twice the text (29 Nov 2026): a word wider than its column made the page
+    // scroll sideways, so each of these shrinks with its own box and never breaks a word. The
+    // guide card and the row of answers are the containers.
     {
       file: 'editorial.css',
       selector: '.guide-card .product-card__name',
@@ -2020,10 +2014,6 @@ describe('CO-06 — both surfaces declare the colour schemes they support', () =
         // ...and on paper they go light like every page (VA-04, found 2026-10-02 when the film made
         // /products a photo hero): their re-declared dark colours were out of the paper rule's reach.
         'site.css .about-ground: light',
-        // The /about hero's motion layout (2026-10-09): its words sit on the page's own
-        // ground, so the photo hero's forced dark is handed back. `inherit`, not `light dark`: the
-        // tokens are `light-dark()`, and only `inherit` also follows a theme the toggle forced.
-        'about-factory.css .about-hero: inherit',
       ].sort(),
     )
   })

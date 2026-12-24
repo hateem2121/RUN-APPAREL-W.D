@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import {
+  ABOUT_AVIF,
   AVIF_QUALITY,
   cropBox,
   SHAPES,
@@ -14,6 +15,8 @@ import {
   ABOUT_HERO_SOURCES,
   CONTACT_HERO_SOURCES,
   HERO_SOURCES,
+  MAKE_SOURCES,
+  MAKE_WIDTHS,
   STEP_CROPS,
   STEP_VIEW,
   stepCrop,
@@ -42,6 +45,8 @@ import {
   HERO_PHOTO,
   HERO_SHAPES,
   heroPhotoSrc,
+  MAKE_PICTURE_ASPECT,
+  MAKE_PICTURE_WIDTHS,
   OFF_HOME_PAGE,
   WHOLE_PHOTOS,
   wholePhoto,
@@ -49,6 +54,15 @@ import {
 } from './lib/factoryPhotos'
 import { ORDER_PHASES } from './lib/orderProcess'
 import { hintAt, pickedWidth } from './sizesAt'
+
+/** Every file of the photos /about offers in AVIF first (`ABOUT_AVIF` in the script), with its WebP. */
+const aboutPhotos = () =>
+  ABOUT_AVIF.flatMap((slug) => {
+    const whole = WHOLE_PHOTOS.find((photo) => photo.slug === slug)
+    const cut = FACTORY_PHOTOS.find((photo) => photo.slug === slug)
+    const widths = whole?.widths ?? (cut ? factoryPhotoFileWidths(cut) : [])
+    return widths.map((w) => ({ webp: `${slug}-${w}.webp`, avif: `${slug}-${w}.avif` }))
+  })
 
 /**
  * OI-3 — the home page's factory photos. What would have to break for these to fail: a file
@@ -129,6 +143,12 @@ describe('the factory photos (OI-3)', () => {
         ABOUT_HERO_PHOTO.widths[shape].map((width) =>
           aboutHeroSrc(shape, width).slice('/factory/'.length),
         ),
+      ),
+      // The AVIF twins of the photos /about draws (2026-12-24).
+      ...aboutPhotos().map(({ avif }) => avif),
+      // /about's garments, each in both formats (2026-12-24).
+      ...ABOUT_PAGE.whatWeMake.links.flatMap(({ id }) =>
+        MAKE_PICTURE_WIDTHS.flatMap((w) => [`make-${id}-${w}.webp`, `make-${id}-${w}.avif`]),
       ),
       // The whole pictures (2026-11-05): the two portraits and the four buyer pages' photos.
       ...WHOLE_PHOTOS.flatMap((photo) =>
@@ -319,9 +339,8 @@ describe('the factory photos (OI-3)', () => {
   })
 
   /*
-   * The /about hero (the about-factory build, 2026-10-09): the building, in the home hero's two
-   * crops. The exterior original is 3555x2000, so the 16:9 crop is the whole frame and the
-   * widest file is no upscale.
+   * The /about hero (the owner's version A, 2026-12-24): the front of the works, a 5:2 band and a
+   * square, both from an 11,136 px panorama.
    */
   it('every about hero file the page names exists at its declared size', () => {
     const wrong: string[] = []
@@ -335,7 +354,7 @@ describe('the factory photos (OI-3)', () => {
           wrong.push(`${file}: ${error instanceof Error ? error.message : String(error)}`)
           continue
         }
-        const height = Math.round(width / HERO_PHOTO.aspect[shape])
+        const height = Math.round(width / ABOUT_HERO_PHOTO.aspect[shape])
         if (size.width !== width || size.height !== height) {
           wrong.push(
             `${file} is ${size.width}x${size.height}, the page reserves ${width}x${height}`,
@@ -347,19 +366,54 @@ describe('the factory photos (OI-3)', () => {
   })
 
   it('the build script writes the about hero at the widths the page declares, never upscaled', () => {
+    const built = { heroWide: SHAPES.worksWide, heroTall: SHAPES.worksTall }
+    expect(ABOUT_HERO_SOURCES.map((entry) => entry.shape)).toEqual(['worksWide', 'worksTall'])
     for (const shape of HERO_SHAPES) {
-      const source = ABOUT_HERO_SOURCES.find((entry) => entry.shape === shape)
-      expect(source, shape).toBeDefined()
-      expect(source?.widths ?? SHAPES[shape].widths).toEqual([...ABOUT_HERO_PHOTO.widths[shape]])
-      expect(Math.max(...ABOUT_HERO_PHOTO.widths[shape])).toBeLessThanOrEqual(3555)
+      expect(built[shape].widths).toEqual([...ABOUT_HERO_PHOTO.widths[shape]])
+      expect(built[shape].aspect).toBe(ABOUT_HERO_PHOTO.aspect[shape])
+    }
+  })
+
+  /*
+   * /about draws nineteen pictures where it drew three, so its photos come in AVIF first. What would
+   * have to break: a photo named on the page with no twin (a missing file, or a slug left out of the
+   * script's list), or a twin that is heavier than the WebP it is offered before.
+   */
+  it('every photo /about draws has an AVIF twin, lighter than its WebP', () => {
+    expect(aboutPhotos().length).toBeGreaterThan(30)
+    for (const { avif, webp } of aboutPhotos()) {
+      expect(existsSync(join(DIR, avif)), `${avif} is missing`).toBe(true)
+      expect(readFileSync(join(DIR, avif)).length, avif).toBeLessThan(
+        readFileSync(join(DIR, webp)).length,
+      )
+    }
+  })
+
+  /*
+   * "What we make" on /about: six garments, each whole on a clear 4:5 ground so the cards line up.
+   * What would have to break: a category with no picture, a picture of another shape, or an AVIF
+   * heavier than the WebP it is offered before.
+   */
+  it('every category on /about has its garment, at the size the page reserves', () => {
+    expect(MAKE_SOURCES.map(({ slug }) => slug)).toEqual(
+      ABOUT_PAGE.whatWeMake.links.map(({ id }) => `make-${id}`),
+    )
+    expect(MAKE_WIDTHS).toEqual([...MAKE_PICTURE_WIDTHS])
+    for (const { slug } of MAKE_SOURCES) {
+      for (const width of MAKE_PICTURE_WIDTHS) {
+        const webp = readFileSync(join(DIR, `${slug}-${width}.webp`))
+        expect(webpSize(webp), slug).toEqual({ width, height: width / MAKE_PICTURE_ASPECT })
+        const avif = readFileSync(join(DIR, `${slug}-${width}.avif`))
+        expect(avif.length, `${slug}-${width}.avif`).toBeLessThan(webp.length)
+      }
     }
   })
 
   it('the about hero files a first visit downloads stay small', () => {
     for (const file of [
-      'about-hero-wide-1280.webp',
-      'about-hero-tall-640.webp',
-      'about-hero-tall-1080.webp',
+      'works-front-wide-1280.webp',
+      'works-front-tall-640.webp',
+      'works-front-tall-1200.webp',
     ]) {
       expect(readFileSync(join(DIR, file)).byteLength, file).toBeLessThanOrEqual(180 * 1024)
     }
@@ -554,7 +608,6 @@ describe('phone heroes come in AVIF too', () => {
       for (const [avif, webp] of [
         [heroPhotoSrc('heroTall', w, 'avif'), heroPhotoSrc('heroTall', w)],
         [contactHeroSrc('heroTall', w, 'avif'), contactHeroSrc('heroTall', w)],
-        [aboutHeroSrc('heroTall', w, 'avif'), aboutHeroSrc('heroTall', w)],
       ]) {
         const a = join(DIR, (avif ?? '').slice('/factory/'.length))
         const b = join(DIR, (webp ?? '').slice('/factory/'.length))
@@ -636,10 +689,15 @@ describe('wide heroes come in AVIF too', () => {
     ]),
   ]
 
-  // 12 since 18 Dec 2026: home and contact gained 1,440 and 1,600 (theme F, heroBytes.test.ts).
+  // 12 since 18 Dec 2026: home and contact gained 1,440 and 1,600 (theme F, heroBytes.test.ts); 14
+  // since /about's own five (24 Dec 2026). /about's square phone crops are held to the same here.
   it('every wide crop has an AVIF twin, lighter than its WebP', () => {
-    expect(pairs).toHaveLength(12)
-    for (const [avif, webp] of pairs) {
+    expect(pairs).toHaveLength(14)
+    const squares = ABOUT_HERO_PHOTO.widths.heroTall.map((w) => [
+      aboutHeroSrc('heroTall', w, 'avif'),
+      aboutHeroSrc('heroTall', w),
+    ])
+    for (const [avif, webp] of [...pairs, ...squares]) {
       const a = join(DIR, (avif ?? '').slice('/factory/'.length))
       const b = join(DIR, (webp ?? '').slice('/factory/'.length))
       expect(existsSync(a), `${a} is missing`).toBe(true)
@@ -649,14 +707,14 @@ describe('wide heroes come in AVIF too', () => {
   })
 
   it('the build script makes them at the measured quality, and the phone crops at theirs', () => {
-    expect(AVIF_QUALITY).toEqual({ heroTall: 45, heroWide: 55 })
+    expect(AVIF_QUALITY).toEqual({ heroTall: 45, heroWide: 55, worksWide: 55, worksTall: 55 })
   })
 
-  it('all three pages offer the wide AVIF after the phone sources and before the <img>', () => {
+  // /about is read as drawn, in `AboutPage.test.ts`.
+  it('both pages offer the wide AVIF after the phone sources and before the <img>', () => {
     for (const [page, src] of [
       ['src/components/site/HomeHero.tsx', 'heroPhotoSrc'],
       ['src/components/site/ContactPage.tsx', 'contactHeroSrc'],
-      ['src/components/site/AboutPage.tsx', 'aboutHeroSrc'],
     ] as const) {
       const tsx = readFileSync(join(import.meta.dirname, '..', page), 'utf8')
       // Home and contact list every width through `wide('avif')` since 18 Dec 2026 (theme F).
@@ -746,18 +804,11 @@ describe('the whole pictures are never cut (2026-11-05)', () => {
     }
   })
 
-  it('the portraits follow the timeline cards that name them, in the spelling the page prints', () => {
-    const names = {
-      'portrait-ghafuree': 'Allah Ditta Ghafuree',
-      'portrait-sandal': 'M. Iqbal Sandal',
-    } as const
-    expect(ABOUT_PORTRAITS.map((portrait) => portrait.slug)).toEqual(Object.keys(names))
-    for (const portrait of ABOUT_PORTRAITS) {
-      const entry = ABOUT_PAGE.timeline.entries.find((card) => card.year === portrait.year)
-      const name = names[portrait.slug]
-      expect(entry?.body, `${portrait.year}: no card names ${name}`).toContain(name)
-      expect(wholePhoto(portrait.slug).alt).toContain(name)
-    }
+  it('each portrait stands over the generation it shows, in the spelling the page prints', () => {
+    const over = ABOUT_PAGE.people.generations
+      .filter((step) => step.photo.startsWith('portrait-'))
+      .map((step) => ({ slug: step.photo, named: wholePhoto(step.photo).alt.includes(step.name) }))
+    expect(over).toEqual(ABOUT_PORTRAITS.map((slug) => ({ slug, named: true })))
   })
 
   /*
@@ -784,6 +835,7 @@ describe('the whole pictures are never cut (2026-11-05)', () => {
       'whole-hand-inspection': 'hand-inspection',
       'whole-stitching': 'stitching',
       'whole-tagging': 'tagging',
+      'whole-lab': 'lab',
     } as const
     for (const [whole, cut] of Object.entries(copies)) {
       const alt = FACTORY_PHOTOS.find((photo) => photo.slug === cut)?.alt
@@ -792,16 +844,12 @@ describe('the whole pictures are never cut (2026-11-05)', () => {
     }
   })
 
-  /** The stage's own CSS: between its heading comment and the next section's, plus about-factory.css. */
+  /** The stage's own CSS: between its heading comment and the next section's. */
   const stageCss = () => {
     const css = readFileSync(join(import.meta.dirname, 'app/(frontend)/site.css'), 'utf8')
-    const aboutFactory = readFileSync(
-      join(import.meta.dirname, 'app/(frontend)/about-factory.css'),
-      'utf8',
-    )
     const from = css.indexOf("a whole photo as a screen's background")
     const to = css.indexOf('№02 the family cards')
-    return `${css.slice(from, to)}\n${aboutFactory}`.replace(/\/\*[\s\S]*?\*\//g, '')
+    return css.slice(from, to).replace(/\/\*[\s\S]*?\*\//g, '')
   }
 
   it('the stage fits a picture whole in CSS, and never covers', () => {
@@ -817,7 +865,7 @@ describe('the whole pictures are never cut (2026-11-05)', () => {
 
   it('draws the picture lazily, sized, with its alt text and no caption', () => {
     const html = renderToStaticMarkup(
-      createElement(PhotoStage, { photo: wholePhoto('portrait-ghafuree'), copy: 'year' }),
+      createElement(PhotoStage, { photo: wholePhoto('portrait-ghafuree') }),
     )
     const img = html.match(/<img\b[^>]*>/)?.[0] ?? ''
     expect(img).toContain('loading="lazy"')
@@ -827,61 +875,7 @@ describe('the whole pictures are never cut (2026-11-05)', () => {
     expect(html).not.toContain('<figcaption')
   })
 
-  // ONE year over each picture, never a range (owner, 2026-11-05: "only keep a single year, no –").
-  it('draws one four-digit year over each portrait, taken from its own card', () => {
-    const single = (text: string) => /^\d{4}$/.test(text)
-    for (const portrait of ABOUT_PORTRAITS) {
-      expect(single(portrait.shownYear), `${portrait.slug}: "${portrait.shownYear}"`).toBe(true)
-      // It is the card's own year: in its label, and for a range its first year.
-      expect(portrait.year.startsWith(portrait.shownYear), portrait.slug).toBe(true)
-    }
-    expect(ABOUT_PORTRAITS.map((portrait) => portrait.shownYear)).toEqual(['1889', '1956'])
-    // The card keeps its range: only the picture's year changed.
-    expect(ABOUT_PORTRAITS[1]?.year).toBe('1956–1992')
-    // NEGATIVE CONTROL: the check sees a range.
-    expect(single('1956–1992')).toBe(false)
-    expect(single('1956-1992')).toBe(false)
-  })
-
-  // The year's tone follows what it sits over (owner, 2026-11-05: "darken it"): Sandal's year is over
-  // a bright wall, where the light one was half readable; Ghafuree's is over dark ground.
-  it('draws Sandal’s year dark and Ghafuree’s light, the dark one in ink', () => {
-    expect(ABOUT_PORTRAITS.map((portrait) => [portrait.slug, portrait.yearTone])).toEqual([
-      ['portrait-ghafuree', 'light'],
-      ['portrait-sandal', 'dark'],
-    ])
-    const dark = renderToStaticMarkup(
-      createElement(
-        PhotoStage,
-        { photo: wholePhoto('portrait-sandal'), copy: 'year', tone: 'dark' },
-        '1956–1992',
-      ),
-    )
-    expect(dark).toMatch(/class="photo-stage__year photo-stage__year--dark" aria-hidden="true"/)
-    const light = renderToStaticMarkup(
-      createElement(PhotoStage, { photo: wholePhoto('portrait-ghafuree'), copy: 'year' }, '1889'),
-    )
-    expect(light).not.toContain('photo-stage__year--dark')
-    const inkRule = (css: string) =>
-      /\.photo-stage__year--dark \{[^}]*color:\s*color-mix\(in srgb, var\(--ink\)/.test(css)
-    expect(inkRule(stageCss())).toBe(true)
-    // NEGATIVE CONTROL: the check sees a dark year drawn in the paper colour again.
-    expect(
-      inkRule(
-        '.photo-stage__year--dark { color: color-mix(in srgb, var(--text) 40%, transparent); }',
-      ),
-    ).toBe(false)
-  })
-
-  it('hides a portrait’s year from screen readers, and draws a buyer page’s words as text', () => {
-    const portrait = renderToStaticMarkup(
-      createElement(
-        PhotoStage,
-        { photo: wholePhoto('portrait-sandal'), copy: 'year' },
-        '1956–1992',
-      ),
-    )
-    expect(portrait).toMatch(/class="photo-stage__year" aria-hidden="true"/)
+  it('draws a buyer page’s words on the panel, as text', () => {
     const buyer = renderToStaticMarkup(
       createElement(PhotoStage, { photo: wholePhoto('whole-tagging') }, 'How an order works'),
     )

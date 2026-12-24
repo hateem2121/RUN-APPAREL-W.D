@@ -19,7 +19,8 @@
  * every picture, which is ordinary web optimisation.
  *
  * Usage:
- *   node scripts/build-factory-photos.mjs "<folder with the originals>"
+ *   node scripts/build-factory-photos.mjs "<folder with the originals>" [slug ...]
+ * With slugs, only those pictures are written; without, every one.
  * The page's list, captions and alt text: apps/cms/src/lib/factoryPhotos.ts. Its unit test
  * fails if a file this should have written is missing or the wrong size.
  */
@@ -37,6 +38,9 @@ export const SHAPES = {
   // The home page hero (owner, 2026-09-29): wide screens, and phones.
   heroWide: { aspect: 16 / 9, widths: [1280, 1920, 2560] },
   heroTall: { aspect: 4 / 5, widths: [640, 1080] },
+  // The /about hero (owner's version A, 2026-12-24): a band on a computer, a square on a phone.
+  worksWide: { aspect: 5 / 2, widths: [1280, 1600, 1920, 2560, 3200] },
+  worksTall: { aspect: 1, widths: [640, 760, 1200, 1600] },
 }
 
 /**
@@ -46,7 +50,7 @@ export const SHAPES = {
  * eight weigh 838 KB against the WebPs' 1,043 KB. A crop shifted by 8 px scored 0.65, so the score
  * sees a wrong crop.
  */
-export const AVIF_QUALITY = { heroTall: 45, heroWide: 55 }
+export const AVIF_QUALITY = { heroTall: 45, heroWide: 55, worksWide: 55, worksTall: 55 }
 
 /**
  * The hero's two crops of the stitching floor (a 4875x2403 original). The tall crop sits right
@@ -105,30 +109,44 @@ export const CONTACT_HERO_SOURCES = [
 ]
 
 /**
- * The /about hero's two crops of the building (the about-factory build, 2026-10-09; Appendix B:
- * the exterior is the PROPOSED hero, the owner picks at the picture check). The original is
- * 3555x2000, so the 16:9 crop is the whole frame and the widest file is no upscale; the 4:5 crop
- * is the 1600x2000 centre, for the compact card a phone shows.
+ * The /about hero's two crops of the works (owner's version A, 2026-12-24), from the owner's panorama of
+ * the front, 11,136 px wide: 5:2 for the band a computer shows, and a square of the entrance, its name
+ * over the door, for a phone. Named for what they show and not `about-hero-*`, the crops of the other
+ * photo until that day: browsers keep `/factory/*` for a long time, so an old name could show an old file.
  */
 export const ABOUT_HERO_SOURCES = [
   {
-    slug: 'about-hero-wide',
-    file: 'factory exterior image.png',
-    original: [3555, 2000],
-    shape: 'heroWide',
+    slug: 'works-front-wide',
+    // The space is the file's own name.
+    file: ' .png',
+    original: [11136, 2529],
+    shape: 'worksWide',
     focus: [0.5, 0.5],
   },
   {
-    slug: 'about-hero-tall',
-    file: 'factory exterior image.png',
-    original: [3555, 2000],
-    shape: 'heroTall',
-    // 1,600 since 2026-11-11 (owner: "use the originals"): the crop is 1,600x2,000, and a phone at
-    // 3x, or a tablet held upright, asked more of it than 1,080 (site check: 1.9-2.9x stretched).
-    widths: [640, 1080, 1600],
-    focus: [0.5, 0.5],
+    slug: 'works-front-tall',
+    file: ' .png',
+    original: [11136, 2529],
+    shape: 'worksTall',
+    focus: [0.497, 0.5],
   },
 ]
+
+/**
+ * The six garments of "What we make" on /about (owner's version A, 2026-12-24): the studio pictures the
+ * site already shows on the garments' own pages, so they come from there and not from the owner's
+ * folder. Each is fitted whole on a clear 4:5 ground, so six cards line up whatever a garment's shape.
+ */
+export const MAKE_SOURCES = [
+  { slug: 'make-teamwear', file: 'r-vpj-blue-render.webp' },
+  { slug: 'make-football-kits', file: 'r-avn-black-render.webp' },
+  { slug: 'make-activewear', file: 'r-kss-citron-render.webp' },
+  { slug: 'make-casual-wear', file: 'r-cch-blush-render.webp' },
+  { slug: 'make-outerwear', file: 'r-kmj-lime-render.webp' },
+  { slug: 'make-soccer-balls', file: 'kaizen-aqua-render.webp' },
+]
+export const MAKE_WIDTHS = [240, 480]
+const MAKE_ORIGIN = 'https://media.wear-run.com/'
 
 /**
  * THE ORDER STEPS' OWN CROPS (2026-11-11, owner: "Yes, tall copies"). A step's card is about the
@@ -251,6 +269,23 @@ export const WHOLE_SOURCES = [
       [0.91, 0.13, 1, 0.26],
     ],
   },
+  // The testing lab whole, for the half screen it fills on /about (2026-12-24): the 8:5 cut of the same
+  // original stops at 1,600 px, which a sharp laptop stretched 1.3 times there.
+  {
+    slug: 'whole-lab',
+    file: 'apparel lab 2016@0.5x.png',
+    original: [2141, 1205],
+    widths: [640, 1280, 1600, 2141],
+  },
+  // /about's old leather ball (owner, 2026-12-24). Of his two, the one with no maker's name on it: the
+  // other is stamped "ARIEL", which a buyer could read as a claim about whose ball it is.
+  {
+    slug: 'whole-old-ball',
+    file: 'Vintage Soccer Ball 2.png',
+    original: [1211, 1121],
+    // No wider: it is drawn 390px at most, and its 1,211px AVIF came out heavier than the WebP.
+    widths: [400, 800],
+  },
   /*
    * Three guide photos (owner, 2026-11-19). The owner has no camera originals of these, so the
    * files are the screenshots they keep (2,070–2,302 px wide; "use the screenshots"), and no width
@@ -303,6 +338,28 @@ export const WHOLE_SOURCES = [
     widths: [400, 766],
   },
 ]
+
+/**
+ * The photos /about draws, which it offers in AVIF before the WebP (2026-12-24): nineteen pictures
+ * where the page had three, so each is as light as it can be. Quality 50, measured that day against the
+ * originals as the hero crops were: every one scores its WebP's SSIM or better (the stitching floor
+ * 0.0006 under), at about three quarters of the bytes. The hero's own crops need 55: at 45 the phone's
+ * scored 0.926 against the WebP's 0.956, and no wash hides it.
+ */
+export const ABOUT_AVIF = [
+  'whole-stitching',
+  'sewing-machine',
+  'cutting',
+  'packing',
+  'solar-roof',
+  'portrait-ghafuree',
+  'portrait-sandal',
+  'showroom',
+  'whole-old-ball',
+  'whole-ball-stitching',
+  'whole-lab',
+]
+const ABOUT_AVIF_QUALITY = 50
 
 /** How strongly a `blur` box is softened, in pixels of the original (5,482 px wide for the hall). */
 const BLUR_SIGMA = 40
@@ -526,9 +583,13 @@ export function cropBox(width, height, aspect, [fx, fy]) {
 async function main() {
   const from = process.argv[2]
   if (!from) {
-    console.error('Usage: node scripts/build-factory-photos.mjs "<folder with the originals>"')
+    console.error(
+      'Usage: node scripts/build-factory-photos.mjs "<folder with the originals>" [slug ...]',
+    )
     process.exit(2)
   }
+  const only = process.argv.slice(3)
+  const wanted = ({ slug }) => only.length === 0 || only.includes(slug)
   // sharp is the pipeline's dependency, not this script's (the icon-parity probe's pattern),
   // and it is loaded here so the unit test can import the list without it.
   const sharp = createRequire(resolve(import.meta.dirname, '../tools/asset-pipeline/package.json'))(
@@ -541,7 +602,7 @@ async function main() {
     ...HERO_SOURCES,
     ...CONTACT_HERO_SOURCES,
     ...ABOUT_HERO_SOURCES,
-  ]) {
+  ].filter(wanted)) {
     const shape = SHAPES[source.shape]
     const { width, height } = await sharp(join(from, source.file)).metadata()
     // A different original makes the recorded size, and every width checked against it, untrue.
@@ -569,7 +630,9 @@ async function main() {
       // The heroes also in AVIF, each its page's largest paint: the phone crops since 2026-09-29
       // (36–43% lighter than the WebP at quality 45, the same behind the hero's ink wash), the wide
       // crops since 2026-11-04 (AVIF_QUALITY says why theirs is 55).
-      const avifQuality = AVIF_QUALITY[source.shape]
+      const avifQuality =
+        AVIF_QUALITY[source.shape] ??
+        (ABOUT_AVIF.includes(source.slug) ? ABOUT_AVIF_QUALITY : undefined)
       if (avifQuality !== undefined) {
         const avif = join(out, `${source.slug}-${w}.avif`)
         const a = await sharp(join(from, source.file))
@@ -582,7 +645,7 @@ async function main() {
     }
   }
   // The order steps' own crops (`STEP_CROPS` says why), from the same checked originals.
-  for (const source of SOURCES.filter((entry) => entry.slug in STEP_VIEW)) {
+  for (const source of SOURCES.filter((entry) => entry.slug in STEP_VIEW && wanted(entry))) {
     for (const kind of Object.keys(STEP_CROPS)) {
       const crop = stepCrop(source, kind)
       if (!crop) continue
@@ -600,7 +663,7 @@ async function main() {
     }
   }
   // The whole pictures: resized, never cropped (`WHOLE_SOURCES` says why).
-  for (const source of WHOLE_SOURCES) {
+  for (const source of WHOLE_SOURCES.filter(wanted)) {
     const { width, height } = await sharp(join(from, source.file)).metadata()
     if (width !== source.original[0] || height !== source.original[1]) {
       throw new Error(
@@ -623,6 +686,37 @@ async function main() {
         .webp({ quality: 72, effort: 6, smartSubsample: true })
         .toFile(join(out, `${source.slug}-${w}.webp`))
       console.log(`${source.slug}-${w}.webp  ${info.width}x${info.height}  ${info.size} bytes`)
+      if (ABOUT_AVIF.includes(source.slug)) {
+        const avif = await sharp(input)
+          .resize(w, h)
+          .avif({ quality: ABOUT_AVIF_QUALITY, effort: 6 })
+          .toFile(join(out, `${source.slug}-${w}.avif`))
+        console.log(`${source.slug}-${w}.avif  ${avif.size} bytes`)
+      }
+    }
+  }
+  // "What we make": the live studio pictures, each whole on a clear 4:5 ground (`MAKE_SOURCES`).
+  for (const source of MAKE_SOURCES.filter(wanted)) {
+    const response = await fetch(`${MAKE_ORIGIN}${source.file}`)
+    if (!response.ok) throw new Error(`${source.file}: ${response.status} from ${MAKE_ORIGIN}`)
+    const garment = await sharp(Buffer.from(await response.arrayBuffer()))
+      .trim()
+      .png()
+      .toBuffer()
+    for (const w of MAKE_WIDTHS) {
+      const fitted = sharp(garment).resize(w, (w * 5) / 4, {
+        fit: 'contain',
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      })
+      const webp = await fitted
+        .clone()
+        .webp({ quality: 78, effort: 6 })
+        .toFile(join(out, `${source.slug}-${w}.webp`))
+      const avif = await fitted
+        .clone()
+        .avif({ quality: 55, effort: 6 })
+        .toFile(join(out, `${source.slug}-${w}.avif`))
+      console.log(`${source.slug}-${w}  webp ${webp.size}, avif ${avif.size} bytes`)
     }
   }
 }
