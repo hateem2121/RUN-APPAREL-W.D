@@ -337,23 +337,35 @@ describe('annotateGlbOverlays', () => {
         ])
       })
 
-      it('⚠️ is cloned when a print that carries nothing shares its material', () => {
+      // Two brush pieces, one material, neither flagged; only the first carries the number.
+      const sharing = (supportAhead: number) => {
         const shared = stack()
         shared.meshes[0]?.primitives.push({ material: 1 })
         const { bytes, result } = annotateGlbOverlays(buildGlb(shared), [
           print(0, 'number'),
           under(1, 'brush'),
-          under(3, 'brush'),
+          { ...under(3, 'brush'), supportAhead },
         ])
         const { materials, meshes } = parseJson(bytes)
         const [, carrier, , other] = meshes[0]?.primitives ?? []
+        const bias = (index?: number) => materials[index ?? -1]?.extras?.depthBias
+        return { result, carrier: bias(carrier?.material), other: bias(other?.material) }
+      }
+
+      it('⚠️ takes an unflagged print that shares its material along when that is safe', () => {
+        // 2026-12-24, Kinetic Matrix Jacket: 16 of 18 camouflage pieces lost the slope term, and the two
+        // that read "underneath" kept it. They drew over a pocket zip and cut a line through the shine.
+        const { result, carrier, other } = sharing(0)
+        expect(result.clones).toBe(0)
+        expect(carrier).toMatchObject({ factor: 0, units: -8 })
+        expect(other).toMatchObject({ factor: 0, units: -8 })
+      })
+
+      it('⚠️ is cloned when the cloth crosses in front of the print that shares its material', () => {
+        const { result, carrier, other } = sharing(0.002)
         expect(result.clones).toBe(1)
-        expect(materials[carrier?.material ?? -1]?.extras?.depthBias).toMatchObject({
-          factor: 0,
-          units: -8,
-        })
-        expect(other?.material).toBe(1)
-        expect(materials[1]?.extras).toBeUndefined()
+        expect(carrier).toMatchObject({ factor: 0, units: -8 })
+        expect(other).toBeUndefined()
       })
 
       it('obeys a skip override and the alpha-mode filter', () => {
