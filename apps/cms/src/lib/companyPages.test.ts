@@ -199,7 +199,7 @@ describe('the careers layout adds no word to the approved sections', () => {
     // The photo's own word in the section's sentence: sewing, checking, packing.
     const shows: Record<string, string> = {
       stitching: 'sewing',
-      inspection: 'checking',
+      'hand-inspection': 'checking',
       packing: 'packing',
       'screen-printing': 'printing',
     }

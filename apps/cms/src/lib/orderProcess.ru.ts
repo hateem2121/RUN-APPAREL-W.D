@@ -58,7 +58,7 @@ export const ORDER_PHASES_RU: readonly OrderPhase[] = [
       {
         actor: 'You',
         title: 'Утверждение',
-        photo: 'inspection',
+        photo: 'hand-inspection',
         body: 'В серию ничего не идёт, пока вы не утвердите образец.',
         detail: 'Мы храним ваши лекала и образцы до следующего заказа.',
       },
