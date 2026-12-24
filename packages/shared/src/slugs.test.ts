@@ -161,6 +161,29 @@ describe('canonicalViewerPath', () => {
     expect(canonicalViewerPath('/RXPS/')).toBe('/rxps')
   })
 
+  // The owner replaced the Training Trouser and its five colours on 24 Dec 2026.
+  it.each([
+    ['heather-grey', 'ash'],
+    ['charcoal', 'black'],
+    ['royal-blue', 'navy'],
+    ['crimson', 'burgundy'],
+    ['lilac', 'forest-green'],
+  ])('sends the old trouser colour %s to %s, in one step and never onwards', (old, now) => {
+    for (const prefix of ['/products', '/ru/products', '']) {
+      expect(canonicalViewerPath(`${prefix}/r-tt/${old}`)).toBe(`${prefix}/r-tt/${now}`)
+      expect(canonicalViewerPath(`${prefix}/R-TT/${old.toUpperCase()}/`)).toBe(
+        `${prefix}/r-tt/${now}`,
+      )
+      expect(canonicalViewerPath(`${prefix}/r-tt/${now}`)).toBe(`${prefix}/r-tt/${now}`)
+    }
+  })
+
+  it('leaves the same colour words alone on every other garment, and a garment that is not one', () => {
+    expect(canonicalViewerPath('/products/r-cats/crimson')).toBe('/products/r-cats/crimson')
+    expect(canonicalViewerPath('/products/r-tt')).toBe('/products/r-tt')
+    expect(canonicalViewerPath('/products/constructor/name')).toBe('/products/constructor/name')
+  })
+
   it('returns null for unparseable paths', () => {
     expect(canonicalViewerPath('/')).toBeNull()
     expect(canonicalViewerPath('/products')).toBeNull()

@@ -49,7 +49,12 @@
     "so it called Colorway 2 Maroon, 3 Khaki and 5 Petrol.",
     "",
     "ADDED 2026-12-23: r-kss, names approved by the owner beside the CLO pictures. `hex` is the splatter",
-    "print's colour as the file holds it: the cloth under it is black in all five, so the robot said Black."
+    "print's colour as the file holds it: the cloth under it is black in all five, so the robot said Black.",
+    "",
+    "CHANGED 2026-12-24: r-tt is a new design in five new colours (D63), so the r-tt lines above describe the",
+    "garment it replaced. Names and addresses approved by the owner that day. `hex` is the median colour of his own",
+    "picture of each colour, which is also what the 3D shows: the file holds a lighter cloth, because its colour was",
+    "matched to those pictures (raw/CANONICAL.json), and `robotName` is the robot's word for that lighter cloth."
   ],
   "products": {
     "r-afp": {
@@ -2331,43 +2336,43 @@
       "productName": "TRAINING TROUSER",
       "colours": [
         {
-          "variantId": "Colorway A",
-          "displayName": "Stadium Grey",
-          "slug": "heather-grey",
-          "hex": "#B8BCC4",
-          "robotName": "Optic White",
-          "needsOwnerEye": false
-        },
-        {
           "variantId": "Colorway 1",
-          "displayName": "Cinder Grey",
-          "slug": "charcoal",
-          "hex": "#504F4F",
-          "robotName": "Charcoal",
+          "displayName": "Varsity Navy",
+          "slug": "navy",
+          "hex": "#28314D",
+          "robotName": "Denim",
           "needsOwnerEye": false
         },
         {
           "variantId": "Colorway 2",
-          "displayName": "Court Blue",
-          "slug": "royal-blue",
-          "hex": "#090099",
-          "robotName": "Indigo",
+          "displayName": "Puck Black",
+          "slug": "black",
+          "hex": "#252527",
+          "robotName": "Slate",
           "needsOwnerEye": false
         },
         {
           "variantId": "Colorway 3",
-          "displayName": "Cricket Ball",
-          "slug": "crimson",
-          "hex": "#A12044",
-          "robotName": "Magenta",
+          "displayName": "Stadium Grey",
+          "slug": "ash",
+          "hex": "#9BA1AA",
+          "robotName": "Pebble",
           "needsOwnerEye": false
         },
         {
           "variantId": "Colorway 4",
-          "displayName": "Podium Lilac",
-          "slug": "lilac",
-          "hex": "#9386D8",
-          "robotName": "Lilac",
+          "displayName": "Derby Red",
+          "slug": "burgundy",
+          "hex": "#66242F",
+          "robotName": "Wine",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 5",
+          "displayName": "Baize Green",
+          "slug": "forest-green",
+          "hex": "#2A4136",
+          "robotName": "Teal",
           "needsOwnerEye": false
         }
       ]

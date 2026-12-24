@@ -143,7 +143,8 @@ describe('the preview-card manifest', () => {
     // A floor, not an exact count: a newly published garment arrives without renders.
     // 233 of 260 on 2026-12-11 (89.6%; 233 of 255 without it): Training Trouser went live with
     // no CLO render (none in its catalogue folder that day, looked at locally), so its five cards
-    // are 3D snapshots. The floor still fails if most cards fall back, which is what it guards.
+    // are 3D snapshots (until its new design of 24 Dec came with five). The floor still fails if
+    // most cards fall back, which is what it guards.
     const sources = Object.values(OG_CARDS).map((card) => card.source)
     const renders = sources.filter((source) => source === 'render').length
     expect(renders / sources.length, 'most cards fell back to the snapshot').toBeGreaterThan(0.85)

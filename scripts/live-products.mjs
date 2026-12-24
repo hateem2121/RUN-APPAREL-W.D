@@ -381,8 +381,10 @@ export const LIVE_PRODUCTS = [
   // split (tools/asset-pipeline/src/solid-texture-split.ts).
   {
     slug: 'r-tt',
-    colourway: 'heather-grey',
-    colourways: ['heather-grey', 'charcoal', 'royal-blue', 'crimson', 'lilac'],
+    // A new design in five new colours since 2026-12-24 (owner); the old five addresses forward
+    // to these (MOVED_COLOURS in packages/shared/src/slugs.ts).
+    colourway: 'navy',
+    colourways: ['navy', 'black', 'ash', 'burgundy', 'forest-green'],
     productCode: 'R-TT',
   },
   {
