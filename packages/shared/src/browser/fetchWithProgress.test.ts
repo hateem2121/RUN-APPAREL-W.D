@@ -4,7 +4,7 @@ import {
   fetchFailureReason,
   fetchWithProgress,
   ModelFetchError,
-} from './fetchWithProgress'
+} from './fetchWithProgress.ts'
 
 /**
  * The only route to the megabyte counts the readout promises.
@@ -96,13 +96,12 @@ describe('fetchWithProgress', () => {
     expect(seen).toEqual([256])
   })
 
-  it('reports a total of 0 when the server sends no content-length', async () => {
-    // Not a crash case — a "we cannot promise a percentage" case. The formatters
-    // turn total 0 into a null percent and a null ETA rather than Infinity.
-    stubFetch({ chunks: [makeGlbBytes(16)], contentLength: null })
+  it('with no content-length, takes the total from the first 12 bytes of the model itself', async () => {
+    // Until those 12 bytes are in there is no honest total, and 0 is drawn as no percentage at all.
+    stubFetch({ chunks: splitGlbBytes([7, 9, 40]), contentLength: null })
     const seen: number[] = []
     await fetchWithProgress('https://media.example/x.glb', (p) => seen.push(p.total))
-    expect(seen).toEqual([0])
+    expect(seen).toEqual([0, 56, 56])
   })
 
   it('resolves to a blob carrying every byte, in order', async () => {
@@ -151,7 +150,7 @@ describe('the total when the host compresses the model (polish F12)', () => {
     stubFetch({ chunks: [makeGlbBytes(16)], contentLength: '2900000', contentEncoding: 'gzip' })
     expect(await totals(3_839_756)).toEqual([3_839_756])
     stubFetch({ chunks: [makeGlbBytes(16)], contentLength: '2900000', contentEncoding: 'gzip' })
-    expect(await totals(null), 'a compressed length became the total').toEqual([0])
+    expect(await totals(null), 'a compressed length became the total').toEqual([16])
   })
 
   it('still trusts the header when nothing is encoded, the exact transfer size', async () => {
@@ -179,10 +178,10 @@ describe('the total when the host compresses the model (polish F12)', () => {
     ])
   })
 
-  it('refuses a size that is not a positive number', async () => {
+  it('refuses a size that is not a positive number, for the one the model states', async () => {
     for (const bad of [0, -5, Number.NaN, Number.POSITIVE_INFINITY, undefined]) {
       stubFetch({ chunks: [makeGlbBytes(16)], contentLength: null, contentEncoding: 'gzip' })
-      expect(await totals(bad), String(bad)).toEqual([0])
+      expect(await totals(bad), String(bad)).toEqual([16])
     }
   })
 })
@@ -453,7 +452,9 @@ describe('a download that stops sending (issue #41)', () => {
     vi.useFakeTimers()
     silentAfterHeaders()
     let state: DocumentVisibilityState = 'hidden'
-    const spy = vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => state)
+    // This package's tests have no page, so a stand-in with the two things the watchdog reads.
+    const page = Object.defineProperty(new EventTarget(), 'visibilityState', { get: () => state })
+    vi.stubGlobal('document', page)
     try {
       let settled: unknown = null
       fetchWithProgress('https://media.example/x.glb', () => {}, undefined, {
@@ -469,11 +470,11 @@ describe('a download that stops sending (issue #41)', () => {
       await vi.advanceTimersByTimeAsync(60_000)
       expect(settled).toBeNull()
       state = 'visible'
-      document.dispatchEvent(new Event('visibilitychange'))
+      page.dispatchEvent(new Event('visibilitychange'))
       await vi.advanceTimersByTimeAsync(12_000)
       expect(settled).toBeInstanceOf(DownloadStalledError)
     } finally {
-      spy.mockRestore()
+      vi.unstubAllGlobals()
     }
   })
 

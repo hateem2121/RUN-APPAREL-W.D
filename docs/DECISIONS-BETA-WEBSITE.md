@@ -2334,3 +2334,48 @@ it took 266, and Lighthouse's phone 696 KB in all against 517. Every photo there
 failed on the live page of that day), `apps/cms/e2e/aboutFactory.spec.ts`,
 `apps/cms/src/lib/aboutPages.test.ts` (the approved sentences, who founded what, no picture claiming a
 year) and `apps/cms/src/factoryPhotos.test.ts` (every file and its twin).
+
+## 2026-12-25 — every wait short, honest and calm
+
+### D67 · Five waits fixed; the woven loading system stays — amends D51 and the curtain of 17 December 2026
+
+**Decision (owner, 25 Dec 2026, picked with the question tool from films of the live site beside each
+fix):** "Page taps", "Garment page box", "3D on home and family" and "Sending a form", all four; the
+curtain: "Skip it for returners"; the new words: "Yes, use them".
+
+| Wait, on the live site 24 Dec 2026 | Before | Now |
+|---|---|---|
+| A tap to another page: threads over a page that has arrived | 0.47 s, 0.76 s at worst | 0.22 s |
+| A garment opened again: the "Working" box | flashed for 0.29 s, 6 of 6 | not shown under 1 s |
+| 3D on home, family and guide pages, fast line / Slow 4G | 5 to 12 s / 21 to 22 s, no number; endless if the bytes stop | the true percent; after three tries, "Try again" |
+| Sending a form that is never answered | no limit | 30 s of silence, then it says so |
+| The curtain for somebody who has been here before (computers) | hid a page ready at 0.1 to 0.7 s until 0.75 to 1.4 s | no curtain |
+
+**How each works.**
+
+- **Threads:** when the page is there every thread lets go at once. Those still being laid go back the way
+  they came; laid ones pass on through. They left one after another, and only once all were laid.
+- **The box:** hidden, not absent, for its first second, so the picture keeps its place. A tap on the
+  garment shows it at once.
+- **The website's 3D** uses the garment pages' own download, shared as `@run-apparel/shared/download` (an
+  entry of its own: the Workers compile the package's main one, which has no browser types). The total
+  comes from the model's first 12 bytes. Carrying it in the garment data instead would have changed that
+  data's fingerprint and left every region to draw every garment again. model-viewer's own bar is off: it
+  jumped to 75% and stood there.
+- **The curtain** reads whether the stylesheet came from the browser's own cache. Nothing is stored, as
+  the owner ruled on 9 October 2026. A release that changes the stylesheet shows it once more.
+- **The form's two messages** no longer speak of files: "Your files reached us" was said to a buyer who
+  had sent none.
+
+**Measured and left alone.** A tap on a garment card (name and buttons at 0.2 to 0.4 s), the HD picture
+(0.1 to 0.5 s), About's photos at a normal scroll, the garment page's own download, which already said the
+truth. **Tried and dropped:** asking for a garment's 3D earlier. It already starts as the picture lands, and
+asking with the page itself made the picture 0.4 s later on Slow 4G.
+
+**Known.** About's first photo comes about 4 s after its words on a phone on Slow 4G; it already has the
+highest priority. The 3D files themselves are the rest of the wait, and none is made smaller for speed.
+
+**Guard:** `apps/cms/e2e/navWeave.spec.ts`, `apps/cms/e2e/liveGarment.spec.ts`, `apps/cms/e2e/inquiry.spec.ts`,
+`apps/cms/e2e/firstArrival.spec.ts`, `apps/cms/src/lib/preloader.test.ts`,
+`apps/viewer/src/components/WorkingBlock.test.tsx` and
+`packages/shared/src/browser/fetchWithProgress.test.ts`. Seven of the new tests ran on the old code first, and each failed there.

@@ -1629,15 +1629,17 @@ test('Ctrl + wheel at the very centre of the garment zooms it, and never scrolls
 /*
  * Polish F12 (2026-10-04): the download's percentage came back. Production's models arrive
  * gzipped with no `content-length` (measured live that day), and this server sends none either,
- * so the only total left is the size in the garment data (`glbBytes`). Slowed through CDP to
- * 60 kB/s, or the 86 kB fixture is gone before a reading can be taken. The control takes the
- * size out of the data and must see no percentage at all.
+ * so the total is the size in the garment data (`glbBytes`). Slowed through CDP to
+ * 60 kB/s, or the 86 kB fixture is gone before a reading can be taken. Since 25 Dec 2026 (D67) a
+ * model without that size says it itself, in its first 12 bytes, so the second case, which takes
+ * the size out of the data and once expected no percentage, must see the same true one. No total at
+ * all is `fetchWithProgress.test.ts`'s, in packages/shared.
  */
 for (const withSize of [true, false]) {
   test(
     withSize
       ? 'the download shows a percentage with no content-length, from the size in the data (F12)'
-      : 'NEGATIVE CONTROL: without the size in the data the download shows no percentage (F12)',
+      : 'without the size in the data the model’s own first bytes give the percentage (D67)',
     async ({ page }) => {
       test.setTimeout(90_000)
       const cdp = await page.context().newCDPSession(page)
@@ -1687,14 +1689,8 @@ for (const withSize of [true, false]) {
       expect(lengths, 'the model was not fetched once, with no length, as in production').toEqual([
         null,
       ])
-      if (withSize) {
-        expect(percents.length, `percentages seen: ${percents.join(', ')}`).toBeGreaterThanOrEqual(
-          3,
-        )
-        expect(Math.max(...percents)).toBeLessThan(100)
-      } else {
-        expect(percents, 'a percentage with no total to take it from').toEqual([])
-      }
+      expect(percents.length, `percentages seen: ${percents.join(', ')}`).toBeGreaterThanOrEqual(3)
+      expect(Math.max(...percents)).toBeLessThan(100)
     },
   )
 }

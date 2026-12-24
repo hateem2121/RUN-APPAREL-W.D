@@ -15,7 +15,7 @@ vi.mock('../lib/pictureFirst', () => ({
   pictureHeadStart: () => Promise.resolve(),
 }))
 
-import { STALL_MS } from '../lib/downloadWithRetries'
+import { STALL_MS } from '@run-apparel/shared/download'
 import { Stage } from './Stage'
 
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true

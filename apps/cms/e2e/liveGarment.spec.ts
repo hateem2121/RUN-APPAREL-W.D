@@ -436,6 +436,76 @@ test.describe('№03 — the live 3D garment', () => {
   })
 
   /*
+   * The wait itself (24 Dec 2026). Live, the page said "Loading 3D…" with no number for 8 s on a fast
+   * line and about 28 s on Slow 4G, and for ever when the bytes stopped. The model's bytes are fed by
+   * hand here: `route.fulfill` can only answer whole, and a whole answer cannot show either fault.
+   */
+  async function feedModel(page: Page, share: number) {
+    await page.addInitScript((share) => {
+      const real = window.fetch
+      window.fetch = (input, init) => {
+        const url = input instanceof Request ? input.url : String(input)
+        if (!new URL(url, location.href).pathname.endsWith('.glb')) return real(input, init)
+        const total = 1_000_000
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            // A real model's first 12 bytes: "glTF", version 2, and the whole file's length.
+            const bytes = new Uint8Array(total * share)
+            const header = new DataView(bytes.buffer)
+            header.setUint32(0, 0x46546c67, true)
+            header.setUint32(4, 2, true)
+            header.setUint32(8, total, true)
+            controller.enqueue(bytes)
+            const signal = init?.signal ?? (input instanceof Request ? input.signal : null)
+            signal?.addEventListener('abort', () => controller.error(signal.reason))
+          },
+        })
+        // No `content-length`, as the media host sends none (it gzips models).
+        return Promise.resolve(new Response(body))
+      }
+    }, share)
+  }
+  async function askFor3D(page: Page) {
+    await openWithGarment(page)
+    const garment = page.locator('.live-garment')
+    await garment.scrollIntoViewIfNeeded()
+    // A mouse screen starts by itself; a touch phone asks.
+    const offer = page.locator('.live-garment__offer')
+    await expect(offer.or(page.locator('.live-garment__status'))).toBeVisible({ timeout: 15_000 })
+    if (await offer.isVisible()) await offer.click()
+    return garment
+  }
+
+  test('the wait shows the real share of the model that has arrived', async ({ page }) => {
+    await serveViewerFiles(page)
+    await feedModel(page, 0.42)
+    const garment = await askFor3D(page)
+    await expect(garment.locator('.live-garment__percent')).toHaveText('42%', { timeout: 15_000 })
+    // The words a screen reader hears stay still while the number runs.
+    await expect(garment.locator('.live-garment__percent')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  test('a model that stops arriving ends in Try again, never in an endless wait', async ({
+    page,
+  }) => {
+    await page.clock.install()
+    await serveViewerFiles(page)
+    await feedModel(page, 0.42)
+    const garment = await askFor3D(page)
+    // Three tries of 12 s of silence each, and the short pauses between them.
+    await expect
+      .poll(
+        async () => {
+          await page.clock.runFor(5_000)
+          return garment.getAttribute('data-phase')
+        },
+        { timeout: 25_000, intervals: [50] },
+      )
+      .toBe('failed')
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  })
+
+  /*
    * The dye (owner, 2026-10-19; one dye everywhere since 2026-10-26). Read from the dye layer's own
    * pixels. What would have to break: the colour swapped bare in one frame (no layer drawn), a blank
    * copy of the garment (`toDataURL` is blank on this renderer: pipeline-evals.md; the copy is
@@ -1473,7 +1543,6 @@ test.describe('№03 on a touch phone: a strip down each side scrolls the page',
   }) => {
     await serveViewerFiles(page)
     let failFirst = true
-    // By path: the retry asks for `?retry=1` (LiveGarment.tsx), which a `**/*.glb` glob misses.
     await page.route(
       (url) => url.pathname.endsWith('.glb'),
       async (route) => {

@@ -4814,7 +4814,7 @@ a.contact-block__value:active {
   width: 100%;
   height: 100%;
   background: transparent;
-  --progress-bar-color: var(--dimension);
+  --progress-bar-color: transparent;
 }
 
 /*
@@ -4878,9 +4878,11 @@ a.contact-block__value:active {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  inline-size: max-content;
   max-inline-size: calc(100% - 24px);
   min-block-size: var(--target-min);
   padding: 6px 16px;
+  overflow: clip;
   border: 1px solid var(--line-control);
   border-radius: var(--radius-pill);
   background: var(--surface);
@@ -4908,23 +4910,18 @@ a.contact-block__value:active {
   padding-inline: 12px;
 }
 
-.live-garment__spinner {
-  inline-size: 14px;
-  block-size: 14px;
-  flex: 0 0 auto;
-  border: 2px solid var(--line);
-  border-top-color: var(--text);
-  border-radius: var(--radius-pill);
-  animation: live-garment-spin var(--slow) linear infinite;
+.live-garment__percent {
+  min-inline-size: 4ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
 
-/* @keyframes live-garment-spin lives in ./site-keyframes.css (imported at top). */
-
-@media (prefers-reduced-motion: reduce) {
-  .live-garment__spinner {
-    animation: none;
-    border-color: var(--text);
-  }
+.live-garment__bar {
+  position: absolute;
+  inset: auto 0 0;
+  block-size: 3px;
+  background: var(--volt);
+  transform-origin: 0 50%;
 }
 
 /*
@@ -5166,7 +5163,6 @@ a.contact-block__value:active {
 /* T7, the woven tap (D51): under the header, so logo and menu stay. Below the consent card too. */
 .nav-weave {
   --lay: 0ms;
-  --lift: 0ms;
   display: none;
 }
 
@@ -5208,9 +5204,11 @@ a.contact-block__value:active {
     transform: scaleX(1);
   }
 
-  /* Passes on through the way it came: the far side lets go first. */
+  /* The page is here: every thread lets go at once, passing on through (`lift`), or going back the
+     way it came if it was still being laid (`back`). */
+  .nav-weave[data-weave="back"] i,
   .nav-weave[data-weave="lift"] i {
-    transition-delay: var(--lift);
+    transition-delay: 0s;
   }
 
   .nav-weave[data-weave="lift"] i.from-left {
