@@ -2261,7 +2261,7 @@ removed on 28 November. The numbers came back as captions of photos, not as a ba
 
 **Decided from the evidence, not asked**
 
-- The two portraits stand cut to one 4:5 frame, so the four generations line up. On 5 November he asked for
+- The two portraits stand cut to one frame, 4:5 from 720px and a square on a phone, so the four generations line up. On 5 November he asked for
   them whole, one screen each; he chose this from the demo.
 - "With their father, they start DURUS INDUSTRIES", not "they found": beside "they", "found" reads as the
   past of "find".
@@ -2275,7 +2275,8 @@ removed on 28 November. The numbers came back as captions of photos, not as a ba
 | Emptiest screen | 68% | 33% (Russian 40%) |
 | Pictures | 3 | 19 |
 | Length at 1440x900 / 390x844 | 9.4 / 8.6 screens | 6.5 / 11.1 screens |
-| Largest paint on this Mac, phone / computer (Lighthouse, median of 3) | 3,008 / 667 ms | 2,183 / 526 ms |
+| Largest paint on this Mac, phone (Lighthouse, each good run) | 2,265 and 3,008 ms | 2,181, 2,183 and 2,199 ms |
+| Largest paint on this Mac, computer (Lighthouse, median of 3) | 667 ms | 526 ms |
 
 **What it cost.** The page is heavier: a sharp phone scrolling to the end takes 820 KB of pictures where
 it took 266, and Lighthouse's phone 696 KB in all against 517. Every photo therefore has an AVIF twin
