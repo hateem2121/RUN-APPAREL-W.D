@@ -728,7 +728,7 @@
   }
 }
 
-@media (min-width: 720px) and (max-width: 1279px) {
+@media (min-width: 720px) and (width < 80em) {
   .footer-block--company:not(.footer-block--learn) {
     grid-row: span 2;
   }
@@ -750,11 +750,15 @@
  * The rest moves into the space that leaves. To 1279px: Learn under Contact, Elsewhere as two rows of
  * four, Capacity and Standards down the sides, the marks between them. `dense` lets Capacity take the
  * place under Learn, which the order of the page has already passed; nothing in it takes the
- * keyboard's focus. Standards' column is a fifth wider for RUSSIAN: at an equal share its lines wrapped
- * to nine and /ru was still 911px at 1180. From 1280px each group has the share of the row its words
- * need, and Standards runs unwrapped over its marks.
+ * keyboard's focus. Standards' column is a fifth wider for RUSSIAN: at an equal share its lines wrap
+ * to nine, and /ru's quiet band falls to 32px at 1279 with a finger (D7's floor is 48). From 1280px each
+ * group has the share of the row its words need, and Standards runs unwrapped over its marks.
+ *
+ * ⚠️ IN `em`, NOT px: 64em is 1024px and 80em 1280px at the usual text size. For a visitor who has set
+ * the browser's text larger, these columns wait for the room their words need. In px, words of one
+ * block ran into the next from 125% (at 200% and 1280px, Company, Learn, Elsewhere and Standards).
  */
-@media (min-width: 1024px) {
+@media (min-width: 64em) {
   .footer-facts {
     grid-auto-flow: dense;
     grid-template-columns: repeat(3, 1fr) 1.2fr;
@@ -780,7 +784,7 @@
   }
 }
 
-@media (min-width: 1024px) and (max-width: 1279px) {
+@media (64em <= width < 80em) {
   .footer-block--elsewhere,
   .footer-marks {
     grid-column: 2 / span 2;
@@ -801,7 +805,7 @@
   }
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 80em) {
   .footer-facts {
     grid-template-columns: repeat(3, 1fr) 1.1fr 0.45fr 1fr;
   }
@@ -831,7 +835,7 @@
  * floor above: the query asks for the main pointer, so a sideways tablet, as wide as a laptop, keeps
  * it too. 32px is over WCAG 2.2's 24px minimum (SC 2.5.8).
  */
-@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+@media (min-width: 64em) and (hover: hover) and (pointer: fine) {
   .footer-block li,
   .footer-block a {
     min-height: 32px;

@@ -398,6 +398,13 @@ const REPORT_ONLY = process.argv.includes('--report')
  *   the other three 0. The main sheet's growth is the disabled-button states with their
  *   forced-colors rule (packages/ui/src/base.css), the press-and-hold 3D controls
  *   (viewer-controls.css) and the semantic control border tokens (notch.css, page.css).
+ *   ⚠️ 2026-12-24, the footer fits one screen again (D7). The owner chose "Raise it by 500 bytes",
+ *   knowingly more than the growth, over +82 B or trimming other sheets; rules the change had made dead,
+ *   or that never won, were removed first. Built with main's footer.css (#1088) and then this
+ *   branch's, gzip level 9, every .css, on this Mac:
+ *       stylesheet    18,920 -> 19,002 B gz  (+82)   budget 18,947 -> 19,447 (headroom 445; about 430
+ *                     in CI, which read main at 18,934)
+ *   All of it is in the lazy Footer-*.css (3,412 -> 3,494); the main sheet did not change.
  */
 const BUDGETS = {
   script: { bytes: 600_000, note: 'app chunks + the meshopt decoder every model needs' },
@@ -421,7 +428,7 @@ const BUDGETS = {
     expectEmpty: true,
   },
   font: { bytes: 317_000, note: 'self-hosted Archivo + Instrument Serif subsets' },
-  stylesheet: { bytes: 18_947, note: 'CSS' },
+  stylesheet: { bytes: 19_447, note: 'CSS' },
 }
 
 /**
