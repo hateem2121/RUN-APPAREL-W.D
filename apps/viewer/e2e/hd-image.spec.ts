@@ -231,6 +231,40 @@ test('zooms with the wheel and with a double-click, and never past the frame', a
   await expect.poll(scale).toBe(1)
 })
 
+/*
+ * The same fingers, the same law as the 3D garment (packages/shared/src/pinchZoom.ts; owner, 24 Dec
+ * 2026): a trackpad pinch to 2x drew the picture 1.11x before. Whole wheel numbers, because
+ * Playwright's WebKit drops a fraction.
+ */
+test('a trackpad pinch to 2x draws the picture twice as large, and one Ctrl notch at most 1.3x', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'no mouse wheel on a phone')
+  await openReady(page, 'wine')
+  await openFull(page)
+  await expect(page.locator('.hd-image__render')).toHaveAttribute('data-loaded', 'true')
+  const scale = () =>
+    page
+      .locator('.hd-image__layer')
+      .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a as number)
+  const box = await page.locator('.hd-image__viewport').boundingBox()
+  if (!box) throw new Error('no picture frame')
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3)
+
+  await page.keyboard.down('Control')
+  for (let i = 0; i < 10; i++) await page.mouse.wheel(0, -7)
+  await expect.poll(scale, { message: 'the pinch asked for 2.01x' }).toBeCloseTo(2.01, 1)
+  for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 7)
+  await expect.poll(scale, { message: 'pinched back' }).toBeCloseTo(1, 1)
+
+  await page.mouse.wheel(0, 4000)
+  await expect.poll(scale).toBe(1)
+  await page.mouse.wheel(0, -100)
+  await expect.poll(scale, { message: 'Ctrl + one mouse notch' }).toBeCloseTo(1.25, 2)
+  await page.keyboard.up('Control')
+})
+
 test('a double-tap zooms in at the finger, and a second one zooms back out', async ({
   page,
   isMobile,

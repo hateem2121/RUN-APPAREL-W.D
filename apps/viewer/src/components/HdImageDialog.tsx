@@ -1,5 +1,11 @@
 import { Dialog } from '@base-ui/react/dialog'
-import { containedBox, playDye, readDyeTiming, type ViewerColourway } from '@run-apparel/shared'
+import {
+  containedBox,
+  playDye,
+  readDyeTiming,
+  type ViewerColourway,
+  wheelZoomScale,
+} from '@run-apparel/shared'
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { posterPicture } from '../lib/garmentContour'
 import {
@@ -34,8 +40,6 @@ const DOUBLE_TAP_MS = 300
 const DOUBLE_TAP_SLOP_PX = 30
 /** A press that moves further than this is a drag, never a tap. */
 const TAP_SLOP_PX = 10
-/** One wheel notch (deltaY 100) zooms ~16%. */
-const WHEEL_ZOOM_RATE = 0.0015
 const KEY_ZOOM = 1.5
 const KEY_PAN_PX = 48
 
@@ -339,7 +343,7 @@ export default function HdImageDialog({
       const rect = el.getBoundingClientRect()
       const point = { x: event.clientX - rect.left, y: event.clientY - rect.top }
       setAnimate(false)
-      setView((v) => zoomAt(v, Math.exp(-event.deltaY * WHEEL_ZOOM_RATE), point, box))
+      setView((v) => zoomAt(v, wheelZoomScale(event), point, box))
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)

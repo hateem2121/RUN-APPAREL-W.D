@@ -2734,6 +2734,55 @@ test.describe('SC-08 — a wheel over the canvas scrolls the page, Ctrl + wheel 
       .toBeGreaterThan(0)
     expect(cameraChanges, 'a plain wheel over the canvas moved the camera').toBe(0)
   })
+
+  /*
+   * A trackpad pinch is this same Ctrl + wheel in Safari, Chrome and Firefox alike, so it must draw
+   * the garment as large as the fingers ask in each (owner, 24 Dec 2026; it gave 1.12x for 2x).
+   * Whole numbers, because Playwright's WebKit drops a wheel's fraction (-5.775 arrives as -5). Real
+   * fingers on a touch screen are `pinch-zoom-webgl.spec.ts`: only Chromium can be given two.
+   */
+  test('a trackpad pinch to 2x draws the garment twice as large', async ({
+    page,
+    browserName,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'a phone has no mouse wheel (Playwright: not supported in mobile WebKit)')
+    await page.goto('/n001/wine')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    const fallback = await stageFallsBack(page)
+    test.skip(fallback, `${browserName}: no WebGL here, the stage is in poster fallback`)
+    await page.waitForFunction(
+      () => (document.querySelector('model-viewer') as { loaded?: boolean } | null)?.loaded,
+      undefined,
+      { timeout: 40000 },
+    )
+    const size = () =>
+      page.evaluate(() => {
+        const mv = document.querySelector('model-viewer') as unknown as {
+          getFieldOfView: () => number
+          getCameraOrbit: () => { radius: number }
+        }
+        const half = (mv.getFieldOfView() * Math.PI) / 360
+        return 1 / (mv.getCameraOrbit().radius * Math.tan(half))
+      })
+    const box = await page.locator('.stage__canvas').boundingBox()
+    if (!box) throw new Error('no .stage__canvas to pinch over')
+    const at = { x: box.x + box.width / 2 - 20, y: box.y + box.height / 2 - 20 }
+    await expect
+      .poll(() => page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, at))
+      .toBe('MODEL-VIEWER')
+    await page.mouse.move(at.x, at.y)
+    const before = await size()
+    await page.keyboard.down('Control')
+    // exp(70 / 100) = 2.01x, by the law every browser sends a pinch with.
+    for (let i = 0; i < 10; i++) await page.mouse.wheel(0, -7)
+    await page.keyboard.up('Control')
+    await expect
+      .poll(async () => (await size()) / before, { message: 'the pinch asked for 2.01x' })
+      .toBeGreaterThan(1.8)
+    await page.waitForTimeout(600)
+    expect((await size()) / before, 'the pinch asked for 2.01x').toBeLessThan(2.2)
+  })
 })
 
 /**
