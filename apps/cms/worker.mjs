@@ -33,10 +33,12 @@ import { filmResponse, servesFilm } from './filmRange.mjs'
 import {
   KEPT_FILES,
   KEPT_TAGS,
+  garmentTag,
   keepableFile,
   keepablePage,
   keptHeaders,
   keptRenders,
+  tellStore,
   unkeptHeaders,
   wholeFile,
   wholePage,
@@ -46,7 +48,7 @@ import { answerPosthog } from './posthogProxy.mjs'
 import { HEDGE_COPY_WAIT_MS } from './storeHedge.mjs'
 import { createSiteFetch } from './siteEdge.mjs'
 import { keepableTapAnswer, keptTapHeaders } from './tapStore.mjs'
-import { keepableApiRequest, keepApiAnswer } from './viewerApiCache.mjs'
+import { forgetGarmentCopies, keepableApiRequest, keepApiAnswer } from './viewerApiCache.mjs'
 import { reportToSentry } from './src/lib/sentry.ts'
 import { runHeldInquiryList } from './heldInquiryList.mjs'
 import { runTemplateRetention } from './templateDownloadRetention.mjs'
@@ -121,18 +123,21 @@ export class SitePages extends WorkerEntrypoint {
    * scopes purge and invalidate to the entrypoint that owns the copies; Cloudflare's own example
    * (Workers Cache, "Examples", leaderboard) does exactly this. An RPC method, so the call never
    * goes through the cache itself. Returns false where the runtime has no Workers Cache (a local
-   * preview), and never throws: a save must never fail because the store could not be told.
+   * preview) or Cloudflare refused, and never throws: a save must never fail because the store
+   * could not be told (pageCache.mjs tellStore).
    */
   async invalidateKept(tags = Object.values(KEPT_TAGS)) {
-    const cache = this.ctx?.cache
-    if (typeof cache?.invalidate !== 'function') return false
-    try {
-      await cache.invalidate({ tags: [...tags] })
-      return true
-    } catch (error) {
-      console.error('[page-cache] could not mark the kept copies stale', error)
-      return false
-    }
+    return tellStore(this.ctx?.cache, 'invalidate', tags)
+  }
+
+  /**
+   * Delete every kept copy of these garments' data (owner, 24 Dec 2026, D65): the next visitor in
+   * each region waits for a drawing instead of being shown the garment from before the save. The
+   * shared copies go first; forgetGarmentCopies says why.
+   */
+  async forgetGarments(slugs) {
+    await forgetGarmentCopies(this.env, slugs)
+    return tellStore(this.ctx?.cache, 'purge', slugs.map(garmentTag))
   }
 }
 

@@ -56,6 +56,10 @@
  * version back in the key (the behaviour before 2026-10-25) within VERSION_CACHE_SECONDS, with
  * no deploy. Every save still writes a new content version, so the switch works either way.
  *
+ * ⚠️ ONE KIND OF SAVE DELETES INSTEAD (owner, 24 Dec 2026, D65): a live garment whose 3D, colours or
+ * status changed. Its data must not be served even once more from before the save, so its copies go
+ * (worker.mjs SitePages.forgetGarments) and the next visitor in each region waits for a drawing.
+ *
  * ⚠️ IT KEEPS ONLY WHAT IS THE SAME FOR EVERYONE. Never a request with a query string
  * (`?family=`, `?_rsc=`) other than tracking tags alone (TRACKING_PARAM), an RSC or prefetch request, a Range, or a
  * visitor carrying a CMS login or a draft cookie. Only a 200 page under the public-page
@@ -82,6 +86,41 @@ export const VERSIONED_MODE = 'versioned'
 
 /** What a save marks stale: Workers Cache invalidates by these (Cache-Tag on each copy). */
 export const KEPT_TAGS = Object.freeze({ pages: 'site-pages', garmentData: 'garment-data' })
+
+/** The label on every kept copy of one garment's data (publicViewer.ts sets it on the answer). */
+export const garmentTag = (slug) => `garment:${slug}`
+
+/**
+ * Mark kept copies stale (`invalidate`) or delete them (`purge`), and know whether Cloudflare did.
+ *
+ * ⚠️ A REFUSAL IS AN ANSWER, NOT AN ERROR. Both calls share one allowance for the whole account, 25
+ * and then 5 a minute, and past it they resolve with `success: false` (Workers Cache, "Purge",
+ * read 2026-12-24). Nothing read that until this function: on 23 Dec 2026 nine of the last ten
+ * calls of the Structure Polo Set's launch were turned away and every one was reported as done.
+ * One call comes free every 12 s, and a save's `waitUntil` lives 30 s, so three tries.
+ *
+ * @param {any} cache `ctx.cache` of the entrypoint that owns the copies
+ * @param {'invalidate' | 'purge'} how
+ * @param {readonly string[]} tags
+ * @param {number} [pauseMs]
+ * @returns {Promise<boolean>}
+ */
+export async function tellStore(cache, how, tags, pauseMs = 12_000) {
+  if (typeof cache?.[how] !== 'function') return false
+  let refusal
+  for (let tries = 0; tries < 3; tries++) {
+    if (tries > 0) await new Promise((resolve) => setTimeout(resolve, pauseMs))
+    try {
+      const result = await cache[how]({ tags: [...tags] })
+      if (result?.success !== false) return true
+      refusal = result.errors
+    } catch (error) {
+      refusal = error
+    }
+  }
+  console.error(`[page-cache] the store refused to ${how}`, tags, refusal)
+  return false
+}
 
 /** KV's shortest edge-cache time for a read (Cloudflare KV docs: "minimum: 30"). */
 export const VERSION_CACHE_SECONDS = 30
@@ -481,7 +520,8 @@ export function wholePage(html) {
 /**
  * The headers kept with a copy: Next's own, with the store's lifetime and the tag a save marks
  * stale. No validator is kept, so the cache can never answer a visitor's conditional request with
- * a bare 304, and a revalidation after a save gets the whole new answer.
+ * a bare 304, and a revalidation after a save gets the whole new answer. A label the answer came
+ * with (`garmentTag`) stays beside the store's own.
  *
  * @param {HeadersInit} headers
  * @param {number} [now]
@@ -492,7 +532,8 @@ export function keptHeaders(headers, now = Date.now(), tag = KEPT_TAGS.pages) {
   const own = out.get('cache-control')
   if (own) out.set(BROWSER_CACHE_CONTROL, own)
   out.set('cache-control', KEPT_CACHE_CONTROL)
-  out.set('cache-tag', tag)
+  const label = out.get('cache-tag')
+  out.set('cache-tag', label ? `${tag},${label}` : tag)
   out.set(KEPT_MARK, 'yes')
   out.set(DRAWN_AT, String(now))
   for (const name of ['set-cookie', 'etag', 'last-modified', 'content-length']) out.delete(name)

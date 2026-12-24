@@ -1863,6 +1863,7 @@ garment as it was before the save, for up to `STALE_SECONDS` (a week). That is t
 and for a garment that has just got its 3D it means one more "3D coming soon" page per region and
 colour. **What it means for a deploy:** a garment that has just got its 3D can stop the next release
 once, from a region that has not been asked since; the failed request is what renews the copy.
+Changed the same day (D65): such a save now deletes the garment's copies.
 
 **The hole the suspicion found.** It was real, though it did not cause this. Payload leaves an
 unfilled file as its bare id and raises nothing, and the projection read that as "no file": a 200,

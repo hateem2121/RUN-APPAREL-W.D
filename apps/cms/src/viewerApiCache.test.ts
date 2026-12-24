@@ -643,16 +643,17 @@ describe('the handler while a copy is being drawn to keep', () => {
     }) as unknown as PayloadRequest
 
   it('reads the database, not the minute-old memory (control: outside, the memory answers)', async () => {
-    writeViewerCache(viewerCacheKey('https://cms.example', 'n001', 'wine'), { stale: true })
+    const old = { product: { slug: 'n001' }, stale: true }
+    writeViewerCache(viewerCacheKey('https://cms.example', 'n001', 'wine'), old)
     const outside = vi.fn(async () => ({ docs: [PRODUCT] }))
-    expect(await (await handler(makeReq(outside))).json()).toEqual({ stale: true })
+    expect(await (await handler(makeReq(outside))).json()).toEqual(old)
     expect(outside).not.toHaveBeenCalled()
 
     const inside = vi.fn(async () => ({ docs: [PRODUCT] }))
     const body = await keptRenders().run({ spoiled: false }, async () =>
       (await handler(makeReq(inside))).json(),
     )
-    expect(body).not.toEqual({ stale: true })
+    expect(body).not.toEqual(old)
     expect(inside).toHaveBeenCalled()
   })
 

@@ -215,6 +215,12 @@ CMS Worker's `SitePages` entrypoint (`apps/cms/worker.mjs`, `apps/cms/pageCache.
   from `apps/cms/src/lib/contentVersion.ts`), and a region is served the old copy while the new one
   is drawn. A page a link fetched ahead in the visitor's browser is reused for at most 60 seconds
   (`staleTimes.static` in `apps/cms/next.config.mjs`).
+- **A live garment's new 3D, colours or status is never shown late** (D65, 2026-12-24). Such a save
+  deletes that garment's kept data (`SitePages.forgetGarments`), so the next visitor in each region
+  waits for it to be drawn, about 1 to 3 seconds, once. The garment page's own memory is a minute.
+  Cloudflare allows 25 of these calls and then 5 a minute for the whole account; a refused one is
+  tried twice more, 12 seconds apart, and then says `the store refused to purge` in Workers Logs. If
+  you see that line, save the garment once more a few minutes later.
 - **Since 2026-10-27 taps between pages are kept too** (`apps/cms/tapStore.mjs`): the data a
   tap fetches, and the data a hovered link fetches ahead, which has a key of its own.
 - **A deploy starts an empty store**, which the CI step "Post-deploy warm-up of the shared page
