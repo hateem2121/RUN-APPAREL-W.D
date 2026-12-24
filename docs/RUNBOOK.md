@@ -2406,10 +2406,10 @@ name and code. First used 2026-12-24 for the Training Trouser (D63 in `docs/DECI
    `scripts/process-local.mjs <slug> --folder "<folder>" --production --apply` (for a live garment it makes the
    Media file and nothing else), and `scripts/replace-live-design.mjs` (its header has the full command: the
    pictures go up where no page uses them, then 3D, colours, facts and all text change in one save).
-   🟡 If that save reports a failure, or stops without saying it saved, **always restore** the version with the
-   old 3D file and the old colours: undo step 2 alone, while the pull request is still a draft. Then run it again
-   with a new `--save-before` name. The database has no transaction, so the garment may
-   be half changed in a way that is easy to miss, and the live page still shows a kept copy of the old one.
+   🟡 If that save reports a failure, or stops without saying it saved, **always restore** the newest
+   published version with the old 3D file and the old colours: undo step 2 alone, while the pull request is still
+   a draft. Then run it again with a new `--save-before` name. The database has no transaction, so the garment
+   may be half changed in a way that is easy to miss, and the live page still shows a kept copy of the old one.
 4. Mark the pull request ready and merge it at once. Until its release ends, an old colour link opens the first
    colour with the "no longer active" notice, and the Russian page shows the English text.
 
@@ -2417,13 +2417,15 @@ name and code. First used 2026-12-24 for the Training Trouser (D63 in `docs/DECI
 still has the new ones, and stop.
 
 1. Open a pull request that reverts the change, **as a draft**, and get it green.
-2. In the CMS open the garment → Versions → restore the version from before that day. The old 3D file and
-   pictures were kept. (Before the Training Trouser: 3D file Media #896, colours `heather-grey`, `charcoal`,
-   `royal-blue`, `crimson`, `lilac`.)
+2. In the CMS open the garment → Versions → restore the **newest published** version that holds the old 3D file
+   and the old colours; older ones may be drafts, which take the page offline, or lack later text. The old 3D file
+   and pictures were kept. For the Training Trouser: version 681 of 23 Dec 2026, 3D file Media #896
+   (`r-tt-2026-12-10-optimized.glb`), colours `heather-grey`, `charcoal`, `royal-blue`, `crimson`, `lilac`.
 3. Mark the revert ready and merge it at once. Until its release ends, the five old addresses still forward to
    colours that are gone, which open the first colour with the notice. A browser may keep a forward for one day.
 
-A garment that only got pictures (The Aggressor Uniform, the same day) needs step 2 alone.
+A garment that only got pictures needs step 2 alone: for The Aggressor Uniform, the same day, version 537 of
+26 Oct 2026, whose colours `powder-blue` and `pebble` have no studio picture.
 
 ## Re-processing a garment (the Retry tick-box)
 

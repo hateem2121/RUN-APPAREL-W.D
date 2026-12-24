@@ -138,6 +138,7 @@ if (!APPLY) {
   console.log('Dry run: nothing written. Add --apply to write.')
   process.exit(0)
 }
+const oldModel = (await client.getJson(`/api/media/${product.glbAsset}?depth=0`)).filename
 // `wx`: a second run must not write a half-changed garment over the good copy.
 writeFileSync(saveBefore, `${JSON.stringify(product, null, 2)}\n`, { flag: 'wx' })
 
@@ -197,8 +198,8 @@ if (!saved.ok) {
   console.error(
     `[design] ✗ ${saved.stage}: ${saved.error}\n` +
       '  THE GARMENT MAY BE HALF CHANGED, even if the live page looks right: that shows a kept copy.\n' +
-      '  Always do this: in the CMS open the garment, Versions, and restore the one that holds what it had\n' +
-      `  before: 3D file Media #${product.glbAsset}, colours ${product.colourways.map((row) => row.slug).join(', ')}.\n` +
+      '  Always do this: in the CMS open the garment, Versions, and restore the NEWEST PUBLISHED one that\n' +
+      `  holds what it had before: 3D file Media #${product.glbAsset} (${oldModel}), colours ${product.colourways.map((row) => row.slug).join(', ')}.\n` +
       '  Then run this again, with a new --save-before file name.\n' +
       `  The garment as it was: ${saveBefore}`,
   )
