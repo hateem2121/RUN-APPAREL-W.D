@@ -437,9 +437,9 @@ export function Stage({
    * arrives as a wheel with `ctrlKey` in Chrome, Edge, Firefox and, on a Mac, Safari (WebKit bug
    * 225788, macOS only), so it still zooms, and so does ⌘ + wheel. Every other wheel is stopped
    * here, in the capture phase, before it reaches model-viewer's listener inside the element;
-   * nothing cancels it, so the browser scrolls the page. How far a zooming wheel or a pinch goes is
-   * `followPinch` (packages/shared/src/pinchZoom.ts), never `zoom-sensitivity`. The first one over a shown garment brings
-   * a one-time hint; nothing is stored, so a new visit gets it again.
+   * nothing cancels it, so the browser scrolls the page. The first one over a shown garment brings
+   * a one-time hint; nothing is stored, so a new visit gets it again. How far a zooming wheel or a
+   * pinch goes is `followPinch` (packages/shared/src/pinchZoom.ts), never `zoom-sensitivity`.
    */
   const [wheelHint, setWheelHint] = useState(false)
   useEffect(() => {
