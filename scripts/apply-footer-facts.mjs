@@ -82,11 +82,17 @@ export const FOOTER_FACTS = {
   // lost Page) and not facebook.com/runapparel (a different company). Third, after Instagram:
   // the CMS row goes in the same place, because llms.txt promises the footer's order and the
   // two-column Elsewhere (packages/ui/src/footer.css) was measured with Crunchbase in column one.
+  // YouTube, Pinterest and TikTok are "The Cutting Mat by RUN APPAREL", the teaching video channel
+  // (owner, 2026-12-24: linked from the day it was set up). TikTok's handle does end in "films".
+  // Crunchbase, the longest name in column one, moved last that day, into column two.
   socialLinks: [
     { label: 'LinkedIn', url: 'https://www.linkedin.com/company/run-apparel-pvt-ltd' },
     { label: 'Instagram', url: 'https://www.instagram.com/runapparel.official' },
     { label: 'Facebook', url: 'https://www.facebook.com/runapparelofficial' },
     { label: 'Google Maps', url: 'https://www.google.com/maps?cid=4820576127932193003' },
+    { label: 'YouTube', url: 'https://www.youtube.com/@thecuttingmat' },
+    { label: 'Pinterest', url: 'https://www.pinterest.com/thecuttingmat' },
+    { label: 'TikTok', url: 'https://www.tiktok.com/@thecuttingmatfilms' },
     {
       label: 'Crunchbase',
       url: 'https://www.crunchbase.com/organization/run-apparel-private-limited',

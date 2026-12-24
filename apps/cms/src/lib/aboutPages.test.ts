@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FACTS, PRECISION_MACHINES, CUTTING_LINES } from './companyFacts'
+import { CUTTING_LINES, FACTS, PRECISION_MACHINES, SITE_COMPANY } from './companyFacts'
 import { FACTORY_PHOTOS } from './factoryPhotos'
 import { AUTHORS } from './bylines'
 import { ENVIRONMENTAL_LINES, ABOUT_FACTORY_PATHS, ABOUT_PAGE, FACTORY_PAGE } from './aboutPages'
@@ -30,7 +30,7 @@ describe('what a search result shows', () => {
 describe("the owner's approved words stay word for word", () => {
   it('timeline card 3 keeps the owner’s words of 2026-10-09 exactly', () => {
     expect(ABOUT_PAGE.timeline.entries[2].body).toBe(
-      "Allah Ditta Ghafuree helps scale Pakistan's daily football output to 200,000. His sons extend the reach: Sandal Trading Corporation in 1942, Loyal Sports in 1952. They were exporting to Europe by 1958.",
+      "Allah Ditta Ghafuree helps scale Pakistan's daily football output to 200,000. He starts Sandal Trading Corporation in 1942 and renames it Loyal Sports in 1952. The family was exporting to Europe by 1958.",
     )
   })
 
@@ -48,8 +48,10 @@ describe("the owner's approved words stay word for word", () => {
  * footer: the site says nothing twice), the three department cards, and the closing "Tell us what
  * you're making" (the footer asks the same). The four department-and-name boxes became the family
  * line. Corrected by the owner on 2026-12-24 ("Currently what you have in about is wrong"): the page
- * had his sons second and M. Iqbal Sandal third. M. Iqbal Sandal is the second generation and
- * Jamshaid Iqbal the third.
+ * had his sons second and M. Iqbal Sandal third. M. Iqbal Sandal is the second generation. Later that
+ * day he added who founded what: Allah Ditta Ghafuree started Sandal Trading Corporation and renamed it
+ * Loyal Sports (the page credited his sons); M. Iqbal Sandal joined it, then founded DURUS INDUSTRIES
+ * with his sons, Jamshaid Iqbal and Junaid Iqbal, who are the third generation.
  */
 describe('the 28 November rework (owner, 2026-11-28)', () => {
   it('the mission, the word strip, the figures band and the facts table are gone', () => {
@@ -67,24 +69,31 @@ describe('the 28 November rework (owner, 2026-11-28)', () => {
     expect(generations.map((step) => step.name)).toEqual([
       'Allah Ditta Ghafuree',
       'M. Iqbal Sandal',
-      'Jamshaid Iqbal',
+      'Jamshaid Iqbal and Junaid Iqbal',
       AUTHORS.hateem.name,
     ])
     // The Russian page keeps the names in Latin letters, so the same people in the same order.
     expect(ABOUT_PAGE_RU.people.generations.map((step) => step.name)).toEqual(
-      generations.map((step) => step.name),
+      generations.map((step) => step.name.replace(' and ', ' и ')),
     )
     expect(generations[3]?.line).toContain(AUTHORS.hateem.jobTitle)
   })
 
-  it('each year and company is one the timeline already gives', () => {
-    const [first, second, third] = ABOUT_PAGE.people.generations
-    const bodies = ABOUT_PAGE.timeline.entries.map((entry) => entry.body)
-    expect(bodies[0]).toContain(first.name)
-    expect(bodies.join(' ')).toContain(`${second.name} joins ${second.line} in ${second.when}`)
-    // Jamshaid Iqbal is in no timeline entry: his name, year and company are the owner's (2026-12-24).
-    const durus = ABOUT_PAGE.timeline.entries.find((entry) => entry.year === third.when)
-    expect(durus?.body).toContain(third.line)
+  it('the line and the timeline agree on who started, joined and founded what', () => {
+    for (const page of [ABOUT_PAGE, ABOUT_PAGE_RU]) {
+      const [first, second, third] = page.people.generations
+      const bodyOf = (year: string) =>
+        page.timeline.entries.find((entry) => entry.year === year)?.body ?? ''
+      expect(bodyOf('1904–1980')).toContain(first?.name)
+      expect(bodyOf('1904–1980')).toMatch(/Sandal Trading Corporation.*Loyal Sports/)
+      expect(first?.line).toContain('Loyal Sports')
+      expect(second?.when).toBe('1956 · 1992')
+      expect(bodyOf('1956–1992')).toContain(second?.name)
+      for (const name of [second?.name, third?.name, SITE_COMPANY])
+        expect(bodyOf('1992')).toContain(name)
+    }
+    // Loyal Sports was never his sons' company, in either language.
+    expect(JSON.stringify([ABOUT_PAGE, ABOUT_PAGE_RU])).not.toMatch(/His sons|Его сыновья/)
   })
 })
 
