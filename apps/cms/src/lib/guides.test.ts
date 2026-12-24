@@ -320,6 +320,31 @@ describe("the three guides built from the owner's own facts (2026-09-30)", () =>
  * garment" was a paragraph where a small table is faster. The table says nothing the guide does
  * not: each row is one of the seven points, and each cell is that point's own words.
  */
+describe('the cutting and 3D guides’ tables (owner, 24 Dec 2026)', () => {
+  const plain = (text: string) => text.toLowerCase().replace(/[,.:]/g, '')
+
+  it.each([
+    ['/guides/garment-cutting', 5, 1],
+    ['/guides/3d-garment-reference', 6, 0],
+  ] as const)('%s: a small table that says only what the guide says', (path, count, cell) => {
+    const blocks = guideAt(path).sections.flatMap((section) => section.blocks)
+    const tables = blocks.flatMap((block) => (block.kind === 'table' ? [block] : []))
+    expect(tables).toHaveLength(1)
+    expect(tables[0]?.rows).toHaveLength(count)
+    // Two columns, so it stays a table on a 320px phone (`GuideTable`).
+    expect(tables[0]?.columns).toHaveLength(2)
+    const said = plain(
+      [
+        guideAt(path).lede,
+        ...blocks.flatMap((block) =>
+          block.kind === 'text' ? [block.text] : block.kind === 'list' ? [...block.items] : [],
+        ),
+      ].join(' '),
+    )
+    for (const row of tables[0]?.rows ?? []) expect(said).toContain(plain(row[cell] ?? ''))
+  })
+})
+
 describe('the printing guide’s table (polish X22)', () => {
   const guide = guideAt('/guides/garment-printing-methods')
   const table = guide.sections
@@ -1533,6 +1558,9 @@ describe('links inside a guide’s words (buyer library, 2026-11-06)', () => {
       // The buyer-questions file (C7): a download, not a page.
     } else if (page.startsWith('/guides/')) {
       if (!GUIDE_PATHS.includes(page)) problems.push(`${path}: "${phrase}" → no guide ${page}`)
+    } else if (page.startsWith('/journal/')) {
+      // A post is a database row: the live link crawl opens it (`scripts/link-crawl-probe.mjs`).
+      if (!/^\/journal\/[a-z0-9-]+$/.test(page)) problems.push(`${path}: "${phrase}" → ${href}`)
     } else if (page.startsWith('/products/')) {
       if (!/^\/products\/[a-z0-9-]+$/.test(page)) problems.push(`${path}: "${phrase}" → ${href}`)
     } else if (page === '/glossary' && anchor) {

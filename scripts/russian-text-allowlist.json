@@ -3133,5 +3133,20 @@
     "tool": "speller",
     "word": "power knit",
     "reason": "The fabric name as the English writes it: «трикотаж power knit» on Kinetic Splatter Sports Bra, read in its sentence 2026-12-23 (owner approved the text that day)."
+  },
+  {
+    "tool": "grammar",
+    "word": "Атлейжер",
+    "reason": "\"Athleisure\" as Russian writes it. Yandex and Google both offer it as buyers type it (their suggestion lists, read 24 Dec 2026); a word of the home page's cards, approved by the owner that day."
+  },
+  {
+    "tool": "grammar",
+    "word": "Бомберы",
+    "reason": "Bomber jackets: «Бомбер» is an article of the Russian Wikipedia (read 24 Dec 2026)."
+  },
+  {
+    "tool": "grammar",
+    "word": "варсити",
+    "reason": "Varsity jackets, «куртка варсити». Yandex and Google both offer it as buyers type it (their suggestion lists, read 24 Dec 2026); a word of the home page's cards, approved by the owner that day."
   }
 ]

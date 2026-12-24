@@ -68,7 +68,10 @@ export const CASE_STUDIES_HUB = {
         'Photos. A photo from our floor shows the order only with the customer’s written okay, and with no label, logo or recognizable design in the frame.',
         'Figures. Quantities are shown as a range, and dates as a month and year.',
       ],
-      links: [{ phrase: 'Our answer on NDAs is in the FAQ', href: '/faq/working-with-us#nda' }],
+      links: [
+        { phrase: 'say yes in writing', href: '/journal/two-orders-in-our-clients-words' },
+        { phrase: 'Our answer on NDAs is in the FAQ', href: '/faq/working-with-us#nda' },
+      ],
     },
     {
       id: 'is-it-real',

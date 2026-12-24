@@ -19,7 +19,7 @@ import { GUIDES, GUIDES_INDEX } from './guides'
 import { GUIDES_INDEX_RU, GUIDES_RU } from './guides.ru'
 import { JOURNAL_HUB } from './journal'
 import { JOURNAL_HUB_RU } from './journal.ru'
-import { HOME_DESCRIPTION_RU, HOME_TITLE_RU } from './pageDescriptions.ru'
+import { HOME_DESCRIPTION_RU, HOME_TITLE_RU, PRODUCTS_TITLE_RU } from './pageDescriptions.ru'
 import { POLICIES, POLICIES_INDEX } from './policies'
 import { POLICIES_INDEX_RU, POLICIES_RU } from './policies.ru'
 import { metaTitleOf } from './seo'
@@ -212,7 +212,7 @@ describe('Russian B2B search titles and brand-suffix preservation', () => {
 
   const ALL_RU_GUIDES = [...GUIDES_RU, ...LIBRARY_GUIDES_RU]
   const TEMPLATED_RU_TITLES: ReadonlyArray<readonly [string, string]> = [
-    ['/ru/products', ruTypedTitle('products')],
+    ['/ru/products', PRODUCTS_TITLE_RU],
     ['/ru/contact', ruTypedTitle('contact')],
     ['/ru/privacy', ruTypedTitle('privacy')],
     ['/ru/terms', ruTypedTitle('terms')],

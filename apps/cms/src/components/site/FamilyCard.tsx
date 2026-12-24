@@ -3,10 +3,16 @@ import type { CSSProperties } from 'react'
 import { cardImage, FAMILY_SIZES } from '../../lib/cardImage'
 import type { Family, FamilyGarment, FamilyPicture } from '../../lib/families'
 import type { FamilyColour } from '../../lib/familyColours'
-import { FAMILY_NAMES_RU, FAMILY_PHOTO_ALT_RU, FAMILY_TEXT_RU } from '../../lib/families.ru'
+import {
+  FAMILY_LIST_RU,
+  FAMILY_NAMES_RU,
+  FAMILY_PHOTO_ALT_RU,
+  FAMILY_TEXT_RU,
+} from '../../lib/families.ru'
 import { FAMILY_SOON, familyHref } from '../../lib/familyPages'
 import { FAMILY_SOON_RU } from '../../lib/familyPages.ru'
 import { RU_CARD_WORDS } from '../../lib/i18n/islandWords'
+import { englishLangAttr, resolveLocalizedText } from '../../lib/i18n/langAttr'
 import type { Locale } from '../../lib/locale'
 
 const MODELS_RU: Record<string, string> = {
@@ -85,7 +91,7 @@ export function FamilyCard({
   soon?: boolean
   /** How many of the family's garments the site shows. */
   count?: number
-  /** Russian section (2026-11-15): the card's own words in Russian; the CMS's list stays English. */
+  /** Russian section (2026-11-15): the card's words in Russian, its list too since 24 Dec 2026. */
   locale?: Locale
 }) {
   const ru = locale === 'ru'
@@ -200,9 +206,14 @@ export function FamilyCard({
           <>
             <p className="family-card__label">{text ? text.listLabel : family.listLabel}</p>
             <ul className="family-card__list">
-              {list.slice(0, LIST_SHOWN).map((name) => (
-                <li key={name}>{name}</li>
-              ))}
+              {list.slice(0, LIST_SHOWN).map((name) => {
+                const { text, lang } = resolveLocalizedText(locale, name, FAMILY_LIST_RU[name])
+                return (
+                  <li key={name} lang={lang}>
+                    {text}
+                  </li>
+                )
+              })}
               {more > 0 ? (
                 <li className="family-card__list-more">
                   {ru ? `+ ещё ${more}` : `+ ${more} more`}
@@ -228,7 +239,11 @@ export function FamilyCard({
             role="group"
             aria-label={ru ? RU_CARD_WORDS.colours(garment.name) : `${garment.name} colours`}
           >
-            <p className="family-card__label family-card__colour-name" aria-live="polite">
+            <p
+              className="family-card__label family-card__colour-name"
+              aria-live="polite"
+              {...englishLangAttr(locale)}
+            >
               {garment.open.colourName}
             </p>
             <span className="family-card__dots">

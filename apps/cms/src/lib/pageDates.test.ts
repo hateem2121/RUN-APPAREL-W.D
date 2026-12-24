@@ -26,7 +26,7 @@ import {
 } from './faqs'
 import { FAQ_INDEX_RU, FAQ_TOPIC_LEDE_RU, FAQ_TOPICS_RU } from './faqs.ru'
 import { FAMILIES } from './families'
-import { FAMILY_NAMES_RU, FAMILY_PHOTO_ALT_RU, FAMILY_TEXT_RU } from './families.ru'
+import { FAMILY_LIST_RU, FAMILY_NAMES_RU, FAMILY_PHOTO_ALT_RU, FAMILY_TEXT_RU } from './families.ru'
 import { FAMILY_PAGES, FAMILY_SOON, rangeGuidePaths } from './familyPages'
 import { FAMILY_PAGES_RU, FAMILY_SOON_RU } from './familyPages.ru'
 import { FILM_WATCH_LINKS, FILM_WATCH_PAGES, filmWatchWords } from './filmWatch'
@@ -346,6 +346,7 @@ const WORDS_RU: Readonly<Record<string, string>> = {
       ORDER_PHASES_RU,
       FAMILY_NAMES_RU,
       FAMILY_TEXT_RU,
+      FAMILY_LIST_RU,
       FAMILY_PHOTO_ALT_RU,
     ],
     quotesLabel: CASE_STUDIES_HUB_RU.title,
