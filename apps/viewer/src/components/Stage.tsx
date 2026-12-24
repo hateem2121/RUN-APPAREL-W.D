@@ -742,7 +742,7 @@ export function Stage({
     // `self.ModelViewerElement.dracoDecoderLocation` and `ktx2TranscoderLocation` before the
     // dynamic import). Mount `<model-viewer>` as soon as the module resolves in neutral lighting;
     // HDR validation upgrades `environmentSrc` independently once ready so a slow or stalled HDR
-    // never blocks `<model-viewer>` mount for 4,000 ms.
+    // never blocks `<model-viewer>` mount.
     // A retry asks for the chunk again if the last import failed (bootstrap3d.ts).
     getModelViewerPromise({ retry: moduleRetryAttempt > 0 })
       .then(({ ModelViewerElement }) => {

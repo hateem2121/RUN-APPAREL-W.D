@@ -102,12 +102,16 @@ export type EnvironmentChoice =
   | { src: typeof NEUTRAL_ENVIRONMENT; failure: string }
 
 /**
- * The model waits for this answer, so a lighting file that stops sending must not hold the garment
- * back for ever: past this the model opens in neutral light. The file is 100,649 bytes; at the
- * slow-3G profile the suite throttles to (50,000 B/s, e2e/firstPaint.spec.ts) that is about 2 s,
- * so 4 s leaves 2x headroom while bounding worst-case HDR stalls before falling back to neutral.
+ * How long a lighting file may take before we stop asking and report it. Nothing waits for it: since
+ * 15 Dec 2026 the garment opens in neutral light and changes when the file lands (Stage.tsx), so a
+ * long limit delays nothing, while a short one leaves the garment too light for the whole visit.
+ *
+ * ⚠️ 4 s until 24 Dec 2026, reasoned from the file's size alone (100,649 bytes, 2 s at 50,000 B/s).
+ * It shares the line with the page's scripts and the model: measured on the live r-sps/sage that day,
+ * it took 13.6 s at 50,000 B/s and 400 ms, so slow 3G always lost it. Holding only this file for 6 s
+ * left that garment 27% brighter (mean 162.9 against 127-129). 60 s is about 4x the slow-3G time.
  */
-export const ENVIRONMENT_TIMEOUT_MS = 4_000
+export const ENVIRONMENT_TIMEOUT_MS = 60_000
 
 /** An address for bytes already in memory; `URL.createObjectURL` in the browser. */
 type ToAddress = (bytes: ArrayBuffer) => string

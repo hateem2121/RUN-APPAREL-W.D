@@ -314,7 +314,7 @@ test.describe('the colourway photo while the model downloads', () => {
     await expect(page.locator('.stage__placeholder')).toHaveCount(0)
   })
 
-  test('mounts <model-viewer> in neutral lighting when /env/studio-soft.hdr is delayed 3 s, then upgrades without loadfailure', async ({
+  test('mounts <model-viewer> in neutral lighting when /env/studio-soft.hdr is delayed 6 s, then upgrades without loadfailure', async ({
     page,
   }) => {
     const loadFailures: string[] = []
@@ -335,13 +335,15 @@ test.describe('the colourway photo while the model downloads', () => {
       await route.continue()
     })
     // Hold the GLB until HDR upgrades so software WebGL uploading the 4608-px weave does not
-    // block the main thread past ENVIRONMENT_TIMEOUT_MS (4 s) during the 3 s HDR delay.
+    // block the main thread while we watch for the upgrade.
     await page.route('**/*.glb', async (route) => {
       await glbGate
       await route.continue()
     })
 
-    const releaseTimer = setTimeout(() => releaseHdr(), 3_000)
+    // 6 s, not 3: until 24 Dec 2026 the page gave up at 4 s and kept the garment too light for the
+    // whole visit, and a 3 s delay could not show it.
+    const releaseTimer = setTimeout(() => releaseHdr(), 6_000)
     try {
       await page.goto('/n001/wine', { waitUntil: 'domcontentloaded' })
 

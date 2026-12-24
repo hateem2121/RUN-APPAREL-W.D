@@ -18,8 +18,8 @@ const answer = (body: string, status = 200) =>
  * sign-in or a blocker returns — the live VIEWER-R case (audit VWR-01).
  */
 describe('chooseEnvironment', () => {
-  it('bounds the default HDR timeout to 4,000 ms', () => {
-    expect(ENVIRONMENT_TIMEOUT_MS).toBe(4_000)
+  it('gives the file at least twice the 13.6 s it took on slow 3G, live, 24 Dec 2026', () => {
+    expect(ENVIRONMENT_TIMEOUT_MS).toBeGreaterThanOrEqual(2 * 13_600)
   })
 
   it('keeps the studio lighting when the file is an HDR, as the bytes already fetched', async () => {
