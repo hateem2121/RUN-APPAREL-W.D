@@ -4878,6 +4878,7 @@ a.contact-block__value:active {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  inline-size: max-content;
   max-inline-size: calc(100% - 24px);
   min-block-size: var(--target-min);
   padding: 6px 16px;
@@ -4910,6 +4911,8 @@ a.contact-block__value:active {
 }
 
 .live-garment__percent {
+  min-inline-size: 4ch;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 

@@ -145,6 +145,31 @@ test('a fast page lifts when it is ready, not at the ceiling', async ({ page, br
   )
 })
 
+/*
+ * Owner, 25 Dec 2026: "Skip it for returners". Their browser still holds the site's stylesheet, so the
+ * page is ready at 0.1 s and the curtain only hid it. A context of its own: `offlineMedia` routes its
+ * pages, and Playwright switches the browser's cache off for a routed page, which would hide the fault.
+ */
+test('somebody who has been here before goes straight to the page', async ({
+  browser,
+}, testInfo) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false })
+  })
+  const page = await context.newPage()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const curtain = async () => {
+    await page.goto(`${testInfo.project.use.baseURL}/faq`)
+    await page.waitForTimeout(1_500)
+    return page.evaluate(() => '__runCurtain' in window)
+  }
+  expect(await curtain(), 'a first visit still gets its curtain').toBe(true)
+  await page.goto('about:blank')
+  expect(await curtain(), 'and a second one does not').toBe(false)
+  await context.close()
+})
+
 test('under automation there is no curtain', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'one engine')
   await page.goto('/')
