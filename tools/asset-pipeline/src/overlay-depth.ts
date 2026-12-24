@@ -75,7 +75,10 @@ const OVERLAY_MAX_GAP_MM = 0.3
  */
 export const OVERLAY_MIN_ALIGNMENT = 0.98
 
-/** Below this the pipeline REPORTS the primitive and refuses to bias it unattended. */
+/**
+ * Below this the pipeline REPORTS the primitive and refuses to bias it unattended. A cut-out is the
+ * exception: the viewer nudges it anyway, so it may still get the record that takes the slope part off.
+ */
 export const OVERLAY_AUTO_CONFIDENCE = 0.7
 
 /**
@@ -102,10 +105,10 @@ export const OVERLAY_BIAS_FACTOR = 0
 export const OVERLAY_BIAS_UNITS = -64
 
 /**
- * What a flagged CUT-OUT (MASK) or soft (BLEND) print is recorded with: the viewer's own
- * cut-out nudge, unchanged. 0/-64 above was measured on SOLID layers only; a cut-out
- * already gets -8/-8 from the viewer's alphaTest rule, and moving it was never measured.
- * Seen on the re-processed Bib (2026-09-27): without this, 7 cut-out prints changed.
+ * What a CUT-OUT (MASK) or flagged soft (BLEND) print is recorded with: the viewer's own cut-out
+ * nudge. Since 2026-12-25 the factor is only for a print its own cloth crosses, or one that lies on
+ * such a print; every other one is written factor 0 (overlay-annotate.ts). The units stay -8: 0/-64 above was measured on SOLID layers
+ * only, and without this 7 cut-out prints of the re-processed Bib changed (2026-09-27).
  */
 export const CUTOUT_OVERLAY_BIAS_FACTOR = -8
 export const CUTOUT_OVERLAY_BIAS_UNITS = -8
@@ -145,8 +148,8 @@ const clamp01 = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n)
  *
  * ⚠️ THE FAILURE DIRECTION IS DELIBERATE AND IT IS THE SAFETY ARGUMENT. A false
  * positive biases a surface that is ALREADY in front of what is behind it, so it merely
- * wins a fight it was already winning — and anything in front of IT is also detected and
- * biased by the same amount, so relative order is preserved. A false negative leaves the
+ * wins a fight it was already winning. A cut-out lying on one that keeps the slope part keeps it
+ * too (overlay-annotate.ts). A false negative leaves the
  * owner looking at white specks. Same reasoning as ARTWORK_MAX_UV_SPAN in
  * artwork-geometry.ts: bias toward catching more.
  */
@@ -222,6 +225,11 @@ export interface PrimitiveReading extends OverlayMetrics {
    */
   supportMeshIndex?: number | null
   supportPrimitiveIndex?: number | null
+  /**
+   * EVERY surface found right behind this one, by `index`; the support above is only the most common.
+   * A number can lie mostly on cloth and partly on a pattern (overlay-annotate.ts needs both).
+   */
+  supports?: number[]
   /**
    * Share of samples where that same support surface is the nearest thing IN FRONT, 0..1. Cloth and
    * print are separate meshes, and on a fold the cloth's triangles can cut through the print.
@@ -656,6 +664,7 @@ export function measureOverlays(document: Document): PrimitiveReading[] {
       supportPrimitive: top ? (meta[top[0]]?.materialName ?? null) : null,
       supportMeshIndex: top ? (meta[top[0]]?.meshIndex ?? null) : null,
       supportPrimitiveIndex: top ? (meta[top[0]]?.primitiveIndex ?? null) : null,
+      supports: [...supporters.keys()],
       // With nothing behind it, whatever covers it may be its cloth, so all of it counts.
       supportAhead: samples ? (top ? (ahead.get(top[0]) ?? 0) : front) / samples : 0,
       verdict: classifyOverlay(metrics),
