@@ -14,6 +14,7 @@ import {
   screenCopyName,
   toMediaAsset,
   toScreenCopy,
+  UnreadMediaError,
 } from './projectViewer'
 
 const deps = { richTextToHtml: () => '<p>intro</p>' }
@@ -284,7 +285,10 @@ describe('the HD render’s screen-sized copy (polish D9 / F16)', () => {
   it('is null with no copy, or with no render to match', () => {
     expect(colourOf({ renderImage: render }).renderScreen).toBeNull()
     expect(colourOf({ renderScreen: copy }).renderScreen).toBeNull()
-    expect(toScreenCopy(render, 42, origin)).toBeNull()
+  })
+
+  it('a bare id is a copy that was not read, not "no copy" (issue #1085)', () => {
+    expect(() => toScreenCopy(render, 42, origin)).toThrow(UnreadMediaError)
   })
 })
 
