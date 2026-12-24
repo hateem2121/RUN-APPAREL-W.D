@@ -1142,12 +1142,13 @@ test.describe('the Speed Lines move, and hold still for reduced motion (owner, 2
     const running = await page.evaluate(clickAndRead())
     // VA-19 (2026-10-02): `width` is gone from this list on purpose. Every property that runs
     // is one the compositor can carry; a `width` entry here is the layout animation coming back.
-    // The middle line goes in one frame at 120ms, when all three lie on top of each other.
+    // The middle line goes in one frame at the end of its 120ms (step-end), when all three lie on top
+    // of each other.
     const gather = ['rotate:220:120', 'scale:120:0', 'translate:120:0']
-    expect(running).toEqual([gather, ['opacity:0:120'], gather])
+    expect(running).toEqual([gather, ['opacity:120:0'], gather])
     await menuLanded(page)
     const back = ['rotate:220:0', 'scale:220:120', 'translate:220:120']
-    expect(await page.evaluate(clickAndRead())).toEqual([back, ['opacity:0:120'], back])
+    expect(await page.evaluate(clickAndRead())).toEqual([back, ['opacity:120:0'], back])
     await expect
       .poll(() =>
         page
