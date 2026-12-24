@@ -41,8 +41,9 @@ const CHUNK_BIN = 0x004e4942
  * @3 (2026-12-23): a cut-out print with another print on it is written factor 0.
  * @4 (2026-12-23): also when the print itself was not flagged; never when its own cloth crosses
  * in front of it. A flagged print that shares the material follows, under the same condition.
+ * @5 (2026-12-24): an unflagged one follows too.
  */
-export const DETECTOR_VERSION = 'overlay-depth@4'
+export const DETECTOR_VERSION = 'overlay-depth@5'
 
 /** The default alpha-mode filter: none. See AnnotateOptions.alphaModes. */
 const ALL_ALPHA_MODES: readonly string[] = ['OPAQUE', 'MASK', 'BLEND']
@@ -99,7 +100,7 @@ export interface AnnotateOptions {
 export interface AnnotateResult {
   /** Materials that received a depthBias record, by glTF material index. */
   flagged: Array<{ index: number; name: string; clonedFrom?: number }>
-  /** Primitives whose materials were flagged: overlays, and cut-outs that carry a print. */
+  /** Primitives given a record: overlays, cut-outs that carry a print, prints sharing their material. */
   overlayPrimitives: number
   /** Primitives measured, and how many the detector called an overlay at any confidence. */
   measured: number
@@ -304,12 +305,13 @@ export function annotateGlbOverlays(
     const primitive = rawPrimitive(reading)
     return !!primitive && carrying.has(primitive) && cutouts(primitive).length > 0
   })
-  // A flagged print that shares a carrier's material goes along when that is safe for it too, so
-  // the material stays whole (the sleeves of the Athletic V-Neck Jersey).
+  // A print that shares a carrier's material goes along when that is safe for it too, flagged or not,
+  // so the material stays whole (the sleeves of the Athletic V-Neck Jersey). Left behind, it keeps the
+  // slope term and draws over its neighbours: 2 of the Kinetic Matrix Jacket's 18 camouflage pieces
+  // covered a pocket zip and cut a line through the shine (2026-12-24).
   const shared = new Set(carriers.flatMap((reading) => cutouts(rawPrimitive(reading))))
-  const sharers = chosen.filter(
-    (reading) =>
-      safe.includes(reading) && cutouts(rawPrimitive(reading)).some((index) => shared.has(index)),
+  const sharers = safe.filter((reading) =>
+    cutouts(rawPrimitive(reading)).some((index) => shared.has(index)),
   )
   const lower = new Map([...carriers, ...sharers].map((r) => [primitiveOf(r), r] as const))
 
