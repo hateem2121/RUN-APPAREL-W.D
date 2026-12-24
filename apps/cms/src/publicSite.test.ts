@@ -84,7 +84,8 @@ const barCss = () =>
 
 /**
  * Rules that give the CLOSED menu list (`.notch__menu` as the subject, not `:popover-open`) a
- * `display` outside the wide-screen block — the shape of bug 1, designed out.
+ * `display` outside the wide-screen block — the shape of bug 1, designed out. `[data-closing]` is the
+ * one other state that may: the script sets it for the half second the menu takes to go (D62).
  */
 function closedMenuDisplays(source: string): string[] {
   const offenders: string[] = []
@@ -105,7 +106,9 @@ function closedMenuDisplays(source: string): string[] {
             .trim()
             .split(/[\s>+~]+/)
             .pop() ?? ''
-        return /^\.notch__menu(?![\w-])/.test(subject) && !subject.includes(':popover-open')
+        return (
+          /^\.notch__menu(?![\w-])/.test(subject) && !/:popover-open|\[data-closing\]/.test(subject)
+        )
       })
       const wide = stack.some(
         (prelude) => prelude.startsWith('@media') && prelude.includes('width >= 720px'),
@@ -707,14 +710,14 @@ describe('the notch', () => {
     expect(barCss()).toMatch(/color: var\(--notch-text, var\(--text\)\)/)
   })
 
-  it('puts the scroll response behind @supports, so Firefox keeps the resting notch', () => {
-    // Chrome/Edge 115+, Safari 26+; Firefox 152 still has scroll-driven animations
-    // behind a flag (measured 2026-09-05). The fallback has to BE the design, not a
-    // broken version of it — and it is decoration, so reduced-motion opts out.
-    expect(css()).toMatch(/@supports \(animation-timeline: scroll\(\)\)/)
+  it('takes the small size in one step, and never under reduced motion (D62)', () => {
+    // A scroll-driven animation tied the bar's size to the first 160px of the page until 24 Dec 2026,
+    // so it changed with every turn of the wheel. It is decoration, so reduced motion opts out; the
+    // resting bar is the design without script.
     expect(css()).toMatch(
-      /@supports \(animation-timeline: scroll\(\)\)[\s\S]{0,200}prefers-reduced-motion: no-preference/,
+      /@media \(prefers-reduced-motion: no-preference\) \{\s*\.notch-shell\[data-bar-small\] \{\s*--notch-small: 1;/,
     )
+    expect(css()).not.toMatch(/notch-condense/)
   })
 
   it("keeps the phone menu free of JavaScript — the disclosure is the browser's own", () => {
@@ -748,6 +751,9 @@ describe('the notch', () => {
       closedMenuDisplays('@media (width >= 720px) { .notch__menu { display: flex; } }'),
     ).toEqual([])
     expect(closedMenuDisplays('.notch__menu:popover-open { display: flex; }')).toEqual([])
+    expect(closedMenuDisplays('.notch__menu[data-closing] { display: flex; }')).toEqual([])
+    // and what is on screen while it closes is out of reach once it has closed
+    expect(barCss()).toMatch(/\.notch__menu\s*\{[^}]*visibility: hidden/)
   })
 
   it('sizes the menu panel by the bar’s own insets, never by the viewport (bug 2, VA-51)', () => {
@@ -756,14 +762,19 @@ describe('the notch', () => {
     // VA-51 the insets are the shell's padding, so the panel is exactly the open bar's width,
     // and they sit on the closed list too, so the panel keeps its shape while it fades out.
     // Since 18 Dec 2026 (D60) a computer opens it too, and the open bar stops at --notch-menu-w,
-    // so the insets are the larger of the shell's padding and half of what that width leaves.
+    // so the insets are the larger of the fillets' width and half of what that width leaves. Since
+    // 24 Dec 2026 (D62) that is the shell's padding AT ALL TIMES, never a limit on the open rule
+    // alone: one there ended the moment closing began, and the bar shot out to 1,404px at 1440.
     const rule = /\.notch__menu\s*\{[^}]*position: fixed[^}]*\}/.exec(barCss())?.[0] ?? ''
     expect(rule, 'the menu panel rule is missing').not.toBe('')
     expect(rule).toMatch(
       /inset-inline: max\(var\(--notch-r\), \(100% - var\(--notch-menu-w\)\) \/ 2\)/,
     )
     expect(barCss()).toMatch(
-      /\.notch-shell:has\(\.notch__menu:popover-open\) \.notch \{[^}]*max-width: min\(100%, var\(--notch-menu-w\)\)/,
+      /\.notch-shell \{\s*padding-inline: max\(var\(--notch-r\), \(100% - var\(--notch-menu-w\)\) \/ 2\)/,
+    )
+    expect(barCss(), 'a width limit is back on the open bar').not.toMatch(
+      /:popover-open\)[^{]*\{[^}]*max-width/,
     )
     expect(rule).toMatch(/width: auto/)
     expect(barCss()).toMatch(/\.notch-shell\s*\{[\s\S]*?padding-inline: var\(--notch-r\)/)
@@ -797,7 +808,9 @@ describe('the notch', () => {
       /padding-block-start: max\(clamp\(64px, 11vw, 160px\), var\(--notch-clearance\)\)/,
     )
     // the bar must use the same padding token the clearance is derived from
-    expect(barCss()).toMatch(/\.notch\s*\{[\s\S]*?padding-block: var\(--notch-pad-y\)/)
+    expect(barCss()).toMatch(
+      /\.notch\s*\{[\s\S]*?padding-block: calc\(var\(--notch-pad-y\) - var\(--notch-tight\)\)/,
+    )
   })
 
   it('sizes the bar against the shell, not the viewport, so a scrollbar cannot overflow it', () => {

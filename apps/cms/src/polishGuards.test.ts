@@ -252,10 +252,12 @@ describe("VA-18 — the cookie card's sentence has a line length of its own", ()
   })
 })
 
-describe('VA-19 — the menu icon folds by transform and opacity, never by width', () => {
+describe('VA-19 — the menu icon folds by moving, turning and scaling, never by width', () => {
+  /** What the compositor carries. Three properties, not one `transform`, so each keeps its own time (D62). */
+  const CARRIED = ['rotate', 'translate', 'scale', 'opacity']
   /** The property each comma-separated part of a `transition` value names, in order. */
   const transitionedProperties = (value: string | undefined) =>
-    (value ?? '').split(',').map((part) => part.trim().split(/\s+/)[0])
+    (value ?? '').split(',').map((part) => part.trim().split(/\s+/)[0] ?? '')
 
   const iconRules = (source: string) =>
     rulesOf(source).filter((rule) => rule.selector.includes('.notch__icon-line'))
@@ -267,9 +269,9 @@ describe('VA-19 — the menu icon folds by transform and opacity, never by width
     const base = rules.find((rule) => rule.selector === '.notch__icon-line')
     if (!base) return ['no .notch__icon-line rule']
     const names = transitionedProperties(base.declarations.get('transition'))
-    if (names.join() !== 'transform,opacity') {
+    if ([...names].sort().join() !== [...CARRIED].sort().join()) {
       problems.push(
-        `the lines transition ${names.join(', ') || 'nothing'}, not transform and opacity`,
+        `the lines transition ${names.join(', ') || 'nothing'}, not ${CARRIED.join(', ')}`,
       )
     }
     for (const rule of rules) {
@@ -284,14 +286,13 @@ describe('VA-19 — the menu icon folds by transform and opacity, never by width
       [3, 0.8],
     ] as const) {
       const rule = rules.find((entry) => entry.selector === `.notch__icon-line:nth-child(${child})`)
-      const match = /^translateX\((-?[\d.]+)px\) scaleX\(([\d.]+)\)$/.exec(
-        rule?.declarations.get('transform') ?? '',
-      )
-      if (!match) {
-        problems.push(`line ${child} is not translateX(Npx) scaleX(S)`)
+      const shifted = /^(-?[\d.]+)px 0$/.exec(rule?.declarations.get('translate') ?? '')
+      const scaled = /^([\d.]+) 1$/.exec(rule?.declarations.get('scale') ?? '')
+      if (!shifted || !scaled) {
+        problems.push(`line ${child} is not translated by Npx and scaled by S`)
         continue
       }
-      const [shift, factor] = [Number(match[1]), Number(match[2])]
+      const [shift, factor] = [Number(shifted[1]), Number(scaled[1])]
       if (factor !== scale) problems.push(`line ${child} is scaled ${factor}, not ${scale}`)
       if (Math.abs(shift + ((1 - factor) * 20) / 2) > 0.001) {
         problems.push(
@@ -302,17 +303,20 @@ describe('VA-19 — the menu icon folds by transform and opacity, never by width
     return problems
   }
 
-  it('transitions transform and opacity only, with no width on any line', () => {
+  it('transitions only what the compositor carries, with no width on any line', () => {
     expect(problemsWith(NOTCH)).toEqual([])
   })
 
-  it('keeps the open state to the same two properties, so the fold cannot bring a width back', () => {
+  it('keeps the open state to the same properties, so the fold cannot bring a width back', () => {
     const open = iconRules(NOTCH).filter((rule) => rule.selector.includes(':popover-open'))
-    expect(open.length, 'no open-state rules were found, so nothing was measured').toBe(3)
+    expect(open.length, 'the open state is not its timing and one rule a line').toBe(4)
     for (const rule of open) {
-      expect(
-        [...rule.declarations.keys()].filter((name) => name !== 'transform' && name !== 'opacity'),
-      ).toEqual([])
+      expect([...rule.declarations.keys()].filter((name) => name !== 'transition')).toEqual(
+        [...rule.declarations.keys()].filter((name) => CARRIED.includes(name)),
+      )
+      for (const name of transitionedProperties(rule.declarations.get('transition'))) {
+        expect(['', ...CARRIED]).toContain(name)
+      }
     }
   })
 
@@ -324,24 +328,24 @@ describe('VA-19 — the menu icon folds by transform and opacity, never by width
   // NEGATIVE CONTROLS, run both ways: the old rules are caught, by the guard and by the probe.
   it('sees the fault: the old width transition and the old widths', () => {
     const old = `
-      .notch__icon-line { width: 100%; transition: width 220ms, transform 220ms, opacity 220ms; }
+      .notch__icon-line { width: 100%; transition: width 220ms, translate 220ms, opacity 220ms; }
       .notch__icon-line:nth-child(1) { width: 12px; }
-      .notch__icon-line:nth-child(3) { transform: translateX(-2px) scaleX(0.8); }
+      .notch__icon-line:nth-child(3) { translate: -2px 0; scale: 0.8 1; }
     `
     const problems = problemsWith(old)
     expect(problems).toContain(
-      'the lines transition width, transform, opacity, not transform and opacity',
+      'the lines transition width, translate, opacity, not rotate, translate, scale, opacity',
     )
     expect(problems).toContain(
       '.notch__icon-line:nth-child(1) sets a width: the lines are scaled, never resized',
     )
-    expect(problems).toContain('line 1 is not translateX(Npx) scaleX(S)')
+    expect(problems).toContain('line 1 is not translated by Npx and scaled by S')
     // a shift that does not match its scale is caught too (line 3 here is right, line 1 absent)
     expect(
       problemsWith(`
-        .notch__icon-line { transition: transform 220ms, opacity 220ms; }
-        .notch__icon-line:nth-child(1) { transform: translateX(-2px) scaleX(0.6); }
-        .notch__icon-line:nth-child(3) { transform: translateX(-2px) scaleX(0.8); }
+        .notch__icon-line { transition: translate 1ms, rotate 1ms, scale 1ms, opacity 1ms; }
+        .notch__icon-line:nth-child(1) { translate: -2px 0; scale: 0.6 1; }
+        .notch__icon-line:nth-child(3) { translate: -2px 0; scale: 0.8 1; }
       `),
     ).toEqual(['line 1: shift -2px does not anchor a 0.6 scale at the edge'])
     const planted = extractLeafRules('.notch__icon-line { transition: width 220ms; }')

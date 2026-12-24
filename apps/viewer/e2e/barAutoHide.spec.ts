@@ -9,13 +9,13 @@ import { SITE_MENU_ID, SITE_MENU_NAME } from '../../../packages/shared/src/siteB
  * What would have to break for these to fail: the bar staying (or leaving only part way, or by
  * something other than a transform), staying away on a scroll up, leaving over its open menu or a
  * keyboard visitor, taking focus while away, leaving on a desktop, moving the status-area strip
- * (VA-50), shifting the page beneath it, or ignoring reduced motion. `src/lib/barAutoHide.test.ts`
+ * (VA-50), shifting the page beneath it, or ignoring reduced motion. `packages/shared/src/barAutoHide.test.ts`
  * and `src/styles/barEdge.test.ts` hold the logic and the stylesheet; this is a real browser.
  *
  * ⚠️ SCROLLED WITH `scrollTo`, NOT A TOUCH: a synthetic touch does not scroll (apps/viewer/CLAUDE.md),
  * and a wheel does not exist in mobile WebKit under Playwright. `scrollTo` fires the same `scroll`
  * event the script listens to, and Lenis is off under automation. Reduced motion is switched on
- * wherever a test reads where the bar ENDED: its slide is 220ms, and the end state is the question.
+ * wherever a test reads where the bar ENDED: its slide is 500ms, and the end state is the question.
  */
 
 const MENU = `#${SITE_MENU_ID}`
@@ -191,7 +191,7 @@ test.describe('on a touch phone, the bar leaves and returns (VA-40)', () => {
     ).toEqual({ position: 'fixed', display: 'block', top: 0, height: 6, spare: 0, hit: true })
   })
 
-  test('the slide is --ui on a transform with motion, and instant with reduced motion', async ({
+  test('the slide is --settle on a transform with motion, and instant with reduced motion', async ({
     page,
   }) => {
     const durations = () =>
@@ -213,9 +213,10 @@ test.describe('on a touch phone, the bar leaves and returns (VA-40)', () => {
     expect(
       await page.evaluate(() => matchMedia('(prefers-reduced-motion: no-preference)').matches),
     ).toBe(true)
-    expect(await durations(), 'the slide is not on --ui (220ms)').toEqual({
-      transform: 0.22,
-      visibility: 0.22,
+    // The owner's softer slide (D62, 24 Dec 2026); it was --ui, 220ms.
+    expect(await durations(), 'the slide is not on --settle (500ms)').toEqual({
+      transform: 0.5,
+      visibility: 0.5,
     })
 
     await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -293,7 +294,12 @@ test.describe('the bar’s edge is its soft shadow alone (polish D12) — the ga
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
       await openGarment(page)
       const shadow = await page.locator(BAR).evaluate((bar) => getComputedStyle(bar).boxShadow)
-      const layers = shadow.split(/,(?![^(]*\))/).map((layer) => layer.trim())
+      // The bar's own colour, pushed down as the menu opens to fill its corners (notch.css, "one
+      // shape"), is a layer too: at rest it is 0px every way, so it paints nothing.
+      const layers = shadow
+        .split(/,(?![^(]*\))/)
+        .map((layer) => layer.trim())
+        .filter((layer) => !/ 0px 0px 0px 0px$/.test(layer))
       expect(layers, `the bar's shadow is not one layer: ${shadow}`).toHaveLength(1)
       expect(layers[0], 'the soft shadow is gone').toMatch(/0px 8px 24px/)
       expect(layers[0], 'a 1px ring is back').not.toMatch(/0px 0px 0px 1px/)

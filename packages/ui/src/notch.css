@@ -7,13 +7,42 @@
  *
  * These rules were the site's own (apps/cms/src/app/(frontend)/site.css) until 2026-09-24 moved
  * them here verbatim, so the viewer draws the SAME bar rather than a copy of it. Each app keeps
- * only its surface's business: the site FIXES the bar over the page and condenses it on scroll;
- * the viewer keeps it in the page flow, so --header-h still measures where its 3D stage starts.
+ * only its surface's business: the site FIXES the bar over the page and asks for its small size once
+ * the page is scrolled; the viewer keeps it in the page flow, so --header-h still measures where its 3D stage starts.
  * apps/cms/src/auditGuards.test.ts fails if either app restyles the bar itself.
  */
 
+/*
+ * ⚠️ EVERY PART OF THE BAR'S MOTION IS WORKED OUT FROM TWO NUMBERS, 0 TO 1 (owner, 24 Dec 2026, from a
+ * live demo: "Unfold"; D62). `--notch-open` is how far the menu is open, `--notch-small` how far the
+ * bar has taken its small size. The bar's width, the panel's edges, the corners between them, every row
+ * and the dim read them, so no two parts can disagree, a reversed movement turns round from where it
+ * is, and there is one transition to time (on .notch-shell).
+ *
+ * Until then each part had its own transition and its own end. Measured on the live site that day in a
+ * 1440px window: closing, the open rule's width limit went at once while `flex-grow` still ran back, so
+ * the bar jumped from 384 to 1,404px before it shrank; the rows' look hung on `:popover-open`, which
+ * ends first, so two links vanished and the rest lost 8px of height in the first frame.
+ *
+ * Registered so they can be transitioned (`@property`: Safari 16.4, Firefox 128, Chrome 85; MDN, read
+ * 24 Dec 2026). A browser without it opens and closes the menu at once.
+ */
+@property --notch-open {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --notch-small {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 :root {
   --notch-pad-y: 8px;
+  --notch-pad-x: 18px;
+  --notch-gap: 16px;
   /*
    * ⚠️ HOW MANY ROWS THE BAR IS — THE ONE DIAL, AND THE HEIGHT AND THE CLEARANCE BOTH
    * READ IT. See "the bar at large browser text" below for why a second row exists at
@@ -56,7 +85,7 @@
 /*
  * A SIDEWAYS PHONE STARTS AT THE CONDENSED SIZE (visual audit 2026-10-01, owner-approved
  * polish). At 640x360 the 60px bar was 17% of the screen, before the cookie card. 4px is the
- * padding the site's scroll condense already ends at (site.css `notch-condense`, 52px), so
+ * padding the site's small size already has (site.css, SCROLL RESPONSE, 52px), so
  * this is a size the owner has approved, reached at rest; the 44px controls are untouched.
  * Through --notch-pad-y, so --notch-h and the site's --notch-clearance follow by themselves.
  * Pinned by apps/cms/e2e/motion.spec.ts.
@@ -80,8 +109,8 @@
  * patch of page colour and cut a hole in that grid.
  *
  * Measured on supaste 2026-09-05: its notch never moves — same width, height and
- * offset at scrollY 0, 600 and 2000. Ours condenses slightly, by owner decision, and
- * does it with a scroll-driven animation rather than a scroll listener.
+ * offset at scrollY 0, 600 and 2000. Ours takes a slightly smaller size once the page is scrolled,
+ * by owner decision.
  */
 
 .notch-shell {
@@ -118,6 +147,16 @@
    * and swallows clicks on everything beneath it — including the first CTA.
    */
   pointer-events: none;
+  /* What the small size takes off the bar's top and its foot: down to 4px of padding. */
+  --notch-tight: calc((var(--notch-pad-y) - 4px) * var(--notch-small));
+  /* The bar's side padding now: 12px at the small size. */
+  --notch-pad: calc(var(--notch-pad-x) - (var(--notch-pad-x) - 12px) * var(--notch-small));
+  /* The first corner's depth of the opening menu, which the bar draws itself ("one shape", below). */
+  --notch-foot: min(var(--notch-r), var(--notch-open) * 400px);
+  /* Closing is the quicker of the two; opening and the small step land softly, on --settle. */
+  transition:
+    --notch-open var(--ui) var(--ease),
+    --notch-small var(--settle) var(--ease);
 }
 
 /*
@@ -185,7 +224,7 @@
    */
   flex-wrap: nowrap;
   min-width: 0;
-  gap: 16px;
+  gap: var(--notch-gap);
   /*
    * `100%`, NOT `100vw`. The shell is fixed with `inset-inline: 0`, so its width is the
    * viewport MINUS any classic scrollbar, while `100vw` includes that scrollbar. On
@@ -195,8 +234,8 @@
    * from the spec rather than waiting to see it.
    */
   max-width: 100%;
-  padding-block: var(--notch-pad-y);
-  padding-inline: 18px;
+  padding-block: calc(var(--notch-pad-y) - var(--notch-tight));
+  padding-inline: var(--notch-pad);
   background: var(--notch-bg);
   color: var(--notch-text);
   border-end-start-radius: var(--notch-r);
@@ -214,16 +253,12 @@
    */
   /* Only the soft shadow: the outline is gone by the owner's choice (polish D12, `.notch-shell`). */
   box-shadow: var(--shadow-raised);
-  /* How the bar opens into the phone menu (VA-51, in the phone block below), and how it comes back
-     after leaving (VA-40, "the bar leaves" below). `visibility` is `step-start` here so a returning
-     bar is visible, and focusable, at once; its leaving list holds it until the slide has finished. */
+  /* How the bar comes back after leaving (VA-40, "the bar leaves" below). `visibility` is `step-start`
+     here so a returning bar is visible, and focusable, at once; its leaving list holds it until the
+     slide has finished. */
   transition:
-    flex-grow var(--ui) var(--ease),
-    border-end-start-radius var(--ui) var(--ease),
-    border-end-end-radius var(--ui) var(--ease),
-    box-shadow var(--ui) var(--ease),
-    transform var(--ui) var(--ease),
-    visibility var(--ui) step-start;
+    transform var(--settle) var(--ease),
+    visibility var(--settle) step-start;
 }
 
 /*
@@ -276,16 +311,21 @@
 
 /*
  * ⚠️ THE BAR LEAVES ON A PHONE (visual audit VA-40, 2026-10-02, owner-approved), WHEN A PAGE ASKS.
- * The bar and the label row under it took 92px of an 874px screen at all times. The garment pages
- * set `data-bar-hidden` on the shell while the visitor scrolls down and take it off as they scroll up
- * (apps/viewer/src/lib/barAutoHide.ts); the website never sets it, so its bar is as it was.
+ * The bar and the label row under it took 92px of an 874px screen at all times. The page sets
+ * `data-bar-hidden` on the shell while the visitor scrolls down and takes it off as they scroll up
+ * (packages/shared/src/barAutoHide.ts): the garment pages since VA-40, the website too since
+ * 24 Dec 2026 (owner, D62: "on phones the bar hides on both").
  *
- * - `transform`, the compositor's own property, and the existing `--ui` and `--ease`: 220ms. Reduced
- *   motion makes it instant with the rule in base.css, which reaches every transition and delay.
+ * - `transform`, the compositor's own property, on `--settle` and `--ease` (500ms: the softer slide the
+ *   owner picked that day; --ui, 220ms, read as a snap). Reduced motion makes it instant with the rule
+ *   in base.css, which reaches every transition and delay.
  * - HIDDEN MEANS NOT FOCUSABLE: `visibility: hidden` takes the bar out of the Tab order and the
  *   accessibility tree once it is clear of the screen (`step-end`: it is held until the slide ends).
  *   Coming back is the other way round (`step-start` in the list above): visible at once. The script
  *   never leaves it hidden while its menu is open or focus is inside it, and a Tab brings it back.
+ * - NOT WHILE ITS MENU IS STILL CLOSING (`data-closing`, below). Out of the browser's top layer a fixed
+ *   panel hangs from the nearest ancestor with a transform, so a bar that left then would carry its
+ *   closing menu off with it. It leaves by itself the moment the mark is gone.
  * - THE STATUS STRIP STAYS (VA-50). It is the shell's other child, `position: fixed`, and only
  *   `.notch` moves, so the clock and battery keep the bar's colour. A transform on the shell would
  *   have carried the strip with it, and nothing here can prove Safari still tints the area then.
@@ -296,16 +336,12 @@
  *   timing from the style it arrives at, and `visibility` must wait going out and not coming back.
  */
 @media screen and (width < 720px) and (hover: none) {
-  .notch-shell[data-bar-hidden] .notch {
+  .notch-shell[data-bar-hidden]:not(:has([data-closing])) .notch {
     transform: translateY(calc(-100% - var(--notch-away)));
     visibility: hidden;
     transition:
-      flex-grow var(--ui) var(--ease),
-      border-end-start-radius var(--ui) var(--ease),
-      border-end-end-radius var(--ui) var(--ease),
-      box-shadow var(--ui) var(--ease),
-      transform var(--ui) var(--ease),
-      visibility var(--ui) step-end;
+      transform var(--settle) var(--ease),
+      visibility var(--settle) step-end;
   }
 }
 
@@ -358,8 +394,8 @@
   align-items: center;
   flex-shrink: 0;
   gap: 4px;
-  /* At the bar's far end once it widens into the open phone menu (VA-51); 0 while the bar
-     is only as wide as its contents. */
+  /* At the bar's far end as it widens into the open menu (VA-51); 0 while the bar is only as
+     wide as its contents. */
   margin-inline-start: auto;
 }
 
@@ -482,11 +518,11 @@
  * state. The gap and link padding tighten so the fit keeps its headroom.
  */
 @media (max-width: 720px) {
-  .notch {
-    gap: 8px;
+  :root {
+    --notch-gap: 8px;
     /* Buys back the width the fillet reservation costs, so the measured fit still
        holds at 320px — the narrowest phone still in use. */
-    padding-inline: 12px;
+    --notch-pad-x: 12px;
   }
 
   .nav-link {
@@ -579,15 +615,26 @@
 }
 
 /*
- * THE SPEED LINES — the owner's pick, 2026-09-23 (the second of the icon options shown to
- * the owner): three uneven lines that snap even and fold into an X while the menu is open.
- * The open state is read off the popover itself through `:has(+ … :popover-open)`, so it
- * needs no script.
+ * THE SPEED LINES — the owner's pick, 2026-09-23: three uneven lines that become an X while the menu is
+ * open. The open state is read off the popover itself through `:has(+ … :popover-open)`, so it needs
+ * no script.
+ *
+ * ⚠️ THEY GATHER INTO ONE LINE, THEN THAT LINE TURNS INTO THE X (owner, 24 Dec 2026, from a live demo;
+ * D62), and closing plays the same back to front. Until then the lines started 20ms apart and moved
+ * and turned at once, so halfway they were a lopsided Y. Gathering takes --instant, the turn --ui after
+ * it. The middle line goes in the one moment all three lie on top of each other (`step-end`: at the end
+ * of --instant), so nothing is seen to fade.
  *
  * ⚠️ DRAWN WITH A TOP BORDER, NOT A BACKGROUND. Forced-colours mode repaints backgrounds as
  * Canvas, which would leave an empty button there; a border takes the system text colour.
  * ⚠️ `--radius-pill`, NOT `1px`: tokens.test.ts refuses a raw radius, and on a 2px line the
  * two render identically.
+ * ⚠️ MOVED, TURNED AND SCALED, NEVER RESIZED (VA-19, visual audit 2026-10-02). The lines used to
+ * animate `width`, which is layout on every frame. Each is the icon's full 20px, and the short two are
+ * scaled to 0.6 and 0.8 of it and shifted back to the left edge by half of what that took off (4px and
+ * 2px). `translate`, `rotate` and `scale` are three properties so each keeps its own time; the browser
+ * applies them in that order, so a line turns about its own middle. The motion probe has no exception
+ * for these lines (scripts/served-css-motion-probe.mjs). The site has no right-to-left page.
  */
 .notch__icon {
   position: relative;
@@ -599,54 +646,45 @@
 .notch__icon-line {
   position: absolute;
   inset-inline-start: 0;
-  /* Every line is the icon's full 20px; the shorter two are SCALED (below), never resized. */
   width: 100%;
   block-size: 0;
   border-block-start: 2px solid currentColor;
   border-radius: var(--radius-pill);
-  /*
-   * --ui (220ms) on --ease, staggered 20ms a line (below): the owner's Speed Lines "snap
-   * even and fold into an X". Reduced motion needs nothing here — base.css collapses every
-   * transition to 0.01ms and every delay to 0s with !important, and navbar.spec.ts measures
-   * that it reaches these lines.
-   *
-   * ⚠️ TRANSFORM AND OPACITY ONLY, NEVER WIDTH (VA-19, visual audit 2026-10-02). The lines used
-   * to animate `width`, which is layout on every frame; web.dev (read 2026-10-02) names
-   * `transform` and `opacity` as the only two properties that stay on the compositor, and says to
-   * resize with a scale. The look is unchanged because the line's width is just its length:
-   * 12, 20 and 16px are a 20px line at scale 0.6, 1 and 0.8, and the fold's centre still travels
-   * right as the short line grows (the old width change did the same). The centre is the
-   * transform-origin on purpose (the default, so none is written): the open state turns each line
-   * about its middle, so the short ones are shifted back to the left edge by half what the
-   * scale took off (20px x 0.4 / 2 = 4px; x 0.2 / 2 = 2px) and sit exactly where they did.
-   * Left-to-right only: the lines hang from the left edge, and the site has no right-to-left page.
-   * The end caps (1px radius) are 0.6px and 0.8px wide on the two short lines, sub-pixel.
-   * The motion probe's allow-list entry for this selector is gone with the width
-   * (scripts/served-css-motion-probe.mjs), so a width transition here fails MO-16 again.
-   */
   transition:
-    transform var(--ui) var(--ease),
-    opacity var(--ui) var(--ease);
+    rotate var(--ui) var(--ease),
+    translate var(--ui) var(--ease) var(--instant),
+    scale var(--ui) var(--ease) var(--instant),
+    opacity var(--instant) step-end;
 }
 
 .notch__icon-line:nth-child(1) {
   inset-block-start: 0;
-  transform: translateX(-4px) scaleX(0.6);
+  translate: -4px 0;
+  scale: 0.6 1;
 }
 
 .notch__icon-line:nth-child(2) {
   inset-block-start: 7px;
-  transition-delay: 20ms;
 }
 
 .notch__icon-line:nth-child(3) {
   inset-block-start: 14px;
-  transform: translateX(-2px) scaleX(0.8);
-  transition-delay: 40ms;
+  translate: -2px 0;
+  scale: 0.8 1;
+}
+
+.notch__menu-btn:has(+ .notch__menu:popover-open) .notch__icon-line {
+  transition:
+    translate var(--instant) var(--ease),
+    scale var(--instant) var(--ease),
+    rotate var(--ui) var(--ease) var(--instant),
+    opacity var(--instant) step-end;
 }
 
 .notch__menu-btn:has(+ .notch__menu:popover-open) .notch__icon-line:nth-child(1) {
-  transform: translateY(7px) rotate(45deg);
+  translate: 0 7px;
+  rotate: 45deg;
+  scale: 1;
 }
 
 .notch__menu-btn:has(+ .notch__menu:popover-open) .notch__icon-line:nth-child(2) {
@@ -654,7 +692,9 @@
 }
 
 .notch__menu-btn:has(+ .notch__menu:popover-open) .notch__icon-line:nth-child(3) {
-  transform: translateY(-7px) rotate(-45deg);
+  translate: 0 -7px;
+  rotate: -45deg;
+  scale: 1;
 }
 
 /*
@@ -708,14 +748,6 @@
   display: none;
 }
 
-/* A menu row arriving (VA-51, below). */
-@keyframes notch-row-in {
-  from {
-    opacity: 0;
-    translate: 0 -4px;
-  }
-}
-
 @supports selector(:popover-open) {
   /* Every screen since 18 Dec 2026 (owner, D60); until then only phones, and any width too narrow
      for the inline row at the reader's text size. */
@@ -732,36 +764,48 @@
     background: var(--volt);
     color: var(--ink);
     cursor: pointer;
-    transition: scale var(--instant) var(--ease);
+    transition:
+      scale var(--instant) var(--ease),
+      background-color var(--ui) var(--ease),
+      color var(--ui) var(--ease);
   }
 
   /*
-   * ⚠️ ONE SHAPE: THE BAR WIDENS INTO THE OPEN MENU (visual audit VA-51, asked for by the
-   * owner). The bar was 191px wide and the menu under it 296-406px, both with 18px corners
-   * where they met, so the join pinched in like a waist and they read as two cards. Open,
-   * the bar takes the shell's whole width and squares its lower corners, and the panel below
-   * continues it at exactly that width — `inset-inline: var(--notch-r)` is the shell's own
-   * padding — with square upper corners: one dark surface, the way supaste.com (the bar's
-   * model, see above), apple.com and linear.app open theirs.
+   * ⚠️ ONE SHAPE: THE BAR GROWS INTO THE OPEN MENU AND BACK (visual audit VA-51, asked for by the
+   * owner; its movement chosen by him on 24 Dec 2026, D62). Open, the bar takes the panel's width and
+   * the panel below continues it: one dark surface, the way supaste.com (the bar's model, see above),
+   * apple.com and linear.app open theirs. In between, it is the same one shape at every width and
+   * depth, because each part is worked out from `--notch-open`:
    *
-   * `flex-grow` 0 → 1 is what widens it, because the flexbox spec makes that continuous (a
-   * value under 1 takes that share of the free space): the bar grows from its own width, with
-   * nothing measured and no script, where `width: auto` → `100%` cannot be animated yet in
-   * Safari or Firefox (MDN: `interpolate-size` is not Baseline, read 2026-10-01).
-   *
-   * The site's scroll condense is paused while it is open, so the bar is back at its full
-   * --notch-h, which is where the panel starts — 1px higher, so no seam can open between them.
-   *
-   * On a computer the bar stops at --notch-menu-w (18 Dec 2026, D60), still centred by the shell,
-   * and the panel's insets below make it exactly that wide under it.
+   * - THE BAR'S WIDTH. The shell's padding leaves exactly the panel's width free AT ALL TIMES, and
+   *   `flex-grow` takes that share of it (the flexbox spec makes a value under 1 continuous): the bar
+   *   grows from its own width with nothing measured and no script. ⚠️ Never move that limit onto the
+   *   open rule: as a `max-width` there it ended the moment closing began, and the bar shot out to the
+   *   window's edges (1,404px at 1440, 24 Dec 2026).
+   * - THE CORNERS. The bar keeps its round lower corners. Its first shadow layer, hard-edged and in the
+   *   bar's own colour, is the same shape pushed down by up to one corner (`--notch-foot`), and until it
+   *   has gone that far it is all there is: the panel shows from there on, where the two outlines are
+   *   one. (Shown from the start, the panel's edge stood out under the round corners like two feet; seen
+   *   in a frame-by-frame strip, 24 Dec 2026.) The menu is 380px deep, so 400 is a hair ahead of its
+   *   edge. At rest the layer is 0px and paints nothing.
+   * - The site's small size (`--notch-small`) goes to 0 with it, so the bar is back at its full
+   *   --notch-h, which is where the panel starts: 1px higher, so no seam can open between them.
    */
-  .notch-shell:has(.notch__menu:popover-open) .notch {
-    flex-grow: 1;
-    max-width: min(100%, var(--notch-menu-w));
-    border-end-start-radius: 0;
-    border-end-end-radius: 0;
-    box-shadow: none;
-    animation: none;
+  .notch-shell {
+    padding-inline: max(var(--notch-r), (100% - var(--notch-menu-w)) / 2);
+  }
+
+  .notch-shell:has(.notch__menu:popover-open) {
+    --notch-open: 1;
+    --notch-small: 0;
+    transition-duration: var(--settle);
+  }
+
+  .notch {
+    flex-grow: var(--notch-open);
+    box-shadow:
+      0 var(--notch-foot) 0 0 var(--notch-bg),
+      var(--shadow-raised);
   }
 
   /*
@@ -772,9 +816,9 @@
    * included, and would split the bar from the panel it widens into (above). Fixed to the
    * screen, because the shell has no transform (the hiding bar moves `.notch`, not the shell).
    * It takes the tap that closes the menu, so a tap beside the menu never also follows a link
-   * underneath. `visibility` keeps it drawn for the whole fade-out, then lets taps through; on
-   * the way in it switches at once, because a transition starts from the old value and a tap in
-   * that first frame went through to a card's link (siteBar.spec.ts, 2026-10-04).
+   * underneath. It darkens with `--notch-open`. `visibility` keeps it drawn for the whole way out,
+   * then lets taps through; on the way in it switches at once, because a transition starts from the
+   * old value and a tap in that first frame went through to a card's link (siteBar.spec.ts, 2026-10-04).
    * A dim and no blur: the plan's "soft dim", and the one `backdrop-filter` the site allows is
    * `.stage__ar` (scripts/vibecoded-rules.mjs, VC-08 — a second needs the owner's decision).
    *
@@ -794,50 +838,60 @@
     inset: 0;
     z-index: var(--z-menu-dim);
     background: color-mix(in srgb, var(--ink) 40%, transparent);
-    opacity: 0;
+    opacity: var(--notch-open);
     visibility: hidden;
-    transition:
-      opacity var(--instant) var(--ease),
-      visibility var(--instant);
+    transition: visibility var(--ui);
   }
 
   .notch-shell:has(.notch__menu:popover-open) .notch-dim {
-    opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    transition: opacity var(--ui) var(--ease);
+    transition: none;
   }
 
   /*
-   * ⚠️ BUG 1, DESIGNED OUT: only the open rule below gives the list a `display` on a phone.
+   * ⚠️ BUG 1, DESIGNED OUT: only the open rule and the closing one below give the list a `display`.
    * An author `display` on a [popover] beats the browser's
    * `[popover]:not(:popover-open) { display: none }` whatever the specificity, so the old
    * inherited `.notch__nav { display: flex }` showed a "closed" menu open.
-   * publicSite.test.ts refuses any other rule that sets it. Everything ELSE is on the closed
-   * list as well, so the panel keeps its place and shape while it fades out.
+   * publicSite.test.ts refuses any other rule that sets it. (It must stay `display: none` at rest, not
+   * merely hidden: Next fetches a page ahead for every link that has a box on the screen.) EVERYTHING
+   * ELSE is on the closed list, the rows' look included, so nothing changes shape as it closes.
    *
    * ⚠️ BUG 2, DESIGNED OUT: the browser styles [popover] `width: fit-content`, so two
    * insets alone left the panel 153-157px wide in all three engines. `width: auto` restores
    * the two-inset stretch (measured 2026-09-23). Never 100vw, which includes a classic
-   * scrollbar. The inset is the shell's padding (--notch-r) on a phone, and on a wider screen
-   * half of what --notch-menu-w leaves, so the panel is the open bar's width under it: `100%`
-   * of a fixed box's inset is the viewport's width, scrollbar excluded, as the shell's is.
+   * scrollbar. The inset is the shell's own padding, so the panel is the open bar's width under
+   * it: `100%` of a fixed box's inset is the viewport's width, scrollbar excluded, as the shell's is.
    *
    * Fixed under the bar at the height the bar is built from (--notch-h), not anchored: the
    * bar is at the top of the viewport on both hosts, and anchor positioning was still being
-   * corrected in Safari 26.5.
+   * corrected in Safari 26.5. `translate` follows the bar's foot while it leaves its small size.
    *
-   * MOTION (VA-51): it drops from the bar — a fade and a `scale` from its top edge, on --ui
-   * and --ease, the curve the bar widens on — and goes back into it faster, on --instant.
-   * While it closes, `display` and `overlay` ride the transition (allow-discrete, MDN's
-   * popover pattern) so the exit is seen however the menu closes: its button, Escape or a
-   * tap outside. ONLY while it closes: see `[data-closing]` below. Reduced motion makes it
-   * all instant (base.css). A scroll inside the menu stays in the menu.
+   * MOTION: the panel stands at its full size and `clip-path` shows as much of it as the shape has
+   * reached: `--notch-side` is how far each edge still has to go, the same distance the bar's edge has,
+   * because both start from the closed bar's width (and more than all of it while the bar draws the
+   * shape alone, `--notch-foot` above). ⚠️ `--notch-rest` IS THAT WIDTH, WRITTEN DOWN: CSS
+   * cannot read it off the bar. The button, the gap, the padding and the name (115px at 16px: 7.2rem);
+   * menuMotion.spec.ts fails if it is more than 1.5px from the real bar. A longer name in the CMS would
+   * only start the panel a little narrower than the bar. A scroll inside the menu stays in the menu.
    *
-   * The shadow is clipped at the top edge: cast upward it lay across the bar's lower half,
-   * a dark band through the join in dark mode.
+   * The panel's own shadow comes out in the last half per cent, once the edges have met: let out
+   * earlier it would show the panel's sides ahead of the bar's. Never at the top edge: cast upward it
+   * lay across the bar's lower half, a dark band through the join in dark mode.
    */
   .notch__menu {
+    --notch-rest: calc(var(--target-min) + 7.2rem + var(--notch-gap) + 2 * var(--notch-pad));
+    --notch-halo: calc(32px * clamp(0, (var(--notch-open) - 0.995) * 200, 1));
+    --notch-side: calc(
+      max(0px, 100% - var(--notch-rest)) /
+      2 *
+      (1 - var(--notch-open)) +
+      (var(--notch-r) - var(--notch-foot)) *
+      99 -
+      var(--notch-halo)
+    );
+
     flex-direction: column;
     align-items: stretch;
     gap: 0;
@@ -846,73 +900,65 @@
     inset-inline: max(var(--notch-r), (100% - var(--notch-menu-w)) / 2);
     width: auto;
     margin: 0;
-    padding: 4px 6px 12px;
+    /* 6px less than the bar's own, and each row has 6px: every row's text starts under the name. */
+    padding: 4px calc(var(--notch-pad-x) - 6px) 12px;
     border: none;
     border-radius: 0 0 var(--notch-r) var(--notch-r);
     background: var(--notch-bg);
     color: var(--notch-text);
     box-shadow: var(--shadow-raised);
-    clip-path: inset(0 -32px -32px);
     max-block-size: calc(100svh - var(--notch-h) - 12px);
-    overflow: auto;
+    /* Never sideways: the rows stand up to 87px to the right while the shape is narrow. */
+    overflow: hidden auto;
     overscroll-behavior: contain;
-    transform-origin: top center;
-    opacity: 0;
-    scale: 1 0.94;
-    transition:
-      opacity var(--instant) var(--ease),
-      scale var(--instant) var(--ease);
-  }
-
-  /* Wider than a phone the bar's side padding is 18px, not 12 (above): the panel's inline padding
-     grows by the same 6px, so every row's text still starts under the name (the rows, below). */
-  @media (width > 720px) {
-    .notch__menu {
-      padding-inline: 12px;
-    }
+    clip-path: inset(
+      0 var(--notch-side) calc(100% * (1 - var(--notch-open)) - var(--notch-halo)) var(--notch-side)
+        round 0 0 var(--notch-r) var(--notch-r)
+    );
+    translate: 0 calc(-2 * var(--notch-tight));
+    visibility: hidden;
+    transition: visibility var(--ui);
   }
 
   /*
-   * ⚠️ THE EXIT KEEPS THE PANEL DRAWN ONLY WHILE IT IS CLOSING. On the plain list this
-   * transition also ran when a phone turned from landscape to portrait — the inline links
-   * became the hidden menu and the exit played for 120ms in the panel's shape (LA-06 in
-   * navbar.spec.ts caught it). `data-closing` is set by markMenuClosing
-   * (packages/shared/src/siteBar.ts) on `beforetoggle`, which fires for every way a popover
-   * closes and for no change of layout. Without script the menu closes at once.
+   * ⚠️ THE EXIT, IN EVERY ENGINE. The browser ends a popover the moment it closes, and only Chrome can
+   * hold it for an exit: Firefox has never animated `display`, and Safari 27 switched that off for
+   * popovers (WebKit bug 311648; MDN's data, read 24 Dec 2026). Measured that day in both engines, the
+   * menu vanished in one frame while the bar shrank alone. So the page draws it itself:
+   * `data-closing` is set by markMenuClosing (packages/shared/src/siteBar.ts) on `beforetoggle`, which
+   * fires for every way a popover closes, and while it is there the panel has a box. `visibility`
+   * takes it out of the Tab order and off the screen the moment the exit is over, or at once under
+   * reduced motion. A tap on a link still in sight works. Without script the menu closes at once.
    */
   .notch__menu[data-closing] {
-    transition:
-      opacity var(--instant) var(--ease),
-      scale var(--instant) var(--ease),
-      display var(--instant) allow-discrete,
-      overlay var(--instant) allow-discrete;
+    display: flex;
   }
 
   .notch__menu:popover-open {
     display: flex;
-    opacity: 1;
-    scale: 1;
-    transition-duration: var(--ui);
-  }
-
-  @starting-style {
-    .notch__menu:popover-open {
-      opacity: 0;
-      scale: 1 0.94;
-    }
+    visibility: visible;
+    transition: none;
   }
 
   /*
    * THE ROWS (visual audit VA-37 and VA-52, owner-approved 2026-10-01). Full-width, 52px, 15px
    * capitals, a hairline between rows, and ONE row style for all of them: the switch lost the
    * pill outline it showed in dark mode only (its icon sat 0px inside it) and says what it does
-   * in words. Every row's text starts where the name above it does — the panel's 18px inset,
-   * then 6 + 6, as the bar's own 18 + 12 (on a computer the bar's edge, then 12 + 6, as its 18)
-   * — so the menu reads as one column under the name.
+   * in words. Every row's text starts where the name above it does, so the menu reads as one column
+   * under the name, and keeps there while the shape grows: the rows move with its left edge, as the
+   * name does.
+   *
+   * EACH ROW LIGHTS UP AS THE LOWER EDGE PASSES IT (owner, 24 Dec 2026, D62), and goes out as it comes
+   * back: `--notch-row` is the row's own 0 to 1, an eighth of the way each. The last of the seven lands
+   * with the panel; until then it landed at 376ms, about 190ms after it.
    */
-  .notch__menu:popover-open .nav-link,
-  .notch__menu:popover-open .theme-toggle {
+  .notch .notch__menu > * {
+    --notch-row: clamp(0, var(--notch-open) * 8 - var(--notch-i, 0), 1);
+    --notch-line: 0;
+
+    position: relative;
     width: 100%;
+    height: auto;
     justify-content: flex-start;
     min-height: calc(var(--target-min) + 8px);
     padding-inline: 6px;
@@ -920,61 +966,107 @@
     border: 0;
     border-block-end: 1px solid color-mix(in srgb, currentColor 14%, transparent);
     border-radius: 0;
+    opacity: var(--notch-row);
+    transform: translate(
+      calc(
+        max(0px, 50% + var(--notch-pad-x) - 6px - var(--notch-rest) / 2) *
+        (1 - var(--notch-open)) +
+        var(--notch-pad) -
+        var(--notch-pad-x)
+      ),
+      calc(-8px * (1 - var(--notch-row)))
+    );
   }
 
-  .notch__menu:popover-open .nav-link--menu {
+  .notch .notch__menu > :last-child {
+    border-block-end: 0;
+  }
+
+  /* `sibling-index()` would count these, but Safari has it only since 26.2 (MDN, 24 Dec 2026). */
+  .notch__menu > :nth-child(2) {
+    --notch-i: 1;
+  }
+
+  .notch__menu > :nth-child(3) {
+    --notch-i: 2;
+  }
+
+  .notch__menu > :nth-child(4) {
+    --notch-i: 3;
+  }
+
+  .notch__menu > :nth-child(5) {
+    --notch-i: 4;
+  }
+
+  .notch__menu > :nth-child(6) {
+    --notch-i: 5;
+  }
+
+  .notch__menu > :nth-child(7) {
+    --notch-i: 6;
+  }
+
+  .notch__menu .nav-link--menu {
     display: inline-flex;
   }
 
-  .notch__menu:popover-open .theme-toggle {
-    height: auto;
+  .notch .notch__menu > .theme-toggle {
     color: var(--notch-muted);
   }
 
-  .notch__menu:popover-open .theme-toggle__face {
+  .notch__menu .theme-toggle__face {
     align-items: center;
     gap: 12px;
   }
 
-  .notch__menu:popover-open .theme-toggle__words {
+  .notch__menu .theme-toggle__words {
     display: inline;
     font-family: var(--font-mono);
     text-transform: uppercase;
     letter-spacing: var(--tracking-caps-snug);
   }
 
-  .notch__menu:popover-open > :last-child {
-    border-block-end: 0;
+  /*
+   * A ROW ANSWERS WITH A SPEED LINE (owner, 24 Dec 2026, from a live demo; D62): a short volt line runs
+   * in and the word makes room for it, for a pointer and for the keyboard; pressed, the line runs a
+   * little further and the word turns volt. The press used to shrink the whole row by 3%, hairline and
+   * all. The row itself never moves, so it cannot slide out from under the pointer. `--notch-line` is
+   * the line's length. A border, not a background: forced colours repaint a background as Canvas.
+   */
+  .notch__menu > *::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 6px;
+    inset-block-start: calc(50% - 1px);
+    inline-size: 16px;
+    border-block-start: 2px solid currentColor;
+    color: var(--volt);
+    scale: var(--notch-line) 1;
+    transform-origin: 0 50%;
+    transition: scale var(--ui) var(--ease);
   }
 
-  /* The rows arrive one after another, --stagger apart (VA-51). An animation, not a
-     transition, so a row's own hover and press transitions are untouched. */
-  .notch__menu:popover-open > * {
-    animation: notch-row-in var(--ui) var(--ease) both;
+  .notch__menu :is(.nav-link__label, .theme-toggle__face) {
+    translate: calc(26px * var(--notch-line)) 0;
+    transition: translate var(--ui) var(--ease);
   }
 
-  .notch__menu:popover-open > :nth-child(2) {
-    animation-delay: var(--stagger);
+  .notch .notch__menu > :focus-visible {
+    --notch-line: 1;
   }
 
-  .notch__menu:popover-open > :nth-child(3) {
-    animation-delay: calc(var(--stagger) * 2);
+  @media (hover: hover) and (pointer: fine) {
+    .notch .notch__menu > :hover {
+      --notch-line: 1;
+      color: var(--notch-text);
+    }
   }
 
-  .notch__menu:popover-open > :nth-child(4) {
-    animation-delay: calc(var(--stagger) * 3);
-  }
-
-  .notch__menu:popover-open > :nth-child(5) {
-    animation-delay: calc(var(--stagger) * 4);
-  }
-
-  .notch__menu:popover-open > :nth-child(6) {
-    animation-delay: calc(var(--stagger) * 5);
-  }
-
-  .notch__menu:popover-open > :nth-child(7) {
-    animation-delay: calc(var(--stagger) * 6);
+  .notch .notch__menu > :active {
+    --notch-line: 1.2;
+    color: var(--volt);
+    scale: none;
   }
 
   /*
@@ -1003,9 +1095,12 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .notch .theme-toggle:hover {
-    background: var(--notch-text);
-    color: var(--notch-bg);
+  /* In the menu the switch is a row like the others and answers as they do (above). */
+  @supports not selector(:popover-open) {
+    .notch .theme-toggle:hover {
+      background: var(--notch-text);
+      color: var(--notch-bg);
+    }
   }
 
   .notch .theme-toggle:hover svg {
@@ -1064,7 +1159,13 @@
     border: 1px solid CanvasText;
   }
 
-  .notch__menu:popover-open {
+  /* Shadows are not painted here, so the bar cannot fill the corners with one (above). */
+  .notch-shell:has(.notch__menu:popover-open) .notch {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .notch__menu {
     border: 1px solid CanvasText;
   }
 
@@ -1201,13 +1302,12 @@
 }
 
 /*
- * On a phone the garment pages' bar leaves while the visitor scrolls down ("the bar leaves",
- * above). The note follows it up by the bar's height, so it never floats under an empty gap, and
+ * On a phone the bar leaves while the visitor scrolls down ("the bar leaves", above). The note follows it up by the bar's height, so it never floats under an empty gap, and
  * comes back down with it. Same query, same duration and curve as the bar.
  */
 @media screen and (width < 720px) and (hover: none) {
   .language-note {
-    transition: translate var(--ui) var(--ease);
+    transition: translate var(--settle) var(--ease);
   }
 
   :root:has(.notch-shell[data-bar-hidden]) .language-note {

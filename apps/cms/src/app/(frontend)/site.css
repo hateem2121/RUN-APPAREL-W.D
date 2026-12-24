@@ -1036,8 +1036,8 @@ html {
 /*
  * The bar itself is packages/ui/src/notch.css, shared with the 3D viewer (owner decision
  * 2026-09-17, "Same menu bars everywhere"). What stays here is the SITE's business: the bar
- * is FIXED over this page (the viewer keeps it in the page flow), and it condenses as the
- * page scrolls, which the viewer must not copy — its bar is in flow, so a changing height
+ * is FIXED over this page (the viewer keeps it in the page flow), and it takes a smaller size once
+ * the page is scrolled, which the viewer must not copy — its bar is in flow, so a changing height
  * would move the 3D stage under the reader's thumb.
  */
 .notch-shell {
@@ -1047,27 +1047,18 @@ html {
 }
 
 /*
- * SCROLL RESPONSE — no scroll listener, no JavaScript.
+ * SCROLL RESPONSE: ONE SOFT STEP (owner, 24 Dec 2026, from a live demo; D62). Past the first few pixels
+ * of the page the bar settles once into its small size, 52px and 12px of padding, and at the top it
+ * grows back once: `--notch-small` 0 to 1 on --settle, and notch.css works the padding out from it.
+ * packages/shared/src/barAutoHide.ts sets the attribute.
  *
- * Chrome/Edge 115+, Safari 26+; Firefox 152 still has it behind a flag (measured
- * 2026-09-05, ~84% global). Firefox therefore keeps the resting notch, which is the
- * whole point of putting it behind @supports: the fallback is the design, not a
- * broken version of it. Gated on reduced-motion because it is decoration.
+ * Until then a scroll-driven animation tied the size to the first 160px of the page, so the bar changed
+ * by a hair with every turn of the wheel. Without script the bar keeps its resting size, which is the
+ * design too. Not under reduced motion: it is decoration. The garment pages' bar never does this.
  */
-@keyframes notch-condense {
-  to {
-    padding-block: 4px;
-    padding-inline: 12px;
-  }
-}
-
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .notch {
-      animation: notch-condense linear both;
-      animation-timeline: scroll(root block);
-      animation-range: 0 160px;
-    }
+@media (prefers-reduced-motion: no-preference) {
+  .notch-shell[data-bar-small] {
+    --notch-small: 1;
   }
 }
 
@@ -4301,9 +4292,9 @@ a.contact-block__value:active {
  * still 52px in this branch's first build, which stopped the cards at the bar's foot. So a stopped
  * card starts at the screen's top edge, and `--card-lead` (the bar's room) moves its pill, its
  * numbers and its darkened top down by exactly the bar, where they were; the photo fills the rest.
- * `--stage-top` is the bar's foot once it has condensed (`notch-condense`: 4px of padding, 52px
- * at one row), since the bar has always condensed by the time №04 is on screen. Where the bar never
- * condenses (no scroll timeline), it is the bar's own height.
+ * `--stage-top` is the foot of the bar at its small size (4px of padding, 52px at one row), since the
+ * page is always scrolled by the time №04 is on screen. Without script the bar never takes that size
+ * (SCROLL RESPONSE, above), so it is the bar's own height.
  *
  * `--card-lead` is 0 in the plain list (reduced motion), where no card stops under the bar.
  * `--stage-h` is the list's card height there: the screen under the bar. svh, the screen with the
@@ -4554,7 +4545,7 @@ a.contact-block__value:active {
   }
 }
 
-@supports not (animation-timeline: scroll()) {
+@media (scripting: none) {
   .order-stages {
     --stage-top: var(--notch-h);
   }

@@ -121,8 +121,12 @@ export function siteBarAriaSnapshot(state: SiteBarState, wordmark: string): stri
   ].join('\n')
 }
 
-/** How long the phone menu stays marked as closing: well past its exit (`--instant`, 120ms). */
-export const MENU_CLOSING_MS = 300
+/**
+ * How long the menu stays marked as closing: well past its exit (`--ui`, 220ms), which starts late when
+ * the page is busy drawing the next one. The panel hides itself when the exit ends (notch.css), so the
+ * time left over shows nothing.
+ */
+export const MENU_CLOSING_MS = 500
 
 type ToggleListener = (event: { readonly newState?: string }) => void
 
@@ -139,14 +143,13 @@ interface Timers {
 }
 
 /**
- * ⚠️ THE PHONE MENU'S EXIT IS ANIMATED ONLY WHILE IT IS CLOSING (visual audit VA-51). notch.css
- * keeps the panel on screen as it leaves by letting `display` and `overlay` ride its transition.
- * On the plain list that transition ALSO ran when a phone turned from landscape to portrait: the
- * inline links became the hidden menu, and the panel's exit played for 120ms in the phone's
- * shape (caught by apps/cms/e2e/navbar.spec.ts, LA-06, 2026-10-01). So it lives on
- * `.notch__menu[data-closing]`, and this sets that mark the moment the menu starts to close —
+ * ⚠️ THE PAGE DRAWS THE MENU'S EXIT ITSELF, WHILE THIS MARK IS ON. The browser takes a popover off the
+ * screen the moment it closes; `.notch__menu[data-closing]` (notch.css) gives the panel a box for as
+ * long as it takes to go back into the bar. The browser's own way to hold it (`display` in the
+ * transition list) works in Chrome alone (owner's job of 24 Dec 2026; notch.css has the measurement).
  * `beforetoggle` fires for every way a popover closes (its button, Escape, a tap outside,
- * hidePopover()) and never for a change of layout — and clears it once the exit is over.
+ * hidePopover()) and never for a change of layout: a phone turned from landscape to portrait once
+ * played the exit by itself (apps/cms/e2e/navbar.spec.ts, LA-06, 2026-10-01).
  * Without script the menu simply closes at once. Returns the clean-up for a React effect.
  */
 export function markMenuClosing(menu: ClosingMenu): () => void {

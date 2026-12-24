@@ -115,10 +115,10 @@
   --dye-min: 320ms;
   --dye-max: 640ms;
   --dye-short: 240ms;
-  /* The pause between rows that arrive one after another: the phone menu's rows (visual audit
-     VA-51, owner-approved 2026-10-01: "the links fading in 30-50 ms apart"). A 60ms stagger
-     token lived here from 2026-08-14 to 2026-09-07 with nothing reading it — three audits
-     reported it — and was deleted; it came back with its first reader (packages/ui/src/notch.css).
+  /* The pause between things that arrive one after another: the lines of a ticket's band, the picks of
+     a loading mark. A 60ms stagger token lived here from 2026-08-14 to 2026-09-07 with nothing reading
+     it — three audits reported it — and was deleted; it came back with the menu's rows (VA-51,
+     2026-10-01), which follow the menu's own edge since 24 Dec 2026 (D62, packages/ui/src/notch.css).
      Not for the page's entrance reveals, which stay one element at a time (D8). */
   --stagger: 40ms;
   --reveal-y: 24px;

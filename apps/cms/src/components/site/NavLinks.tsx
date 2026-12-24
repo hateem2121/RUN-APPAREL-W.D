@@ -7,6 +7,7 @@ import {
   SITE_MENU_ID,
   SITE_MENU_LINKS,
   SITE_NAV_LINKS,
+  watchBarOnScroll,
 } from '@run-apparel/shared'
 import { isRussianPath, RU_MENU_LINKS, RU_NAV_LINKS } from '../../lib/i18n/islandWords'
 import { IntentLink as Link } from './IntentLink'
@@ -70,6 +71,14 @@ export function NavLinks() {
     return closeMenuOnLeave(menu, button, document)
   }, [])
 
+  // On a phone the bar leaves while the visitor scrolls down and returns as they scroll up, and on
+  // every screen it takes its small size in one step (owner, 24 Dec 2026, D62). The script only sets
+  // two attributes on the header; notch.css and site.css do the rest.
+  useEffect(() => {
+    const shell = document.querySelector<HTMLElement>('.notch-shell')
+    return shell ? watchBarOnScroll(shell, window) : undefined
+  }, [])
+
   // The menu's exit is drawn only while it closes, never on a change of layout (VA-51).
   useEffect(() => {
     const menu = document.getElementById(SITE_MENU_ID)
@@ -82,6 +91,8 @@ export function NavLinks() {
     return menu ? holdPageWhileOpen(menu, document) : undefined
   }, [])
 
+  // Each word has a box of its own (`nav-link__label`), so it can make room for the speed line that
+  // answers a pointer or a press while the row stays still (notch.css, "a row answers").
   // Every link is in the menu, Contact LAST and drawn like the others (owner, 18 Dec 2026): the
   // bar's own links but Contact, then the menu-only ones (Guides, VA-37), then Contact.
   return (
@@ -96,7 +107,7 @@ export function NavLinks() {
           // and reads as "current item" with no context.
           aria-current={pathname === href ? 'page' : undefined}
         >
-          {label}
+          <span className="nav-link__label">{label}</span>
           <LinkPending />
         </Link>
       ))}
@@ -108,7 +119,7 @@ export function NavLinks() {
           href={href}
           aria-current={pathname === href ? 'page' : undefined}
         >
-          {label}
+          <span className="nav-link__label">{label}</span>
           <LinkPending />
         </Link>
       ))}
@@ -120,7 +131,7 @@ export function NavLinks() {
           // The path only: since #891 the href carries `#inquiry`, which a pathname never has.
           aria-current={pathname === href.split('#')[0] ? 'page' : undefined}
         >
-          {label}
+          <span className="nav-link__label">{label}</span>
           <LinkPending />
         </Link>
       ))}

@@ -312,14 +312,14 @@ describe('XS-02 — one menu bar on both surfaces, styled once', () => {
    *
    * ⚠️ APPEARANCE ONLY, NOT EVERY MENTION. Each surface legitimately keeps its own
    * POSITIONING (the site fixes the bar over the page; the viewer keeps it in the page flow
-   * so --header-h measures its stage), the site's scroll condense (an `animation`), its print
-   * block, and the footer's own `.footer-legal .nav-link` overrides. What must stay in one
+   * so --header-h measures its stage), the site's asking for the bar's small size
+   * (`--notch-small`, which notch.css alone turns into padding; D62), its print block, and the footer's own `.footer-legal .nav-link` overrides. What must stay in one
    * place is how the bar looks and lays out.
    */
   const NOTCH_CSS = join(REPO_ROOT, 'packages', 'ui', 'src', 'notch.css')
   const BAR = /(?:^|[\s,>+~(])\.notch(?:-shell|__[a-z-]+)?(?![\w-])/
   const LOOK =
-    /(?:^|;)\s*(?:display|flex(?:-[a-z]+)?|gap|row-gap|column-gap|(?:min-|max-)?(?:width|height)|padding(?:-[a-z]+)?|margin(?:-[a-z]+)?|border(?:-[a-z]+)?|background(?:-[a-z]+)?|color|font(?:-[a-z]+)?|letter-spacing|line-height|text-[a-z-]+|box-shadow|mask|scale|transition|outline(?:-[a-z]+)?|--notch-[a-z-]+)\s*:/
+    /(?:^|;)\s*(?:display|flex(?:-[a-z]+)?|gap|row-gap|column-gap|(?:min-|max-)?(?:width|height)|padding(?:-[a-z]+)?|margin(?:-[a-z]+)?|border(?:-[a-z]+)?|background(?:-[a-z]+)?|color|font(?:-[a-z]+)?|letter-spacing|line-height|text-[a-z-]+|box-shadow|mask|scale|transition|outline(?:-[a-z]+)?|--notch-(?!small\s*:)[a-z-]+)\s*:/
   const restyles = (source: string) =>
     [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
       .filter(([, selector = '', body = '']) => {
@@ -355,7 +355,10 @@ describe('XS-02 — one menu bar on both surfaces, styled once', () => {
     expect(restyles('.page .notch { color: red; }')).toEqual(['.page .notch'])
     expect(restyles('.nav-link { padding-inline: 2px; }')).toEqual(['.nav-link'])
     expect(restyles('.notch-shell { position: fixed; inset-block-start: 0; }')).toEqual([])
-    expect(restyles('.notch { animation: notch-condense linear both; }')).toEqual([])
+    expect(restyles('.notch-shell[data-bar-small] { --notch-small: 1; }')).toEqual([])
+    expect(restyles('.notch-shell { --notch-small: 1; --notch-pad-y: 2px; }')).toEqual([
+      '.notch-shell',
+    ])
     expect(restyles('.footer-legal .nav-link { padding-inline: 0; }')).toEqual([])
   })
 
