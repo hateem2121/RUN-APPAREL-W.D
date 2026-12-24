@@ -300,11 +300,12 @@ export default async function PrivacyPage() {
               details and the inquiry itself — so that we can reply, and so that we can fulfill your
               order if we go on to work together. An inquiry sent through this site can also include
               your job title, country, phone number, a subject, any files you attach, the page you
-              sent it from and, if you accepted the cookie question, the page you arrived on and the
-              website or campaign that sent you. Attached files are stored privately with
-              Cloudflare, never at a public address, and only our team can open them. If you book a
-              call through our booking page, what you enter there is collected by Apollo, a service
-              based in the United States, which passes it to us so that we can hold the call.
+              sent it from and, if you accepted the cookie question, the page you arrived on, the
+              page you were on before our contact page, and the website or campaign that sent you.
+              Attached files are stored privately with Cloudflare, never at a public address, and
+              only our team can open them. If you book a call through our booking page, what you
+              enter there is collected by Apollo, a service based in the United States, which passes
+              it to us so that we can hold the call.
             </p>
 
             {/*

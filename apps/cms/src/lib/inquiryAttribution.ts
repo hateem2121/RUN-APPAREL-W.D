@@ -355,6 +355,11 @@ export type AttributionWindowLike = {
   sessionStorage?: Pick<Storage, 'getItem' | 'setItem'>
   localStorage?: unknown
   navigator?: unknown
+  /** The Navigation API: this tab's own pages of ours, kept by the browser (MDN: Baseline 2026). */
+  navigation?: {
+    readonly currentEntry: { readonly index: number } | null
+    entries(): readonly { readonly url: string | null }[]
+  }
 }
 
 /** Has the visitor accepted the cookie question here? (Global Privacy Control with no Accept: no.) */
@@ -423,4 +428,31 @@ export function readEntryAttribution(
 export function captureEntryAttribution(win: AttributionWindowLike): EntryAttribution {
   if (!attributionAllowed(win)) return NO_ENTRY
   return toEntry(captureVisitSource(win as unknown as TrackerWindow)) ?? NO_ENTRY
+}
+
+/**
+ * The last of our pages this visitor was on before the contact page, or '' when there is none we can
+ * know: the inquiry's "Source", which named the form's own page until 24 Dec 2026.
+ *
+ * ⚠️ ONLY AFTER ACCEPT (owner, that day; the privacy page says so). Nothing is stored for it: the
+ * browser keeps the tab's own list of our pages, and in a new tab the referrer is the page that opened
+ * it. A browser without the list names nothing: there the referrer can be two pages back.
+ */
+export function pageBeforeContact(win: AttributionWindowLike): string {
+  const { navigation } = win
+  if (!navigation || !attributionAllowed(win)) return ''
+  const before = navigation.entries().slice(0, navigation.currentEntry?.index ?? 0)
+  for (const url of [win.document.referrer, ...before.map((entry) => entry.url)].reverse()) {
+    let page: URL
+    try {
+      page = new URL(url ?? '')
+    } catch {
+      continue
+    }
+    if (page.hostname !== win.location.hostname) continue
+    if (!/^(\/ru)?\/contact\/?$/.test(page.pathname)) {
+      return sanitizeAttributionPath(page.pathname, ATTRIBUTION_MAX_LENGTHS.sourcePage)
+    }
+  }
+  return ''
 }

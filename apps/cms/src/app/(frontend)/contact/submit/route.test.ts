@@ -1181,7 +1181,8 @@ describe('first-party inquiry attribution', () => {
       ...GOOD,
       acquisitionChannel: 'Tampered Channel',
       landingPage: '/custom-outerwear-manufacturer?utm_source=chatgpt.com',
-      sourcePage: '/contact',
+      // Not the fallback (`/contact`), so a server that ignored the field would fail here.
+      sourcePage: '/products/r-taz/coral',
       referrerDomain: 'https://www.chatgpt.com/c/1234',
       utmSource: 'chatgpt.com',
       utmMedium: 'ai',
@@ -1194,7 +1195,7 @@ describe('first-party inquiry attribution', () => {
     expect(rowsOf('inquiries')[0]?.[0].data).toMatchObject({
       acquisitionChannel: 'AI Search',
       landingPage: '/custom-outerwear-manufacturer',
-      sourcePage: '/contact',
+      sourcePage: '/products/r-taz/coral',
       referrerDomain: 'chatgpt.com',
       utmSource: 'chatgpt.com',
       utmMedium: 'ai',
@@ -1207,6 +1208,7 @@ describe('first-party inquiry attribution', () => {
     const teamMail = emailBody()
     expect(teamMail.text).toContain('Channel: AI Search')
     expect(teamMail.text).toContain('Landing: /custom-outerwear-manufacturer')
+    expect(teamMail.text).toContain('Source:  /products/r-taz/coral')
     expect(teamMail.text).toContain('UTM source: chatgpt.com')
     expect(teamMail.html).toContain('>Acquisition<')
     expect(teamMail.html).toContain('AI Search')

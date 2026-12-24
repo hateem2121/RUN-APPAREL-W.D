@@ -141,6 +141,17 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
     expect(body).toContain('We have switched off its advertising features.')
   })
 
+  // Owner's words, 24 Dec 2026; the English is pinned with the form's other details below. True only
+  // while `pageBeforeContact` waits for Accept.
+  test('in Russian too, an inquiry can carry the page before the contact page, after Accept', async ({
+    request,
+  }) => {
+    expect(await (await request.get('/ru/privacy')).text()).toContain(
+      'а если вы приняли вопрос о файлах cookie, — страницу, на которую вы пришли, страницу, с ' +
+        'которой вы перешли на страницу контактов, и сайт или рекламную кампанию, которые вас привели.',
+    )
+  })
+
   test('"Where it goes" says Meta receives the visit for ads after Accept, and nothing after Decline', async ({
     request,
   }) => {
@@ -305,9 +316,9 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
     expect(body).toContain(
       'An inquiry sent through this site can also include your job title, country, phone ' +
         'number, a subject, any files you attach, the page you sent it from and, if you ' +
-        'accepted the cookie question, the page you arrived on and the website or campaign ' +
-        'that sent you. Attached files are stored privately with Cloudflare, never at a ' +
-        'public address, and only our team can open them.',
+        'accepted the cookie question, the page you arrived on, the page you were on before our ' +
+        'contact page, and the website or campaign that sent you. Attached files are stored ' +
+        'privately with Cloudflare, never at a public address, and only our team can open them.',
     )
     expect(body).toContain(
       'Inquiry correspondence, including any files you attached, for as long as our business ' +
