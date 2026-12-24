@@ -183,25 +183,38 @@
           /* storage unavailable — system preference applies */
         }
       })()
-      // A release takes seconds to reach every Cloudflare location: this page can be the new one and
-      // its script's address answered by the old one, which left it without 3D for good (23 Dec
-      // 2026). Reload after 4, 8 and 16 s: three tries in a tab, then stop. staleChunkReload.ts is
-      // the same cure for the pieces loaded later, and says why a page being left must not reload.
+      // For seconds after a release a Cloudflare location can still be on the old version. It answers
+      // this page's script with the page's own HTML, to be kept for a year, and the garment had no 3D
+      // for good (23 Dec 2026). So when the script fails, ask for the page's files past the browser's
+      // cache until they are scripts, then reload. Three times in a tab at most, and not within 10 s
+      // of a tap or a page change: a reload would undo it, and an iPhone may not send beforeunload.
       ;(() => {
-        let leaving = false
-        for (const going of ['beforeunload', 'pagehide']) addEventListener(going, () => (leaving = true))
+        let moved = -1e4
+        for (const sign of ['click', 'beforeunload']) addEventListener(sign, () => (moved = performance.now()), true)
         addEventListener(
           'error',
           ({ target }) => {
             if (target.tagName !== 'SCRIPT' || !target.src.startsWith(`${location.origin}/assets/`)) return
-            try {
-              const tries = Number(sessionStorage.getItem('run:entry-reload'))
-              if (!(tries < 3) || !navigator.onLine) return
-              sessionStorage.setItem('run:entry-reload', tries + 1)
-              setTimeout(() => leaving || location.reload(), 4000 * 2 ** tries)
-              // Come back to with Back, the page is as it was left: no script, and its timer stood down.
-              addEventListener('pageshow', (event) => event.persisted && location.reload())
-            } catch {}
+            const files = [...document.querySelectorAll('script[src^="/assets/"], link[rel="modulepreload"]')]
+            const mend = async (wait) => {
+              try {
+                const tries = Number(sessionStorage.getItem('run:entry-reload'))
+                if (!(tries < 3)) return
+                const whole = await Promise.all(
+                  files.map(async (file) => {
+                    const answer = await fetch(file.src || file.href, { cache: 'reload' })
+                    await answer.blob()
+                    return answer.ok && answer.headers.get('content-type').includes('javascript')
+                  }),
+                )
+                if (whole.every(Boolean) && performance.now() - moved > 1e4) {
+                  sessionStorage.setItem('run:entry-reload', tries + 1)
+                  return location.reload()
+                }
+              } catch {}
+              setTimeout(mend, wait, wait * 2)
+            }
+            mend(4000)
           },
           true,
         )

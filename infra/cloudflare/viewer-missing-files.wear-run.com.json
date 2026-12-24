@@ -1,9 +1,0 @@
-{
-  "description": "garment pages: never keep the page's HTML sent in place of a missing script or style file",
-  "expression": "(http.host eq \"wear-run.com\" and starts_with(http.request.uri.path, \"/assets/\") and any(http.response.headers[\"content-type\"][*] contains \"text/html\"))",
-  "action": "rewrite",
-  "action_parameters": {
-    "headers": { "Cache-Control": { "operation": "set", "value": "no-store" } }
-  },
-  "enabled": true
-}

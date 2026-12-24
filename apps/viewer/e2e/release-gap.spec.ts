@@ -8,37 +8,27 @@ import { expect, type Page, test } from '@playwright/test'
  * (Cloudflare, "Version skew and static assets"). Three openings of the live site never got their
  * 3D while a release switched versions. The plant below is that exact answer.
  *
- * ⚠️ What this cannot show: a browser KEEPING the bad answer. The live site sent it with
- * `max-age=31536000, immutable`, and `context.route` turns the browser's cache off. The Cloudflare
- * rule in infra/cloudflare/viewer-missing-files.wear-run.com.json is the cure for that half, and
- * scripts/zone-security-probe.mjs asks the live site for it.
+ * ⚠️ What this cannot show: the browser KEEPING the bad answer, which the live site sent with
+ * `max-age=31536000, immutable`; `context.route` turns the browser's cache off. That half was
+ * measured by hand (docs/RUNBOOK.md, "A garment page opened while a deploy is spreading").
  */
 const ENTRY = /\/assets\/index-[^/]*\.js$/
 
 test.use({ serviceWorkers: 'block' })
 
-type Answer = 'bad' | 'good' | 'held'
+type Answer = 'html' | 'none' | 'good'
 
-/** `answers(n)` says what the nth request for the page's script gets. */
-async function open(page: Page, answers: (n: number) => Answer) {
-  const seen = { asked: 0, pages: 0 }
-  // Counted in the page, so "it failed" means the browser said so, not that an answer was sent.
-  await page.addInitScript(() => {
-    const w = window as unknown as { scriptErrors: number }
-    w.scriptErrors = 0
-    addEventListener(
-      'error',
-      (e) => e.target instanceof HTMLScriptElement && w.scriptErrors++,
-      true,
-    )
-  })
+/** `asTag` is the page's own `<script>`; `asked` is the page asking for the same file again. */
+async function open(page: Page, answers: { asTag: () => Answer; asked: () => Answer }) {
+  const seen = { pages: 0, asked: 0 }
   await page.context().route(ENTRY, async (route) => {
-    const answer = answers(++seen.asked)
+    const tag = route.request().resourceType() === 'script'
+    if (!tag) seen.asked++
+    const answer = tag ? answers.asTag() : answers.asked()
     if (answer === 'good') return route.continue()
-    if (answer === 'bad') {
-      const response = await route.fetch({ url: new URL('/', route.request().url()).href })
-      return route.fulfill({ response })
-    }
+    if (answer === 'none') return route.abort('internetdisconnected')
+    const response = await route.fetch({ url: new URL('/', route.request().url()).href })
+    return route.fulfill({ response })
   })
   page.on('framenavigated', (frame) => {
     if (frame === page.mainFrame()) seen.pages++
@@ -48,88 +38,97 @@ async function open(page: Page, answers: (n: number) => Answer) {
   return seen
 }
 
-/** This page's own script has failed, and it is the nth page. */
-async function failed(page: Page, seen: { pages: number }, nth: number) {
-  await expect
-    .poll(async () => {
-      const errors = await page
-        .evaluate(() => (window as unknown as { scriptErrors: number }).scriptErrors)
-        .catch(() => 0)
-      return { errors, pages: seen.pages }
-    })
-    .toEqual({ errors: 1, pages: nth })
+/**
+ * The page's clock, a second at a time until `done`. One big jump raced the page: it could pass before
+ * the last answer was read, so before the next ask was even waiting (WebKit and Chromium, 24 Dec 2026).
+ */
+const passTimeUntil = (page: Page, done: () => boolean | Promise<boolean>) =>
+  expect
+    .poll(
+      async () => {
+        if (await done()) return true
+        await page.clock.runFor(1_000)
+        return false
+      },
+      { intervals: [50], timeout: 20_000 },
+    )
+    .toBe(true)
+
+for (const [name, missing] of [
+  ['the release has not brought yet', 'html'],
+  ['a lost connection stopped', 'none'],
+] as const) {
+  test(`a script ${name}: the page stays, and reloads once when the script is there`, async ({
+    page,
+  }) => {
+    let there = false
+    const answer = () => (there ? 'good' : missing)
+    const seen = await open(page, { asTag: answer, asked: answer })
+    await passTimeUntil(page, () => seen.asked === 3)
+    expect(seen.pages, 'no reload while the script is missing').toBe(1)
+
+    there = true
+    await passTimeUntil(page, () => page.locator('.stage').isVisible())
+    expect(seen).toEqual({ pages: 2, asked: 4 })
+  })
 }
 
-test('a script the release has not brought yet costs two reloads, then the garment page is there', async ({
+test('a script that fails although its file is good stops after three reloads, never a loop', async ({
   page,
 }) => {
-  const seen = await open(page, (n) => (n <= 2 ? 'bad' : 'good'))
-  await failed(page, seen, 1)
-  await page.clock.runFor(4_000)
-  await failed(page, seen, 2)
-  await page.clock.runFor(8_000)
-
-  await expect(page.locator('.stage')).toBeVisible({ timeout: 20_000 })
-  expect(seen).toEqual({ asked: 3, pages: 3 })
-})
-
-test('a script that never comes stops after three reloads, never a loop', async ({ page }) => {
-  const seen = await open(page, () => 'bad')
-  for (const [i, wait] of [4_000, 8_000, 16_000].entries()) {
-    await failed(page, seen, i + 1)
-    await page.clock.runFor(wait)
-  }
-  await failed(page, seen, 4)
+  const seen = await open(page, { asTag: () => 'html', asked: () => 'good' })
+  await expect.poll(() => seen).toEqual({ pages: 4, asked: 3 })
   await page.clock.runFor(120_000)
   // Real time for a fifth page to arrive if the limit were missing.
   await page.waitForTimeout(2_000)
-  expect(seen).toEqual({ asked: 4, pages: 4 })
-  await expect(page.locator('.preloader')).toBeVisible()
+  expect(seen).toEqual({ pages: 4, asked: 3 })
 })
 
-for (const [name, answer] of [
-  ['after its script failed', 'bad'],
-  ['while its script is still coming', 'held'],
-] as const) {
-  test(`a visitor who leaves the page ${name} is not pulled back`, async ({ page }) => {
-    let arrive!: () => void
-    const arrived = new Promise<void>((resolve) => {
-      arrive = resolve
-    })
-    let asked = false
-    await page.context().route('**/next-page', async (route) => {
-      asked = true
-      await arrived
-      await route.fulfill({ contentType: 'text/html', body: '<h1>next page</h1>' })
-    })
-    const seen = await open(page, () => answer)
-    if (answer === 'bad') await failed(page, seen, 1)
-    else await expect.poll(() => seen.asked).toBe(1)
-
-    await page.evaluate(() => {
-      setTimeout(() => location.assign('/next-page'), 0)
-    })
-    await expect.poll(() => asked).toBe(true)
-    // Real time, past the first reload's 4 s: Chromium runs no clock command while a page change waits.
-    await page.waitForTimeout(5_000)
-    arrive()
-
-    await expect(page.locator('h1')).toHaveText('next page')
-    expect(seen.pages, 'the garment page, then the next page').toBe(2)
+test('a visitor who taps a link is not pulled back, even where beforeunload is never sent', async ({
+  page,
+}) => {
+  // An iPhone may send none (src/lib/sentry.ts), so the tap alone has to be enough.
+  await page.addInitScript(() => {
+    addEventListener('beforeunload', (event) => event.stopImmediatePropagation(), true)
   })
-}
+  let arrive!: () => void
+  const arrived = new Promise<void>((resolve) => {
+    arrive = resolve
+  })
+  let asked = false
+  await page.context().route('**/next-page', async (route) => {
+    asked = true
+    await arrived
+    await route.fulfill({ contentType: 'text/html', body: '<h1>next page</h1>' })
+  })
+  let there = false
+  const seen = await open(page, { asTag: () => 'html', asked: () => (there ? 'good' : 'html') })
+  await expect.poll(() => seen.asked).toBe(1)
 
-/**
- * Playwright switches the browser's back/forward cache off, so the two events of a real return are
- * sent by hand, as staleChunkReload.test.ts does. The clock never moves: only the return can reload.
- */
-test('a visitor who comes back to the broken page with Back gets it whole', async ({ page }) => {
-  const seen = await open(page, (n) => (n === 1 ? 'bad' : 'good'))
-  await failed(page, seen, 1)
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500)
   await page.evaluate(() => {
-    dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
-    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    const link = document.createElement('a')
+    link.href = '/next-page'
+    document.body.append(link)
+    link.click()
   })
-  await expect.poll(() => seen).toEqual({ asked: 2, pages: 2 })
+  await expect.poll(() => asked).toBe(true)
+  there = true
+  // Real time, past the next ask at 4 s: Chromium runs no clock command while a page change waits.
+  await page.waitForTimeout(5_000)
+  arrive()
+
+  await expect(page.locator('h1')).toHaveText('next page')
+  expect(seen.pages, 'the garment page, then the next page').toBe(2)
+})
+
+test('a tap that leaves nowhere, like Email, only puts the reload off', async ({ page }) => {
+  let there = false
+  const answer = () => (there ? 'good' : 'html')
+  const seen = await open(page, { asTag: answer, asked: answer })
+  await expect.poll(() => seen.asked).toBe(1)
+  await page.evaluate(() => document.body.click())
+  there = true
+  // The second ask, 4 s on, finds the script but is within 10 s of the tap; the third is not.
+  await passTimeUntil(page, () => page.locator('.stage').isVisible())
+  expect(seen).toEqual({ pages: 2, asked: 3 })
 })
