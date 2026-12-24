@@ -143,4 +143,34 @@ test.describe('the woven tap waits before it weaves', () => {
     await expect.poll(async () => (await read(page)).rested, { timeout: 8_000 }).not.toBe(null)
     expect((await read(page)).rested as number).toBeGreaterThanOrEqual(400 + 1000 + 5000 - 20)
   })
+
+  test('a page that arrives while the threads are being laid is in the clear within 0.4 s', async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const w = window as unknown as { __arrived?: number; __clear?: number }
+      const look = () => {
+        if (location.pathname === '/') {
+          w.__arrived ??= performance.now()
+          const laid = [...document.querySelectorAll('.nav-weave[data-weave] i')].some(
+            (pick) => pick.getBoundingClientRect().width > innerWidth * 0.02,
+          )
+          if (laid) w.__clear = undefined
+          else w.__clear ??= performance.now()
+        }
+        requestAnimationFrame(look)
+      }
+      look()
+    })
+    await tapAfter(page, 480)
+    await page.waitForURL((url) => url.pathname === '/')
+    await page.waitForTimeout(1_500)
+    const seen = await read(page)
+    const covered = await page.evaluate(() => {
+      const w = window as unknown as { __arrived: number; __clear: number }
+      return w.__clear - w.__arrived
+    })
+    expect(seen.wove, 'the threads never started, so this proves nothing').not.toBe(null)
+    expect(covered).toBeLessThan(400)
+  })
 })

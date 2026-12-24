@@ -270,7 +270,8 @@ Owner reviews + publishes (publishGating.ts unchanged)
 - `packages/shared/src/modelTextureSafety.ts` — checks finished GLB image headers:
   embedded PNG/JPEG/WebP only, at most 4096 pixels on either edge, with a combined
   raster texture estimate no greater than 256 MiB. Both processing and new/replacement
-  Media uploads enforce it; it is not a measured phone-memory guarantee.
+  Media uploads enforce it; it is not a measured phone-memory guarantee. Five files are
+  allowed over it by exact size, the soccer balls of 24 Dec 2026 (`REVIEWED_OVER_BUDGET`).
 - `tools/asset-pipeline/src/simplify-textured.ts` — texture-aware decimation.
 - `apps/shrink/` — the shrink Worker (`src/index.ts`), the Container
   (`container/server.ts` + `Dockerfile`), and its `wrangler.jsonc`.

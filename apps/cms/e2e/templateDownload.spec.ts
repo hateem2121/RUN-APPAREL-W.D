@@ -487,6 +487,50 @@ test.describe('the tech pack template request', () => {
     await page.unroute(`**${GUIDE}/download`)
   })
 
+  /*
+   * "Sending…" had no limit (24 Dec 2026). The limit is the browser's own `AbortSignal.timeout`, which a
+   * page clock cannot move and Safari before 16 does not have: the first test ends it early, the
+   * second takes it away and the request must still go out.
+   */
+  test('a request nobody answers ends, and gives the button back', async ({ page }) => {
+    await page.addInitScript(() => {
+      AbortSignal.timeout = (ms) => {
+        ;(window as unknown as { __limit: number }).__limit = ms
+        const early = new AbortController()
+        setTimeout(() => early.abort(), 300)
+        return early.signal
+      }
+    })
+    await page.goto(GUIDE)
+    await formScriptHasRun(page)
+    await fillForm(page)
+    await page.route(`**${GUIDE}/download`, () => {})
+    await pressAtRest(page.getByRole('button', { name: 'Request the template' }))
+    await expect(page.locator('.template-download__status .form-notice--bad')).toBeVisible()
+    await expect(page.locator('#template-download button[type="submit"]')).toHaveText(
+      'Request the template',
+    )
+    const limit = await page.evaluate(() => (window as unknown as { __limit: number }).__limit)
+    expect(limit).toBe(30_000)
+  })
+
+  test('an iPhone without AbortSignal.timeout can still ask for the template', async ({ page }) => {
+    await page.addInitScript(() => {
+      ;(AbortSignal as unknown as { timeout?: unknown }).timeout = undefined
+    })
+    await page.goto(GUIDE)
+    await formScriptHasRun(page)
+    await fillForm(page)
+    let posted = 0
+    await page.route(`**${GUIDE}/download`, async (route) => {
+      posted += 1
+      await route.fulfill({ json: { to: `${GUIDE}?sent=1` } })
+    })
+    await pressAtRest(page.getByRole('button', { name: 'Request the template' }))
+    await expect(page.locator('.template-download__confirmation')).toBeVisible()
+    expect(posted).toBe(1)
+  })
+
   test('the line beside the button links to the privacy page’s own section', async ({ page }) => {
     await page.goto(GUIDE)
     const link = page.getByRole('link', { name: 'Privacy notice.' })

@@ -94,12 +94,6 @@
   }
 }
 
-@keyframes live-garment-spin {
-  to {
-    rotate: 360deg;
-  }
-}
-
 @keyframes live-garment-hint-in {
   from {
     opacity: 0;

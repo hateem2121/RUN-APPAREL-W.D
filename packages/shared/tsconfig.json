@@ -14,5 +14,8 @@
     // generic link-preview card, a present-but-empty one does not.
     "exactOptionalPropertyTypes": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // Browser-only code, checked with the DOM's types by tsconfig.browser.json. Never import it from
+  // src/index.ts: the Workers compile that file, and their types clash with the DOM's.
+  "exclude": ["src/browser"]
 }

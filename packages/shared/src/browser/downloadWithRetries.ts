@@ -3,7 +3,13 @@ import {
   ModelFetchError,
   type FetchProgress,
   fetchWithProgress,
-} from './fetchWithProgress'
+} from './fetchWithProgress.ts'
+
+/*
+ * The 3D file's download for both sites: garment pages (Stage.tsx) and the website's live garments
+ * (LiveGarment.tsx) since 24 Dec 2026, which until then could say neither how much was left nor stop.
+ */
+export { DownloadStalledError, fetchFailureReason } from './fetchWithProgress.ts'
 
 /**
  * No new bytes for this long means the download has stopped — issue #41.

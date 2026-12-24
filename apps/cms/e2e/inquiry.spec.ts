@@ -791,6 +791,42 @@ test.describe('the inquiry form', () => {
     await expect(form.locator('[name="message"]')).toHaveValue('400 training tops.')
   })
 
+  /*
+   * No files, no talk of files (24 Dec 2026): the page said "Your files reached us" to a buyer who had
+   * attached none. And silence ends: with no limit, "Sending…" stayed for as long as the browser kept
+   * a dead connection.
+   */
+  test('without files, a dropped send never speaks of files', async ({ page }) => {
+    await page.goto('/contact')
+    await fillRequired(page)
+    const form = page.locator('.inquiry-form')
+    await page.route('**/contact/submit', (route) => route.abort('connectionreset'))
+    await form.getByRole('button', { name: /^send inquiry$/i }).click()
+    const box = form.locator('.form-progress')
+    await expect(box).toHaveClass(/form-notice--bad/)
+    await expect(box).toContainText(/nothing was sent|before sending again/)
+    await expect(box).not.toContainText(/files/i)
+  })
+
+  test('a send that is never answered says so after 30 s and gives the button back', async ({
+    page,
+  }) => {
+    await page.clock.install()
+    await page.goto('/contact')
+    await fillRequired(page)
+    const form = page.locator('.inquiry-form')
+    await page.route('**/contact/submit', () => {})
+    const send = form.getByRole('button', { name: /^send inquiry$/i })
+    await send.click()
+    await expect(form.locator('button[type="submit"]')).toHaveText('Sending…')
+    await page.clock.runFor(31_000)
+    await expect(form.locator('.form-progress')).toContainText(
+      /nothing was sent|before sending again/,
+    )
+    await expect(send).toHaveText('Send inquiry')
+    await expect(form.locator('[name="message"]')).toHaveValue('400 training tops.')
+  })
+
   /**
    * A tripped honeypot is answered with the SAME thank-you a person sees. Telling a bot it
    * was detected is how the next version of it learns to skip the field.

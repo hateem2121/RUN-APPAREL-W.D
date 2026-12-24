@@ -295,7 +295,14 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 20 Dec 2026: consolidated split phone code + number into one international #inquiry-phone input
   // with international format guidance in PHONE_FIELD_NOTE / PHONE_FIELD_NOTE_RU.
   // 23 Dec 2026: the Russian page's garment search got Russian words (data, nothing shown): date kept.
-  '/contact': page(STITCH_TEN, '0384fa48d366', RU_STITCH_TEN, '5f61c1650500'),
+  // 25 Dec 2026: the form's two "it did not go through" messages no longer speak of files to a buyer who
+  // sent none (owner, D67); the times `date` printed after each edit.
+  '/contact': page(
+    '2026-12-25T00:50:17+05:00',
+    'f2f5715b4809',
+    '2026-12-25T00:50:53+05:00',
+    'dad625076b8c',
+  ),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,
   // 2026-12-12T12:40:45+05:00), "a Google tool" at Stitch Loop's first mention, Cloudflare's request

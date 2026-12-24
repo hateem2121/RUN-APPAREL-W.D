@@ -21,6 +21,7 @@ import {
   stepFieldOfView,
   subscribeMotion,
 } from '@run-apparel/shared'
+import { downloadWithRetries } from '@run-apparel/shared/download'
 import { createElement, useCallback, useEffect, useRef, useState } from 'react'
 import {
   autoLoadAllowed,
@@ -29,6 +30,7 @@ import {
   mergeZoomBounds,
   type ZoomBounds,
 } from '../../lib/liveGarment'
+import { uploadPercent } from '../../lib/inquiryForm'
 import type { LiveModel } from '../../lib/projectPublic'
 import { compileFirst, pauseRendering } from '../../lib/render/firstFrame'
 import { LIVE_RENDER } from '../../lib/render/liveRender'
@@ -141,6 +143,9 @@ const CLICK_SLOP_PX = 6
 
 /** The longest the first frame waits for its shaders to compile in parallel (lib/render/firstFrame.ts). */
 const COMPILE_HOLD_MS = 3000
+
+/** The longest a downloaded model may take to appear, as on the garment pages (`DECODE_TIMEOUT_MS`). */
+const DECODE_LIMIT_MS = 15_000
 
 /** Settles once `element` is on screen at all. */
 function onScreen(element: Element): Promise<void> {
@@ -384,23 +389,62 @@ export function LiveGarment({
    * against a copy of production; `e2e/liveGarment.spec.ts` now loads a real compressed model.
    */
   /*
-   * ⚠️ A RETRY NEEDS A NEW ADDRESS. model-viewer keeps a failed load in its model cache for good
-   * (CachingGLTFLoader.preload catches the error and stores an empty model under the URL, 4.4.0),
-   * so asking for the same `src` again fails at once and Try again could never work. Each retry
-   * asks for `?retry=N`, a new cache entry; a first visit keeps the plain, CDN-cached address.
+   * ⚠️ COUNTED, AND NEVER WITHOUT AN END (24 Dec 2026). model-viewer fetched the file itself, so the
+   * page could only say "Loading 3D…": 8 s on a phone on a fast line, about 28 s on Slow 4G for a
+   * middling garment, and for ever when the bytes stopped. It is the garment pages' own download now
+   * (`downloadWithRetries`): real percent, three tries, then "Try again". It starts beside the
+   * library, not after it. A `blob:` address is new each time, so model-viewer never answers a retry
+   * from the failure it keeps for an address (CachingGLTFLoader.preload, 4.4.0).
    */
-  const [retries, setRetries] = useState(0)
-  const retry = useCallback(() => setRetries((n) => n + 1), [])
-  const modelSrc =
-    retries === 0 ? model.url : `${model.url}${model.url.includes('?') ? '&' : '?'}retry=${retries}`
+  const [percent, setPercent] = useState<number | null>(null)
+  const [src, setSrc] = useState<string>()
+  const run = useRef<AbortController | null>(null)
+  const decodeLimit = useRef(0)
 
   const start = useCallback(() => {
+    run.current?.abort()
+    const controller = new AbortController()
+    run.current = controller
+    const { signal } = controller
+    setPercent(null)
     setPhase('preparing')
-    loadLibrary().then(
-      () => setPhase('loading'),
-      () => setPhase('failed'),
+    const file = downloadWithRetries(model.url, {
+      signal,
+      progressIntervalMs: 250,
+      onAttempt: () => setPercent(null),
+      onProgress: ({ loaded, total }) => setPercent(total ? uploadPercent(loaded, total) : null),
+    })
+    Promise.all([file, loadLibrary()]).then(
+      ([blob]) => {
+        if (signal.aborted) return
+        setSrc(URL.createObjectURL(blob))
+        setPhase('loading')
+      },
+      () => {
+        if (signal.aborted) return
+        controller.abort()
+        setPhase('failed')
+      },
     )
-  }, [])
+  }, [model.url])
+
+  useEffect(() => () => run.current?.abort(), [])
+  useEffect(() => {
+    if (!src) return
+    return () => URL.revokeObjectURL(src)
+  }, [src])
+
+  // A model that never appears ends in "Try again". Hidden tabs draw nothing, so they do not count.
+  useEffect(() => {
+    if (phase !== 'loading') return
+    let left = DECODE_LIMIT_MS
+    decodeLimit.current = window.setInterval(() => {
+      if (document.visibilityState === 'hidden') return
+      left -= 1000
+      if (left <= 0) setPhase('failed')
+    }, 1000)
+    return () => window.clearInterval(decodeLimit.current)
+  }, [phase])
 
   // The pressed button leaves the page, and the keyboard's place with it, so the frame takes it:
   // the next Tab goes into the garment (Stitch, 23 Dec 2026: focus fell back to the page's top).
@@ -514,6 +558,7 @@ export function LiveGarment({
       // model-viewer's paused draw loop, from `before-render` until the first frame may be drawn.
       let resume: (() => void) | null = null
       const onLoad = () => {
+        window.clearInterval(decodeLimit.current)
         const name = chosen.current
         if (name && mv.availableVariants?.includes(name)) {
           mv.variantName = name
@@ -658,7 +703,7 @@ export function LiveGarment({
             {
               ref: attach,
               className: 'live-garment__model',
-              src: modelSrc,
+              src,
               alt: ru ? RU_PROOF_WORDS.modelAlt(label) : `${label}, a 3D model you can turn`,
               'camera-controls': '',
               'camera-orbit': model.camera.orbit,
@@ -840,8 +885,24 @@ export function LiveGarment({
       <div role="status">
         {phase === 'preparing' || phase === 'loading' ? (
           <div className="live-garment__status">
-            <span className="live-garment__spinner" aria-hidden="true" />
-            <span>{ru ? RU_PROOF_WORDS.loading3d : 'Loading 3D…'}</span>
+            <span>
+              {phase === 'preparing'
+                ? ru
+                  ? RU_PROOF_WORDS.loading3d
+                  : 'Loading 3D…'
+                : ru
+                  ? RU_PROOF_WORDS.preparing3d
+                  : 'Preparing 3D…'}
+            </span>
+            {/* For the eye: a screen reader would be read every step of it. */}
+            {phase === 'preparing' && percent !== null ? (
+              <span className="live-garment__percent" aria-hidden="true">{`${percent}%`}</span>
+            ) : null}
+            <span
+              className="live-garment__bar"
+              aria-hidden="true"
+              style={{ scale: `${phase === 'preparing' ? (percent ?? 0) / 100 : 1} 1` }}
+            />
           </div>
         ) : null}
         {phase === 'failed' ? (
@@ -850,10 +911,7 @@ export function LiveGarment({
             <button
               type="button"
               className="btn btn--ghost live-garment__retry"
-              onClick={() => {
-                retry()
-                startFromButton()
-              }}
+              onClick={startFromButton}
             >
               {ru ? RU_PROOF_WORDS.tryAgain : 'Try again'}
             </button>

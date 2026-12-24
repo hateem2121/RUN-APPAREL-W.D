@@ -35,6 +35,7 @@ export const RU_PROOF_WORDS = {
   dragToTurn: 'Потяните, чтобы повернуть',
   turnIn3d: 'Повернуть в 3D',
   loading3d: 'Загружаем 3D…',
+  preparing3d: 'Готовим 3D…',
   loadFailed: 'Не удалось загрузить 3D.',
   tryAgain: 'Попробовать снова',
   modelAlt: (label: string) => `${label}: 3D-модель, которую можно повернуть`,

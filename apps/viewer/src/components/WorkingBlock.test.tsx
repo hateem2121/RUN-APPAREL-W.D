@@ -47,6 +47,25 @@ function draw(props: Partial<Parameters<typeof WorkingBlock>[0]> = {}) {
 
 const block = () => host.querySelector('.working') as HTMLElement
 
+describe('a quick load never flashes the block (24 Dec 2026)', () => {
+  it('is out of sight for its first second, keeping its place, then shows', () => {
+    draw()
+    act(() => {
+      vi.advanceTimersByTime(990)
+    })
+    expect(block().style.visibility).toBe('hidden')
+    act(() => {
+      vi.advanceTimersByTime(20)
+    })
+    expect(block().style.visibility).toBe('')
+  })
+
+  it('shows at once when the garment is tapped', () => {
+    draw({ tapCue: true })
+    expect(block().style.visibility).toBe('')
+  })
+})
+
 describe('the woven mark rests after five seconds (C1)', () => {
   it('weaves from one second and is still weaving just before five seconds more', () => {
     draw()

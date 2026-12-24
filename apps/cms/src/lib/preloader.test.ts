@@ -31,6 +31,8 @@ type Visit = {
   navigation?: string | null
   referrer?: string
   host?: string
+  /** Bytes the stylesheet took from the network: 0 is the browser's own copy, from an earlier visit. */
+  stylesheetBytes?: number
 }
 
 function run(visit: Visit): {
@@ -69,8 +71,17 @@ function run(visit: Visit): {
           : false,
     }),
     performance: {
-      getEntriesByType: () =>
-        visit.navigation === null ? [] : [{ type: visit.navigation ?? 'navigate' }],
+      getEntriesByType: (type: string) => {
+        if (type === 'resource')
+          return [
+            {
+              name: 'https://wear-run.com/_next/static/chunks/site.css',
+              transferSize: visit.stylesheetBytes ?? 21_000,
+              decodedBodySize: 120_000,
+            },
+          ]
+        return visit.navigation === null ? [] : [{ type: visit.navigation ?? 'navigate' }]
+      },
     },
     location: { host: visit.host ?? 'wear-run.com' },
     URL,
@@ -86,6 +97,12 @@ describe('the /about preloader decides before the first paint', () => {
     expect(run({ referrer: 'https://www.google.com/' }).shown).toBe(true)
     expect(run({ referrer: 'https://www.linkedin.com/feed/' }).shown).toBe(true)
     expect(run({ referrer: '' }).shown).toBe(true)
+  })
+
+  // Owner, 25 Dec 2026: "Skip it for returners". Their page is ready at 0.1 s; the curtain hid it.
+  it('stays hidden for somebody whose browser already holds the site from an earlier visit', () => {
+    expect(run({ stylesheetBytes: 0 }).shown).toBe(false)
+    expect(run({ stylesheetBytes: 21_000 }).shown).toBe(true)
   })
 
   it('stays hidden when coming from another page of the site', () => {

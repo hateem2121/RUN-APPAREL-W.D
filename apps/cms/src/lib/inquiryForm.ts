@@ -286,17 +286,20 @@ export function uploadPercent(loaded: number, total: number): number {
 export function announcedQuarter(percent: number): number {
   return Math.floor(percent / 25) * 25
 }
+/** The longest a send waits with nothing moving, uploading or answering, before the page says so. */
+export const SEND_SILENCE_MS = 30_000
+
 /** U2, once every byte has arrived and the server is storing them. */
 export const UPLOAD_FINISHING = 'Files received. Finishing…'
 /** U3, the connection dropped before the upload finished: the server cannot have stored it. */
 export const UPLOAD_DROPPED =
-  'The connection dropped before your files arrived, so nothing was sent. Check your connection and press Send again.'
+  'The connection stopped before everything arrived, so nothing was sent. Check your connection and press Send again.'
 /**
  * U4, the upload finished but no answer came back: it may well be stored, so do not invite a
  * second copy.
  */
 export const UPLOAD_UNCONFIRMED =
-  'Your files reached us, but the connection dropped before we could confirm. Email us to check before sending again.'
+  'Everything reached us, but no confirmation came back. Email us to check before sending again.'
 /**
  * W8, the heading of the confirmation that replaces the form: "Got it." with a tick that draws
  * itself, as the owner tried it in the report's D7 v2 (3 Oct; it was "Inquiry received.").

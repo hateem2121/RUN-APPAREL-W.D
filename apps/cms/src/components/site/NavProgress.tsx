@@ -10,6 +10,7 @@ import {
   NAV_PROGRESS_DELAY_MS,
   NAV_PROGRESS_GIVE_UP_MS,
   satinOrder,
+  WEAVE_LIFT_MS,
   weavePicks,
   weaveSpread,
 } from '../../lib/navProgress'
@@ -60,7 +61,6 @@ export function NavProgress({ lang = 'en' }: { lang?: 'en' | 'ru' } = {}) {
           pick.style.top = `${(k * 100) / picks}%`
           pick.style.height = `calc(${100 / picks}% + 2px)`
           pick.style.setProperty('--lay', `${Math.round((rank[k] ?? 0) * gap)}ms`)
-          pick.style.setProperty('--lift', `${Math.round(k * gap)}ms`)
           return pick
         }),
       )
@@ -90,14 +90,11 @@ export function NavProgress({ lang = 'en' }: { lang?: 'en' | 'ru' } = {}) {
     const liftWeave = () => {
       const el = weave.current
       if (!el?.dataset.weave) return
-      const { total } = weaveSpread(el.querySelector('.nav-weave__picks')?.children.length ?? 1)
-      ending = window.setTimeout(
-        () => {
-          el.dataset.weave = 'lift'
-          ending = window.setTimeout(() => el.removeAttribute('data-weave'), total + 20)
-        },
-        Math.max(0, laidAt - performance.now()),
-      )
+      // ⚠️ THE PAGE IS HERE, SO EVERY THREAD LETS GO AT ONCE (24 Dec 2026). They left one after another,
+      // and only once all were laid: live, 0.47 s over a page that had arrived, 0.76 s at worst.
+      // Threads still being laid go back the way they came; laid ones pass on through.
+      el.dataset.weave = performance.now() < laidAt ? 'back' : 'lift'
+      ending = window.setTimeout(() => el.removeAttribute('data-weave'), WEAVE_LIFT_MS + 20)
     }
     const finish = () => {
       clear()

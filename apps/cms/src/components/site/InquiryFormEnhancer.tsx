@@ -16,6 +16,7 @@ import {
   inquiryNotice,
   linkedSubjectId,
   PROGRESS_HEADER,
+  SEND_SILENCE_MS,
   SENDING_LABEL,
   SUBJECT_IDS,
   subjectFromHash,
@@ -570,15 +571,24 @@ export function InquiryFormEnhancer({
       if (hasFiles) show(0, bytes)
 
       const xhr = new XMLHttpRequest()
+      // Silence has an end (24 Dec 2026): with no limit a dead connection left "Sending…" for good.
+      let silence = 0
+      const heard = () => {
+        window.clearTimeout(silence)
+        silence = window.setTimeout(() => xhr.abort(), SEND_SILENCE_MS)
+      }
+      xhr.addEventListener('loadend', () => window.clearTimeout(silence))
       xhr.open('POST', form.action)
       xhr.setRequestHeader(PROGRESS_HEADER, '1')
       xhr.responseType = 'json'
       if (hasFiles) {
-        xhr.upload.addEventListener('progress', (event) =>
-          show(event.loaded, event.lengthComputable ? event.total : bytes),
-        )
+        xhr.upload.addEventListener('progress', (event) => {
+          heard()
+          show(event.loaded, event.lengthComputable ? event.total : bytes)
+        })
       }
       xhr.upload.addEventListener('load', () => {
+        heard()
         arrived = true
         if (!hasFiles) return
         bar.value = 100
@@ -648,6 +658,7 @@ export function InquiryFormEnhancer({
       xhr.addEventListener('error', fail)
       xhr.addEventListener('abort', fail)
       xhr.addEventListener('timeout', fail)
+      heard()
       xhr.send(new FormData(form))
     }
 
