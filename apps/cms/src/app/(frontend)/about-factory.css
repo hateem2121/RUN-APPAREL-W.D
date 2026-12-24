@@ -85,8 +85,9 @@
   margin-block-start: 16px;
 }
 
+/* What the words and the first button leave of the first screen, on an iPhone's 664px of Safari too. */
 .about-hero__photo .about-photo {
-  height: clamp(300px, 44svh, 420px);
+  height: clamp(220px, 100svh - 430px, 420px);
 }
 
 @media (width >= 900px) {
@@ -340,6 +341,15 @@
   margin-block-start: 24px;
   padding-block-start: 24px;
   border-block-start: 1px solid var(--line);
+}
+
+/* Across the page one line was 87 characters, past the 75 a reader follows (FA-C-52); two columns keep
+   the row full and the lines short. */
+@media (width >= 900px) {
+  .about-run {
+    columns: 2;
+    column-gap: 64px;
+  }
 }
 
 .about-balls {
@@ -658,6 +668,10 @@
 
   .about-cert__marks {
     display: none;
+  }
+
+  .about-cert li {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

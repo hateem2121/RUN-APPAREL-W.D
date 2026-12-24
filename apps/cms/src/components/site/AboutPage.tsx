@@ -47,8 +47,8 @@ import { trustLinksFor } from '../../lib/trustLinks'
  */
 const HERO_SIZES = {
   heroWide:
-    '(min-width: 900px) max(100vw, min(250vh - 825px, 1900px)), max(100vw, min(110vh, 1050px))',
-  heroTall: 'max(100vw, min(44vh, 420px))',
+    '(min-width: 900px) max(100vw, min(250vh - 825px, 1900px)), max(100vw, min(250vh - 1075px, 1050px))',
+  heroTall: 'max(100vw, min(100vh - 430px, 420px))',
 } as const satisfies Record<HeroShape, string>
 
 const FLOOR_SIZES: Readonly<Record<string, string>> = {

@@ -89,8 +89,11 @@ test.describe('the factory page', () => {
  * read the page as it stands: what is on the first screen, what is beside what, and what stays away.
  */
 test.describe('the /about page, version A', () => {
+  // 664px is what an iPhone's Safari shows of its 844 with both bars out.
   for (const [width, height] of [
+    [390, 664],
     [390, 844],
+    [1440, 700],
     [1440, 900],
   ] as const) {
     test(`the headline, the works and a way to write are on the first screen at ${width}x${height}`, async ({
