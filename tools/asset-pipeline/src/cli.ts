@@ -27,47 +27,47 @@ import { fetchCmsPlan } from './cms-plan'
 const USAGE = `RUN APPAREL — GLB asset pipeline
 
 USAGE
-  pnpm pipeline merge --from-cms <product-slug> --out <merged.glb> [flags] <file.glb> [...]
+  pnpm run pipeline merge --from-cms <product-slug> --out <merged.glb> [flags] <file.glb> [...]
       Merge one raw GLB per colour into a single production GLB. The variant
       names come from the CMS, so nothing has to be named inside CLO 3D and no
       IDs are typed here. List the files in the SAME ORDER as that product's
       colours.
-      e.g. pnpm pipeline merge --from-cms n001 --out output/n001.glb \\
+      e.g. pnpm run pipeline merge --from-cms n001 --out output/n001.glb \\
              raw/navy.glb raw/black.glb raw/crimson.glb
       Needs CMS_API_KEY (an editor API key). CMS_API_BASE defaults to
       https://cms.wear-run.help (CMS_URL is still accepted as a deprecated fallback).
 
-  pnpm pipeline merge --out <merged.glb> [flags] <file.glb>=<VARIANT-ID> [...]
+  pnpm run pipeline merge --out <merged.glb> [flags] <file.glb>=<VARIANT-ID> [...]
       The same thing with the names given explicitly. Still supported for
       scripts and offline use.
-      e.g. pnpm pipeline merge --out output/n001.glb \\
+      e.g. pnpm run pipeline merge --out output/n001.glb \\
              raw/n001-navy.glb=N001-NAVY raw/n001-black.glb=N001-BLACK
 
-  pnpm pipeline optimize <file.glb> --out <out.glb> [flags]
+  pnpm run pipeline optimize <file.glb> --out <out.glb> [flags]
       Compress a single production GLB (e.g. a separate-glb-per-colour export).
       Same compression policy as merge.
 
-  pnpm pipeline validate <file.glb> [--expect ID1,ID2,...]
+  pnpm run pipeline validate <file.glb> [--expect ID1,ID2,...]
       Inspect a GLB and (optionally) assert its bound variants exactly match
       the CMS colourway variantId list. Exits non-zero on mismatch.
 
-  posters <file.glb> --product <slug> [--colours "Colorway 2=wine,…"] [--out dir]
+  pnpm run pipeline posters <file.glb> --product <slug> [--colours "Colorway 2=wine,…"] [--out dir]
       One poster per colourway, from the front, under production lighting, on a
       transparent background, no caption — 1200×1500 WebP + PNG named the way
       og:cards and the CMS expect (<product>-<colour>-poster.webp). Fix plan Rank 6.
-  pnpm pipeline placeholders [--out <dir>] [--upload-out <dir>]
+  pnpm run pipeline placeholders [--out <dir>] [--upload-out <dir>]
       Generate raw placeholder GLBs + posters for N001. With --upload-out, also
       process per-colour GLBs once into a distinct directory for CMS uploads.
 
 DIAGNOSTICS — for looking at artwork instead of guessing at it
-  pnpm pipeline describe <file.glb> [...] [--json]
+  pnpm run pipeline describe <file.glb> [...] [--json]
       Read a raw export's SHAPE without processing it — family (geometry- or
       texture-heavy), triangle and topstitch counts, the material census,
       colourways, and any fabric material that is metallic with nothing to
       override it. Reads the JSON chunk only, so a 1.2 GB export is as fast as a
       5 MB one. Run this BEFORE spending a pipeline run.
 
-  pnpm pipeline overlays <file.glb> [...] [--out <dir>] [--json]
+  pnpm run pipeline overlays <file.glb> [...] [--out <dir>] [--json]
       Find printed layers stacked on the cloth beneath them — the cause of the
       white specks that appear and vanish as a garment turns — and record a
       depth bias in the asset for the viewer to obey. GEOMETRIC, not name-based.
@@ -75,19 +75,19 @@ DIAGNOSTICS — for looking at artwork instead of guessing at it
       so geometry, textures and compression are untouched.
       Overrides live in tools/asset-pipeline/overlay-overrides.json.
 
-  pnpm pipeline review <dir> [<dir2>] [--port 4180]
+  pnpm run pipeline review <dir> [<dir2>] [--port 4180]
       Serve every GLB in a directory in a live <model-viewer> — the same renderer
       and the same decoders the deployed site uses. Turn the garment, switch
       colourways, toggle diagnostic vs studio lighting. This is where artwork and
       metalness are judged: no automated gate in this system can see either.
 
-  pnpm pipeline textures <file.glb> --out <dir> [--no-images]
+  pnpm run pipeline textures <file.glb> --out <dir> [--no-images]
       Dump every texture to PNG with a manifest.json saying which materials and
       slots use it, WHICH UV SET it samples, and what its alpha channel really
       contains. Answers "is the artwork on TEXCOORD_1?" and "did the encoder
       crush it?" without processing the file at all. Start here.
 
-  pnpm pipeline render <file.glb> --out <dir> [flags]
+  pnpm run pipeline render <file.glb> --out <dir> [flags]
       Screenshot the GLB through <model-viewer>, from fixed camera angles,
       including tight crops where printed logos live. Carries the production
       near plane and decal depth bias, so it shows what a customer sees.
@@ -100,13 +100,13 @@ DIAGNOSTICS — for looking at artwork instead of guessing at it
       --no-instruments     The OLD page without the near plane or the bias. A negative
                            control only; never judge a garment with it
 
-  pnpm pipeline ink <file.glb> [--json] [--strip <dir>]
+  pnpm run pipeline ink <file.glb> [--json] [--strip <dir>]
       Does the printed ink come out the colour of the cloth it sits on? One row per
       print per colourway: ink (texture × factor) vs the cloth BENEATH it (from the
       overlay scan), WCAG contrast, and a flag where CLO copied the cloth's colour
       into the print. --strip renders every flagged print across its colourways.
       Report only — the owner rules per print (fix plan Rank 9).
-  pnpm pipeline compare <dirA> <dirB> --out <sheet.png> [--gain <n>]
+  pnpm run pipeline compare <dirA> <dirB> --out <sheet.png> [--gain <n>]
       Contact sheet of two render directories: A, B and their amplified
       difference, per view, with the real numbers in each row's label.
 
@@ -235,7 +235,9 @@ async function main(): Promise<void> {
       `  materials:  ${options.opaque === false ? 'transparency kept (--keep-transparency)' : 'forced opaque + double-sided'}`,
     )
     console.log(`  size:       ${(result.bytes / 1024).toFixed(1)} KB`)
-    console.log('\nNext: run "pnpm pipeline validate" with --expect before uploading to the CMS.')
+    console.log(
+      '\nNext: run "pnpm run pipeline validate" with --expect before uploading to the CMS.',
+    )
     return
   }
 
@@ -384,7 +386,9 @@ async function main(): Promise<void> {
       // Reporting must never fail a build that otherwise succeeded.
     }
 
-    console.log('\nNext: run "pnpm pipeline validate" with --expect before uploading to the CMS.')
+    console.log(
+      '\nNext: run "pnpm run pipeline validate" with --expect before uploading to the CMS.',
+    )
     return
   }
 
@@ -493,7 +497,7 @@ async function main(): Promise<void> {
       console.log(
         `\nWrote ${wrote} file(s) to ${outDir}. Geometry and textures are byte-identical.`,
       )
-      console.log('Next: pnpm pipeline review <that dir> — and LOOK at the garment.')
+      console.log('Next: pnpm run pipeline review <that dir> — and LOOK at the garment.')
     } else if (!asJson) {
       console.log('\nReport only. Pass --out <dir> to write the annotated GLBs.')
     }
@@ -915,7 +919,7 @@ async function main(): Promise<void> {
     console.log(
       `  lighting:   ${lighting}${instruments ? '' : '   ⚠️ instruments OFF — a negative control, not a judgement'}`,
     )
-    console.log('\nNext: "pnpm pipeline compare <thisDir> <otherDir> --out sheet.png".')
+    console.log('\nNext: "pnpm run pipeline compare <thisDir> <otherDir> --out sheet.png".')
     return
   }
 

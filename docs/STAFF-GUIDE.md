@@ -49,19 +49,19 @@ On a computer with this repository (needs Node.js + pnpm, one-time `pnpm install
 # early once it would exceed --simplify-error, and past that point lowering the
 # ratio does nothing. Raise --simplify-error (or lower --uv-weight) for a smaller
 # file; see tools/asset-pipeline/README.md.
-pnpm pipeline merge --out output/t004.glb --simplify 0.05 --meshopt \
+pnpm run pipeline merge --out output/t004.glb --simplify 0.05 --meshopt \
   raw/t004-forest.glb=T004-FOREST \
   raw/t004-sand.glb=T004-SAND
 
 # confirm the file carries exactly the colourway IDs the CMS will use, and that
 # it is publish-ready — --strict fails on a raw CLO export, an over-budget file,
 # uncompressed textures, or translucent (see-through) materials.
-pnpm pipeline validate output/t004.glb --expect T004-FOREST,T004-SAND --strict
+pnpm run pipeline validate output/t004.glb --expect T004-FOREST,T004-SAND --strict
 ```
 
 For a single GLB that does not need merging (a separate-glb-per-colour export, a
 CLO "all colourways" combined export, or re-compressing one file), use
-`pnpm pipeline optimize <file>.glb --out <out>.glb --simplify 0.05 --meshopt`.
+`pnpm run pipeline optimize <file>.glb --out <out>.glb --simplify 0.05 --meshopt`.
 
 ⚠️ **Never run the pipeline on its own output.** Compression quantizes vertex
 attributes, and the decimator drops to a position-only fallback when it sees
@@ -71,9 +71,9 @@ intact. Always start from the raw CLO export.
 **If printed artwork looks wrong**, don't guess at settings — look at it:
 
 ```bash
-pnpm pipeline textures raw/garment.glb --out output/textures   # what's in the file
-pnpm pipeline render   output/t004.glb --out output/after      # screenshot it
-pnpm pipeline compare  output/before output/after --out sheet.png
+pnpm run pipeline textures raw/garment.glb --out output/textures   # what's in the file
+pnpm run pipeline render   output/t004.glb --out output/after      # screenshot it
+pnpm run pipeline compare  output/before output/after --out sheet.png
 ```
 
 `docs/OPEN-ISSUE-ARTWORK.md` explains how to read the results and runs the whole

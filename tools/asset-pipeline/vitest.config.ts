@@ -19,7 +19,7 @@ export default defineConfig({
     coverage: coverage({
       include: ['src/**/*.ts'],
       exclude: [
-        // Argument dispatch + process.exit; exercised for real by `pnpm pipeline`
+        // Argument dispatch + process.exit; exercised for real by `pnpm run pipeline`
         // in seed:assets on every CI run, which is stronger than a unit test of it.
         'src/cli.ts',
         // Heavy binary I/O against glTF-Transform and Playwright. `render.ts` and

@@ -21,25 +21,25 @@ import { execFileSync } from 'node:child_process'
 
 const cases = [
   // The trap itself: optimize/merge re-encode geometry, so their INPUTS matter.
-  ['DENY', 'pnpm pipeline optimize output/n001.glb --out output/n001-2.glb'],
-  ['DENY', 'pnpm pipeline optimize ./output/x.glb'],
-  ['DENY', 'pnpm pipeline optimize tools/asset-pipeline/output/x.glb'],
-  ['DENY', 'pnpm pipeline merge output/a.glb=VARIANT-1 output/b.glb=VARIANT-2'],
+  ['DENY', 'pnpm run pipeline optimize output/n001.glb --out output/n001-2.glb'],
+  ['DENY', 'pnpm run pipeline optimize ./output/x.glb'],
+  ['DENY', 'pnpm run pipeline optimize tools/asset-pipeline/output/x.glb'],
+  ['DENY', 'pnpm run pipeline merge output/a.glb=VARIANT-1 output/b.glb=VARIANT-2'],
 
   // --out pointing INTO output/ is the normal case and must never be blocked.
-  ['ALLOW', 'pnpm pipeline optimize raw/garment.glb --out output/n001.glb'],
-  ['ALLOW', 'pnpm pipeline merge raw/a.glb=VARIANT-1 --out output/merged.glb'],
+  ['ALLOW', 'pnpm run pipeline optimize raw/garment.glb --out output/n001.glb'],
+  ['ALLOW', 'pnpm run pipeline merge raw/a.glb=VARIANT-1 --out output/merged.glb'],
 
   // Read-only subcommands are allowed wherever they read from — this is the
   // workflow CLAUDE.md tells you to run.
-  ['ALLOW', 'pnpm pipeline compare output/before output/after --out sheet.png'],
-  ['ALLOW', 'pnpm pipeline render out.glb --out output/after'],
-  ['ALLOW', 'pnpm pipeline textures output/x.glb --out output/textures'],
-  ['ALLOW', 'pnpm pipeline validate output/x.glb'],
+  ['ALLOW', 'pnpm run pipeline compare output/before output/after --out sheet.png'],
+  ['ALLOW', 'pnpm run pipeline render out.glb --out output/after'],
+  ['ALLOW', 'pnpm run pipeline textures output/x.glb --out output/textures'],
+  ['ALLOW', 'pnpm run pipeline validate output/x.glb'],
 
   // A file merely NAMED like output must not match — isUnderOutput matches on
   // path segments, not substrings.
-  ['ALLOW', 'pnpm pipeline optimize raw/my-output.glb'],
+  ['ALLOW', 'pnpm run pipeline optimize raw/my-output.glb'],
 
   // The subcommand word alone is not enough; it has to follow the pipeline itself.
   ['ALLOW', 'git commit -m "optimize the output/ handling"'],
@@ -51,14 +51,14 @@ const cases = [
     "git commit -F - <<'EOF'\nfix(hooks): guard\n\n  denied   pipeline optimize output/n001.glb\nEOF",
   ],
   // ...but a real command AFTER a heredoc must still be caught — the control.
-  ['DENY', "cat <<'EOF'\nharmless text\nEOF\npnpm pipeline optimize output/n001.glb"],
+  ['DENY', "cat <<'EOF'\nharmless text\nEOF\npnpm run pipeline optimize output/n001.glb"],
 
   // Added 2026-08-12 with the quote-aware segments() fix: operators inside quotes
   // are data, so a grep whose PATTERN mentions the denied command is allowed.
   ['ALLOW', String.raw`grep -rn 'pipeline optimize output/\|merge output/' docs/`],
   ['ALLOW', 'echo "never run pipeline optimize output/x.glb; it drops artwork"'],
   // ...and a real command after a quoted argument is still caught.
-  ['DENY', 'echo "safe text" && pnpm pipeline optimize output/x.glb'],
+  ['DENY', 'echo "safe text" && pnpm run pipeline optimize output/x.glb'],
 ]
 
 let bad = 0

@@ -1947,8 +1947,8 @@ failed upload.
 — a real export was 9.8 M triangles / 1 MB of textures):
 
 ```bash
-pnpm pipeline optimize "raw.glb" --out out.glb --simplify 0.05 --meshopt
-pnpm pipeline validate out.glb          # expect 0 translucent, < 40 MB, no CLO generator
+pnpm run pipeline optimize "raw.glb" --out out.glb --simplify 0.05 --meshopt
+pnpm run pipeline validate out.glb          # expect 0 translucent, < 40 MB, no CLO generator
 ```
 
 **Tuning `--simplify` — read this before turning the dial.** `--simplify` is a
@@ -2129,7 +2129,7 @@ the colourway's poster in the CMS (`posterPreview`), falling back to the product
 "Backup picture". Posters are rendered locally, free, from the finished model:
 
 ```bash
-npx --yes pnpm@12.15.0 pipeline posters output/<garment>.glb --product rxps \
+npx --yes pnpm@12.15.0 run pipeline posters output/<garment>.glb --product rxps \
   --colours "Colorway 2=wine,Colorway 3=blush,Colorway 4=butter,Colorway 5=lime,Colorway 6=black"
 npx --yes pnpm@12.15.0 og:cards rxps
 ```

@@ -1,6 +1,6 @@
 {
   "$comment": [
-    "Manual overrides for the printed-overlay depth bias. Read by 'pnpm pipeline overlays'.",
+    "Manual overrides for the printed-overlay depth bias. Read by 'pnpm run pipeline overlays'.",
     "",
     "The DETECTOR is geometric and is not name-based, on purpose - see overlay-depth.ts.",
     "This file is the escape hatch for a garment a HUMAN has looked at and disagrees with,",

@@ -1036,7 +1036,7 @@ const VALUE_TAKING_FLAGS = new Set([
   '--data-max-texture',
   '--cutout-max-texture',
   '--normal-scale',
-  // `pnpm pipeline review --port 4180`. Listed here so assertFlagsOnly does not
+  // `pnpm run pipeline review --port 4180`. Listed here so assertFlagsOnly does not
   // read the port NUMBER as a bare positional and reject the command.
   '--port',
 ])

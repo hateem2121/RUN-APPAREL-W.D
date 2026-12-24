@@ -16,22 +16,22 @@ Run from the repo root (or inside `tools/asset-pipeline` with `pnpm start`):
 # 1. Merge per-colourway exports into one production GLB.
 #    Textures are re-encoded to WebP and capped at 2048px by default — the
 #    dominant size win for CLO exports, which ship mostly uncompressed PNG.
-pnpm pipeline merge --out output/n001.glb \
+pnpm run pipeline merge --out output/n001.glb \
   raw/n001-navy.glb=N001-NAVY \
   raw/n001-black.glb=N001-BLACK \
   raw/n001-crimson.glb=N001-CRIMSON
 
 # 1b. Optimize a single GLB (e.g. a separate-glb-per-colour export). Same
 #     compression policy as merge.
-pnpm pipeline optimize output/n001-navy.glb --out output/n001-navy.opt.glb --meshopt
+pnpm run pipeline optimize output/n001-navy.glb --out output/n001-navy.opt.glb --meshopt
 
 # 2. Validate against the CMS colourway variantId list. --strict turns any
 #    publish-readiness warning (raw CLO generator, oversize, uncompressed
 #    textures) into a non-zero exit for CI gating.
-pnpm pipeline validate output/n001.glb --expect N001-NAVY,N001-BLACK,N001-CRIMSON --strict
+pnpm run pipeline validate output/n001.glb --expect N001-NAVY,N001-BLACK,N001-CRIMSON --strict
 
 # Generate placeholder seed assets (development only)
-pnpm pipeline placeholders --out output/placeholders
+pnpm run pipeline placeholders --out output/placeholders
 ```
 
 ### Diagnostics — for looking at artwork instead of guessing at it
@@ -40,15 +40,15 @@ pnpm pipeline placeholders --out output/placeholders
 # Texture inventory: dump every texture to PNG with a manifest saying which
 # materials and slots use it, WHICH UV SET it samples, and what its alpha
 # channel really contains. Processes nothing, so it is the cheapest first step.
-pnpm pipeline textures raw/garment.glb --out output/textures-raw
+pnpm run pipeline textures raw/garment.glb --out output/textures-raw
 
 # Screenshot a GLB through <model-viewer> from fixed angles, including tight
 # crops where printed logos live. Flat neutral lighting, shadows off, so a diff
 # shows the artwork rather than the lighting.
-pnpm pipeline render output/n001.glb --out output/renders/after
+pnpm run pipeline render output/n001.glb --out output/renders/after
 
 # Contact sheet: A | B | amplified difference, per view, with the real numbers.
-pnpm pipeline compare output/renders/before output/renders/after --out sheet.png
+pnpm run pipeline compare output/renders/before output/renders/after --out sheet.png
 ```
 
 `render` needs a Chromium. Where Playwright's own download is absent (CI images,

@@ -20,6 +20,7 @@
       "runtimeArgs": [
         "--yes",
         "pnpm@12.15.0",
+        "run",
         "pipeline",
         "review",
         "output/review",

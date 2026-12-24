@@ -39,7 +39,7 @@
  *
  * ⚠️ THE NUMBER THIS PARAGRAPH USED TO CITE WAS WRONG. It said `p001` was "recorded at
  * 0.001 mm, a hundredth of Minecut's". Re-measured 2026-08-29 with
- * `pnpm pipeline overlays output/production/p001.glb --json`: p001's smallest gap
+ * `pnpm run pipeline overlays output/production/p001.glb --json`: p001's smallest gap
  * ANYWHERE is **0.0418 mm**, and among surfaces the detector actually classifies as
  * stacked it is **0.1281 mm** (range 0.128-0.2035). Forty times what was claimed.
  * The negative control ran across all ten production garments and returned visibly
