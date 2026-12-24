@@ -1,4 +1,5 @@
 import { expect, type Page, test } from './offlineMedia'
+import { scriptsHaveRun } from './pageReady'
 
 /**
  * Motion and preference guards for the 2026-09-06 beta-website audit (kept privately).
@@ -239,50 +240,56 @@ test.describe('VA-46 — both buttons answer a mouse the same way', () => {
   })
 })
 
-test.describe('FA-F-01 / FA-R-06 — the notch condenses, gated, with the right fallback', () => {
+test.describe('D64 — the bar takes its small size in one soft step', () => {
   /**
-   * MEASURED 2026-09-06: 60px → 52px over `scroll(root block) 0 160px` in Chromium and
-   * WebKit; Firefox has no `animation-timeline: scroll()` and keeps the resting bar,
-   * which site.css records as the DESIGN and not as a broken version of it. Under
-   * `prefers-reduced-motion: reduce` all three engines hold it at 60px.
-   *
-   * ⚠️ THE FALLBACK IS ASSERTED IN THE ENGINE THAT TAKES IT. A guard that only checked
-   * "the bar condenses" would fail in Firefox for a correct reason and get loosened; one
-   * that only checked Chromium would never see the fallback break. Each engine is asked
-   * for what it should do, and which branch it took is derived from `CSS.supports` in
-   * the page rather than from the browser's name.
+   * 60px at the top of the page, 52px once it is scrolled (owner, 24 Dec 2026, from a live demo). Until
+   * then a scroll-driven animation tied the size to the first 160px, so it changed by a hair with every
+   * turn of the wheel, and only in an engine with `animation-timeline: scroll()`; now it is one step on
+   * --settle in all of them. Under `prefers-reduced-motion: reduce` it holds at 60px.
    */
-  test('it condenses where the engine supports it, and rests where it does not', async ({
+  test('past the first pixels it settles once, whatever the scroll does next, and grows back at the top', async ({
     page,
   }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/')
+    await scriptsHaveRun(page)
+    const height = () =>
+      page.evaluate(() => document.querySelector('.notch')!.getBoundingClientRect().height)
+    const scrollTo = (y: number) => page.evaluate((to) => window.scrollTo(0, to), y)
 
-    const supported = await page.evaluate(() => CSS.supports('animation-timeline', 'scroll()'))
-    const heightAt = async (y: number) => {
-      await page.evaluate((to) => window.scrollTo(0, to), y)
-      // The animation is driven by scroll position, not by time; one painted frame is
-      // enough, and waiting for a fixed duration would be waiting for nothing.
-      await page.evaluate(
-        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    expect(await height(), 'the resting bar is not the measured 60px').toBe(60)
+    await scrollTo(20)
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    )
+    expect(await height(), 'the bar follows the scroll again').toBe(60)
+
+    await scrollTo(40)
+    await expect.poll(height, { message: 'the bar never took its small size' }).toBe(52)
+    const running = await page.evaluate(() => {
+      window.scrollTo(0, 0)
+      return new Promise<string[]>((done) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() =>
+            done(
+              document
+                .querySelector('.notch-shell')!
+                .getAnimations()
+                .map((a) => {
+                  // Turned round a hair before its end it is a hair shorter (Firefox, 499.5ms).
+                  const name = (a as CSSTransition).transitionProperty
+                  return `${name}:${Math.round(Number(a.effect!.getTiming().duration) / 10) * 10}`
+                }),
+            ),
+          ),
+        ),
       )
-      return page.evaluate(() =>
-        Math.round(document.querySelector('.notch')!.getBoundingClientRect().height),
-      )
-    }
-
-    const atRest = await heightAt(0)
-    const atRange = await heightAt(160)
-    const past = await heightAt(1200)
-
-    expect(atRest, 'the resting bar is not the measured 60px').toBe(60)
-    if (supported) {
-      expect(atRange, 'the bar did not condense over its scroll range').toBe(52)
-      expect(past, 'the bar kept shrinking past the end of its range').toBe(52)
-    } else {
-      expect(atRange, 'an engine without scroll timelines lost the resting bar').toBe(60)
-      expect(past).toBe(60)
-    }
+    })
+    expect(running, 'the step is not one transition on --settle').toEqual(['--notch-small:500'])
+    await expect.poll(height, { message: 'the bar did not grow back at the top' }).toBe(60)
+    await scrollTo(1200)
+    await expect.poll(height).toBe(52)
   })
 
   test('and it holds still under reduced motion, in every engine', async ({ page }) => {

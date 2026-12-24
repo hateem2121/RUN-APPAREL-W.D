@@ -5,9 +5,9 @@ import {
   liftClearOfTopOverlay,
   markMenuClosing,
   SITE_MENU_ID,
+  watchBarOnScroll,
 } from '@run-apparel/shared'
 import { useEffect, useRef, useState } from 'react'
-import { startBarAutoHide } from '../lib/barAutoHide'
 import { chrome, sitePath } from '../lib/locale'
 import { SITE_ORIGIN } from '../lib/siteLinks'
 import { appliedTheme, type Theme, toggleTheme } from '../lib/theme'
@@ -127,7 +127,7 @@ export function Header({ wordmark, garment }: HeaderProps) {
   // On a phone the bar leaves while the visitor scrolls down and returns as they scroll up
   // (VA-40). The script only sets `data-bar-hidden`; notch.css does the rest.
   const shell = useRef<HTMLElement>(null)
-  useEffect(() => (shell.current ? startBarAutoHide(shell.current) : undefined), [])
+  useEffect(() => (shell.current ? watchBarOnScroll(shell.current, window) : undefined), [])
   useEffect(() => (shell.current ? attachTopBarFocusClearance(shell.current) : undefined), [])
 
   const title = theme === 'dark' ? c.themeNames.toLight : c.themeNames.toDark
@@ -181,18 +181,18 @@ export function Header({ wordmark, garment }: HeaderProps) {
                 href={`${SITE_ORIGIN}${href}`}
                 aria-current={href === sitePath('/products') ? 'true' : undefined}
               >
-                {label}
+                <span className="nav-link__label">{label}</span>
               </a>
             ))}
             {c.menuLinks.map(({ href, label }) => (
               <a className="nav-link nav-link--menu" key={href} href={`${SITE_ORIGIN}${href}`}>
-                {label}
+                <span className="nav-link__label">{label}</span>
               </a>
             ))}
             {/* Contact is the menu's LAST link, drawn like the others (owner, 18 Dec 2026). */}
             {contactLink ? (
               <a className="nav-link" href={`${SITE_ORIGIN}${contactTarget}`}>
-                {contactLink.label}
+                <span className="nav-link__label">{contactLink.label}</span>
               </a>
             ) : null}
             <button

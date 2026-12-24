@@ -417,6 +417,9 @@ test.describe('the inquiry form', () => {
     await page.goto('/contact')
     const email = page.locator('.inquiry-form [name="email"]')
     const note = page.locator('#inquiry-email-error')
+    // Typed before the form is switched on and left after it, the field was never seen being typed in,
+    // so no sentence came: twice in a row on CI, 24 Dec 2026 (its trace: typed at 239.19 s, on at 239.24).
+    await expect(page.locator('.inquiry-form')).toHaveAttribute('data-enhanced', '')
 
     await email.fill('dana@')
     // Still typing: nothing yet (NN/g: errors after the field is left, not during typing).

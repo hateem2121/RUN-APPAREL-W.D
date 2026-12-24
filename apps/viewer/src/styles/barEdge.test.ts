@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { BAR_AUTOHIDE_QUERY } from '@run-apparel/shared'
 import { describe, expect, it } from 'vitest'
-import { BAR_AUTOHIDE_QUERY } from '../lib/barAutoHide'
 
 /**
  * The bar's EDGE and the rule by which a page's bar LEAVES (VA-40, visual audit 2026-10-02), read
@@ -53,7 +53,8 @@ describe("the bar's edge (the owner's choice, polish D12)", () => {
 })
 
 describe('the bar leaves', () => {
-  const HIDE = /@media ([^{]+)\{\s*\.notch-shell\[data-bar-hidden\] \.notch\s*\{([^}]*)\}/
+  const HIDE =
+    /@media ([^{]+)\{\s*\.notch-shell\[data-bar-hidden\]:not\(:has\(\[data-closing\]\)\) \.notch\s*\{([^}]*)\}/
   const found = NOTCH.match(HIDE)
   const query = found?.[1]?.trim()
   const body = found?.[2] ?? ''
@@ -61,7 +62,7 @@ describe('the bar leaves', () => {
   const leaving = entries(declaration(body, 'transition'))
 
   it('is one rule, in the phone query the script holds, for screens only', () => {
-    expect(found, 'no `.notch-shell[data-bar-hidden] .notch` rule in a media query').not.toBeNull()
+    expect(found, 'no `.notch-shell[data-bar-hidden]… .notch` rule in a media query').not.toBeNull()
     expect(query).toBe(BAR_AUTOHIDE_QUERY)
     expect(BAR_AUTOHIDE_QUERY.startsWith('screen and ')).toBe(true)
   })
@@ -88,11 +89,11 @@ describe('the bar leaves', () => {
     expect(away).toBeGreaterThanOrEqual(reach)
   })
 
-  it('animates on --ui and --ease, and visibility waits going out and not coming back', () => {
-    expect(base).toContain('transform var(--ui) var(--ease)')
-    expect(base).toContain('visibility var(--ui) step-start')
-    expect(leaving).toContain('transform var(--ui) var(--ease)')
-    expect(leaving).toContain('visibility var(--ui) step-end')
+  it('animates on --settle and --ease (the owner’s softer slide, D64), and visibility waits going out and not coming back', () => {
+    expect(base).toContain('transform var(--settle) var(--ease)')
+    expect(base).toContain('visibility var(--settle) step-start')
+    expect(leaving).toContain('transform var(--settle) var(--ease)')
+    expect(leaving).toContain('visibility var(--settle) step-end')
     // The leaving list is the base list with only `visibility`'s timing changed.
     const without = (list: string[]) => list.filter((entry) => !entry.startsWith('visibility'))
     expect(without(leaving)).toEqual(without(base))
@@ -121,20 +122,13 @@ describe('the bar leaves', () => {
     }
   })
 
-  it('is opt-in: the website never sets the attribute, so its bar is as it was', () => {
-    const offenders: string[] = []
-    const walk = (dir: string) => {
-      for (const entry of readdirSync(join(REPO, dir), { withFileTypes: true })) {
-        const path = join(dir, entry.name)
-        if (entry.isDirectory()) {
-          if (entry.name !== 'node_modules' && entry.name !== '.next') walk(path)
-        } else if (/\.(tsx?|css|mjs)$/.test(entry.name) && read(path).includes('data-bar-hidden')) {
-          offenders.push(path)
-        }
-      }
+  it('is asked for by both hosts, through the one shared watcher (D64, 24 Dec 2026)', () => {
+    for (const file of [
+      'apps/viewer/src/components/Header.tsx',
+      'apps/cms/src/components/site/NavLinks.tsx',
+    ]) {
+      expect(read(file), `${file} no longer starts the watcher`).toMatch(/watchBarOnScroll\(\w/)
     }
-    walk('apps/cms/src')
-    expect(offenders).toEqual([])
   })
 
   it('is instant under reduced motion, because the shared rule reaches every transition and delay', () => {

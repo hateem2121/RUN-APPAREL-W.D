@@ -918,9 +918,14 @@ test.describe('the lighting file', () => {
       const hdrRequested = page.waitForRequest('**/env/studio-soft.hdr')
       await page.goto('/n001/wine')
       await hdrRequested
+      // The garment first, THEN the jump: 60.5 s also passes the 15 s limit for preparing a model
+      // (DECODE_TIMEOUT_MS), so one still opening was given up (CI runs of 24 Dec 2026, twice). The
+      // page's own sign, not `loaded`: the limit still counts for a moment after that one is true.
+      await waitForModel(page)
+      await expect(page.getByRole('button', { name: 'FRONT' })).toBeEnabled()
       await page.clock.fastForward(60_500)
       await page.clock.resume()
-      await waitForModel(page)
+      await expect.poll(() => diagnostics.join('\n')).toContain('[viewer:environment-fallback]')
       await expect(page.locator(NOTICE)).toHaveCount(0)
       expect(
         await page.evaluate(
@@ -930,7 +935,6 @@ test.describe('the lighting file', () => {
         ),
       ).toBe('neutral')
       expect(pageErrors).toEqual([])
-      expect(diagnostics.join('\n')).toContain('[viewer:environment-fallback]')
       expect(diagnostics.join('\n')).toContain('timeout')
     } finally {
       releaseHdr()

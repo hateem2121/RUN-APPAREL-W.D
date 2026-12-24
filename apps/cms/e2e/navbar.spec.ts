@@ -18,9 +18,9 @@ const OPEN = `${MENU}:popover-open`
 const PHONE_WIDTHS = [320, 360, 375, 390, 414, 430]
 
 /**
- * The phone menu has finished arriving: the bar widened, the panel dropped in on a scale from
- * 0.94 and the rows faded in (VA-51). Anything that measures the open menu waits for this — a
- * row read mid-entry was 41.4px, and even reduced motion's 0.01ms leaves one frame.
+ * The menu has finished arriving: the bar and the panel have grown to their full size and every row is
+ * lit (VA-51, D64). Anything that measures the open menu waits for this — even reduced motion's 0.01ms
+ * leaves one frame.
  */
 const menuLanded = (page: Page) =>
   page.waitForFunction(() =>
@@ -137,8 +137,8 @@ test.describe('the open menu', () => {
        */
       await page.setViewportSize({ width, height: 800 })
       await page.goto('/')
-      // At rest, and after the scroll condense has made the bar up to 8px shorter (Chromium
-      // and WebKit; Firefox keeps the resting bar): open, the bar is back at its full height.
+      // At rest, and with the bar at its small size, 8px shorter (D64): open, it is back at its
+      // full height.
       for (const scrollY of [0, 240]) {
         await page.evaluate((y) => window.scrollTo(0, y), scrollY)
         await page.evaluate(
@@ -146,7 +146,7 @@ test.describe('the open menu', () => {
         )
         await page.getByRole('button', { name: SITE_MENU_NAME, exact: true }).click()
         await expect(page.locator(OPEN)).toHaveCount(1)
-        // The bar widens and the panel drops on --ui: measure once both have landed.
+        // The bar and the panel grow on --settle: measure once both have landed.
         await menuLanded(page)
         const m = await page.evaluate((selector) => {
           const panel = document.querySelector(selector)?.getBoundingClientRect()
@@ -470,20 +470,18 @@ test.describe('the open menu', () => {
     await expect(lines).toHaveCount(3)
     /*
      * VA-19 (2026-10-02): the lines are all 20px wide and the short ones are SCALED, so their
-     * CSS width no longer says how long they are drawn. Their drawn length is the 20px times how
-     * far the matrix stretches the line's own axis: `hypot(a, b)`, the first column, which a
-     * rotation leaves at 1 (`none` has no numbers: the identity).
+     * CSS width no longer says how long they are drawn: that is the 20px times their `scale`.
      */
     const read = () =>
       lines.evaluateAll((elements) =>
         elements.map((element) => {
           const style = getComputedStyle(element)
-          const numbers = (style.transform.match(/-?[\d.]+/g) ?? []).map(Number)
-          const [a = 1, b = 0] = numbers
+          const scale = style.scale === 'none' ? 1 : Number.parseFloat(style.scale)
           return {
-            length: Math.round(Number.parseFloat(style.width) * Math.hypot(a, b)),
+            length: Math.round(Number.parseFloat(style.width) * scale),
             opacity: style.opacity,
-            b,
+            rotate: style.rotate,
+            translate: style.translate,
           }
         }),
       )
@@ -494,9 +492,9 @@ test.describe('the open menu', () => {
       .poll(async () => (await read()).map((line) => `${line.length}/${line.opacity}`))
       .toEqual(['20/1', '20/0', '20/1'])
     const [top, , bottom] = await read()
-    // the matrix's second number is sin(angle): +0.707 for 45deg, -0.707 for -45deg
-    expect(top?.b ?? 0, 'the top line did not turn').toBeGreaterThan(0.7)
-    expect(bottom?.b ?? 0, 'the bottom line did not turn').toBeLessThan(-0.7)
+    // Both turned about the middle of the icon: 7px down and 7px up, onto the middle line's place.
+    expect(top).toMatchObject({ rotate: '45deg', translate: '0px 7px' })
+    expect(bottom).toMatchObject({ rotate: '-45deg', translate: '0px -7px' })
   })
 })
 
@@ -1131,7 +1129,7 @@ test.describe('the Speed Lines move, and hold still for reduced motion (owner, 2
       )
     })()`
 
-  test('with motion: each line moves on --ui, 0 / 20 / 40ms apart, and lands on the X', async ({
+  test('with motion: the lines gather on --instant, then turn on --ui, and closing plays it backwards (D64)', async ({
     page,
   }) => {
     await page.goto('/')
@@ -1144,7 +1142,13 @@ test.describe('the Speed Lines move, and hold still for reduced motion (owner, 2
     const running = await page.evaluate(clickAndRead())
     // VA-19 (2026-10-02): `width` is gone from this list on purpose. Every property that runs
     // is one the compositor can carry; a `width` entry here is the layout animation coming back.
-    expect(running).toEqual([['transform:220:0'], ['opacity:220:20'], ['transform:220:40']])
+    // The middle line goes in one frame at the end of its 120ms (step-end), when all three lie on top
+    // of each other.
+    const gather = ['rotate:220:120', 'scale:120:0', 'translate:120:0']
+    expect(running).toEqual([gather, ['opacity:120:0'], gather])
+    await menuLanded(page)
+    const back = ['rotate:220:0', 'scale:220:120', 'translate:220:120']
+    expect(await page.evaluate(clickAndRead())).toEqual([back, ['opacity:120:0'], back])
     await expect
       .poll(() =>
         page
@@ -1199,6 +1203,80 @@ test.describe('the Speed Lines move, and hold still for reduced motion (owner, 2
   })
 })
 
+test.describe('the menu opens as one motion and closes faster; instant for reduced motion (VA-51, D64)', () => {
+  /*
+   * One transition moves everything (`--notch-open`, notch.css), and it is read in the same task as the
+   * click, as the Speed Lines test above does: a finished transition leaves getAnimations(). What each
+   * frame SHOWS is menuMotion.spec.ts; this is its timing, and that nothing else moves beside it.
+   */
+  const clickAndRead = () =>
+    `(() => {
+      document.querySelector('.notch__menu-btn').click()
+      const read = (el) => el.getAnimations()
+        .map((a) => [String(a.transitionProperty ?? a.animationName), a.effect.getTiming()])
+        .map(([name, t]) => name + ':' + Math.round(Number(t.duration)) + ':' + Math.round(t.delay))
+        .sort()
+      const menu = document.querySelector('${MENU}')
+      return {
+        shell: read(document.querySelector('.notch-shell')),
+        parts: [document.querySelector('.notch'), menu, ...menu.children].flatMap(read),
+        display: getComputedStyle(menu).display,
+        closing: menu.dataset.closing ?? null,
+      }
+    })()`
+  type MenuMotion = { shell: string[]; parts: string[]; display: string; closing: string | null }
+
+  test('with motion: one transition on --settle opens it and one on --ui closes it, in every engine', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.setViewportSize({ width: 390, height: 800 })
+    await page.goto('/')
+    // The menu opens without its script (a popover), but only the script marks it closing: clicked
+    // before the script ran, "the menu was not marked as closing" (CI's WebKit, 4 times in 55 runs).
+    await scriptsHaveRun(page)
+    expect(
+      await page.evaluate(() => matchMedia('(prefers-reduced-motion: no-preference)').matches),
+    ).toBe(true)
+    const opening = (await page.evaluate(clickAndRead())) as MenuMotion
+    expect(opening.shell).toEqual(['--notch-open:500:0'])
+    expect(opening.parts, 'a part of the menu moves on a clock of its own').toEqual([])
+    await menuLanded(page)
+    const closing = (await page.evaluate(clickAndRead())) as MenuMotion
+    expect(closing.closing, 'the menu was not marked as closing').toBe('')
+    expect(closing.shell, 'closing is not the quicker of the two').toEqual(['--notch-open:220:0'])
+    // `visibility` only holds the panel in sight until the shape is back in the bar. Until D64 this was
+    // Chromium's alone: WebKit and Firefox dropped a closing popover at once.
+    expect(closing.parts).toEqual(['visibility:220:0'])
+    expect(closing.display, 'the panel vanished instead of leaving').toBe('flex')
+  })
+
+  test('reduced motion: it is open, and closed, at once', async ({ page }) => {
+    await page.goto('/')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 390, height: 800 })
+    await page.goto('/')
+    await scriptsHaveRun(page)
+    expect(
+      await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches),
+      'reduced motion never reached the page',
+    ).toBe(true)
+    for (const way of ['opening', 'closing']) {
+      const motion = (await page.evaluate(clickAndRead())) as MenuMotion
+      for (const entry of [...motion.shell, ...motion.parts]) {
+        const [, duration, delay] = entry.split(':')
+        expect(Number(duration), `${way}: ${entry} still animates`).toBeLessThan(1)
+        expect(Number(delay), `${way}: ${entry} still waits`).toBeLessThanOrEqual(0)
+      }
+      await menuLanded(page)
+    }
+    expect(await page.locator(MENU).evaluate((menu) => getComputedStyle(menu).visibility)).toBe(
+      'hidden',
+    )
+  })
+})
+
 /**
  * LA-06 — at normal text the bar is ONE 60px row at every width.
  *
@@ -1212,113 +1290,6 @@ test.describe('the Speed Lines move, and hold still for reduced motion (owner, 2
  * `html { font-size }` does not. e2e/textSize.spec.ts sweeps that case with the right
  * instrument.
  */
-test.describe('the menu opens as one motion and closes faster; instant for reduced motion (VA-51)', () => {
-  /*
-   * Read in the same task as the click, as the Speed Lines test above does: a finished
-   * transition leaves getAnimations(). Only the properties the design names are compared —
-   * how an engine represents the discrete `display`/`overlay` steps differs, and is not the
-   * point.
-   */
-  const clickAndRead = () =>
-    `(() => {
-      document.querySelector('.notch__menu-btn').click()
-      // The corners are written as logical properties and reported by their physical names
-      // (border-bottom-left-radius …), so any radius counts as one.
-      const named = ['flex-grow', 'radius', 'box-shadow', 'opacity', 'scale', 'notch-row-in']
-      const read = (el) => el.getAnimations()
-        .map((a) => [String(a.transitionProperty ?? a.animationName).replace(/.*radius$/, 'radius'), a.effect.getTiming()])
-        .filter(([name]) => named.includes(name))
-        .map(([name, t]) => name + ':' + Math.round(Number(t.duration)) + ':' + Math.round(t.delay))
-        .sort()
-      const menu = document.querySelector('${MENU}')
-      return {
-        bar: read(document.querySelector('.notch')),
-        panel: read(menu),
-        rows: [...menu.children]
-          .filter((row) => getComputedStyle(row).display !== 'none')
-          .map(read),
-        display: getComputedStyle(menu).display,
-        closing: menu.dataset.closing ?? null,
-      }
-    })()`
-
-  test('with motion: the bar widens and the panel drops on --ui, the rows --stagger apart; it closes on --instant', async ({
-    page,
-    browserName,
-  }) => {
-    await page.goto('/')
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.setViewportSize({ width: 390, height: 800 })
-    await page.goto('/')
-    // The menu opens without its script (a popover), but only the script marks it closing: clicked
-    // before the script ran, "the menu was not marked as closing" (CI's WebKit, 4 times in 55 runs).
-    await scriptsHaveRun(page)
-    expect(
-      await page.evaluate(() => matchMedia('(prefers-reduced-motion: no-preference)').matches),
-    ).toBe(true)
-    type MenuMotionSnapshot = {
-      bar: string[]
-      panel: string[]
-      rows: string[][]
-      display: string
-      closing: string | null
-    }
-    const opening = (await page.evaluate(clickAndRead())) as MenuMotionSnapshot
-    expect(opening.bar).toEqual([
-      'box-shadow:220:0',
-      'flex-grow:220:0',
-      'radius:220:0',
-      'radius:220:0',
-    ])
-    expect(opening.panel).toEqual(['opacity:220:0', 'scale:220:0'])
-    expect(opening.rows).toEqual(opening.rows.map((_, index) => [`notch-row-in:220:${index * 40}`]))
-    expect(
-      opening.rows.length,
-      'the menu has fewer rows than links + switch',
-    ).toBeGreaterThanOrEqual(3)
-    await menuLanded(page)
-    const closing = (await page.evaluate(clickAndRead())) as MenuMotionSnapshot
-    expect(closing.closing, 'the menu was not marked as closing').toBe('')
-    expect(closing.bar).toContain('flex-grow:220:0')
-    if (browserName === 'chromium') {
-      // Chromium keeps a closing popover drawn (`display` and `overlay`, allow-discrete), so
-      // the panel leaves on --instant, the quicker of the two.
-      expect(closing.display, 'the panel vanished instead of leaving').toBe('flex')
-      expect(closing.panel, 'closing is not the quicker of the two').toEqual([
-        'opacity:120:0',
-        'scale:120:0',
-      ])
-    } else {
-      // Safari 26.6 and Firefox drop a closing popover at once — measured 2026-10-01: display
-      // none, no transition, with the same styles. The bar still narrows on --ui. If this
-      // starts failing, the engine has learned the exit: move it to the branch above.
-      expect(closing.display).toBe('none')
-      expect(closing.panel).toEqual([])
-    }
-  })
-
-  test('reduced motion: the bar, the panel and every row arrive at once', async ({ page }) => {
-    await page.goto('/')
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.setViewportSize({ width: 390, height: 800 })
-    await page.goto('/')
-    expect(
-      await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches),
-      'reduced motion never reached the page',
-    ).toBe(true)
-    const opening = (await page.evaluate(clickAndRead())) as {
-      bar: string[]
-      panel: string[]
-      rows: string[][]
-    }
-    for (const entry of [...opening.bar, ...opening.panel, ...opening.rows.flat()]) {
-      const [, duration, delay] = entry.split(':')
-      expect(Number(duration), `${entry} still animates under reduced motion`).toBeLessThan(1)
-      expect(Number(delay), `${entry} still waits under reduced motion`).toBeLessThanOrEqual(0)
-    }
-  })
-})
-
 test.describe('LA-06 — at normal text the bar is one 60px row at every width', () => {
   const WIDTHS = [
     320, 360, 375, 390, 414, 430, 600, 719, 720, 768, 820, 900, 1024, 1100, 1280, 1440, 1920,

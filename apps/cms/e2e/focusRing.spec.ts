@@ -104,7 +104,9 @@ test.describe('keyboard focus keeps each element its own corners', () => {
 test.describe("links keep their rounded ring (owner, 2026-10-21), and it rounds no link's box", () => {
   for (const [path, selector] of [
     ['/', 'footer li > a'],
-    ['/', '.notch .nav-link'],
+    // The bar's own link. The open menu's rows are square on purpose, so their hairlines stay straight;
+    // this asked a link in the CLOSED menu until 24 Dec 2026, which nothing can focus.
+    ['/', '.notch__wordmark'],
     ['/policies/workplace-conduct', 'nav.crumbs > a'],
     ['/faq/orders-and-samples', 'details summary'],
   ] as const) {
