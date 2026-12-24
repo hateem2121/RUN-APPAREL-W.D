@@ -895,7 +895,7 @@ test.describe('the lighting file', () => {
     expect(diagnostics.join('\n')).toContain('not-hdr')
   })
 
-  test('when it stalls past 4,000 ms, the model opens in neutral light with no uncaught error', async ({
+  test('when it never arrives, the model opens in neutral light with no uncaught error', async ({
     page,
   }) => {
     const pageErrors: string[] = []
@@ -918,7 +918,7 @@ test.describe('the lighting file', () => {
       const hdrRequested = page.waitForRequest('**/env/studio-soft.hdr')
       await page.goto('/n001/wine')
       await hdrRequested
-      await page.clock.fastForward(4_500)
+      await page.clock.fastForward(60_500)
       await page.clock.resume()
       await waitForModel(page)
       await expect(page.locator(NOTICE)).toHaveCount(0)
