@@ -1,6 +1,7 @@
 /*
  * The parts the reading pages share: who wrote a page and when (`.page-byline`), a list of facts
- * (`.case-facts`) and a factory photo inside a section (`.photo-figure`). Imported by editorial.css,
+ * (`.case-facts`), a factory photo inside a section (`.photo-figure`) with its wipe and drift, and the
+ * breadcrumbs (`.crumbs`). Imported by editorial.css,
  * company.css and about-factory.css; every page that draws one of them loads one of the three.
  *
  * ⚠️ OUT OF site.css SINCE 24 DEC 2026, FOR THE HOME PAGE'S FIRST PAINT. That sheet is waited for before
@@ -8,6 +9,9 @@
  * not a slope: with the sheet at 22,074 bytes (gzip) it came at about 3,420ms and at 22,132 at about
  * 3,580 (measured that day by padding the sheet), over the 3,600ms budget on CI's runner
  * (e2e/firstPaint.spec.ts). The menu's new motion (D64) had taken it to 22,326.
+ * The footer's two columns (D7) took it to 22,193 the same day, and the wipe and the breadcrumbs came
+ * here: read on the live site, all 60 pages with breadcrumbs and all 48 with a wiping photo load this
+ * sheet. 🟡 `.photo-stage` cannot follow: 8 of its 30 pages, the family pages, do not.
  *
  * Imported before each sheet's own rules, so a page's refinements keep winning by source order.
  */
@@ -153,5 +157,78 @@
 @media (width >= 1000px) {
   .case-facts {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ------------------------------------------------ the factory photos' scroll motion */
+
+/*
+ * Each factory photo in №01 wipes open as it arrives and drifts slightly against the page (the
+ * owner, 2026-09-29: the photos "make the website feel static"). Until polish D4 (2026-10-05) the
+ * order timeline's line drew itself here too, and its eight photos wiped and drifted; the order
+ * steps are photo cards now, and their motion is the stack ("the order steps" in site.css).
+ *
+ * The SAME contract as `site-reveal` in site.css, for the same reasons: scroll-driven CSS rather
+ * than script, so a browser that runs no JavaScript still gets the finished page; inside
+ * `@supports (animation-timeline: view())`, so a browser without scroll timelines never enters
+ * the block and shows everything drawn and open; and only with `prefers-reduced-motion:
+ * no-preference`. No keyframe touches `opacity` (the axe contrast trap recorded there).
+ *
+ * ⚠️ THE DRIFT NEEDS HEADROOM. The picture is scaled 1.12 inside a frame that clips, so a 5%
+ * move never shows an edge; the frame keeps its reserved size, so nothing around it moves.
+ */
+/* @keyframes photo-wipe and photo-drift live in ./site-keyframes.css (site.css imports it). */
+
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  @supports (animation-timeline: view()) {
+    .photo-wipe {
+      animation: photo-wipe var(--slow) var(--ease-out-expo) both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+
+    .photo-parallax {
+      scale: 1.12;
+      animation: photo-drift var(--slow) linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
+@media print {
+  .photo-wipe,
+  .photo-parallax {
+    animation: none;
+    scale: none;
+  }
+}
+
+/* ------------------------------------------------ breadcrumbs (the company pages, 2026-10-07) */
+
+/*
+ * The new company pages carry a visible breadcrumb that matches their `breadcrumbTrailJsonLd`
+ * trail (PLAN.md E4/G15), drawn in the site's mono register, and the owner's closing sentence,
+ * set off from the sections above it by the same hairline the panels use. The breadcrumb's links
+ * are 44px touch rows, like every other link here.
+ */
+.crumbs {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps-tight);
+  margin-bottom: 12px;
+}
+
+.crumbs a {
+  align-items: center;
+  color: var(--muted);
+  display: inline-flex;
+  min-height: var(--target-min);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .crumbs a:hover {
+    color: var(--text);
   }
 }

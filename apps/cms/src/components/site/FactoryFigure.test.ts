@@ -9,8 +9,8 @@ import { HALF_COLUMN_SIZES, PARALLAX_SCALE } from './FactoryFigure'
  * drawn width is the layout width times that scale, and `sizes` must ask for the drawn width.
  * Measured live on 25 Nov: a 640 px file drawn 697 px wide on 1x screens 1,280 to 1,919 px wide.
  */
-const SITE_CSS = readFileSync(
-  join(import.meta.dirname, '..', '..', 'app', '(frontend)', 'site.css'),
+const PARTS_CSS = readFileSync(
+  join(import.meta.dirname, '..', '..', 'app', '(frontend)', 'shared-article-parts.css'),
   'utf8',
 )
 
@@ -49,9 +49,9 @@ const pick = (slot: number, dpr: number) =>
   WIDE_FILES.find((file) => file >= slot * dpr) ?? (WIDE_FILES.at(-1) as number)
 
 describe('half-column photo sizes and the parallax scale', () => {
-  it('uses the same scale as .photo-parallax in site.css', () => {
-    const rule = /\.photo-parallax\s*\{[^}]*?scale:\s*([\d.]+)/.exec(SITE_CSS)
-    expect(rule, '.photo-parallax has no scale in site.css').not.toBeNull()
+  it('uses the same scale as .photo-parallax in shared-article-parts.css', () => {
+    const rule = /\.photo-parallax\s*\{[^}]*?scale:\s*([\d.]+)/.exec(PARTS_CSS)
+    expect(rule, '.photo-parallax has no scale in shared-article-parts.css').not.toBeNull()
     expect(Number(rule?.[1])).toBe(PARALLAX_SCALE)
   })
 
