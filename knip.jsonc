@@ -53,6 +53,7 @@
         "scripts/ingest-local-glb.mjs",
         "scripts/process-local.mjs",
         "scripts/publish-garment.mjs",
+        "scripts/replace-live-design.mjs",
         // The owner-approved case studies and journal posts are sent by hand (28 Nov 2026).
         "scripts/publish-case-study.mjs",
         "scripts/publish-journal-post.mjs",
