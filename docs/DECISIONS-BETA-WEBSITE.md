@@ -2363,7 +2363,9 @@ curtain: "Skip it for returners"; the new words: "Yes, use them".
   data's fingerprint and left every region to draw every garment again. model-viewer's own bar is off: it
   jumped to 75% and stood there.
 - **The curtain** reads whether the stylesheet came from the browser's own cache. Nothing is stored, as
-  the owner ruled on 9 October 2026. A release that changes the stylesheet shows it once more.
+  the owner ruled on 9 October 2026. A release that changes the stylesheet shows it once more. The first
+  version missed Safari, which gives a kept file no size at all (found live on 25 December, fixed the same
+  day). A private window keeps nothing, so it always gets the curtain.
 - **The form's two messages** no longer speak of files: "Your files reached us" was said to a buyer who
   had sent none.
 
