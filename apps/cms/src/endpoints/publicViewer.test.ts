@@ -594,7 +594,7 @@ describe('the other garments of its category (polish S6)', () => {
  */
 /**
  * A FILE THAT WAS NOT READ IS NOT "NO FILE" (24 Dec 2026, issue #1085). When a `media` row does not
- * come back, Payload leaves the link as its bare row id and says nothing (payload 3.95.0,
+ * come back, Payload leaves the link as its bare row id and says nothing (payload 3.97.0,
  * `relationshipPopulationPromise.js`; run by hand that day: `{ glbAsset: 9 }` stays `{ glbAsset: 9 }`).
  * The projection read that as "this garment has no 3D", answered 200, and the shared store may keep
  * a 200 for a day. `9` below is that id, exactly as Payload leaves it.

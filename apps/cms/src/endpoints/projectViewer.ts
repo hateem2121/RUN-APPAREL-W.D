@@ -34,7 +34,7 @@ export const absolutize = (url: string | null | undefined, origin: string): stri
 /**
  * ⚠️ A BARE ID IS NOT "NO FILE" (24 Dec 2026, issue #1085). When a file's `media` row does not come
  * back, Payload leaves the link as its row id and raises nothing (`relationshipPopulationPromise.js`,
- * payload 3.95.0). Deleting a file empties the link (`ON DELETE set null` on every media column), so
+ * payload 3.97.0). Deleting a file empties the link (`ON DELETE set null` on every media column), so
  * an id left here always means the garment HAS the file and it was not read. Sent as null, that is
  * a garment page without its 3D, which the shared store may then keep for a day.
  */
