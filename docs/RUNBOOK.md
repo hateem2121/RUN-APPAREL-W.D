@@ -2406,8 +2406,9 @@ name and code. First used 2026-12-24 for the Training Trouser (D63 in `docs/DECI
    `scripts/process-local.mjs <slug> --folder "<folder>" --production --apply` (for a live garment it makes the
    Media file and nothing else), and `scripts/replace-live-design.mjs` (its header has the full command: the
    pictures go up where no page uses them, then 3D, colours, facts and all text change in one save).
-   🟡 If that save reports a failure, **always restore**: undo step 2 alone, while the pull request is still a
-   draft, then run it again with a new `--save-before` name. The database has no transaction, so the garment may
+   🟡 If that save reports a failure, or stops without saying it saved, **always restore** the version with the
+   old 3D file and the old colours: undo step 2 alone, while the pull request is still a draft. Then run it again
+   with a new `--save-before` name. The database has no transaction, so the garment may
    be half changed in a way that is easy to miss, and the live page still shows a kept copy of the old one.
 4. Mark the pull request ready and merge it at once. Until its release ends, an old colour link opens the first
    colour with the "no longer active" notice, and the Russian page shows the English text.

@@ -197,8 +197,9 @@ if (!saved.ok) {
   console.error(
     `[design] ✗ ${saved.stage}: ${saved.error}\n` +
       '  THE GARMENT MAY BE HALF CHANGED, even if the live page looks right: that shows a kept copy.\n' +
-      '  Always do this: in the CMS open the garment, Versions, and restore the newest one from before\n' +
-      '  this run. Then run this again, with a new --save-before file name.\n' +
+      '  Always do this: in the CMS open the garment, Versions, and restore the one that holds what it had\n' +
+      `  before: 3D file Media #${product.glbAsset}, colours ${product.colourways.map((row) => row.slug).join(', ')}.\n` +
+      '  Then run this again, with a new --save-before file name.\n' +
       `  The garment as it was: ${saveBefore}`,
   )
   process.exit(1)
