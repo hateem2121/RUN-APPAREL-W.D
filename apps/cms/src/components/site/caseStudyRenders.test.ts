@@ -5,6 +5,7 @@ import type { CaseStudyView } from '../../lib/caseStudyPublic'
 import { caseStudyRenders } from '../../lib/caseStudyRenders'
 import type { CardColour, ProductCard } from '../../lib/projectPublic'
 import { CASE_RENDERS_NOTE, CaseStudyIndex, CaseStudyPage } from './CaseStudyPage'
+import { stripUntilStable } from '../../../../../scripts/strip-until-stable.mjs'
 
 /*
  * The case studies show studio renders of their related garments, labelled as renders (owner,
@@ -70,7 +71,7 @@ describe('a case study shows its garments as labelled studio renders (owner, 202
     expect(html).toContain('href="/products/r-vpj/blue"')
     expect(html).not.toContain('poster-red')
     const note = /<figcaption class="case-renders__note">(.*?)<\/figcaption>/.exec(html)?.[1] ?? ''
-    expect(note.replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' ')).toBe(CASE_RENDERS_NOTE)
+    expect(stripUntilStable(note, /<[^>]+>/g, '').replace(/\u00a0/g, ' ')).toBe(CASE_RENDERS_NOTE)
     // Its first words open the post that says why (24 Dec 2026).
     expect(note).toMatch(
       /<a [^>]*href="\/journal\/why-our-case-studies-show-renders"[^>]*>Studio renders<\/a>/,
