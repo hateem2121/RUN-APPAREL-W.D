@@ -52,6 +52,8 @@ async function lineLengths(page: import('@playwright/test').Page) {
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
       const blocks = [...el.querySelectorAll('p, li')]
       const lines = new Map<string, string>()
+      let column = 0
+      let lastTop = Number.NEGATIVE_INFINITY
       let node = walker.nextNode()
       while (node) {
         /*
@@ -87,8 +89,15 @@ async function lineLengths(page: import('@playwright/test').Page) {
            * steps made 101- and 109-character "lines" at 1180px that no reader meets, while each
            * step, measured on its own, kept under 75. So a line is keyed by the nearest `p` or `li`
            * around its text as well as its height; text straight in `el` is keyed by `el`.
+           *
+           * ⚠️ AND TO ONE COLUMN (2026-12-24). /about sets a paragraph in two CSS columns, and its
+           * side-by-side lines of about 40 characters were counted as one of 81. Text that jumps back
+           * up by more than half a line has started a new column.
            */
-          const key = `${Math.round(rect.top)}|${blocks.indexOf(parent?.closest('p, li') ?? el)}`
+          if (rect.top < lastTop - rect.height / 2) column += 1
+          lastTop = rect.top
+          const block = blocks.indexOf(parent?.closest('p, li') ?? el)
+          const key = `${Math.round(rect.top)}|${block}|${column}`
           lines.set(key, (lines.get(key) ?? '') + value[i])
         }
         node = walker.nextNode()
@@ -150,6 +159,28 @@ test.describe('FA-C-52 — the line length a reader actually gets', () => {
       }
     })
   }
+})
+
+test('FA-C-52, the control: a line that is too long is caught in one column and in two', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1180, height: 900 })
+  await page.goto('/about')
+  await page.evaluate(() => document.fonts.ready)
+  const longest = async (css: string) => {
+    await page.evaluate((rule) => {
+      document.querySelector('#planted')?.remove()
+      const style = Object.assign(document.createElement('style'), { id: 'planted' })
+      style.textContent = rule
+      document.head.append(style)
+    }, css)
+    const row = (await lineLengths(page)).find((entry) => entry.where.includes('about-run'))
+    return row?.longest ?? 0
+  }
+
+  expect(await longest(''), 'two columns, as shipped').toBeLessThanOrEqual(75)
+  expect(await longest('.about-run { columns: 1 !important }')).toBeGreaterThan(75)
+  expect(await longest('.about-run { font-size: 9px !important }')).toBeGreaterThan(75)
 })
 
 test.describe('FA-I-11 — the copy stays readable by someone reading English second', () => {
