@@ -173,15 +173,8 @@ test.describe('FA-I-11 — the copy stays readable by someone reading English se
    */
   const GRADE_CEILING = 11
   const EASE_FLOOR = 50
-  /**
-   * ONE PAGE IS ALLOWED DENSER, BY THE OWNER (2026-11-28). After the look-and-feel audit took the
-   * mission, the department cards, the facts table and the closing block off /about, its prose is
-   * mostly the owner's approved timeline, full of names (Allah Ditta Ghafuree, Loyal Sports, DURUS
-   * INDUSTRIES) that the syllable count reads as hard words: ease 46.4 (49.4 without the family
-   * line's name-only lines), grade 9.7. He chose this floor over rewording his history. The grade
-   * ceiling is unchanged.
-   */
-  const EASE_FLOOR_FOR: Readonly<Record<string, number>> = { '/about': 45 }
+  // /about had a floor of its own, 45, from 28 Nov to 24 Dec 2026 (owner: his history kept its words,
+  // ease 46.4). Told once, a person at a time, it reads at 60 and is held to the site's floor (D65).
 
   for (const path of PAGES) {
     test(`${path} reads below grade ${GRADE_CEILING}`, async ({ page }) => {
@@ -236,7 +229,7 @@ test.describe('FA-I-11 — the copy stays readable by someone reading English se
           'words, or say here why this page has to be denser.',
       ).toBeLessThanOrEqual(GRADE_CEILING)
       expect(score?.ease, `${path} reading ease fell to ${score?.ease}`).toBeGreaterThanOrEqual(
-        EASE_FLOOR_FOR[path] ?? EASE_FLOOR,
+        EASE_FLOOR,
       )
     })
   }

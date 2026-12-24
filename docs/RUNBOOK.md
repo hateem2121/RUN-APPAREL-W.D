@@ -3021,8 +3021,7 @@ paragraph word for word.
 
 **The about and factory pages (since 2026-10-09).** `/about` and `/inside-the-factory` are company
 pages too: their words are in `apps/cms/src/lib/aboutPages.ts` (the owner approved every word on
-2026-10-09; the numbers are `companyFacts.ts` constants, and the timeline's first year is
-`FAMILY_SINCE`), they join `COMPANY_PATHS` through `ABOUT_FACTORY_PATHS`, and so every registration
+2026-10-09, and /about's again on 2026-12-24, D65; the numbers are `companyFacts.ts` constants), they join `COMPANY_PATHS` through `ABOUT_FACTORY_PATHS`, and so every registration
 above covers them. `/factory` forwards to `/inside-the-factory` on the site's host, exact path only
 (`apps/cms/siteHostRules.mjs`), because the factory photos really live at `/factory/<file>.webp`;
 `apps/cms/src/hostRulesManifest.test.ts` proves it on the BUILT manifest. Four things are their own:
@@ -3043,15 +3042,19 @@ above covers them. `/factory` forwards to `/inside-the-factory` on the site's ho
   plain visit stores nothing and `apps/cms/e2e/headers.spec.ts` holds it). It is the FIRST thing
   cut if a speed check fails. Its inline script needs the edge nonce:
   `node e2e/csp-nonce-edge.mjs` covers `/about`.
-- **The motion.** Every scroll effect on both pages is CSS behind the site's guards, in
+- **/about's pictures.** The build script writes them all, the garments of "What we make" included, which
+  it takes from the live site's own studio pictures. To remake one:
+  `node scripts/build-factory-photos.mjs "<folder with the originals>" works-front-wide make-teamwear`.
+  Each has an AVIF twin the page offers first (`ABOUT_AVIF`), and `aboutScroll.spec.ts` fails on one that
+  is stretched while a wider file exists.
+- **The motion.** Every scroll effect on the factory page is CSS behind the site's guards, in
   `apps/cms/src/app/(frontend)/about-factory.css` — their own sheet, imported by the two
   `page.tsx` files only, because added to `site.css` they made the build split the site's one
-  stylesheet in two on every page (D35, D36). DESIGN.md §5, "The about and factory pages move with
-  the scroll", has the patterns. Firefox, reduced motion, print and a screen under 700px tall get
+  stylesheet in two on every page (D35, D36). DESIGN.md §5, "The factory page moves with
+  the scroll", has the patterns; /about holds nothing still since 24 Dec 2026. Firefox, reduced motion, print and a screen under 700px tall get
   the still layouts. `aboutFactory.spec.ts` is in WebKit's
   file list in `apps/cms/playwright.config.ts`, because the sticky sections and scroll timelines
-  are where engines differ: WebKit found the sideways timeline's width wrong when Chromium had it
-  right.
+  are where engines differ.
 
 🟡 **A footer picture taken locally must show the real footer.** On 2026-10-07 the owner approved
 a picture of the new group that had no Capacity, Standards or Elsewhere blocks: `next start`

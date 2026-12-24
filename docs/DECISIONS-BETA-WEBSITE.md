@@ -2235,3 +2235,53 @@ start the panel a little narrower than the bar for the first frames (`--notch-re
 `apps/cms/e2e/barEdge.spec.ts` and `apps/viewer/e2e/barAutoHide.spec.ts` (the bar that leaves);
 `apps/cms/e2e/motion.spec.ts` (the one step); `apps/cms/e2e/navbar.spec.ts` (the timing, reduced motion);
 `packages/shared/src/barAutoHide.test.ts` (the script). Run against the old live site, 33 of these failed.
+
+### D65 · The About page shows today's works first, tells the family once, and holds nothing still — amends D36 and the rework of 28 November
+
+**Decision (owner, 24 Dec 2026):** he found the page "incomplete" and chose all four reasons offered: too
+empty with too much text, today's factory missing, proof and numbers missing, and "broken while
+scrolling". From a private demo of three complete versions beside that day's page he picked **A, "The
+factory today"**, and said yes to every changed word, English and Russian, old beside new.
+
+**The page now, in order.** The front of the works. The answer and its byline. "On the floor today.": five
+photos, each with the number it proves under it. "Four generations on.": a person at a time, picture, years
+and story, then RUN APPAREL itself and the hall where balls are stitched. "What we make.": six garments,
+each the way to its page. Audits and certificates, each mark beside its holder, on ink. "What a first
+order takes.": the minimum, then sample, approval, order and shipping on one measured line.
+
+**What stays out.** The mission quote, word strip, figures band, facts table and department cards he
+removed on 28 November. The numbers came back as captions of photos, not as a band.
+
+**His other answers that day**
+
+- Of four details cut from the story, only the 200,000 footballs a day came back.
+- Two small lines say what a picture cannot: "The building today", over 1992, and "An old leather
+  football. Its date is not known." They are the only words on a photo, on a paper label.
+- His own name and job title stay, without a photo of him: the picture there is the showroom.
+
+**Decided from the evidence, not asked**
+
+- The two portraits stand cut to one 4:5 frame, so the four generations line up. On 5 November he asked for
+  them whole, one screen each; he chose this from the demo.
+- "With their father, they start DURUS INDUSTRIES", not "they found": beside "they", "found" reads as the
+  past of "find".
+- IMAC is named in full. A buyer does not know the letters, and child labor is what it checks.
+- Of his two old balls, the one without a maker's name: the other is stamped "ARIEL".
+
+| | 24 Dec, live | Version A |
+|---|---|---|
+| Lines of text cut off while scrolling, 1440x900 / 390x844 | 11 / 4 | 0 / 0 |
+| Screens more than half empty, of the five sizes together | 25 of 87 | 0 of 80 |
+| Emptiest screen | 68% | 33% (Russian 40%) |
+| Pictures | 3 | 19 |
+| Length at 1440x900 / 390x844 | 9.4 / 8.6 screens | 6.5 / 11.1 screens |
+| Largest paint on this Mac, phone / computer (Lighthouse, median of 3) | 3,008 / 667 ms | 2,183 / 526 ms |
+
+**What it cost.** The page is heavier: a sharp phone scrolling to the end takes 820 KB of pictures where
+it took 266, and Lighthouse's phone 696 KB in all against 517. Every photo therefore has an AVIF twin
+(1,132 KB without them), sized for its place. The phone page is 2.5 screens longer.
+
+**Guard:** `apps/cms/e2e/aboutScroll.spec.ts` in Chromium, WebKit and Firefox (all seven of its scrolls
+failed on the live page of that day), `apps/cms/e2e/aboutFactory.spec.ts`,
+`apps/cms/src/lib/aboutPages.test.ts` (the approved sentences, who founded what, no picture claiming a
+year) and `apps/cms/src/factoryPhotos.test.ts` (every file and its twin).
