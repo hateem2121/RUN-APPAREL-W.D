@@ -275,7 +275,7 @@ export const FACTORY_PAGE = {
         title: 'Quality Assurance, Packaging & Delivery',
         body: 'Every batch is inspected in line and again at AQL final inspection. Finished garments are wash-tested for shrinkage, colorfastness to washing and appearance after washing. Rework, labels and traceability records follow, and feedback keeps improving the process.',
         badge: 'Batch accepted, shipment authorized.',
-        photos: ['inspection', 'final-check', 'tagging', 'packing'],
+        photos: ['hand-inspection', 'final-check', 'tagging', 'packing'],
       },
     ] as const satisfies readonly Stage[],
     /** After the stages, the site keeps telling the order one way (D23, X21): the guide's steps. */
@@ -305,14 +305,7 @@ export const FACTORY_PAGE = {
       { label: 'Stitching', photos: ['stitching', 'sewing-machine', 'sewing-closeup'] },
       {
         label: 'Quality Control',
-        photos: [
-          'inspection',
-          'hand-inspection',
-          'final-check',
-          'lab',
-          'gsm-cutter',
-          'specimen-rack',
-        ],
+        photos: ['hand-inspection', 'final-check', 'lab', 'gsm-cutter', 'specimen-rack'],
       },
       { label: 'Packing', photos: ['tagging', 'packing'] },
       // Closes the gallery across the page: the two columns above then end within 133px of each

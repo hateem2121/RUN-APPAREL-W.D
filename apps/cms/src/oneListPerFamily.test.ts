@@ -232,7 +232,7 @@ describe('the photo beside "How an order works" (2026-11-05)', () => {
     expect(bySlug).toEqual({
       '/custom-teamwear-manufacturer': 'whole-print-sweatshirt',
       '/custom-activewear-manufacturer': 'whole-stretch',
-      '/custom-outerwear-manufacturer': 'whole-inspection',
+      '/custom-outerwear-manufacturer': 'whole-hand-inspection',
       '/private-label-casual-wear-manufacturer': 'whole-finished-hoodies',
       '/custom-sports-accessories-manufacturer': null,
       '/custom-soccer-ball-manufacturer': null,

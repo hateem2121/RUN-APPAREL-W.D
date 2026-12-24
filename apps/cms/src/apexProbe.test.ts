@@ -189,7 +189,7 @@ describe('TARGETS', () => {
       '/_health',
       '/catalogue',
       // Two of the site's own static files (21 Nov 2026): public names, in apps/cms/public.
-      '/factory/inspection-1536.webp',
+      '/factory/final-check-1536.webp',
       '/favicon.ico',
       '/map',
       '/meeting',
