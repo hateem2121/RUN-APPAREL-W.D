@@ -154,9 +154,9 @@ export const ABOUT_PAGE = {
   },
   /*
    * The family line (owner, 2026-11-28): it replaced the name card and the three department cards
-   * (Merchandising, Production, HR), which named no one. The order of the four generations is the
-   * owner's; every name but his own is already in the timeline above, and his is the guides' byline.
-   * Each line stays a few words, so the timeline's sentences are not told twice.
+   * (Merchandising, Production, HR), which named no one. Names and order corrected by the owner on
+   * 2026-12-24: M. Iqbal Sandal is the second generation, not the third, and Jamshaid Iqbal is the
+   * third. Each line stays a few words, so the timeline's sentences are not told twice.
    */
   people: {
     label: '[ THE FAMILY ]',
@@ -170,15 +170,15 @@ export const ABOUT_PAGE = {
       },
       {
         generation: 'Second generation',
-        when: '1942 · 1952',
-        name: 'His sons',
-        line: 'Sandal Trading Corporation, Loyal Sports',
-      },
-      {
-        generation: 'Third generation',
         when: '1956',
         name: 'M. Iqbal Sandal',
         line: 'Loyal Sports',
+      },
+      {
+        generation: 'Third generation',
+        when: '1992',
+        name: 'Jamshaid Iqbal',
+        line: SITE_COMPANY,
       },
       {
         id: 'm-hateem-jamshaid',
