@@ -196,9 +196,9 @@ const saved = await client
 if (!saved.ok) {
   console.error(
     `[design] ✗ ${saved.stage}: ${saved.error}\n` +
-      '  THE GARMENT MAY BE HALF CHANGED. Judge it in the CMS, not on the live page, which shows a kept copy.\n' +
-      '  The new 3D file and all its new colours are there: the save worked and only its answer was lost.\n' +
-      '  Anything else: open Versions and restore the newest one from before this run.\n' +
+      '  THE GARMENT MAY BE HALF CHANGED, even if the live page looks right: that shows a kept copy.\n' +
+      '  Always do this: in the CMS open the garment, Versions, and restore the newest one from before\n' +
+      '  this run. Then run this again, with a new --save-before file name.\n' +
       `  The garment as it was: ${saveBefore}`,
   )
   process.exit(1)
