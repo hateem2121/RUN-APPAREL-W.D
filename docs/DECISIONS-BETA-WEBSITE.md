@@ -2253,8 +2253,16 @@ the copies under that label in every region. "Did it change" is the publish gate
 
 **Found on the way.** Cloudflare allows an account 25 of these calls, then 5 a minute, and answers a refusal
 without an error. The polo set's launch on 23 December made 42 calls in 102 seconds, two for each of 16 uploads and
-5 saves, and nine of the last ten came back in 2 to 14 ms, refused; the code reported them as done. Now
-a refusal is tried again and then logged, and a file that is only uploaded, on no page yet, makes no call.
+5 saves. The first 32 took 345 ms or more; nine of the last ten came back in 2 to 14 ms. Those nine were most
+likely refused, but that is read from the timing: the code of that day threw Cloudflare's answer away and
+reported every call as done. Now a refusal is tried again and then logged, and a file that is only
+uploaded, on no page yet, makes no call.
+
+**Proven live, 24 Dec 2026, 11:53 to 11:55 UTC.** A private note was written on one colour of the Structure
+Polo Set in the CMS and then removed: a colour change to the site, and nothing a visitor sees. After each
+save all six of its addresses had to be drawn again, 0.7 to 2.0 seconds to the first byte from Pakistan,
+while the control, `rxps/wine`, was still kept. The log of the first save holds one deletion call, 1.5
+seconds long, and no refusal. The six answers were the same bytes before and after.
 
 **Not covered.** The website's own lists (Products, the category pages, "More from") still follow the
 25 October plan. The garment page's own memory can hold the old data for up to a minute.
