@@ -141,7 +141,7 @@ test.describe('Mobile sticky contact bar', () => {
     await expect(aside).toBeVisible()
   })
 
-  test('tucks while full-bleed sticky stages (.about-hero and .order-stages) are on screen', async ({
+  test('tucks while full-bleed stages (.about-hero and .order-stages) are on screen', async ({
     page,
   }) => {
     await page.setViewportSize(MOBILE_390)

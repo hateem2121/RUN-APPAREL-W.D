@@ -164,7 +164,7 @@ export const ABOUT_PAGE = {
       {
         generation: 'Third generation',
         name: 'Jamshaid Iqbal and Junaid Iqbal',
-        photo: 'exterior',
+        photo: 'works-front-tall',
         // Today's building over "1992": the line keeps the photo from claiming that year.
         note: 'The building today',
         years: [

@@ -40,10 +40,16 @@
   background: var(--wash);
 }
 
+.about-picture {
+  display: block;
+}
+
 /* The hero: the words on paper, then the works from edge to edge. On a phone the works come between
    the headline and the words, so both are on the first screen. */
-.about-hero {
+/* As strong as the shared rule that pads a hero without a photo (site.css, `:not(:has(…))`). */
+.site-hero.about-hero:not(.site-hero--photo) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   padding-block: var(--notch-clearance) 0;
 }
 
@@ -84,7 +90,7 @@
 }
 
 @media (width >= 900px) {
-  .about-hero {
+  .site-hero.about-hero:not(.site-hero--photo) {
     grid-template-columns: auto minmax(0, 1fr);
     align-items: end;
   }
@@ -112,9 +118,12 @@
   }
 }
 
-/* The answer reads as the page's opening statement, not as one more paragraph. */
+/* The answer reads as the page's opening statement, not as one more paragraph.
+   `minmax(0, 1fr)`, here and in every one-column grid below: a bare column grows to its longest word,
+   and with the reader's text at twice the size the Russian page ran 99px off a 320px phone. */
 .about-intro {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 }
 
@@ -126,6 +135,7 @@
   line-height: 1.35;
   color: var(--heading);
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 @media (width >= 900px) {
@@ -152,6 +162,8 @@
 
 .about-floor__item {
   margin: 0;
+  /* Its own width is what the number is sized against, below. */
+  container-type: inline-size;
 }
 
 .about-floor__item:first-child {
@@ -175,8 +187,11 @@
   padding-block-start: 12px;
 }
 
-/* A number is one piece: `.display` lets a word break anywhere, and "100,000" must not. */
+/* A number is one piece: `.display` lets a word break anywhere, and "100,000" must not. So it is the
+   section size, or less when its column is too narrow: "193,000" is 4.7em wide, and at twice the
+   reader's text it ran 104px off a 320px phone. */
 .about-floor__fact .display {
+  font-size: min(clamp(1.625rem, 4vw, 2.875rem), 20cqi);
   line-height: 1;
   overflow-wrap: normal;
 }
@@ -212,6 +227,7 @@
   margin: 24px 0 0;
   padding: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 64px 24px;
 }
 
@@ -220,6 +236,7 @@
      column (the factory stages hit the same cap, 2026-10-09). */
   max-width: none;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   align-content: start;
 }
@@ -240,7 +257,7 @@
 }
 
 /* The building's door and the showroom's logo wall sit elsewhere in their pictures than a face does. */
-.about-family :where([data-photo="exterior"]) .about-photo {
+.about-family :where([data-photo="works-front-tall"]) .about-photo {
   object-position: 50% 50%;
 }
 
@@ -300,6 +317,7 @@
 .about-years dd {
   margin: 2px 0 0;
   max-width: var(--site-measure);
+  overflow-wrap: anywhere;
 }
 
 @media (width >= 720px) {
@@ -339,6 +357,7 @@
 .about-balls__words {
   grid-column: 1 / -1;
   margin: 0;
+  max-width: var(--site-measure);
 }
 
 @media (width >= 900px) {
@@ -352,8 +371,11 @@
     height: clamp(250px, 24vw, 360px);
   }
 
+  /* Beside the hall, at the lead size: the body size left most of its column blank. */
   .about-balls__words {
     grid-column: auto;
+    font-size: var(--text-lead);
+    line-height: 1.35;
   }
 }
 
@@ -382,6 +404,7 @@
   font-weight: 600;
   text-align: center;
   text-decoration: none;
+  overflow-wrap: anywhere;
   transition: background-color var(--ui) var(--ease);
 }
 
@@ -420,6 +443,7 @@
   --check-text: light-dark(var(--paper), var(--text));
   --check-line: light-dark(rgba(241, 239, 234, 0.22), rgba(236, 235, 228, 0.22));
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   background: light-dark(var(--ink), var(--raised));
   color: var(--check-text);
 }
@@ -432,7 +456,7 @@
   padding: 64px var(--site-gutter) 24px;
 }
 
-.about-check > .about-photo {
+.about-check .about-photo {
   aspect-ratio: 3 / 2;
 }
 
@@ -445,6 +469,7 @@
 .about-cert li {
   max-width: none;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px 24px;
   align-items: center;
   padding-block: 18px;
@@ -453,6 +478,7 @@
 
 .about-cert p {
   margin: 0;
+  max-width: var(--site-measure);
 }
 
 .about-cert__marks {
@@ -471,6 +497,7 @@
 
 .about-cert__promise {
   margin: 0;
+  max-width: var(--site-measure);
   padding-block-start: 18px;
   border-block-start: 1px solid var(--check-line);
 }
@@ -496,10 +523,14 @@
   }
 
   /* The words set the height; the photo fills it without adding any. */
-  .about-check > .about-photo {
-    aspect-ratio: auto;
+  .about-check > .about-picture {
     height: 0;
     min-height: 100%;
+  }
+
+  .about-check .about-photo {
+    aspect-ratio: auto;
+    height: 100%;
   }
 }
 
@@ -512,6 +543,7 @@
   margin: 24px 0 0;
   padding: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .about-order__step {
@@ -573,11 +605,13 @@
 
 .about-order__step p {
   margin: 6px 0 0;
+  max-width: var(--site-measure);
 }
 
 @media (width >= 900px) {
   .about-order {
     grid-template-columns: 13fr 11fr 22fr 12fr;
+    margin-block-start: 64px;
   }
 
   .about-order__step {
@@ -605,6 +639,13 @@
   .about-order__step p {
     max-width: 30ch;
   }
+}
+
+/* The page's last links in a row: one under another they left the last screen half blank. */
+.about-close .see-also__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
 }
 
 /* Browsers drop the ink ground on paper, so the page's own colours, and no marks drawn for a dark one. */

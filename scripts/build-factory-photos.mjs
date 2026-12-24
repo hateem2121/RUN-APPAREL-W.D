@@ -50,7 +50,7 @@ export const SHAPES = {
  * eight weigh 838 KB against the WebPs' 1,043 KB. A crop shifted by 8 px scored 0.65, so the score
  * sees a wrong crop.
  */
-export const AVIF_QUALITY = { heroTall: 45, heroWide: 55, worksWide: 55, worksTall: 45 }
+export const AVIF_QUALITY = { heroTall: 45, heroWide: 55, worksWide: 55, worksTall: 55 }
 
 /**
  * The hero's two crops of the stitching floor (a 4875x2403 original). The tall crop sits right
@@ -269,13 +269,22 @@ export const WHOLE_SOURCES = [
       [0.91, 0.13, 1, 0.26],
     ],
   },
+  // The testing lab whole, for the half screen it fills on /about (2026-12-24): the 8:5 cut of the same
+  // original stops at 1,600 px, which a sharp laptop stretched 1.3 times there.
+  {
+    slug: 'whole-lab',
+    file: 'apparel lab 2016@0.5x.png',
+    original: [2141, 1205],
+    widths: [640, 1280, 1600, 2141],
+  },
   // /about's old leather ball (owner, 2026-12-24). Of his two, the one with no maker's name on it: the
   // other is stamped "ARIEL", which a buyer could read as a claim about whose ball it is.
   {
     slug: 'whole-old-ball',
     file: 'Vintage Soccer Ball 2.png',
     original: [1211, 1121],
-    widths: [400, 800, 1211],
+    // No wider: it is drawn 390px at most, and its 1,211px AVIF came out heavier than the WebP.
+    widths: [400, 800],
   },
   /*
    * Three guide photos (owner, 2026-11-19). The owner has no camera originals of these, so the
@@ -329,6 +338,28 @@ export const WHOLE_SOURCES = [
     widths: [400, 766],
   },
 ]
+
+/**
+ * The photos /about draws, which it offers in AVIF before the WebP (2026-12-24): nineteen pictures
+ * where the page had three, so each is as light as it can be. Quality 50, measured that day against the
+ * originals as the hero crops were: every one scores its WebP's SSIM or better (the stitching floor
+ * 0.0006 under), at about three quarters of the bytes. The hero's own crops need 55: at 45 the phone's
+ * scored 0.926 against the WebP's 0.956, and no wash hides it.
+ */
+export const ABOUT_AVIF = [
+  'whole-stitching',
+  'sewing-machine',
+  'cutting',
+  'packing',
+  'solar-roof',
+  'portrait-ghafuree',
+  'portrait-sandal',
+  'showroom',
+  'whole-old-ball',
+  'whole-ball-stitching',
+  'whole-lab',
+]
+const ABOUT_AVIF_QUALITY = 50
 
 /** How strongly a `blur` box is softened, in pixels of the original (5,482 px wide for the hall). */
 const BLUR_SIGMA = 40
@@ -606,7 +637,9 @@ async function main() {
       // The heroes also in AVIF, each its page's largest paint: the phone crops since 2026-09-29
       // (36–43% lighter than the WebP at quality 45, the same behind the hero's ink wash), the wide
       // crops since 2026-11-04 (AVIF_QUALITY says why theirs is 55).
-      const avifQuality = AVIF_QUALITY[source.shape]
+      const avifQuality =
+        AVIF_QUALITY[source.shape] ??
+        (ABOUT_AVIF.includes(source.slug) ? ABOUT_AVIF_QUALITY : undefined)
       if (avifQuality !== undefined) {
         const avif = join(out, `${source.slug}-${w}.avif`)
         const a = await sharp(join(from, source.file))
@@ -660,6 +693,13 @@ async function main() {
         .webp({ quality: 72, effort: 6, smartSubsample: true })
         .toFile(join(out, `${source.slug}-${w}.webp`))
       console.log(`${source.slug}-${w}.webp  ${info.width}x${info.height}  ${info.size} bytes`)
+      if (ABOUT_AVIF.includes(source.slug)) {
+        const avif = await sharp(input)
+          .resize(w, h)
+          .avif({ quality: ABOUT_AVIF_QUALITY, effort: 6 })
+          .toFile(join(out, `${source.slug}-${w}.avif`))
+        console.log(`${source.slug}-${w}.avif  ${avif.size} bytes`)
+      }
     }
   }
   // "What we make": the live studio pictures, each whole on a clear 4:5 ground (`MAKE_SOURCES`).

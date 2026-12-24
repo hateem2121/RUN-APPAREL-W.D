@@ -17,6 +17,8 @@ const SCREEN_PRINTING_ALT =
 const INSPECTION_ALT = 'Контролёр держит зелёную куртку на молнии под линейным светильником.'
 const STITCHING_ALT =
   'Ряды швейных машин, операторы в красных рубашках, в проходе красные ящики с кроеными деталями.'
+const LAB_ALT =
+  'Два лаборанта в халатах за рабочими столами, рядом световая кабина для оценки цвета и сушильный шкаф.'
 const TAGGING_ALT = 'Руки прикрепляют бирку к тёмно-синим брюкам пистолетом для бирок.'
 const EXTERIOR_ALT =
   'Краснокирпичное здание фабрики с широкой лестницей перед входом, облачное небо.'
@@ -39,7 +41,7 @@ export const FACTORY_PHOTO_TEXT_RU: Readonly<Record<string, FactoryPhotoTextRu>>
   inspection: { alt: INSPECTION_ALT, caption: 'Контроль под лампой' },
   stitching: { alt: STITCHING_ALT, caption: 'Швейный цех' },
   lab: {
-    alt: 'Два лаборанта в халатах за рабочими столами, рядом световая кабина для оценки цвета и сушильный шкаф.',
+    alt: LAB_ALT,
     caption: 'Испытательная лаборатория',
   },
   tagging: { alt: TAGGING_ALT, caption: 'Навешивание бирок' },
@@ -102,6 +104,7 @@ export const FACTORY_PHOTO_TEXT_RU: Readonly<Record<string, FactoryPhotoTextRu>>
   'whole-ball-stitching': {
     alt: 'Ряды работников вручную сшивают футбольные мячи за белыми столами в длинном светлом цехе.',
   },
+  'whole-lab': { alt: LAB_ALT },
   'whole-old-ball': { alt: 'Старый коричневый кожаный мяч на небольшой подставке.' },
   'whole-yarn-cones': {
     alt: 'Бобина штапельной хлопковой пряжи рядом с бобиной комплексной полиэфирной нити, на каждой указан номер.',

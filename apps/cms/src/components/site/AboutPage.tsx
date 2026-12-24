@@ -64,7 +64,8 @@ const GENERATION_SIZES: Readonly<Record<string, string>> = {
     '(min-width: 1920px) 350px, (min-width: 1000px) 23vw, (min-width: 720px) 45vw, 90vw',
   'portrait-sandal':
     '(min-width: 1920px) 584px, (min-width: 1000px) 37vw, (min-width: 720px) 74vw, 120vw',
-  exterior: '(min-width: 1920px) 700px, (min-width: 1000px) 44vw, (min-width: 720px) 88vw, 144vw',
+  'works-front-tall':
+    '(min-width: 1920px) 438px, (min-width: 1000px) 28vw, (min-width: 720px) 56vw, 90vw',
   showroom: '(min-width: 1920px) 700px, (min-width: 1000px) 44vw, (min-width: 720px) 88vw, 144vw',
 }
 
@@ -82,6 +83,19 @@ type Picture = {
 
 /** A register photo by its slug, whole or cut, with its words in the page's language. */
 function pictureOf(slug: string, ru: boolean): Picture {
+  // The hero's square crop again, over the third generation: there its words name the building.
+  if (slug === 'works-front-tall') {
+    const [width] = ABOUT_HERO_PHOTO.widths.heroTall
+    return {
+      src: aboutHeroSrc('heroTall', width),
+      srcSet: ABOUT_HERO_PHOTO.widths.heroTall
+        .map((w) => `${aboutHeroSrc('heroTall', w)} ${w}w`)
+        .join(', '),
+      width,
+      height: Math.round(width / ABOUT_HERO_PHOTO.aspect.heroTall),
+      alt: pictureOf('exterior', ru).caption ?? '',
+    }
+  }
   const whole = WHOLE_PHOTOS.find((photo) => photo.slug === slug)
   if (whole) {
     const { sizes: _stage, ...image } = wholePhotoImage(whole)
@@ -102,18 +116,22 @@ function Photo({
   sizes: string
 }) {
   return (
-    // biome-ignore lint/performance/noImgElement: no `sharp` on Workers, so next/image cannot resize; the widths are pre-built files, picked by srcSet.
-    <img
-      className="about-photo"
-      src={src}
-      srcSet={srcSet}
-      sizes={sizes}
-      width={width}
-      height={height}
-      alt={alt}
-      loading="lazy"
-      decoding="async"
-    />
+    <picture className="about-picture">
+      {/* Every photo of this page has an AVIF twin of each file (`ABOUT_AVIF` in the build script). */}
+      <source type="image/avif" srcSet={srcSet.replaceAll('.webp', '.avif')} sizes={sizes} />
+      {/* A plain <img>: pre-built files picked by srcSet, as the hero's note says. */}
+      <img
+        className="about-photo"
+        src={src}
+        srcSet={srcSet}
+        sizes={sizes}
+        width={width}
+        height={height}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+      />
+    </picture>
   )
 }
 
@@ -270,11 +288,7 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
                   id={'id' in step ? step.id : undefined}
                 >
                   <div className="about-family__photo" data-photo={step.photo}>
-                    {/* The one picture with a note says what it shows today, so its text does too. */}
-                    <Photo
-                      picture={note ? { ...picture, alt: picture.caption ?? picture.alt } : picture}
-                      sizes={GENERATION_SIZES[step.photo] ?? '100vw'}
-                    />
+                    <Photo picture={picture} sizes={GENERATION_SIZES[step.photo] ?? '100vw'} />
                     {note ? <p className="about-note">{note}</p> : null}
                   </div>
                   <p className="about-family__generation">{step.generation}</p>
@@ -400,11 +414,14 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
             </p>
           </div>
         </div>
-        <Photo picture={pictureOf('lab', ru)} sizes="(min-width: 900px) max(50vw, 1100px), 107vw" />
+        <Photo
+          picture={pictureOf('whole-lab', ru)}
+          sizes="(min-width: 1280px) max(50vw, 1200px), (min-width: 900px) 1500px, 119vw"
+        />
       </section>
 
       {/* Our days drawn solid, the buyer's dotted, and the lighter half the weeks an order can vary. */}
-      <section className="site-section" data-site-reveal>
+      <section className="site-section about-close" data-site-reveal>
         <div className="site-container">
           <div className="section-head">
             <h2 className="display display--section">{page.order.heading}</h2>

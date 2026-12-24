@@ -3,7 +3,7 @@
  * script and the page agree — the same reason `vibecoded-rules.d.mts` exists.
  */
 export declare const SHAPES: Record<
-  'wide' | 'single' | 'heroWide' | 'heroTall',
+  'wide' | 'single' | 'heroWide' | 'heroTall' | 'worksWide' | 'worksTall',
   { aspect: number; widths: number[] }
 >
 
@@ -39,15 +39,22 @@ export declare const CONTACT_HERO_SOURCES: {
   focus: [number, number]
 }[]
 
-/** The /about hero: the home hero's shapes and widths, from the 3555x2000 exterior (no upscale). */
+/** The /about hero: a 5:2 band and a square of the works, from the owner's 11,136 px panorama. */
 export declare const ABOUT_HERO_SOURCES: {
   slug: string
   file: string
   original: [number, number]
-  shape: 'heroWide' | 'heroTall'
+  shape: 'worksWide' | 'worksTall'
   widths?: number[]
   focus: [number, number]
 }[]
+
+/** The garments of "What we make" on /about: live studio pictures, each on a clear 4:5 ground. */
+export declare const MAKE_SOURCES: { slug: string; file: string }[]
+export declare const MAKE_WIDTHS: number[]
+
+/** The photos /about offers in AVIF before the WebP. */
+export declare const ABOUT_AVIF: string[]
 
 /** The order steps' own crops (2026-11-11): `phone` 3:5, `card` 9:10 (wide photos only). */
 export declare const STEP_CROPS: Record<'phone' | 'card', { aspect: number; widths: number[] }>
@@ -95,4 +102,7 @@ export declare function cropBox(
 ): { left: number; top: number; width: number; height: number }
 
 /** The AVIF quality per hero shape (the wide crops' 55 measured 2026-11-04 against the originals). */
-export declare const AVIF_QUALITY: { heroTall: number; heroWide: number }
+export declare const AVIF_QUALITY: Record<
+  'heroTall' | 'heroWide' | 'worksWide' | 'worksTall',
+  number
+>

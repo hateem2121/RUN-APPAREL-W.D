@@ -106,7 +106,7 @@ export const ABOUT_PAGE_RU: Widen<typeof ABOUT_PAGE> = {
       {
         generation: 'Третье поколение',
         name: 'Jamshaid Iqbal и Junaid Iqbal',
-        photo: 'exterior',
+        photo: 'works-front-tall',
         note: 'Здание сегодня',
         years: [
           {

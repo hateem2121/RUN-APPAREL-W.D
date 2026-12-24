@@ -380,7 +380,7 @@ ${policies}
 
 ## 2. The Family's History (Since 1889)
 
-${LINEAGE} This is the timeline the [About page](${siteOrigin}/about) shows:
+${LINEAGE} This is the story the [About page](${siteOrigin}/about) tells, by year:
 
 ${history}
 

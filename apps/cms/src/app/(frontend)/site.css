@@ -3442,8 +3442,7 @@ a.contact-block__value:active {
   }
 
   .photo-stage__ext,
-  .photo-stage__img,
-  .photo-stage__year {
+  .photo-stage__img {
     display: none;
   }
 

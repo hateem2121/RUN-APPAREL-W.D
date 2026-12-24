@@ -285,7 +285,7 @@ export const FACTORY_PHOTOS: readonly FactoryPhoto[] = [
  *
  * ⚠️ NO CAPTION, NO NEW WORDS on a portrait (the owner's 2026-10-05 rule: "remove all the image
  * names"); the `alt` is what a screen reader hears, in the spelling the page already prints
- * ("Ghafuree"). A test fails if a name here drifts from the timeline's text.
+ * ("Ghafuree"). A test fails if a name here drifts from its generation's.
  *
  * ⚠️ `ratio` IS THE ORIGINAL'S SIZE IN PIXELS, so the file's shape is exact, never rounded to a tidy
  * 4:5. `scripts/build-factory-photos.mjs` (`WHOLE_SOURCES`) writes `/factory/<slug>-<width>.webp`
@@ -342,12 +342,19 @@ export const WHOLE_PHOTOS: readonly WholePhoto[] = [
     widths: [640, 1280, 1920, 2560],
     alt: 'Rows of workers stitching soccer balls by hand at white benches in a long, bright hall.',
   },
+  // The testing lab whole, beside the certificates on /about (2026-12-24): `WHOLE_SOURCES` says why.
+  {
+    slug: 'whole-lab',
+    ratio: [2141, 1205],
+    widths: [640, 1280, 1600, 2141],
+    alt: altOf('lab'),
+  },
   // /about's old leather ball (owner, 2026-12-24). Its age is not known, so it never stands beside a
   // year, and the page says so on the picture (`balls.note`, aboutPages.ts).
   {
     slug: 'whole-old-ball',
     ratio: [1211, 1121],
-    widths: [400, 800, 1211],
+    widths: [400, 800],
     alt: 'An old brown leather football on a small stand.',
   },
   // Three guide photos (owner, 2026-11-19), each the whole background of the section that names it:

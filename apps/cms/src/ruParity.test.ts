@@ -91,7 +91,6 @@ const IDENTITY = new Set([
   'policyLinks',
   'shape',
   'tone',
-  'yearTone',
   'number',
 ])
 

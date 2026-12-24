@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { CUTTING_LINES, FACTS, PRECISION_MACHINES, SITE_COMPANY } from './companyFacts'
-import { FACTORY_PHOTOS } from './factoryPhotos'
+import { ABOUT } from './aboutCopy'
+import {
+  CUTTING_LINES,
+  FACTS,
+  LEAD_TIME,
+  PRECISION_MACHINES,
+  SAMPLE_TIME,
+  SHIPS_TO,
+  SITE_COMPANY,
+} from './companyFacts'
+import { ABOUT_PORTRAITS, FACTORY_PHOTOS, WHOLE_PHOTOS } from './factoryPhotos'
 import { AUTHORS } from './bylines'
 import { ENVIRONMENTAL_LINES, ABOUT_FACTORY_PATHS, ABOUT_PAGE, FACTORY_PAGE } from './aboutPages'
 import { ABOUT_PAGE_RU } from './aboutPages.ru'
@@ -28,8 +37,8 @@ describe('what a search result shows', () => {
 })
 
 describe("the owner's approved words stay word for word", () => {
-  it('timeline card 3 keeps the owner’s words of 2026-10-09 exactly', () => {
-    expect(ABOUT_PAGE.timeline.entries[2].body).toBe(
+  it('1904–1980 keeps the owner’s words of 2026-10-09 exactly', () => {
+    expect(ABOUT_PAGE.people.generations[0].years[2].body).toBe(
       "Allah Ditta Ghafuree helps scale Pakistan's daily football output to 200,000. He starts Sandal Trading Corporation in 1942 and renames it Loyal Sports in 1952. The family was exporting to Europe by 1958.",
     )
   })
@@ -42,58 +51,107 @@ describe("the owner's approved words stay word for word", () => {
 })
 
 /*
- * The look-and-feel audit of 2026-11-28: the owner said the page "feels like AI slop" and chose,
- * that day, what goes (his answers to four questions). Gone: the mission quote, the word strip,
- * the six-figure band and the facts table (every figure and row is on the home page or in the
- * footer: the site says nothing twice), the three department cards, and the closing "Tell us what
- * you're making" (the footer asks the same). The four department-and-name boxes became the family
- * line. Corrected by the owner on 2026-12-24 ("Currently what you have in about is wrong"): the page
- * had his sons second and M. Iqbal Sandal third. M. Iqbal Sandal is the second generation. Later that
- * day he added who founded what: Allah Ditta Ghafuree started Sandal Trading Corporation and renamed it
- * Loyal Sports (the page credited his sons); M. Iqbal Sandal joined it, then founded DURUS INDUSTRIES
- * with his sons, Jamshaid Iqbal and Junaid Iqbal, who are the third generation.
+ * The look-and-feel audit of 2026-11-28: the owner said the page "feels like AI slop" and took out the
+ * mission quote, the word strip, the six-figure band, the facts table and the three department cards.
+ * On 2026-12-24 he found the page "incomplete" and chose version A of three: today's works and their
+ * numbers come back, each under its own photo, and those five blocks do not.
  */
-describe('the 28 November rework (owner, 2026-11-28)', () => {
-  it('the mission, the word strip, the figures band and the facts table are gone', () => {
-    for (const key of ['mission', 'marquee', 'factsBand', 'factsTable'])
+describe('version A (owner, 2026-12-24)', () => {
+  it('brings back none of the blocks he removed on 28 November', () => {
+    for (const key of ['mission', 'marquee', 'factsBand', 'factsTable', 'timeline'])
       expect(Object.keys(ABOUT_PAGE), key).not.toContain(key)
+    expect(Object.keys(ABOUT_PAGE.people)).not.toContain('cards')
   })
 
   it('the certificates heading is plain words, not "ecosystem"', () => {
     expect(ABOUT_PAGE.certificates.heading).toBe('Audits and certificates')
   })
 
-  it('the people are the four generations, in the order the owner confirmed', () => {
-    const { generations } = ABOUT_PAGE.people
-    expect(Object.keys(ABOUT_PAGE.people)).not.toContain('cards')
-    expect(generations.map((step) => step.name)).toEqual([
+  it('today’s numbers are the constants, each once, with the home page’s own sentence', () => {
+    expect(ABOUT_PAGE.floor.body).toBe(ABOUT.body)
+    expect(ABOUT_PAGE.floor.figures.map(({ value }) => value)).toEqual([
+      factValue('People'),
+      PRECISION_MACHINES.value,
+      CUTTING_LINES.value,
+      factValue('Pieces per month'),
+      factValue('Sq m'),
+    ])
+  })
+
+  it('a first order is told in the approved sentences', () => {
+    expect(ABOUT_PAGE.order.lead).toBe(
+      'Our standard minimum is 250 pieces per style. For a first order, you can start with a test run of 50 pieces per style.',
+    )
+    expect(ABOUT_PAGE.order.steps.map(({ body }) => body)).toEqual([
+      SAMPLE_TIME,
+      '',
+      LEAD_TIME,
+      SHIPS_TO,
+    ])
+  })
+
+  it('every picture it names is in the register', () => {
+    const known = new Set([
+      ...FACTORY_PHOTOS.map(({ slug }) => slug),
+      ...WHOLE_PHOTOS.map(({ slug }) => slug),
+      // The hero's square crop, drawn again over the third generation.
+      'works-front-tall',
+    ])
+    for (const { photo } of [...ABOUT_PAGE.floor.figures, ...ABOUT_PAGE.people.generations])
+      expect(known.has(photo), photo).toBe(true)
+  })
+})
+
+/*
+ * Corrected by the owner on 2026-12-24 ("Currently what you have in about is wrong"): the page had his
+ * sons second and M. Iqbal Sandal third. M. Iqbal Sandal is the second generation. Later that day he
+ * added who founded what: Allah Ditta Ghafuree started Sandal Trading Corporation and renamed it Loyal
+ * Sports (the page credited his sons); M. Iqbal Sandal joined it, then founded DURUS INDUSTRIES with his
+ * sons, Jamshaid Iqbal and Junaid Iqbal, who are the third generation.
+ */
+describe('the four generations, as the owner corrected them on 24 December 2026', () => {
+  it('are in the order he confirmed, the names in Latin letters in both languages', () => {
+    const names = ABOUT_PAGE.people.generations.map((step) => step.name)
+    expect(names).toEqual([
       'Allah Ditta Ghafuree',
       'M. Iqbal Sandal',
       'Jamshaid Iqbal and Junaid Iqbal',
       AUTHORS.hateem.name,
     ])
-    // The Russian page keeps the names in Latin letters, so the same people in the same order.
     expect(ABOUT_PAGE_RU.people.generations.map((step) => step.name)).toEqual(
-      generations.map((step) => step.name.replace(' and ', ' и ')),
+      names.map((name) => name.replace(' and ', ' и ')),
     )
-    expect(generations[3]?.line).toContain(AUTHORS.hateem.jobTitle)
+    expect(ABOUT_PAGE.people.generations[3].years[0].body).toContain(AUTHORS.hateem.jobTitle)
   })
 
-  it('the line and the timeline agree on who started, joined and founded what', () => {
+  it('say who started, joined and founded what, in both languages', () => {
     for (const page of [ABOUT_PAGE, ABOUT_PAGE_RU]) {
-      const [first, second, third] = page.people.generations
-      const bodyOf = (year: string) =>
-        page.timeline.entries.find((entry) => entry.year === year)?.body ?? ''
-      expect(bodyOf('1904–1980')).toContain(first?.name)
-      expect(bodyOf('1904–1980')).toMatch(/Sandal Trading Corporation.*Loyal Sports/)
-      expect(first?.line).toContain('Loyal Sports')
-      expect(second?.when).toBe('1956 · 1992')
-      expect(bodyOf('1956–1992')).toContain(second?.name)
-      for (const name of [second?.name, third?.name, SITE_COMPANY])
-        expect(bodyOf('1992')).toContain(name)
+      const [first, second, third] = page.people.generations.map((step) =>
+        step.years.map(({ body }) => body).join(' '),
+      )
+      expect(first).toMatch(/Sandal Trading Corporation.*Loyal Sports/)
+      expect(second).toContain('Loyal Sports')
+      for (const name of [SITE_COMPANY, 'Jamshaid Iqbal', 'Junaid Iqbal'])
+        expect(second).toContain(name)
+      expect(third).toContain(SITE_COMPANY)
     }
     // Loyal Sports was never his sons' company, in either language.
     expect(JSON.stringify([ABOUT_PAGE, ABOUT_PAGE_RU])).not.toMatch(/His sons|Его сыновья/)
+  })
+
+  /*
+   * A picture must not claim a year it does not have (owner's brief, 2026-12-24). Only the two archive
+   * portraits stand over years without a word; today's building over "1992" says "The building today",
+   * and the old ball, whose age nobody knows, says so.
+   */
+  it('a picture over a past year is a portrait of the time, or says what it is', () => {
+    for (const page of [ABOUT_PAGE, ABOUT_PAGE_RU]) {
+      const silent = page.people.generations
+        .filter((step) => step.years.some(({ year }) => /\d{4}/.test(year)) && !('note' in step))
+        .map((step) => step.photo)
+      expect(silent).toEqual([...ABOUT_PORTRAITS])
+      expect(page.people.balls.note).not.toMatch(/\d/)
+    }
   })
 })
 
@@ -119,19 +177,16 @@ describe('a figure is said once per page', () => {
   const holds = (text: string, figure: string) =>
     new RegExp(`(^|[^\\d,.])${figure.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\d,])`).test(text)
 
-  // About's band and table left the page on 2026-11-28: the home page and the footer hold their
-  // figures. What stays is that About types none of them back in.
-  it('About: no capacity figure is typed back into the page', () => {
-    const words = JSON.stringify(ABOUT_PAGE)
-    for (const value of [
-      factValue('Pieces per month'),
-      factValue('People'),
-      factValue('Sq m'),
-      PRECISION_MACHINES.value,
-    ])
-      expect(holds(words, value), `"${value}" is back on /about`).toBe(false)
-    expect(words).not.toMatch(/three cutting/i)
-    expect(CUTTING_LINES.value).toBeTruthy()
+  // About's numbers came back on 2026-12-24, each under its own photo and nowhere else on the page.
+  it('About: each of today’s numbers is on the page once', () => {
+    const { floor, ...rest } = ABOUT_PAGE
+    for (const { value } of floor.figures) {
+      const others = [...floor.figures.filter((figure) => figure.value !== value), rest]
+      // "3" and "200" are too short to look for alone; the rest of the page never types the others.
+      if (value.length > 3)
+        expect(holds(JSON.stringify(others), value), `"${value}" is said twice`).toBe(false)
+    }
+    expect(JSON.stringify(rest)).not.toMatch(/200 people|200\+|three cutting|3 cutting/i)
   })
 
   it('Factory: the "How we run it" lines leave the solar share to the stat', () => {
@@ -172,6 +227,7 @@ describe('every photo and link the pages name exists', () => {
     ])
     const links = [
       ...ABOUT_PAGE.whatWeMake.links.map((link) => link.href),
+      ABOUT_PAGE.whatWeMake.also.link.href,
       ABOUT_PAGE.crossLink.href,
       FACTORY_PAGE.walkthrough.close.href,
       FACTORY_PAGE.howWeRunIt.link.href,
