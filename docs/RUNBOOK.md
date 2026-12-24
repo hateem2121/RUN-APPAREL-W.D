@@ -2401,13 +2401,15 @@ name and code. First used 2026-12-24 for the Training Trouser (D62 in `docs/DECI
    a draft until step 3 is done: a ready one merges by itself here, and its release then stops at the live
    checks, because the CMS still has the old colours. Let every other release finish, and have nothing else
    about to merge: between steps 3 and 4 any other release stops at the same checks.
-3. Back up D1. Then, each first without `--apply`:
+3. Back up D1, and see in the CMS that the garment's Versions holds one from before today. Then, each first
+   without `--apply`:
    `scripts/process-local.mjs <slug> --folder "<folder>" --production --apply` (for a live garment it makes the
    Media file and nothing else), and `scripts/replace-live-design.mjs` (its header has the full command: the
    pictures go up where no page uses them, then 3D, colours, facts and all text change in one save).
-   🟡 If that save reports a failure, open the live page at once: the database has no transaction, so a fault
-   half-way could leave the garment without its colours. Undo step 2 alone puts it back, while the pull request
-   is still a draft. Before the first write, check that Versions holds one from before today.
+   🟡 If that save reports a failure, **look at the garment in the CMS, not at the live page**: the database has
+   no transaction, so it may be half changed, while the page still shows a kept copy of the old one. The new 3D
+   file and all the new colours are there: the save worked, go on. Anything else: undo step 2 alone puts it
+   back, while the pull request is still a draft.
 4. Mark the pull request ready and merge it at once. Until its release ends, an old colour link opens the first
    colour with the "no longer active" notice, and the Russian page shows the English text.
 

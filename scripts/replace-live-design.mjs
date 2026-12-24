@@ -138,7 +138,8 @@ if (!APPLY) {
   console.log('Dry run: nothing written. Add --apply to write.')
   process.exit(0)
 }
-writeFileSync(saveBefore, `${JSON.stringify(product, null, 2)}\n`)
+// `wx`: a second run must not write a half-changed garment over the good copy.
+writeFileSync(saveBefore, `${JSON.stringify(product, null, 2)}\n`, { flag: 'wx' })
 
 /** Upload one picture; the client fetches it back with a plain GET and compares its size. */
 const upload = async (file, filename, alt) => {
@@ -195,8 +196,10 @@ const saved = await client
 if (!saved.ok) {
   console.error(
     `[design] ✗ ${saved.stage}: ${saved.error}\n` +
-      '  THE LIVE PAGE MAY BE HALF CHANGED. Open the garment now: if it is not right, open it in the CMS,\n' +
-      `  Versions, and restore the newest version from before this run. As it was: ${saveBefore}`,
+      '  THE GARMENT MAY BE HALF CHANGED. Judge it in the CMS, not on the live page, which shows a kept copy.\n' +
+      '  The new 3D file and all its new colours are there: the save worked and only its answer was lost.\n' +
+      '  Anything else: open Versions and restore the newest one from before this run.\n' +
+      `  The garment as it was: ${saveBefore}`,
   )
   process.exit(1)
 }
