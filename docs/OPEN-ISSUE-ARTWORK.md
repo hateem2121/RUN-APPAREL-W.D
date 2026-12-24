@@ -115,7 +115,7 @@
 > `artworkVerdict: ok`.
 >
 > **The render was then checked, which is the claim this document has been
-> waiting on since 2026-07-29.** `pnpm pipeline render` on the new file, two
+> waiting on since 2026-07-29.** `pnpm run pipeline render` on the new file, two
 > colourways, plus every artwork texture extracted at native resolution:
 >
 > - The chest wordmark reads **`THE EXTRA MILE`** — every letter, clean edges.
@@ -415,7 +415,7 @@ on that. The manifest still records each texture's `texCoords` as a fact.
 **Cheapest possible check, no processing required:**
 
 ```
-pnpm pipeline textures <raw.glb> --out output/textures-raw
+pnpm run pipeline textures <raw.glb> --out output/textures-raw
 ```
 
 Then confirm the `optimize` output's `UV sets:` line lists every set the file
@@ -584,9 +584,9 @@ make that judgement possible without a phone and a live deploy.
 ### The individual tools
 
 ```
-pnpm pipeline textures <file.glb> --out <dir>          # texture inventory + PNG dump
-pnpm pipeline render   <file.glb> --out <dir>          # screenshots through <model-viewer>
-pnpm pipeline compare  <dirA> <dirB> --out sheet.png   # A | B | amplified difference
+pnpm run pipeline textures <file.glb> --out <dir>          # texture inventory + PNG dump
+pnpm run pipeline render   <file.glb> --out <dir>          # screenshots through <model-viewer>
+pnpm run pipeline compare  <dirA> <dirB> --out sheet.png   # A | B | amplified difference
 ```
 
 `render` needs a Chromium. In CI and dev containers set `PLAYWRIGHT_CHROMIUM_PATH`
@@ -619,7 +619,7 @@ answer at this size and is out of scope here.
 
 - Do not tune presets without looking at a rendered logo. Size numbers alone were
   what produced the current, probably-worse setting. There is now no excuse:
-  `pnpm pipeline render` takes the picture for you.
+  `pnpm run pipeline render` takes the picture for you.
 - Do not test decimation by re-running the pipeline on pipeline output.
 - Do not assume `uv-weight` insulates artwork from a looser error budget.
 - Do not "fix" alpha with `--keep-transparency`. It has no order-independent

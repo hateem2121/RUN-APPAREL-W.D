@@ -173,7 +173,7 @@ export async function inspectGlb(file: string, options?: InspectGlbOptions): Pro
   }
   if (size > SIZE_WARNING_BYTES) {
     warnings.push(
-      `File is ${(size / 1024 / 1024).toFixed(1)} MB (> ${SIZE_WARNING_BYTES / 1024 / 1024} MB) — heavy for mobile QR-scan loads. Run "pnpm pipeline optimize" (WebP/KTX2 textures + Meshopt/Draco geometry).`,
+      `File is ${(size / 1024 / 1024).toFixed(1)} MB (> ${SIZE_WARNING_BYTES / 1024 / 1024} MB) — heavy for mobile QR-scan loads. Run "pnpm run pipeline optimize" (WebP/KTX2 textures + Meshopt/Draco geometry).`,
     )
   }
   if (uncompressedTextureCount > 0) {
@@ -183,7 +183,7 @@ export async function inspectGlb(file: string, options?: InspectGlbOptions): Pro
   }
   if (translucentMaterialCount > 0) {
     warnings.push(
-      `${translucentMaterialCount}/${materials.length} materials are alphaMode BLEND (translucent) — <model-viewer> has no order-independent transparency, so the garment renders see-through. Re-run "pnpm pipeline optimize" (the opaque step is on by default), unless this garment is genuinely sheer.`,
+      `${translucentMaterialCount}/${materials.length} materials are alphaMode BLEND (translucent) — <model-viewer> has no order-independent transparency, so the garment renders see-through. Re-run "pnpm run pipeline optimize" (the opaque step is on by default), unless this garment is genuinely sheer.`,
     )
   }
   // Artwork on a UV set the simplifier does not weight — the leading suspect for

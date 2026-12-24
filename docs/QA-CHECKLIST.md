@@ -193,7 +193,7 @@ This is why per-garment link previews are crawler-only — rewriting for every
 visitor would put ~2 s in front of every QR scan. See `apps/viewer/CLAUDE.md`.
 
 - [ ] Poster visible well before the model on Slow 4G
-- [ ] GLB used is the **pipeline-processed** one (`pnpm pipeline validate --strict` passed, and "Colours checked" shows green — it is derived and read-only, not a box you tick)
+- [ ] GLB used is the **pipeline-processed** one (`pnpm run pipeline validate --strict` passed, and "Colours checked" shows green — it is derived and read-only, not a box you tick)
 - [ ] GLB is **under the size budget** (well under 8 MB; the CMS hard-blocks over 40 MB) — processed textures use WebP; every image is embedded and inspectable, with neither edge above 4096 pixels and the combined texture estimate at or below 256 MiB
 - [ ] New/replacement uploads with an oversized or unmeasurable image are refused. This estimate does not prove the model will fit a particular phone's memory; complete the real-phone render checks below
 - [ ] Geometry was **simplified** for raw CLO exports (`--simplify`) — a raw cloth-sim mesh runs to millions of triangles; the mesh, not the textures, is the size cost
@@ -205,7 +205,7 @@ visitor would put ~2 s in front of every QR scan. See `apps/viewer/CLAUDE.md`.
 
 - [ ] Model loads in a few seconds, not tens — no long spinner on the interactive view
 - [ ] Fabric reads as **textured with depth**, not a flat grey shape (image-based lighting is applied via `environment-image`)
-- [ ] Fabric is **solid, not see-through** (opaque + double-sided step applied; `pnpm pipeline validate` reports **0 translucent** materials — model-viewer has no OIT)
+- [ ] Fabric is **solid, not see-through** (opaque + double-sided step applied; `pnpm run pipeline validate` reports **0 translucent** materials — model-viewer has no OIT)
 - [ ] Printed graphics, logos and decals render **in colour**, not as solid black patches
 - [ ] **Zoom right in on a printed logo, on a phone.** Decimation trades artwork
       fidelity for file size, so this is the check that has actually failed before —

@@ -17,7 +17,7 @@ import { pipelinePlanEndpoint } from './pipelinePlan'
  * tags. If this endpoint drops a colour or reorders the list, the pipeline produces a
  * file whose colour buttons silently do nothing on the live page — the exact failure
  * that made typing the IDs by hand unacceptable and caused this endpoint to exist.
- * `pnpm pipeline validate --strict` catches a mismatch against the CMS, but only if
+ * `pnpm run pipeline validate --strict` catches a mismatch against the CMS, but only if
  * what the CMS reported was right in the first place.
  */
 

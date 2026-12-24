@@ -18,8 +18,8 @@
  * WHAT IT DOES *NOT* BLOCK — this half is load-bearing. CLAUDE.md's own
  * recommended diagnosis workflow reads FROM output/ on purpose:
  *
- *   pnpm pipeline render   out.glb              --out output/after
- *   pnpm pipeline compare  output/before output/after --out sheet.png
+ *   pnpm run pipeline render   out.glb              --out output/after
+ *   pnpm run pipeline compare  output/before output/after --out sheet.png
  *
  * `render`, `compare`, `textures`, `validate` and `placeholders` are read-only
  * with respect to geometry and are always allowed, wherever they read from. A

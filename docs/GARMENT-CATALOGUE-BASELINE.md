@@ -2,7 +2,7 @@
 
 **In plain words:** Measurements of every raw 3D garment file, taken on 2026-08-26.
 
-Produced by `pnpm pipeline describe`, 2026-08-26, over the 28 raw CLO exports.
+Produced by `pnpm run pipeline describe`, 2026-08-26, over the 28 raw CLO exports.
 
 ⚠️ **The raw exports are local-only and are deliberately not cited by path.** They
 are 7.7 GB, the largest single file is 1.25 GB against GitHub's 100 MB cap, and a
@@ -15,7 +15,7 @@ and decodes nothing, so the 1,253 MB Cycling Bib costs the same as the 5 MB
 PRO-PILE. **Re-run it rather than trusting this table.**
 
 ```
-pnpm pipeline describe "<your raw export directory>"/*.glb
+pnpm run pipeline describe "<your raw export directory>"/*.glb
 ```
 
 ## The readout
@@ -119,7 +119,7 @@ switcher on the live site would show five buttons that do nothing.
 
 This is a defect in the garment file, not in the pipeline. Re-exporting from CLO is
 not available, so it is **reported on every `describe` run** rather than quietly
-patched to look correct. `pnpm pipeline describe` prints it under
+patched to look correct. `pnpm run pipeline describe` prints it under
 `DO NOT PUBLISH — COLOURWAYS DECLARED BUT NOT BOUND`.
 
 It also explains a measurement that already looked odd. This garment sits among

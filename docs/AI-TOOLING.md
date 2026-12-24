@@ -143,7 +143,7 @@ installed and is on the latest release:
 
 Colourway switching goes through the `KHR_materials_variants` extension baked
 into the merged GLB by `tools/asset-pipeline` — that coupling is what
-`pnpm pipeline validate --strict` protects, and what `apps/viewer/e2e/webgl.spec.ts`
+`pnpm run pipeline validate --strict` protects, and what `apps/viewer/e2e/webgl.spec.ts`
 asserts at runtime.
 
 Upstream docs: <https://modelviewer.dev> · repo: <https://github.com/google/model-viewer>
@@ -209,7 +209,7 @@ notices. Remembering is not a control; this is.
 because `CLAUDE.md`'s own diagnosis workflow reads out of `output/` on purpose:
 
 ```bash
-pnpm pipeline compare output/before output/after --out sheet.png
+pnpm run pipeline compare output/before output/after --out sheet.png
 ```
 
 Only the two commands that re-encode geometry are gated, and only on their

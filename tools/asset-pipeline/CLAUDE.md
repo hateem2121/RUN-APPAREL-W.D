@@ -77,11 +77,16 @@ once a sweep rendered what it actually did to the wordmark. Look at the output:
 ```bash
 pnpm eval:artwork                                              # synthetic fixture, ~2 min, gates every deploy
 pnpm eval:artwork:real                                         # the REAL N001 export, ~2.5 min, needs raw/
-pnpm pipeline textures raw/garment.glb --out output/textures   # no processing
-pnpm pipeline render   out.glb --out output/after
-pnpm pipeline compare  output/before output/after --out sheet.png
+pnpm run pipeline textures raw/garment.glb --out output/textures   # no processing
+pnpm run pipeline render   out.glb --out output/after
+pnpm run pipeline compare  output/before output/after --out sheet.png
 node tools/asset-pipeline/scripts/bisect-artwork.mjs raw/garment.glb --out output/bisect
 ```
+
+🟡 **Keep the word `run`.** Since 12.4.0 pnpm has its own `pipeline` command
+(pnpm.io/cli/pipeline, read 2026-12-24), and it answers first: from 2026-09-26 to 2026-12-24 every
+command written without `run` stopped with an error and never reached this tool.
+`scripts/pipeline-command.test.mjs` fails if that form comes back.
 
 `pnpm eval:artwork` is the fast one — no raw export needed, and it **gates the
 deploy** (since 2026-08-06; the CI numbers match a developer Mac to three decimal

@@ -31,7 +31,7 @@ Cloudflare Container, and a raw file can never reach customers.
 > points at a name that is really in the file), so the manual tick-box is gone.
 >
 > For the manual `merge` path there is no single file to read names from, so the
-> CMS supplies them instead: `pnpm pipeline merge --from-cms <product-slug>` reads
+> CMS supplies them instead: `pnpm run pipeline merge --from-cms <product-slug>` reads
 > `GET /api/pipeline/plan/:productSlug` and names the variants positionally. The
 > old `<file.glb>=<VARIANT-ID>` form still works.
 >
@@ -75,7 +75,7 @@ Cloudflare Container, and a raw file can never reach customers.
 >
 > **The first real upload is also the first test.** Run the step-8 procedure below
 > with `wrangler tail` armed on both workers, and keep the manual recipe
-> (`pnpm pipeline optimize … --simplify --meshopt`, README §3) as the fallback.
+> (`pnpm run pipeline optimize … --simplify --meshopt`, README §3) as the fallback.
 >
 > **CI deploy: FIXED 2026-07-28.** `.github/workflows/deploy-shrink.yml` had
 > failed on every run — the build succeeded (`writing image sha256:… done`) and
