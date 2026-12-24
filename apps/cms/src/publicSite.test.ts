@@ -85,7 +85,7 @@ const barCss = () =>
 /**
  * Rules that give the CLOSED menu list (`.notch__menu` as the subject, not `:popover-open`) a
  * `display` outside the wide-screen block — the shape of bug 1, designed out. `[data-closing]` is the
- * one other state that may: the script sets it for the half second the menu takes to go (D62).
+ * one other state that may: the script sets it for the half second the menu takes to go (D63).
  */
 function closedMenuDisplays(source: string): string[] {
   const offenders: string[] = []
@@ -145,9 +145,10 @@ describe('the public site is indexable and the admin is not exposed by it', () =
     // e2e/pages.spec.ts proves it on a server with no var), so the file must name the
     // value it means rather than rely on a default.
     expect(read(CMS_ROOT, 'wrangler.jsonc')).toMatch(/"SITE_INDEXING":\s*"visible"/)
-    // The clients' quotes joined the call on 10 Dec 2026 (they date the pages that show them).
+    // The clients' quotes joined the call on 10 Dec 2026 (they date the pages that show them), the
+    // case studies' renders on 24 Dec.
     expect(code(join(CMS_ROOT, 'src', 'app'), 'sitemap.ts')).toMatch(
-      /sitemapFor\(await searchVisibility\(\), SITE_ORIGIN, garments, \{\s*posts,\s*caseStudies,\s*quotes: clientQuotes\(caseStudies\),?\s*\}\)/,
+      /sitemapFor\(await searchVisibility\(\), SITE_ORIGIN, garments, \{\s*posts,\s*caseStudies: caseStudies\.map\([\s\S]*?\),\s*quotes: clientQuotes\(caseStudies\),?\s*\}\)/,
     )
   })
 
@@ -710,7 +711,7 @@ describe('the notch', () => {
     expect(barCss()).toMatch(/color: var\(--notch-text, var\(--text\)\)/)
   })
 
-  it('takes the small size in one step, and never under reduced motion (D62)', () => {
+  it('takes the small size in one step, and never under reduced motion (D63)', () => {
     // A scroll-driven animation tied the bar's size to the first 160px of the page until 24 Dec 2026,
     // so it changed with every turn of the wheel. It is decoration, so reduced motion opts out; the
     // resting bar is the design without script.
@@ -763,7 +764,7 @@ describe('the notch', () => {
     // and they sit on the closed list too, so the panel keeps its shape while it fades out.
     // Since 18 Dec 2026 (D60) a computer opens it too, and the open bar stops at --notch-menu-w,
     // so the insets are the larger of the fillets' width and half of what that width leaves. Since
-    // 24 Dec 2026 (D62) that is the shell's padding AT ALL TIMES, never a limit on the open rule
+    // 24 Dec 2026 (D63) that is the shell's padding AT ALL TIMES, never a limit on the open rule
     // alone: one there ended the moment closing began, and the bar shot out to 1,404px at 1440.
     const rule = /\.notch__menu\s*\{[^}]*position: fixed[^}]*\}/.exec(barCss())?.[0] ?? ''
     expect(rule, 'the menu panel rule is missing').not.toBe('')

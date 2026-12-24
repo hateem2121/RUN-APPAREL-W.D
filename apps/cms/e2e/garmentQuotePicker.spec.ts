@@ -302,6 +302,43 @@ test.describe('multi-garment quote picker', () => {
     for (const text of await texts('footer')) expect(text).not.toContain('garments')
   })
 
+  test('every email link in the page carries the list too, in both languages', async ({ page }) => {
+    const mails = () =>
+      page.locator('main a[href^="mailto:"]').evaluateAll((links) =>
+        links.map((link) => {
+          const at = new URL((link as HTMLAnchorElement).href)
+          return `${at.searchParams.get('subject')} | ${at.searchParams.get('body')}`
+        }),
+      )
+    for (const [path, one, two, listed] of [
+      [
+        '/contact',
+        'Product Inquiry:',
+        'Quote for 2 garments:',
+        /2 garments[\s\S]*Wine[\s\S]*Black/,
+      ],
+      ['/ru/contact', 'Запрос по изделию:', 'Изделия в запросе:', /Wine[\s\S]*Black/],
+    ] as const) {
+      await page.goto(`${path}?garments=n001:wine,n001:black#inquiry`)
+      await scriptsHaveRun(page)
+      const before = await mails()
+      expect(before).toHaveLength(4)
+      for (const mail of before) {
+        expect(mail).toContain(two)
+        expect(mail).toMatch(listed)
+      }
+
+      // The buyer takes one out, then the other: the links follow, then go back to a plain address.
+      const remove = page.locator('.garment-picker__remove')
+      await remove.first().click()
+      await expect
+        .poll(async () => (await mails()).every((mail) => mail.startsWith(one)))
+        .toBe(true)
+      await remove.first().click()
+      await expect.poll(mails).toEqual(Array(4).fill('null | null'))
+    }
+  })
+
   test.describe('with scripting off', () => {
     test.use({ javaScriptEnabled: false })
 

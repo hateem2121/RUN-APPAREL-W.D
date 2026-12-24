@@ -5,7 +5,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { CaseStudyView } from '../../lib/caseStudyPublic'
 import type { CardColour, LiveModel, ProductCard } from '../../lib/projectPublic'
-import { CaseStudyPage, caseStudyRenders } from './CaseStudyPage'
+import { caseStudyRenders } from '../../lib/caseStudyRenders'
+import { CaseStudyPage } from './CaseStudyPage'
 import { reachesForbidden, SRC } from './staticImports.testkit'
 
 /**

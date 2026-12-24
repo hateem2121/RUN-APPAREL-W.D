@@ -72,7 +72,7 @@ export function NavLinks() {
   }, [])
 
   // On a phone the bar leaves while the visitor scrolls down and returns as they scroll up, and on
-  // every screen it takes its small size in one step (owner, 24 Dec 2026, D62). The script only sets
+  // every screen it takes its small size in one step (owner, 24 Dec 2026, D63). The script only sets
   // two attributes on the header; notch.css and site.css do the rest.
   useEffect(() => {
     const shell = document.querySelector<HTMLElement>('.notch-shell')

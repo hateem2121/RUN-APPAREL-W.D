@@ -2119,7 +2119,41 @@ turns the garment, + and − step as before, and `CAMERA_DECAY_MS` stays 50.
 and `apps/viewer/e2e/hd-image.spec.ts` (Chromium, WebKit and Firefox); `apps/cms/e2e/liveGarment.spec.ts`
 (the website's garment). Each fails on the code before this one.
 
-### D62 · The menu opens and closes as one shape, and the bar leaves on a phone on both sites — completes VA-51, amends VA-40
+## 2026-12-24 — ten Stitch suggestions: what was built and what was left alone
+
+### D62 · A made-up colour address stays as it is; two guides get a table, two do not
+
+**Decisions (owner, 24 Dec 2026, asked with the question tool):**
+
+1. **An unknown colour address (`/products/<garment>/<anything>`) keeps opening the garment, with a
+   200.** Stitch called it a soft 404. Google's page (read that day) keeps that name for a page that
+   "does not exist", or has no main content; ours shows the garment and names the real colour as its
+   canonical address. Search Console had never met the address tried, and none of the 95 colour
+   addresses it showed since 28 September was made up. A "not found" would also hit retired colours
+   on printed tags: `requestedColourwayUnavailable` is the same for both.
+2. **The cutting and 3D reference guides get one small table each, in the guide's own words. The
+   packaging guide and "How we write our guides" do not:** they compare nothing, so a table there
+   would be filler. Do not bring that back.
+3. **The Russian home page's category words are in Russian** (`FAMILY_LIST_RU`, 38 words). The admin's
+   list stays English; a word missing from the table shows in English with `lang="en"`.
+
+**Decided from the evidence, not asked:**
+
+- The English product list for Google keeps bare garment names. The page does not show the garment
+  type, and Google's policy says "Don't mark up content that is not visible to readers of the page".
+- PostHog needs no rule for AI assistants: its own "AI" channel already held 18 ChatGPT visits.
+- Journal posts are linked only where a page already talks about the same thing, from words already
+  there. "wear-run.com is live" has no such place and keeps its two lists.
+- The two case studies keep sharing the hub's preview card. It is a picture saved in the CMS, and a card
+  with a garment on it would need the "not the client's order" note drawn into it.
+
+**Guard:** `apps/cms/e2e/turnstile.spec.ts` (a check of 3 s and 5 s, a blocked one, a press that touched
+no field), `packages/shared/src/consent.test.ts` ("never lets PostHog name one of our own pages"),
+`apps/cms/e2e/garmentQuotePicker.spec.ts` (the email links follow the list), `apps/cms/src/ruParity.test.ts`
+(the 38 words), `apps/cms/src/lib/guides.test.ts` (each table says only what its guide says),
+`apps/cms/src/components/site/caseStudyRenders.test.ts` (the sitemap lists the renders).
+
+### D63 · The menu opens and closes as one shape, and the bar leaves on a phone on both sites — completes VA-51, amends VA-40
 
 **Decision (owner, 24 Dec 2026, "Same look, perfect motion"; picked with the question tool from a live
 demo of today's motion beside three versions, at real and quarter speed):**

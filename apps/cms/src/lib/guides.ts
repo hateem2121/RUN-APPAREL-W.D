@@ -576,6 +576,20 @@ export const GUIDES: readonly Guide[] = [
             kind: 'text',
             text: 'Color. Color appears differently on different screens and under different lighting, and a rendered garment is not a color match to finished cloth. Color, fabric weight and finish are confirmed against a physical sample before production.',
           },
+          // Owner, 24 Dec 2026: the guide's own words, side by side.
+          {
+            kind: 'table',
+            caption: 'What to check where',
+            columns: ['What to check', 'Where'],
+            rows: [
+              ['Construction', '3D reference'],
+              ['Fit', '3D reference'],
+              ['Where the artwork sits', '3D reference'],
+              ['Color', 'Physical sample'],
+              ['Fabric weight', 'Physical sample'],
+              ['Finish', 'Physical sample'],
+            ],
+          },
         ],
       },
       {
@@ -2799,6 +2813,12 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'You can visit. Email us to arrange it. If you cannot travel, we can show you the factory on a video call.',
+            links: [
+              {
+                phrase: 'show you the factory on a video call',
+                href: '/journal/see-our-factory-floor-on-a-video-call',
+              },
+            ],
           },
           {
             kind: 'text',

@@ -14,7 +14,7 @@
 
 /*
  * ⚠️ EVERY PART OF THE BAR'S MOTION IS WORKED OUT FROM TWO NUMBERS, 0 TO 1 (owner, 24 Dec 2026, from a
- * live demo: "Unfold"; D62). `--notch-open` is how far the menu is open, `--notch-small` how far the
+ * live demo: "Unfold"; D63). `--notch-open` is how far the menu is open, `--notch-small` how far the
  * bar has taken its small size. The bar's width, the panel's edges, the corners between them, every row
  * and the dim read them, so no two parts can disagree, a reversed movement turns round from where it
  * is, and there is one transition to time (on .notch-shell).
@@ -314,7 +314,7 @@
  * The bar and the label row under it took 92px of an 874px screen at all times. The page sets
  * `data-bar-hidden` on the shell while the visitor scrolls down and takes it off as they scroll up
  * (packages/shared/src/barAutoHide.ts): the garment pages since VA-40, the website too since
- * 24 Dec 2026 (owner, D62: "on phones the bar hides on both").
+ * 24 Dec 2026 (owner, D63: "on phones the bar hides on both").
  *
  * - `transform`, the compositor's own property, on `--settle` and `--ease` (500ms: the softer slide the
  *   owner picked that day; --ui, 220ms, read as a snap). Reduced motion makes it instant with the rule
@@ -620,7 +620,7 @@
  * no script.
  *
  * ⚠️ THEY GATHER INTO ONE LINE, THEN THAT LINE TURNS INTO THE X (owner, 24 Dec 2026, from a live demo;
- * D62), and closing plays the same back to front. Until then the lines started 20ms apart and moved
+ * D63), and closing plays the same back to front. Until then the lines started 20ms apart and moved
  * and turned at once, so halfway they were a lopsided Y. Gathering takes --instant, the turn --ui after
  * it. The middle line goes in the one moment all three lie on top of each other (`step-end`: at the end
  * of --instant), so nothing is seen to fade.
@@ -772,7 +772,7 @@
 
   /*
    * ⚠️ ONE SHAPE: THE BAR GROWS INTO THE OPEN MENU AND BACK (visual audit VA-51, asked for by the
-   * owner; its movement chosen by him on 24 Dec 2026, D62). Open, the bar takes the panel's width and
+   * owner; its movement chosen by him on 24 Dec 2026, D63). Open, the bar takes the panel's width and
    * the panel below continues it: one dark surface, the way supaste.com (the bar's model, see above),
    * apple.com and linear.app open theirs. In between, it is the same one shape at every width and
    * depth, because each part is worked out from `--notch-open`:
@@ -948,7 +948,7 @@
    * under the name, and keeps there while the shape grows: the rows move with its left edge, as the
    * name does.
    *
-   * EACH ROW LIGHTS UP AS THE LOWER EDGE PASSES IT (owner, 24 Dec 2026, D62), and goes out as it comes
+   * EACH ROW LIGHTS UP AS THE LOWER EDGE PASSES IT (owner, 24 Dec 2026, D63), and goes out as it comes
    * back: `--notch-row` is the row's own 0 to 1, an eighth of the way each. The last of the seven lands
    * with the panel; until then it landed at 376ms, about 190ms after it.
    */
@@ -1028,7 +1028,7 @@
   }
 
   /*
-   * A ROW ANSWERS WITH A SPEED LINE (owner, 24 Dec 2026, from a live demo; D62): a short volt line runs
+   * A ROW ANSWERS WITH A SPEED LINE (owner, 24 Dec 2026, from a live demo; D63): a short volt line runs
    * in and the word makes room for it, for a pointer and for the keyboard; pressed, the line runs a
    * little further and the word turns volt. The press used to shrink the whole row by 3%, hairline and
    * all. The row itself never moves, so it cannot slide out from under the pointer. `--notch-line` is

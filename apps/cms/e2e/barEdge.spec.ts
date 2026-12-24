@@ -6,7 +6,7 @@ import { scriptsHaveRun } from './pageReady'
  * (packages/ui/src/notch.css), so the website's bar matches the garment pages'
  * (apps/viewer/e2e/barAutoHide.spec.ts asks them): since polish D12 (2026-10-04, the owner's choice)
  * that edge is the soft shadow alone, and VA-40's 1px hairline is gone. And since 24 Dec 2026 (owner,
- * D62: "on phones the bar hides on both") the bar LEAVES on a phone here too. The rule is one script,
+ * D63: "on phones the bar hides on both") the bar LEAVES on a phone here too. The rule is one script,
  * packages/shared/src/barAutoHide.ts, whose every hold the garment pages' suite asks for; here is what
  * the website could break alone: not starting it, or a bar that is FIXED and not in the page flow.
  *
@@ -41,7 +41,7 @@ test.describe('the bar’s edge is its soft shadow alone (polish D12) — the si
   }
 })
 
-test.describe('on a phone the website’s bar leaves and returns, as the garment pages’ does (D62)', () => {
+test.describe('on a phone the website’s bar leaves and returns, as the garment pages’ does (D63)', () => {
   const settled = (page: Page) =>
     page.evaluate(
       () =>

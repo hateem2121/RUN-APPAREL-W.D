@@ -19,7 +19,7 @@ import {
  * lingering after an upward flick, hiding over an open menu or a keyboard visitor's focus, hiding
  * on a desktop, or being left hidden when the phone layout ends. The slide and the "away means not
  * focusable" are CSS (the viewer's styles/barEdge.test.ts); this is the two attributes' logic, for both
- * hosts since 24 Dec 2026 (D62). No browser here: the page is the handful of members the watcher
+ * hosts since 24 Dec 2026 (D63). No browser here: the page is the handful of members the watcher
  * touches. The viewer's Header.barAutoHide.test.tsx runs it on a real header, and both hosts' browser
  * suites on a real page.
  */

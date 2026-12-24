@@ -384,8 +384,6 @@ export interface TrackerWindow {
   runPostHogQueue?: QueuedPostHogEvent[]
   /** Guards against binding `pagehide` / `visibilitychange` beacon flush listeners twice. */
   runPostHogFlushBound?: boolean
-  /** Ephemeral external referrer and UTM attribution captured on entry after consent. */
-  runAttribution?: Record<string, string>
   /** Where this page load began, in page memory only (`noteLanding`); null once a Decline forgot it. */
   runLanding?: { path: string; search: string } | null
   performance?: { getEntriesByType?(type: 'navigation'): readonly { type?: string }[] }
@@ -607,7 +605,6 @@ export function releaseTrackers(win: TrackerWindow): void {
  */
 export function cancelTrackers(win: TrackerWindow): void {
   delete win.runTrackersPending
-  delete win.runAttribution
   win.runLanding = null
   delete win.runPostHogFallbackId
   if (win.runPostHogQueue) win.runPostHogQueue.length = 0
@@ -878,10 +875,7 @@ export function captureVisitSource(win: TrackerWindow): Record<string, string> {
   const attribution = readStoredAttribution(win)
   // The first arrival is the visit's source: a record already kept is never added to, or a later
   // arrival in the same tab would mix two visits into a channel that never happened.
-  if (Object.keys(attribution).length > 0 || win.runLanding === null) {
-    win.runAttribution = posthogAttribution(attribution)
-    return attribution
-  }
+  if (Object.keys(attribution).length > 0 || win.runLanding === null) return attribution
   let changed = false
   let internalReferrer = false
   let hasUrlUtm = false
@@ -961,12 +955,11 @@ export function captureVisitSource(win: TrackerWindow): Record<string, string> {
     }
   }
 
-  win.runAttribution = posthogAttribution(attribution)
   if (changed && Object.keys(attribution).length > 0) {
     try {
       win.sessionStorage?.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(attribution))
     } catch {
-      /* sessionStorage blocked or full: in-memory win.runAttribution still holds this page's values */
+      /* sessionStorage blocked or full: worked out again from this page each time it is asked */
     }
   }
   return attribution
@@ -985,16 +978,21 @@ function readAttribution(win: TrackerWindow): Record<string, string> {
     /* storage blocked: treat as not accepted */
   }
   if (!accepted) return {}
-  if (win.runAttribution && Object.keys(win.runAttribution).length > 0) {
-    return win.runAttribution
-  }
-  const stored = readStoredAttribution(win)
-  if (Object.keys(stored).length > 0) {
-    const ph = posthogAttribution(stored)
-    win.runAttribution = ph
-    return ph
-  }
-  return posthogAttribution(captureVisitSource(win))
+  const record = captureVisitSource(win)
+  const source = posthogAttribution(record)
+  if (source.$referring_domain || !cameFromOwnPage(win)) return source
+  /*
+   * ⚠️ OUR OWN PAGE IS NEVER A SOURCE (24 Dec 2026). Told nothing, PostHog takes `document.referrer`,
+   * and 8 visits in 30 days were credited to wear-run.com. A visit our record calls direct gets
+   * PostHog's own word for that; one with no record gets a blank, which it files under "Unknown".
+   */
+  const from = record.landingPage ? '$direct' : ''
+  return { $referrer: from, $referring_domain: from, ...source }
+}
+
+function cameFromOwnPage(win: TrackerWindow): boolean {
+  const host = /^https?:\/\/([^/:?#]+)/i.exec(win.document.referrer ?? '')?.[1]
+  return Boolean(host && isInternalReferrerHost(host, win.location?.hostname))
 }
 
 function generateBeaconUuid(win: TrackerWindow): string | undefined {

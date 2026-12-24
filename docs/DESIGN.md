@@ -1147,7 +1147,7 @@ tap outside close it, and the browser reports its state to assistive technology.
 bar is fixed and takes a smaller size once the page is scrolled; the viewer's is in the page flow and
 does not, so `--header-h` still measures where its 3D stage starts.
 
-**How it moves (owner, 24 Dec 2026, from a live demo; D62 in `docs/DECISIONS-BETA-WEBSITE.md`).** Every
+**How it moves (owner, 24 Dec 2026, from a live demo; D63 in `docs/DECISIONS-BETA-WEBSITE.md`).** Every
 part is worked out from two registered numbers on the shell, 0 to 1, so nothing can drift from the
 rest and a reversed movement turns round from where it is:
 
@@ -1186,7 +1186,7 @@ menu button. `apps/viewer/src/styles/barEdge.test.ts` holds the bar to that one 
 **The bar that leaves**, on a phone (`screen`, under 720px, `hover: none` — the phone the status-area
 strip defines): while the visitor scrolls down it slides off the screen by a `transform`, and it returns
 as soon as they scroll up. The garment pages' alone until 24 Dec 2026; since then the website's too
-(owner, D62). One script for both sets `data-bar-hidden` on the shell
+(owner, D63). One script for both sets `data-bar-hidden` on the shell
 (`packages/shared/src/barAutoHide.ts`); the rule that answers it is in `notch.css`.
 
 | It stays on screen when | Why |
@@ -1197,7 +1197,7 @@ as soon as they scroll up. The garment pages' alone until 24 Dec 2026; since the
 | the page is scrolled less than 16px down since the last turn | a nudge or a flick does not move it; coming back takes 6px up |
 
 - It moves with `transform` on `--settle` and `--ease` (500ms, the softer slide the owner picked with
-  D62; 220ms before), nothing that moves layout, so the stage below never shifts. Reduced motion makes
+  D63; 220ms before), nothing that moves layout, so the stage below never shifts. Reduced motion makes
   it instant, by the shared rule in `base.css`.
 - **Away means not focusable and not announced**: `visibility: hidden`, held until the slide ends and
   lifted at once when it returns. A Tab press brings it back.
@@ -1426,8 +1426,8 @@ So the lock holds and the scale grows:
 | Retargeted progress fills | `--fast` (see `page.css`'s note — a fill retargeted several times a second visibly trails the number beside it at anything slower) |
 | The phone contact bar fading away while the page's own Email and WhatsApp, or the footer, are on screen (VA-54, 2026-10-02; the footer 2026-10-03) | `--fast`, as the audit's fix text asks. It follows the scroll position, which a visitor can reverse at any moment, so it is the retargeted case above rather than a state a finger is waiting on (`--ui`, 20ms slower). See "The phone contact bar" |
 | A garment changing colour, anywhere: the dye soaking in from the chosen dot (owner, 2026-10-26; `packages/shared/src/dyePlayer.ts`). A full dye scales with its distance, so a gallery card finishes near `--dye-min` and the 3D garment near `--dye-max`; a hover on a garment page previews with the short one | `--dye-min` to `--dye-max`, and `--dye-short` |
-| The menu growing out of the bar, the bar leaving and returning on a phone, and the website bar's one step to its small size (owner, 24 Dec 2026, D62): each is a shape a visitor watches travel, and at `--ui` it read as a snap. The menu going back takes `--ui` | `--settle` |
-| The pause between things that arrive one after another: a ticket band's lines, a loading mark's picks. Never the page's entrance reveals (D8), nor the menu's rows since D62, which follow the menu's own edge | `--stagger` |
+| The menu growing out of the bar, the bar leaving and returning on a phone, and the website bar's one step to its small size (owner, 24 Dec 2026, D63): each is a shape a visitor watches travel, and at `--ui` it read as a snap. The menu going back takes `--ui` | `--settle` |
+| The pause between things that arrive one after another: a ticket band's lines, a loading mark's picks. Never the page's entrance reveals (D8), nor the menu's rows since D63, which follow the menu's own edge | `--stagger` |
 
 **Do not "simplify" this by collapsing `--fast` and `--ui`.** They are 20ms apart
 and mean different things: `--fast` is for a value that keeps changing, `--ui` is
