@@ -75,7 +75,6 @@ export function HeroGarment({ model, label }: { model: LiveModel; label: string 
             coarseMobile ? (
               // No `role="status"`: LiveGarment reads the same words out as it arrives.
               <div className="live-garment__status">
-                <span className="live-garment__spinner" aria-hidden="true" />
                 <span>{ru ? RU_PROOF_WORDS.loading3d : 'Loading 3D…'}</span>
               </div>
             ) : null

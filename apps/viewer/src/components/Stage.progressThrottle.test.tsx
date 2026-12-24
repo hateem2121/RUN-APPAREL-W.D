@@ -52,7 +52,7 @@ vi.mock('./WorkingBlock', async (importOriginal) => {
   }
 })
 
-import { STALL_MS } from '../lib/downloadWithRetries'
+import { STALL_MS } from '@run-apparel/shared/download'
 import { GarmentSeam } from './GarmentSeam'
 import { DECODE_TIMEOUT_MS, Stage } from './Stage'
 

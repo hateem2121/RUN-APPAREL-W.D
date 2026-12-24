@@ -63,7 +63,9 @@ export function WorkingBlock({
       )
   }, [])
 
-  // S4 starts after 1 s: a quick load never shows a loop it has no time to finish.
+  // The block shows, and S4 starts, after 1 s (24 Dec 2026): with the file kept from an earlier visit
+  // the 3D is there 0.4 s in, and the block flashed for 0.29 s (live, 6 of 6). Hidden, not absent,
+  // so the picture keeps its place. A tap on the garment shows it at once.
   useEffect(() => {
     const id = window.setTimeout(() => setWaking(true), 1000)
     return () => window.clearTimeout(id)
@@ -124,6 +126,7 @@ export function WorkingBlock({
         ref={ref}
         className={`stage__loading working${waking && !resting && !reduceMotion ? '' : ' working--rest'}${tapCue ? ' working--ack' : ''}`}
         data-tap-cue={tapCue ? 'true' : undefined}
+        style={waking || tapCue ? undefined : { visibility: 'hidden' }}
         aria-hidden="true"
       >
         <span className="working__mark">

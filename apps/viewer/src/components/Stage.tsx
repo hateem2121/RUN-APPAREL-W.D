@@ -23,6 +23,12 @@ import {
   type ViewerColourway,
 } from '@run-apparel/shared'
 import {
+  DownloadStalledError,
+  downloadWithRetries,
+  fetchFailureReason,
+  MAX_ATTEMPTS,
+} from '@run-apparel/shared/download'
+import {
   type CSSProperties,
   useCallback,
   useEffect,
@@ -47,8 +53,6 @@ import {
   createDownloadProgressStore,
   type DownloadProgressStore,
 } from '../lib/downloadProgressStore'
-import { downloadWithRetries, MAX_ATTEMPTS } from '../lib/downloadWithRetries'
-import { DownloadStalledError, fetchFailureReason } from '../lib/fetchWithProgress'
 import { describeLoad, type LoadPhase, smoothRate } from '../lib/loadProgress'
 import { CAMERA_DECAY_MS } from '../lib/motion'
 import type { PictureRequest } from '../lib/firstPicture'

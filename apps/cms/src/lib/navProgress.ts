@@ -102,6 +102,9 @@ export const NAV_PROGRESS_GIVE_UP_MS = 15_000
 /** One pick is 24 px tall, at least 3: the mark's own band at the preloader's size (D51). */
 export const weavePicks = (height: number) => Math.max(3, Math.round(height / 24))
 
+/** Every thread leaves together, in --ui, once the page has arrived. */
+export const WEAVE_LIFT_MS = 220
+
 /** Picks start --stagger (40 ms) apart, spread over no more than --ui (220 ms); each lasts --ui. */
 export function weaveSpread(picks: number) {
   const gap = picks > 1 ? Math.min(40, 220 / (picks - 1)) : 0

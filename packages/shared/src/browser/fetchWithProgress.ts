@@ -179,6 +179,21 @@ function readHeaderBytes(chunks: readonly Uint8Array[]): Uint8Array {
  * not match the received bytes. Never compares against `expectedBytes` from garment metadata,
  * which may lag behind a re-uploaded asset.
  */
+/**
+ * The whole file's length, as a model says it in its own first 12 bytes, or 0. The website's live
+ * garments count with it (25 Dec 2026): the media host sends no `content-length`, and carrying the
+ * CMS's size there would change the garment data and empty every region's kept copies of it.
+ */
+function statedLength(header: Uint8Array): number {
+  const isGlb =
+    header.byteLength === GLB_HEADER_BYTES &&
+    header[0] === GLB_MAGIC_0 &&
+    header[1] === GLB_MAGIC_1 &&
+    header[2] === GLB_MAGIC_2 &&
+    header[3] === GLB_MAGIC_3
+  return isGlb ? new DataView(header.buffer, header.byteOffset).getUint32(8, true) : 0
+}
+
 function validateGlbPayload(
   url: string,
   loaded: number,
@@ -321,6 +336,7 @@ async function readCounted(
     loaded += value.byteLength
     // A size from the data that the bytes outgrow was wrong (the file changed without its
     // record): no percentage beats one that reads 100 and "preparing" mid-download.
+    if (!fromHeader && !fromData && !total) total = statedLength(readHeaderBytes(chunks))
     const prevTotal = total
     if (!fromHeader && loaded > total) total = 0
     // Always reset the stall watchdog on every chunk, even when UI progress callbacks are throttled.

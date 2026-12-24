@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DownloadStalledError, ModelFetchError, retryAfterMs } from './fetchWithProgress'
-import { downloadWithRetries, MAX_ATTEMPTS, STALL_MS } from './downloadWithRetries'
+import { DownloadStalledError, ModelFetchError, retryAfterMs } from './fetchWithProgress.ts'
+import { downloadWithRetries, MAX_ATTEMPTS, STALL_MS } from './downloadWithRetries.ts'
 
 const stall = () => Promise.reject(new DownloadStalledError('u', 0, STALL_MS))
 const ok = () => Promise.resolve(new Blob(['x']))

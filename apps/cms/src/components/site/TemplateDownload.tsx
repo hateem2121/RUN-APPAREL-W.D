@@ -24,7 +24,12 @@ import {
   MAX_LENGTHS,
   NON_BLANK_INPUT_PATTERN,
 } from '../../lib/inquiry'
-import { allowlistedFieldKeys, PROGRESS_HEADER, SENDING_LABEL } from '../../lib/inquiryForm'
+import {
+  allowlistedFieldKeys,
+  PROGRESS_HEADER,
+  SEND_SILENCE_MS,
+  SENDING_LABEL,
+} from '../../lib/inquiryForm'
 import { SENDING_LABEL_RU } from '../../lib/inquiryForm.ru'
 import {
   TEMPLATE_CATALOG,
@@ -363,6 +368,7 @@ export function TemplateDownload({
         method: 'POST',
         body: formData,
         headers: { [PROGRESS_HEADER]: '1' },
+        signal: AbortSignal.timeout(SEND_SILENCE_MS),
       })
       if (!res.ok) throw new Error(`answered ${res.status}`)
       const { to } = (await res.json()) as { to: string }
