@@ -7,6 +7,7 @@ import {
   correlatedThreeMaterials,
   deferTrackers,
   type DyeRun,
+  followPinch,
   installAdaptiveNearPlane,
   internalCamera,
   type NearPlaneCamera,
@@ -397,8 +398,6 @@ export function Stage({
   }, [fallback, onFallbackChange])
   const [notice, setNotice] = useState<string | null>(null)
   const [activeView, setActiveView] = useState<CameraView | null>('front')
-  /** The zoom the last − or + press is heading for (`stepZoom`). */
-  const zoomGoal = useRef<number | null>(null)
   /**
    * The garment reads as a photograph and visitors do not touch it — reported by
    * the owner 2026-09-04. `cueVisible` shows the hint; `cueSpent` makes it a
@@ -438,7 +437,8 @@ export function Stage({
    * arrives as a wheel with `ctrlKey` in Chrome, Edge, Firefox and, on a Mac, Safari (WebKit bug
    * 225788, macOS only), so it still zooms, and so does ⌘ + wheel. Every other wheel is stopped
    * here, in the capture phase, before it reaches model-viewer's listener inside the element;
-   * nothing cancels it, so the browser scrolls the page. The first one over a shown garment brings
+   * nothing cancels it, so the browser scrolls the page. How far a zooming wheel or a pinch goes is
+   * `followPinch` (packages/shared/src/pinchZoom.ts), never `zoom-sensitivity`. The first one over a shown garment brings
    * a one-time hint; nothing is stored, so a new visit gets it again.
    */
   const [wheelHint, setWheelHint] = useState(false)
@@ -1049,20 +1049,19 @@ export function Stage({
           reason: type ?? 'unknown',
         })
       }
+      // They have found it. Gated on `loadedSrcRef.current` so drags over the blurred placeholder
+      // (`pointer-events: none`) while `<model-viewer>` is mounted pre-load cannot dismiss the cue early.
+      const onVisitorMove = () => {
+        if (!loadedSrcRef.current) return
+        setActiveView(null)
+        dismissCue()
+      }
       const onCameraChange = (event: Event) => {
         const detail = (event as CustomEvent<{ source?: string }>).detail
-        if (detail?.source === 'user-interaction') {
-          zoomGoal.current = null
-          if (loadedSrcRef.current) {
-            setActiveView(null)
-            // They have found it. `user-interaction` is model-viewer's own word for
-            // "a human did this", so the programmatic sweep below cannot dismiss
-            // its own cue by firing this handler. Gated on `loadedSrcRef.current`
-            // so drags over the blurred placeholder (`pointer-events: none`) while
-            // `<model-viewer>` is mounted pre-load cannot dismiss the cue early.
-            dismissCue()
-          }
-        }
+        // `user-interaction` is model-viewer's own word for "a human did this", so the programmatic
+        // sweep below cannot dismiss its own cue by firing this handler. A zoom is not one of them:
+        // `followPinch` writes it to the element as the page, and calls `onVisitorMove` itself.
+        if (detail?.source === 'user-interaction') onVisitorMove()
         // Retune the pan for the new zoom level — see src/lib/adaptive-pan.ts.
         //
         // ⚠️ HERE AND NOT ON `pointerdown`. model-viewer reads `panSensitivity`
@@ -1142,6 +1141,10 @@ export function Stage({
       el.addEventListener('error', onError)
       el.addEventListener('camera-change', onCameraChange)
       el.addEventListener('render-scale', onRenderScale)
+      const stopPinch = followPinch(el as ModelViewerEl, {
+        home: product.camera.defaultFieldOfView,
+        onZoom: onVisitorMove,
+      })
 
       // React 19 supports returning a cleanup from a ref callback, and this is
       // the only removal path there is: the `if (!el) return` above is exactly
@@ -1159,11 +1162,18 @@ export function Stage({
         el.removeEventListener('error', onError)
         el.removeEventListener('camera-change', onCameraChange)
         el.removeEventListener('render-scale', onRenderScale)
+        stopPinch()
       }
     },
     // `dismissCue` and `resetModelLoadState` are `useCallback([])`, so they are stable and
     // cannot re-run this ref callback — which would detach and reattach every model event listener.
-    [product.productCode, separateMode, dismissCue, resetModelLoadState],
+    [
+      product.productCode,
+      product.camera.defaultFieldOfView,
+      separateMode,
+      dismissCue,
+      resetModelLoadState,
+    ],
   )
 
   // Keep the pending variant in sync if the visitor switches colourway while the
@@ -1589,7 +1599,6 @@ export function Stage({
     mv.cameraOrbit = orbit
     mv.cameraTarget = product.camera.cameraTarget
     mv.fieldOfView = product.camera.defaultFieldOfView
-    zoomGoal.current = null
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(view)
     // A FRONT/BACK/SIDE press is interaction too, and it does NOT come through
@@ -1601,15 +1610,15 @@ export function Stage({
   }
 
   /**
-   * One − or + press. ⚠️ STEPS FROM THE LAST GOAL, NOT THE GETTER: `getFieldOfView()` answers with
-   * the pose mid-glide, so quick presses read from it would undo each other. A drag, a wheel, a
-   * pinch or a view button drops the goal.
+   * One − or + press. ⚠️ STEPS FROM THE PROPERTY, NOT THE GETTER: `getFieldOfView()` answers with the
+   * pose mid-glide, so quick presses read from it would undo each other. The property is where the
+   * zoom is heading, because every zoom is written to it (`followPinch`, a view button, this).
    */
   const stepZoom = (direction: 'in' | 'out') => {
     const mv = mvRef.current
     if (!mv) return
     const home = parseFieldOfViewDeg(product.camera.defaultFieldOfView, DEFAULT_MAX_FOV_DEG)
-    const from = zoomGoal.current ?? mv.getFieldOfView?.() ?? home
+    const from = parseFieldOfViewDeg(mv.fieldOfView, home)
     const { fovDeg, fieldOfView } = stepFieldOfView(from, direction, {
       minDeg: parseFieldOfViewDeg(MIN_FIELD_OF_VIEW, 1),
       maxDeg: Math.max(home, from),
@@ -1618,7 +1627,6 @@ export function Stage({
     // Already at the limit (− at the opening view): nothing moves, so nothing is announced and FRONT
     // stays lit. Until 23 Dec 2026 it said "Zoomed out."
     if (Math.abs(fovDeg - from) < 0.01) return
-    zoomGoal.current = fovDeg
     mv.fieldOfView = fieldOfView
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(null)

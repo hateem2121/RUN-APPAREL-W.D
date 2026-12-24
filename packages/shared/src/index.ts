@@ -254,6 +254,7 @@ export {
   correlatedThreeMaterials,
 } from './decal-depth-bias.ts'
 export { createPressHoldController } from './pressHold.ts'
+export { followPinch, wheelZoomScale } from './pinchZoom.ts'
 export { liftClearOfBottomOverlay, liftClearOfTopOverlay } from './bottomOverlayClearance.ts'
 export type { FocusRect } from './bottomOverlayClearance.ts'
 export { createConsentBannerController } from './consentBannerController.ts'
