@@ -21,11 +21,17 @@ import {
  * Turnstile, so the token may not exist yet. The first submit then waits up to `WAIT_MS` and sends
  * again; past that it sends without one (held as spam, never lost: `contact/submit/route.ts`).
  *
+ * ⚠️ IT NEVER RESTARTS A CHECK THAT IS STILL RUNNING (24 Dec 2026). Send used to call `reset` even
+ * then, which threw the running check away: with one of 5 s the wait ran out and the inquiry went
+ * without a token. Cloudflare's guide (read that day) keeps `reset` for a widget that "timed out or
+ * expired", so `checking` is true from the first draw, not only after a reset.
+ *
  * Under `navigator.webdriver` it does nothing unless a test lifts the flag, like the site's other
  * scripted pieces, so automated runs post exactly as before.
  */
 
-const WAIT_MS = 4000
+/** 4 s until 24 Dec 2026: a check of 5 s, begun as Send was pressed, was sent without its token. */
+const WAIT_MS = 8000
 
 type TurnstileApi = {
   render: (el: HTMLElement, options: Record<string, unknown>) => string | undefined
@@ -70,18 +76,19 @@ export function TurnstileOnInteract() {
     let token = ''
     let turnstileApi: TurnstileApi | null = null
     let widgetId: string | undefined
-    let refreshing = false
+    let checking = false
+    let blocked = false
     let cancelled = false
     let waiting: (() => void) | null = null
     let waitTimer: number | null = null
 
     const resetWidget = () => {
-      if (!turnstileApi || !widgetId || refreshing) return
-      refreshing = true
+      if (!turnstileApi || !widgetId || checking) return
+      checking = true
       try {
         turnstileApi.reset(widgetId)
       } catch {
-        refreshing = false
+        checking = false
         waiting?.()
       }
     }
@@ -93,6 +100,7 @@ export function TurnstileOnInteract() {
         .then((api) => {
           if (cancelled) return
           turnstileApi = api
+          checking = true
           widgetId = api.render(el, {
             sitekey: TURNSTILE_SITEKEY,
             // Checked on the server with the hostname (WEB-16, `lib/turnstile.ts`).
@@ -104,7 +112,7 @@ export function TurnstileOnInteract() {
             callback: (value: string) => {
               if (cancelled) return
               token = value
-              refreshing = false
+              checking = false
               waiting?.()
             },
             'expired-callback': () => {
@@ -118,19 +126,21 @@ export function TurnstileOnInteract() {
             'timeout-callback': () => {
               if (cancelled) return
               token = ''
-              refreshing = false
+              checking = false
               waiting?.()
             },
             'error-callback': () => {
               if (cancelled) return
               token = ''
-              refreshing = false
+              checking = false
               waiting?.()
             },
           })
         })
         .catch(() => {
           // Blocked or down: the form still sends, and the server holds a token-less post as spam.
+          // At once, too: there is no check to wait for, now or on a later Send.
+          blocked = true
           if (!cancelled) waiting?.()
         })
     }
@@ -138,7 +148,9 @@ export function TurnstileOnInteract() {
     // Once one wait has ended, the next submit goes straight through: never wait twice (no loop).
     let released = false
     const onSubmit = (event: SubmitEvent) => {
-      if (token || !started || released) return
+      if (token || released || blocked) return
+      // A press that touched nothing first (a screen reader's, a script's) starts the check here.
+      start()
       event.preventDefault()
       event.stopImmediatePropagation()
       if (waiting) return
@@ -170,7 +182,7 @@ export function TurnstileOnInteract() {
       waiting = null
       released = false
       token = ''
-      refreshing = false
+      checking = false
       resetWidget()
     }
     const onShow = (event: PageTransitionEvent) => {

@@ -13,7 +13,12 @@ import { scriptsHaveRun } from './pageReady'
 
 const TURNSTILE_HOST = 'challenges.cloudflare.com'
 
-type ResetMode = 'sync' | 'async' | 'hang'
+/**
+ * `slow`: every check, the first one included, takes `delayMs`, and a reset throws the running one
+ * away and starts over, as Cloudflare's does. The other three answer the first check at once, so none
+ * of them could show a Send pressed while it was still running (24 Dec 2026).
+ */
+type ResetMode = 'sync' | 'async' | 'hang' | 'slow'
 
 type TurnstileStubControl = {
   expire: () => void
@@ -55,8 +60,18 @@ function buildTurnstileStubScript(initialMode: ResetMode, initialDelayMs: number
     const resetCalls = [];
     const removeCalls = [];
 
+    let running = 0;
+
     const setToken = (value) => {
       if (input) input.value = value;
+    };
+
+    const check = (token) => {
+      window.clearTimeout(running);
+      running = window.setTimeout(() => {
+        setToken(token);
+        if (typeof options.callback === 'function') options.callback(token);
+      }, delayMs);
     };
 
     window.turnstile = {
@@ -70,6 +85,10 @@ function buildTurnstileStubScript(initialMode: ResetMode, initialDelayMs: number
         input.type = 'hidden';
         input.name = fieldName;
         el.appendChild(input);
+        if (mode === 'slow') {
+          check('initial-token');
+          return widgetId;
+        }
         setToken('initial-token');
         if (typeof opts.callback === 'function') opts.callback('initial-token');
         return widgetId;
@@ -82,6 +101,8 @@ function buildTurnstileStubScript(initialMode: ResetMode, initialDelayMs: number
         if (mode === 'sync') {
           setToken(nextToken);
           if (typeof options.callback === 'function') options.callback(nextToken);
+        } else if (mode === 'slow') {
+          check(nextToken);
         } else if (mode === 'async') {
           window.setTimeout(() => {
             setToken(nextToken);
@@ -274,6 +295,86 @@ test.describe('Turnstile on the contact form', () => {
     expect(Date.now() - startedAt).toBeLessThan(3_500)
   })
 
+  /**
+   * 24 Dec 2026: Send called `reset`, which threw the running check away and started another. With a
+   * check of 5 s the 4 s wait then ran out and the inquiry went without a token, held as spam. Now it
+   * waits for the check that is already running (Cloudflare: reset is for a widget that "timed out
+   * or expired").
+   */
+  for (const seconds of [3, 5]) {
+    test(`a Send during a first check of ${seconds} s waits for that check and posts its token once`, async ({
+      page,
+    }) => {
+      await liftAutomationGate(page)
+      await stubTurnstile(page, 'slow', seconds * 1000)
+      const submissions = await interceptContactSubmit(page)
+
+      await page.goto('/contact')
+      await scriptsHaveRun(page)
+      await afterCurtain(page)
+      await fillRequiredFields(page)
+      await page.locator('#inquiry-form button[type="submit"]').click()
+
+      await expect.poll(() => submissions, { timeout: 9_000 }).toEqual([{ token: 'initial-token' }])
+      await page.waitForTimeout(300)
+      expect(submissions).toHaveLength(1)
+    })
+  }
+
+  test('a Send that never touched the form first (a screen reader’s press) still gets its check', async ({
+    page,
+  }) => {
+    await liftAutomationGate(page)
+    await stubTurnstile(page, 'slow', 500)
+    const submissions = await interceptContactSubmit(page)
+
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    await afterCurtain(page)
+    // Filled and sent by script: no pointerdown and no focus, so nothing has loaded the check yet.
+    await page.evaluate(() => {
+      const form = document.getElementById('inquiry-form') as HTMLFormElement
+      const set = (name: string, value: string) => {
+        const field = form.elements.namedItem(name) as HTMLInputElement
+        field.value = value
+        field.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+      set('name', 'Dana Okafor')
+      set('email', 'dana@northfield.example')
+      set('phone', '+44 7700 900123')
+      set('message', '400 training tops.')
+      form.requestSubmit()
+    })
+    await expect.poll(() => submissions, { timeout: 5_000 }).toEqual([{ token: 'initial-token' }])
+  })
+
+  test('a browser that blocks the check sends at once, without waiting for it', async ({
+    page,
+  }) => {
+    await liftAutomationGate(page)
+    let blocked = 0
+    await page.route(
+      (url) => url.host === TURNSTILE_HOST,
+      (route) => {
+        blocked += 1
+        return route.abort()
+      },
+    )
+    const submissions = await interceptContactSubmit(page)
+
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    await afterCurtain(page)
+    await fillRequiredFields(page)
+    await expect.poll(() => blocked).toBe(1)
+    await page.waitForTimeout(200)
+
+    const startedAt = Date.now()
+    await page.locator('#inquiry-form button[type="submit"]').click()
+    await expect.poll(() => submissions, { timeout: 10_000 }).toEqual([{ token: '' }])
+    expect(Date.now() - startedAt).toBeLessThan(2_000)
+  })
+
   test('falls back to submitting once after WAIT_MS when reset never resolves', async ({
     page,
   }) => {
@@ -306,8 +407,8 @@ test.describe('Turnstile on the contact form', () => {
 
     const startedAt = Date.now()
     await page.locator('#inquiry-form button[type="submit"]').click()
-    await expect.poll(() => submissions, { timeout: 8_000 }).toEqual([{ token: '' }])
-    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(3_500)
+    await expect.poll(() => submissions, { timeout: 12_000 }).toEqual([{ token: '' }])
+    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(7_500)
     await page.waitForTimeout(300)
     expect(submissions).toHaveLength(1)
   })
