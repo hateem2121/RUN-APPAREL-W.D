@@ -1,14 +1,14 @@
+import { BAR_AUTOHIDE_QUERY, BAR_HIDE_AFTER } from '@run-apparel/shared'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BAR_AUTOHIDE_QUERY, BAR_HIDE_AFTER } from '../lib/barAutoHide'
 import { Header } from './Header'
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 /**
  * VA-40: the garment pages' bar leaves on a phone while the visitor scrolls down. The rule is
- * `lib/barAutoHide.ts` and the slide is notch.css; what only a render can show is that THE HEADER
- * starts the watcher on its own `<header>`, and stops it. Take `startBarAutoHide(shell.current)`
+ * packages/shared/src/barAutoHide.ts and the slide is notch.css; what only a render can show is that THE HEADER
+ * starts the watcher on its own `<header>`, and stops it. Take `watchBarOnScroll(shell.current, window)`
  * out of Header.tsx and the bar never moves on any phone, with every other test green.
  */
 

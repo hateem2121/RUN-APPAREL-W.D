@@ -159,10 +159,12 @@ export default defineConfig({
     // audit: the blurred copy was laid out as a second photo below 900px).
     // `contactLabels` the same day (visual audit): VoiceOver read each form label twice, and VoiceOver
     // reads Safari's tree, so the fields' names are proven in WebKit too.
+    // `menuMotion` and `barEdge` joined 24 Dec 2026 (D64): the menu had no exit at all in WebKit, and
+    // the bar that leaves on a phone is an iPhone's.
     {
       name: 'webkit',
       testMatch:
-        /(quoteList|footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages|templateDownload|mobileContactBar|fieldErrorLiveRegion|turnstile|catalogFilter|photoStageNarrow|contactLabels)\.spec\.ts/,
+        /(quoteList|footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages|templateDownload|mobileContactBar|fieldErrorLiveRegion|turnstile|catalogFilter|photoStageNarrow|contactLabels|menuMotion|barEdge)\.spec\.ts/,
       use: { ...devices['Desktop Safari'] },
     },
   ],

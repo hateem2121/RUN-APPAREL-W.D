@@ -1036,8 +1036,8 @@ html {
 /*
  * The bar itself is packages/ui/src/notch.css, shared with the 3D viewer (owner decision
  * 2026-09-17, "Same menu bars everywhere"). What stays here is the SITE's business: the bar
- * is FIXED over this page (the viewer keeps it in the page flow), and it condenses as the
- * page scrolls, which the viewer must not copy — its bar is in flow, so a changing height
+ * is FIXED over this page (the viewer keeps it in the page flow), and it takes a smaller size once
+ * the page is scrolled, which the viewer must not copy — its bar is in flow, so a changing height
  * would move the 3D stage under the reader's thumb.
  */
 .notch-shell {
@@ -1047,27 +1047,18 @@ html {
 }
 
 /*
- * SCROLL RESPONSE — no scroll listener, no JavaScript.
+ * SCROLL RESPONSE: ONE SOFT STEP (owner, 24 Dec 2026, from a live demo; D64). Past the first few pixels
+ * of the page the bar settles once into its small size, 52px and 12px of padding, and at the top it
+ * grows back once: `--notch-small` 0 to 1 on --settle, and notch.css works the padding out from it.
+ * packages/shared/src/barAutoHide.ts sets the attribute.
  *
- * Chrome/Edge 115+, Safari 26+; Firefox 152 still has it behind a flag (measured
- * 2026-09-05, ~84% global). Firefox therefore keeps the resting notch, which is the
- * whole point of putting it behind @supports: the fallback is the design, not a
- * broken version of it. Gated on reduced-motion because it is decoration.
+ * Until then a scroll-driven animation tied the size to the first 160px of the page, so the bar changed
+ * by a hair with every turn of the wheel. Without script the bar keeps its resting size, which is the
+ * design too. Not under reduced motion: it is decoration. The garment pages' bar never does this.
  */
-@keyframes notch-condense {
-  to {
-    padding-block: 4px;
-    padding-inline: 12px;
-  }
-}
-
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .notch {
-      animation: notch-condense linear both;
-      animation-timeline: scroll(root block);
-      animation-range: 0 160px;
-    }
+@media (prefers-reduced-motion: no-preference) {
+  .notch-shell[data-bar-small] {
+    --notch-small: 1;
   }
 }
 
@@ -2244,42 +2235,6 @@ a.contact-block__value:active {
 }
 
 /*
- * The sport buttons on the Teamwear page (polish S7) are radios dressed as the chips above: one Tab
- * stop, the arrow keys move the choice, and a chip's words are its name. The group is a fieldset
- * with a legend (W3C WAI, "Grouping Controls", updated 27 March 2026). The radio is hidden from
- * sight, kept for the keyboard and a screen reader (`.visually-hidden`, inside its chip so a focused
- * one scrolls its chip into view), and its chip shows the focus ring and the choice. The choice is
- * filled, as the products page's chosen filter was: never by colour alone (WCAG 1.4.1). WebKit
- * stops matching `:focus-visible` on a radio the arrow keys reach (measured 2026-10-05), so there
- * the ring goes after the first arrow; the fill moves with the focus, which in a radio group always
- * sits on the chosen chip.
- */
-
-.inquiry-form__answer:has(input:checked) {
-  background: var(--volt);
-  border-color: var(--volt);
-  color: var(--ink);
-}
-
-.inquiry-form__answer:has(input:focus-visible) {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-/*
- * With the system's colours forced, the fill is repainted away (CSS Color Adjustment 1 §3.1), so
- * the chosen chip is marked by SHAPE, as the gallery's chosen dot is (VA-08): a ring in `Highlight`,
- * the system's own colour for what is selected. Not `forced-color-adjust: none`, which would put the
- * brand's colours over the user's (`tokens.test.ts` allows it on the garment page's swatch alone).
- */
-@media (forced-colors: active) {
-  .inquiry-form__answer:has(input:checked) {
-    outline: 2px solid Highlight;
-    outline-offset: 2px;
-  }
-}
-
-/*
  * ⚠️ THE PRODUCTS PAGE, ONE FAMILY AFTER ANOTHER (polish S2, the owner's answer Q25, 2026-10-04).
  * Every garment stays on the page (D1), under its family's heading, which opens the family's own
  * page, the only list of its garments (Q24). The jump bar above leads to each group, and a jump
@@ -3362,11 +3317,8 @@ a.contact-block__value:active {
   }
 }
 
-/* ------------------------------------------------ a factory photo inside a section */
-
-.photo-figure {
-  margin: 0;
-}
+/* ------------------------------------------------ a factory photo inside a section
+   (`.photo-figure` itself: shared-article-parts.css) */
 
 /*
  * "See it live" under each guide's "On our floor" and above the factory page's closing ask
@@ -3375,57 +3327,6 @@ a.contact-block__value:active {
  */
 .floor-call {
   margin-block-start: 16px;
-}
-
-/*
- * The label under an AI-made picture ("AI illustration"; owner, 2026-12-10). The only words drawn
- * under a photo since the owner removed the room names (2026-10-05), because this one is a
- * disclosure, not a caption: it must be seen at first exposure (EU AI Act Art. 50(5)).
- */
-/*
- * As small as the scale allows (owner, 2026-12-10: "very small"): `--text-mono`, 11px at every
- * width, the smallest fixed size (`--text-mono-sm` grows to 12-13px from 1280px). Sentence case
- * and no tracking, which reads smaller than the tracked capitals of the other labels. Smaller than
- * this would leave the scale, and the disclosure must stay readable (Art. 50(5), "clear").
- */
-.photo-figure__ai {
-  margin-block-start: 6px;
-  font-family: var(--font-mono);
-  font-size: var(--text-mono);
-  line-height: 1.3;
-  color: var(--muted);
-}
-
-.photo-figure__frame {
-  display: block;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  background: var(--bg);
-}
-
-.photo-figure__frame--wide {
-  aspect-ratio: 8 / 5;
-}
-
-.photo-figure__frame--single {
-  aspect-ratio: 4 / 5;
-}
-
-.photo-figure__img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/*
- * A guide section's factory photo goes under its heading (polish X22): from 900px that is the
- * heading's half of the `.spread`, which stood empty beside the words, and on a phone it comes
- * between the heading and the words, as in the markup. The half is `.about`'s, so the photo's
- * `sizes` is too (`GuidePage.tsx`). After `.photo-figure`, which it refines.
- */
-.spread__head > .photo-figure {
-  margin-block-start: 24px;
 }
 
 /*
@@ -4301,9 +4202,9 @@ a.contact-block__value:active {
  * still 52px in this branch's first build, which stopped the cards at the bar's foot. So a stopped
  * card starts at the screen's top edge, and `--card-lead` (the bar's room) moves its pill, its
  * numbers and its darkened top down by exactly the bar, where they were; the photo fills the rest.
- * `--stage-top` is the bar's foot once it has condensed (`notch-condense`: 4px of padding, 52px
- * at one row), since the bar has always condensed by the time №04 is on screen. Where the bar never
- * condenses (no scroll timeline), it is the bar's own height.
+ * `--stage-top` is the foot of the bar at its small size (4px of padding, 52px at one row), since the
+ * page is always scrolled by the time №04 is on screen. Without script the bar never takes that size
+ * (SCROLL RESPONSE, above), so it is the bar's own height.
  *
  * `--card-lead` is 0 in the plain list (reduced motion), where no card stops under the bar.
  * `--stage-h` is the list's card height there: the screen under the bar. svh, the screen with the
@@ -4554,7 +4455,7 @@ a.contact-block__value:active {
   }
 }
 
-@supports not (animation-timeline: scroll()) {
+@media (scripting: none) {
   .order-stages {
     --stage-top: var(--notch-h);
   }
@@ -5199,91 +5100,6 @@ a.contact-block__value:active {
  * footer-prompt.css since 2026-10-17 (the owner: the footer identical on every page, Q11); they
  * were the website's only until then.
  */
-
-.case-facts {
-  margin: 0;
-}
-
-.case-facts > div {
-  padding-block: 12px 14px;
-  border-top: 1px solid var(--line);
-}
-
-.case-facts dt,
-.page-byline dt {
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-lg);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-}
-
-.case-facts dd,
-.page-byline dd {
-  margin: 4px 0 0;
-  color: var(--heading);
-}
-
-.page-byline__author {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--line);
-  text-underline-offset: 0.2em;
-}
-
-.page-byline__author:focus-visible {
-  text-decoration-color: currentColor;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .page-byline__author:hover {
-    text-decoration-color: currentColor;
-  }
-}
-
-/*
- * Who wrote a guide, a policy or the careers page, and when its words last changed (findability
- * audit, 2026-10-08; `Byline.tsx`): the Journal's labels above, set in one row under the lede.
- *
- * ⚠️ ON A PHONE IT IS ALWAYS ONE ITEM PER ROW, NEVER "WRAP IF IT DOES NOT FIT" (owner, 2026-10-14).
- * Wrapping let the FONT decide the row count, and the row count moved the page: at 412px the
- * column is 372px, the two items measured 226 + 24 + 120 = 370px in the stand-in faces (one row)
- * and 231 + 24 + 125 = 380px in Archivo (two rows), so the byline grew 49 -> 110px when the
- * webfont arrived and pushed the first section down (Lighthouse CLS 0.133 on four guides; 1 run in
- * 6 in CI's Linux image, 6 in 6 on a Mac with the brand fonts installed). A proportional stand-in
- * matches only on average, and each phone brings its own, so no size-adjust could promise those
- * 8px. Stacked, the row count is 2 in any font. From 560px up the one row has at least 71px to
- * spare, about seven times the 10px the two fonts differ by (measured on six pages at 560-1440px;
- * the least is /inside-the-factory at 900px, where its column narrows to 450px). One exception: a
- * guide's intro from 1280px, where the byline sits in a third and is stacked again (above).
- */
-.page-byline {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-  margin: 24px 0 0;
-}
-
-@media (max-width: 559px) {
-  .page-byline {
-    flex-direction: column;
-  }
-}
-
-/* One case study: the facts across the page, the photos, the story in three columns. */
-@media (width >= 640px) {
-  .case-facts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 24px;
-  }
-}
-
-@media (width >= 1000px) {
-  .case-facts {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
 
 .case-quote {
   margin: 0;

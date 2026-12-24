@@ -9,6 +9,7 @@
  * §6 lists, motion inside the site's guards. The style tests read this file beside site.css.
  */
 
+@import "./shared-article-parts.css";
 @import "./shared-inquiry-form.css";
 @import "./shared-contact-blocks.css";
 @import "./shared-section-nav.css";

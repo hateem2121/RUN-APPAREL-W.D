@@ -96,6 +96,11 @@ export {
   holdPageWhileOpen,
   closeMenuOnLeave,
 } from './siteBar.ts'
+export {
+  BAR_AUTOHIDE_QUERY,
+  BAR_HIDE_AFTER,
+  watchBarOnScroll,
+} from './barAutoHide.ts'
 export { isMotionReduced, subscribeMotion } from './motion.ts'
 export { pageHeld } from './pageHold.ts'
 export {

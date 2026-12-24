@@ -1,21 +1,27 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   BAR_AUTOHIDE_QUERY,
   BAR_HIDE_AFTER,
   BAR_SHOW_AFTER,
+  BAR_SMALL_AFTER,
   BAR_TOP_ZONE,
+  type BarPage,
+  type BarShell,
   type BarState,
   barAtRest,
-  startBarAutoHide,
   stepBar,
-} from './barAutoHide'
+  watchBarOnScroll,
+} from './barAutoHide.ts'
 
 /**
  * VA-40 (visual audit, 2026-10-02): on a phone the bar leaves while the visitor scrolls down and
  * returns as they scroll up. What would have to break for these to fail: the bar hiding on a nudge,
  * lingering after an upward flick, hiding over an open menu or a keyboard visitor's focus, hiding
- * on a desktop, or being left hidden when the phone layout ends. The slide, the hairline and the
- * "away means not focusable" are CSS (styles/barEdge.test.ts); this is the one attribute's logic.
+ * on a desktop, or being left hidden when the phone layout ends. The slide and the "away means not
+ * focusable" are CSS (the viewer's styles/barEdge.test.ts); this is the two attributes' logic, for both
+ * hosts since 24 Dec 2026 (D64). No browser here: the page is the handful of members the watcher
+ * touches. The viewer's Header.barAutoHide.test.tsx runs it on a real header, and both hosts' browser
+ * suites on a real page.
  */
 
 describe('stepBar — the pure rule', () => {
@@ -80,85 +86,95 @@ describe('stepBar — the pure rule', () => {
   })
 })
 
-describe('startBarAutoHide — on a page', () => {
-  let shell: HTMLElement
-  let menu: HTMLElement
-  let wordmark: HTMLAnchorElement
+type Happening = { readonly key?: string; readonly newState?: string }
+
+/** An event source without a browser: what the watcher listens to, fired by hand. */
+class Source {
+  private listeners: [string, (event: Happening) => void][] = []
+  addEventListener(type: string, listener: (event: Happening) => void) {
+    this.listeners.push([type, listener])
+  }
+  removeEventListener(type: string, listener: (event: Happening) => void) {
+    this.listeners = this.listeners.filter(([t, l]) => t !== type || l !== listener)
+  }
+  fire(type: string, event: Happening = {}) {
+    for (const [t, listener] of [...this.listeners]) if (t === type) listener(event)
+  }
+}
+
+describe('watchBarOnScroll — on a page', () => {
+  const INNER_HEIGHT = 768
+  type Focusable = { matches(selector: string): boolean }
+  let attributes: Set<string>
+  let shell: Source & BarShell
+  let menu: Source & Focusable
+  let page: Source & BarPage
+  let doc: Source
+  let active: Focusable | null
   let y = 0
   let phone: { matches: boolean; listeners: Array<() => void> }
 
   /** The page's scroll, as a phone would report it. 3000px of document in a 768px window. */
   const scrollTo = (to: number) => {
     y = to
-    window.dispatchEvent(new Event('scroll'))
+    page.fire('scroll')
   }
-  const hidden = () => shell.hasAttribute('data-bar-hidden')
-  const toggleMenu = (newState: 'open' | 'closed') => {
-    const event = new Event('toggle')
-    Object.assign(event, { newState })
-    menu.dispatchEvent(event)
-  }
+  const hidden = () => attributes.has('data-bar-hidden')
+  const small = () => attributes.has('data-bar-small')
+  const toggleMenu = (newState: 'open' | 'closed') => menu.fire('toggle', { newState })
   /** What the browser reports for the focused element: from the keyboard, or not. */
   const focusFrom = (keyboard: boolean) => {
-    vi.spyOn(wordmark, 'matches').mockImplementation((selector) =>
-      selector === ':focus-visible' ? keyboard : false,
-    )
-    wordmark.focus()
+    active = { matches: (selector) => selector === ':focus-visible' && keyboard }
+    shell.fire('focusin')
   }
 
   beforeEach(() => {
     y = 0
+    active = null
+    attributes = new Set()
     phone = { matches: true, listeners: [] }
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      get matches() {
-        return phone.matches && query === BAR_AUTOHIDE_QUERY
+    menu = Object.assign(new Source(), { matches: () => false })
+    shell = Object.assign(new Source(), {
+      contains: (node: unknown) => node !== null && node === active,
+      querySelector: (selector: string) => (selector === '[popover]' ? menu : null),
+      toggleAttribute: (name: string, on?: boolean) => {
+        if (on) attributes.add(name)
+        else attributes.delete(name)
+        return Boolean(on)
       },
-      media: query,
-      addEventListener: (_: string, listener: () => void) => phone.listeners.push(listener),
-      removeEventListener: (_: string, listener: () => void) => {
-        phone.listeners = phone.listeners.filter((entry) => entry !== listener)
-      },
-    }))
-    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => y })
-    Object.defineProperty(document.documentElement, 'scrollHeight', {
-      configurable: true,
-      value: 3000,
     })
-    // The bar's own shape: a shell, the bar, the name (a link) and, in a nav, the menu button and
-    // its popover list.
-    shell = document.createElement('header')
-    shell.className = 'notch-shell'
-    const bar = document.createElement('div')
-    bar.className = 'notch'
-    wordmark = document.createElement('a')
-    wordmark.className = 'notch__wordmark'
-    wordmark.href = '/'
-    const nav = document.createElement('nav')
-    const button = document.createElement('button')
-    button.className = 'notch__menu-btn'
-    menu = document.createElement('div')
-    menu.setAttribute('popover', 'auto')
-    nav.append(button, menu)
-    bar.append(wordmark, nav)
-    shell.append(bar)
-    document.body.replaceChildren(shell)
-  })
-
-  afterEach(() => {
-    vi.restoreAllMocks()
-    document.body.replaceChildren()
-    delete (window as { scrollY?: number }).scrollY
-    delete (document.documentElement as { scrollHeight?: number }).scrollHeight
+    doc = new Source()
+    page = Object.assign(new Source(), {
+      innerHeight: INNER_HEIGHT,
+      matchMedia: vi.fn().mockImplementation((query: string) => ({
+        get matches() {
+          return phone.matches && query === BAR_AUTOHIDE_QUERY
+        },
+        addEventListener: (_: string, listener: () => void) => phone.listeners.push(listener),
+        removeEventListener: (_: string, listener: () => void) => {
+          phone.listeners = phone.listeners.filter((entry) => entry !== listener)
+        },
+      })),
+    }) as unknown as Source & BarPage
+    // `Object.assign` copies a getter's value, so the two that change are defined on the objects.
+    Object.defineProperty(page, 'scrollY', { get: () => y })
+    Object.defineProperty(page, 'document', {
+      value: Object.defineProperty(
+        Object.assign(doc, { documentElement: { scrollHeight: 3000 } }),
+        'activeElement',
+        { get: () => active },
+      ),
+    })
   })
 
   it('asks the browser the same phone question the stylesheet asks', () => {
-    const stop = startBarAutoHide(shell)
-    expect(window.matchMedia).toHaveBeenCalledWith(BAR_AUTOHIDE_QUERY)
+    const stop = watchBarOnScroll(shell, page)
+    expect(page.matchMedia).toHaveBeenCalledWith(BAR_AUTOHIDE_QUERY)
     stop()
   })
 
   it('is on screen at first, leaves on the way down and returns on the way up', () => {
-    const stop = startBarAutoHide(shell)
+    const stop = watchBarOnScroll(shell, page)
     expect(hidden()).toBe(false)
     scrollTo(100)
     scrollTo(100 + BAR_HIDE_AFTER)
@@ -174,7 +190,7 @@ describe('startBarAutoHide — on a page', () => {
   })
 
   it('does not leave while its menu is open, and may once it is closed', () => {
-    const stop = startBarAutoHide(shell)
+    const stop = watchBarOnScroll(shell, page)
     scrollTo(200)
     toggleMenu('open')
     scrollTo(900)
@@ -187,8 +203,40 @@ describe('startBarAutoHide — on a page', () => {
     stop()
   })
 
+  it('takes its small size once past the top, in one step, on every screen, and gives it back at the top', () => {
+    for (const matches of [true, false]) {
+      phone.matches = matches
+      const stop = watchBarOnScroll(shell, page)
+      expect(small(), 'the bar starts small at the top of the page').toBe(false)
+      scrollTo(BAR_SMALL_AFTER)
+      expect(small()).toBe(false)
+      scrollTo(BAR_SMALL_AFTER + 1)
+      expect(small(), 'the bar kept its resting size').toBe(true)
+      // Between the two edges nothing changes, so a page resting near one cannot make the bar flutter.
+      scrollTo(BAR_TOP_ZONE + 1)
+      expect(small()).toBe(true)
+      scrollTo(BAR_TOP_ZONE)
+      expect(small()).toBe(false)
+      scrollTo(BAR_SMALL_AFTER)
+      expect(small()).toBe(false)
+      stop()
+      scrollTo(0)
+    }
+  })
+
+  it('starts small on a page restored part way down, and lets go of both marks when it stops', () => {
+    y = 900
+    const stop = watchBarOnScroll(shell, page)
+    expect(small()).toBe(true)
+    expect(hidden(), 'a page just opened hides its own bar').toBe(false)
+    scrollTo(1200)
+    expect(hidden()).toBe(true)
+    stop()
+    expect([...attributes]).toEqual([])
+  })
+
   it('brings the bar back when the menu opens', () => {
-    const stop = startBarAutoHide(shell)
+    const stop = watchBarOnScroll(shell, page)
     scrollTo(200)
     scrollTo(900)
     expect(hidden()).toBe(true)
@@ -198,13 +246,13 @@ describe('startBarAutoHide — on a page', () => {
   })
 
   it('does not leave while keyboard focus is inside it, and does when the focus came from a tap', () => {
-    const stop = startBarAutoHide(shell)
+    const stop = watchBarOnScroll(shell, page)
     scrollTo(200)
     focusFrom(true)
     scrollTo(900)
     scrollTo(1500)
     expect(hidden(), 'the bar left over a focused control').toBe(false)
-    wordmark.blur()
+    active = null
     scrollTo(1800)
     scrollTo(2000)
     expect(hidden()).toBe(true)
@@ -219,27 +267,27 @@ describe('startBarAutoHide — on a page', () => {
   })
 
   it('returns when focus reaches it, however it got there', () => {
-    const stop = startBarAutoHide(shell)
+    const stop = watchBarOnScroll(shell, page)
     scrollTo(200)
     scrollTo(900)
     expect(hidden()).toBe(true)
-    wordmark.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    shell.fire('focusin')
     expect(hidden()).toBe(false)
     stop()
   })
 
   it('returns on a Tab press and stays while the visitor is on the keyboard, until a touch', () => {
-    const stop = startBarAutoHide(shell)
+    const stop = watchBarOnScroll(shell, page)
     scrollTo(200)
     scrollTo(900)
     expect(hidden()).toBe(true)
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+    doc.fire('keydown', { key: 'Tab' })
     expect(hidden(), 'a Tab press did not bring the bar back').toBe(false)
     scrollTo(1500)
     scrollTo(2000)
     expect(hidden(), 'the bar left on a keyboard visitor').toBe(false)
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }))
-    document.dispatchEvent(new Event('touchstart'))
+    doc.fire('keydown', { key: 'a' })
+    doc.fire('touchstart')
     scrollTo(2100)
     scrollTo(2300)
     expect(hidden(), 'a touch did not hand the bar back to the scroll').toBe(true)
@@ -248,7 +296,7 @@ describe('startBarAutoHide — on a page', () => {
 
   it('never leaves on a desktop, whatever the scroll', () => {
     phone.matches = false
-    const stop = startBarAutoHide(shell)
+    const stop = watchBarOnScroll(shell, page)
     scrollTo(200)
     scrollTo(1500)
     scrollTo(2200)
@@ -257,7 +305,7 @@ describe('startBarAutoHide — on a page', () => {
   })
 
   it('returns when the phone layout ends, such as a window widened past it', () => {
-    const stop = startBarAutoHide(shell)
+    const stop = watchBarOnScroll(shell, page)
     scrollTo(200)
     scrollTo(900)
     expect(hidden()).toBe(true)
@@ -268,8 +316,8 @@ describe('startBarAutoHide — on a page', () => {
   })
 
   it('ignores the bounce past the end of the page, which is not a scroll up', () => {
-    const stop = startBarAutoHide(shell)
-    const farthest = 3000 - window.innerHeight
+    const stop = watchBarOnScroll(shell, page)
+    const farthest = 3000 - INNER_HEIGHT
     scrollTo(farthest - 200)
     scrollTo(farthest)
     expect(hidden()).toBe(true)
@@ -281,7 +329,7 @@ describe('startBarAutoHide — on a page', () => {
   })
 
   it('stops, and puts the bar back, when it is stopped', () => {
-    const stop = startBarAutoHide(shell)
+    const stop = watchBarOnScroll(shell, page)
     scrollTo(200)
     scrollTo(900)
     expect(hidden()).toBe(true)
@@ -294,9 +342,8 @@ describe('startBarAutoHide — on a page', () => {
   })
 
   it('does nothing, and does not throw, where matchMedia does not exist', () => {
-    // biome-ignore lint/suspicious/noExplicitAny: removing a method to model an old browser
-    ;(window as any).matchMedia = undefined
-    const stop = startBarAutoHide(shell)
+    delete (page as { matchMedia?: unknown }).matchMedia
+    const stop = watchBarOnScroll(shell, page)
     scrollTo(200)
     scrollTo(900)
     expect(hidden()).toBe(false)

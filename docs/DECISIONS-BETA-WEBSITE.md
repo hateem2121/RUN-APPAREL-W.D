@@ -2185,3 +2185,53 @@ colour address is printed on tags: add a row there only on the owner's word.
 **Guard:** `packages/shared/src/slugs.test.ts`, `apps/viewer/worker/index.test.ts` and
 `apps/viewer/worker/oldViewerHost.test.ts` (each fails without the rows);
 `apps/cms/src/liveGarmentWrites.test.ts` (the save is refused while an old link leads nowhere).
+
+### D64 · The menu opens and closes as one shape, and the bar leaves on a phone on both sites — completes VA-51, amends VA-40
+
+**Decision (owner, 24 Dec 2026, "Same look, perfect motion"; picked with the question tool from a live
+demo of today's motion beside three versions, at real and quarter speed):**
+
+1. **Opening and closing: "Unfold".** One dark shape grows out of the bar, wider and longer together, and
+   goes back the same way. Each link lights up as the lower edge passes it.
+2. **The icon: "Gather and turn".** The three lines close into one, then that line opens into the X.
+3. **The links: "Speed line".** A short volt line runs in and the word makes room for it, for a pointer
+   and the keyboard; pressed, the word turns volt. The press no longer shrinks the row.
+4. **The website's bar while scrolling: "One soft step".** It keeps still, takes its small size once,
+   and grows back once at the top. The garment pages' bar never changes size, as before.
+5. **On phones the bar hides on both**, down and up, from one shared script, with a softer slide
+   (`--settle`, 500ms; it was 220ms).
+
+The look at rest and open is D60's, unchanged: the name and the button, every link inside, Contact last.
+
+**What was measured on the live site that day**, frame by frame, website and garment page alike:
+
+| | Before | After |
+|---|---|---|
+| Closing at 1440px, the bar's widest (open it is 384px) | 1,404px | 384px |
+| Closing at 1920px | 1,884px | 384px |
+| Closing, Chromium | two of seven rows gone and the rest 8px shorter in the first frame | no row changes |
+| Closing, WebKit 27 and Firefox | the menu gone in one frame | it goes back into the bar, 220ms |
+| Opening at 1440px, the bar at its full width | in one 8ms step | over 500ms, 90% of the way at 200ms |
+| Opening, the last row lit | 368ms | 176ms |
+
+**Why it broke.** Each part had its own transition and its own end. The width limit lived on the open
+rule and went at once while `flex-grow` ran back; the rows' look hung on `:popover-open`, which ends
+first; and the exit relied on transitions of `display`, which Firefox has never had and Safari 27 switched
+off for popovers (WebKit bug 311648; MDN's data, read 24 Dec 2026). Now every part is worked out from one
+number (`--notch-open`), the rows look the same open and closed, and the page draws the exit itself while
+`data-closing` is on.
+
+**What it cost.** 377 bytes in the stylesheet every page waits for, and 130ms of first paint on slow 3G
+(home page, CI and this Mac alike): the bytes arrive in packets, and that was one packet more. The byline,
+the facts list, the factory photo and the form's chosen answer moved to the sheets of the pages that draw
+them (`shared-article-parts.css`, `shared-inquiry-form.css`), and the first paint is where it was: 3,424ms
+against 3,416 to 3,520 before. 30 full-page pictures, old beside new, show no change from the move.
+
+**Known.** Without script the menu still closes at once. A CMS wordmark longer than "RUN APPAREL" would
+start the panel a little narrower than the bar for the first frames (`--notch-rest`, `notch.css`).
+
+**Guard:** `apps/cms/e2e/menuMotion.spec.ts` and `apps/viewer/e2e/menuMotion.spec.ts` at 320, 390, 834,
+1440 and 1920px in Chromium, WebKit and Firefox (`scripts/menu-motion-probe.mjs`);
+`apps/cms/e2e/barEdge.spec.ts` and `apps/viewer/e2e/barAutoHide.spec.ts` (the bar that leaves);
+`apps/cms/e2e/motion.spec.ts` (the one step); `apps/cms/e2e/navbar.spec.ts` (the timing, reduced motion);
+`packages/shared/src/barAutoHide.test.ts` (the script). Run against the old live site, 33 of these failed.

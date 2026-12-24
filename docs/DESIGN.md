@@ -1140,19 +1140,36 @@ the light/dark switch; there is no pause button. On a computer the open bar and 
 |---|---|
 | under `114px + 7.25rem` (very large text on a narrow phone) | the button moves to a second row under the name |
 | otherwise | the name and the Speed Lines button in one row; the menu drops below the bar |
-| any width, screen 500px tall or less | as above, but the bar rests at its condensed 52px (4px padding) rather than 60px; the controls stay 44px (2026-10-01) |
+| any width, screen 500px tall or less | as above, but the bar rests at its small 52px (4px padding) rather than 60px; the controls stay 44px (2026-10-01) |
 
 The menu is the browser's own popover: it opens and closes with scripting off, Escape and a
 tap outside close it, and the browser reports its state to assistive technology. The site's
-bar is fixed and condenses as the page scrolls; the viewer's is in the page flow and does not,
-so `--header-h` still measures where its 3D stage starts.
+bar is fixed and takes a smaller size once the page is scrolled; the viewer's is in the page flow and
+does not, so `--header-h` still measures where its 3D stage starts.
 
-The Speed Lines icon's three lines are each drawn the icon's full 20px and shortened with
-`scaleX` (0.6, 1 and 0.8 of it: the 12, 20 and 16px they have always been), so folding into an X
-moves only `transform` and `opacity` and stays on the compositor (VA-19, 2026-10-02). They used to
-animate `width`, which is layout on every frame; `scripts/served-css-motion-probe.mjs` no longer
-carries an exception for them. The customisation panel's grid rows are the other animation that
-moves layout; that one is deliberate and stays (`page.css`).
+**How it moves (owner, 24 Dec 2026, from a live demo; D64 in `docs/DECISIONS-BETA-WEBSITE.md`).** Every
+part is worked out from two registered numbers on the shell, 0 to 1, so nothing can drift from the
+rest and a reversed movement turns round from where it is:
+
+| Movement | Number | Opens or grows on | Returns on |
+|---|---|---|---|
+| The menu: the bar's width, the panel's edges and corners, each row lighting as the edge passes it, the dim | `--notch-open` | `--settle` | `--ui` |
+| The website's small size, 60px to 52px, one step past the first 24px of the page | `--notch-small` | `--settle` | `--settle` |
+
+The icon's three lines gather into one on `--instant`, then that line turns into the X on `--ui`. A
+row answers a pointer, the keyboard and a press with a volt speed line that the word makes room for,
+on `--ui`; the row itself stays still. The bar's `flex-grow` is the one part that is layout on every
+frame (two words' worth, inside a fixed or sticky shell): with the processor slowed four times no
+frame ran over 17ms, before or after. `apps/cms/e2e/menuMotion.spec.ts` and
+`apps/viewer/e2e/menuMotion.spec.ts` read the movement frame by frame
+(`scripts/menu-motion-probe.mjs`).
+
+The Speed Lines icon's three lines are each drawn the icon's full 20px and shortened with `scale`
+(0.6, 1 and 0.8 of it: the 12, 20 and 16px they have always been), so becoming an X moves only
+`translate`, `rotate`, `scale` and `opacity` and stays on the compositor (VA-19, 2026-10-02). They
+used to animate `width`, which is layout on every frame; `scripts/served-css-motion-probe.mjs` carries
+no exception for them. The customisation panel's grid rows are the other animation that moves layout;
+that one is deliberate and stays (`page.css`).
 
 ### The bar's edge, and the bar that leaves (VA-40)
 
@@ -1166,11 +1183,11 @@ stopped where the two curved top corners begin (masks painted over the bar's own
 owner read that as unfinished. Over dark photographs the bar now separates by its shadow and its lime
 menu button. `apps/viewer/src/styles/barEdge.test.ts` holds the bar to that one shadow.
 
-**The bar that leaves** is the garment pages' alone, on a phone (`screen`, under 720px,
-`hover: none` — the phone the status-area strip defines): while the visitor scrolls down it slides off
-the screen by a `transform`, and it returns as soon as they scroll up. The page's script sets
-`data-bar-hidden` on the shell (`apps/viewer/src/lib/barAutoHide.ts`); the rule that answers it is
-in `notch.css`, and the website never sets the attribute.
+**The bar that leaves**, on a phone (`screen`, under 720px, `hover: none` — the phone the status-area
+strip defines): while the visitor scrolls down it slides off the screen by a `transform`, and it returns
+as soon as they scroll up. The garment pages' alone until 24 Dec 2026; since then the website's too
+(owner, D64). One script for both sets `data-bar-hidden` on the shell
+(`packages/shared/src/barAutoHide.ts`); the rule that answers it is in `notch.css`.
 
 | It stays on screen when | Why |
 |---|---|
@@ -1179,8 +1196,9 @@ in `notch.css`, and the website never sets the attribute.
 | keyboard focus is inside it, or a Tab was pressed | a keyboard visitor must not lose the control they are on |
 | the page is scrolled less than 16px down since the last turn | a nudge or a flick does not move it; coming back takes 6px up |
 
-- It moves with `transform` on `--ui` and `--ease` (220ms), nothing that moves layout, so the stage
-  below never shifts. Reduced motion makes it instant, by the shared rule in `base.css`.
+- It moves with `transform` on `--settle` and `--ease` (500ms, the softer slide the owner picked with
+  D64; 220ms before), nothing that moves layout, so the stage below never shifts. Reduced motion makes
+  it instant, by the shared rule in `base.css`.
 - **Away means not focusable and not announced**: `visibility: hidden`, held until the slide ends and
   lifted at once when it returns. A Tab press brings it back.
 - **The status strip stays** (VA-50). Only the bar moves, never the shell, so the clock and battery
@@ -1408,7 +1426,8 @@ So the lock holds and the scale grows:
 | Retargeted progress fills | `--fast` (see `page.css`'s note — a fill retargeted several times a second visibly trails the number beside it at anything slower) |
 | The phone contact bar fading away while the page's own Email and WhatsApp, or the footer, are on screen (VA-54, 2026-10-02; the footer 2026-10-03) | `--fast`, as the audit's fix text asks. It follows the scroll position, which a visitor can reverse at any moment, so it is the retargeted case above rather than a state a finger is waiting on (`--ui`, 20ms slower). See "The phone contact bar" |
 | A garment changing colour, anywhere: the dye soaking in from the chosen dot (owner, 2026-10-26; `packages/shared/src/dyePlayer.ts`). A full dye scales with its distance, so a gallery card finishes near `--dye-min` and the 3D garment near `--dye-max`; a hover on a garment page previews with the short one | `--dye-min` to `--dye-max`, and `--dye-short` |
-| The pause between rows that arrive one after another — the phone menu's rows only (visual audit VA-51, 2026-10-01); never the page's entrance reveals (D8) | `--stagger` |
+| The menu growing out of the bar, the bar leaving and returning on a phone, and the website bar's one step to its small size (owner, 24 Dec 2026, D64): each is a shape a visitor watches travel, and at `--ui` it read as a snap. The menu going back takes `--ui` | `--settle` |
+| The pause between things that arrive one after another: a ticket band's lines, a loading mark's picks. Never the page's entrance reveals (D8), nor the menu's rows since D64, which follow the menu's own edge | `--stagger` |
 
 **Do not "simplify" this by collapsing `--fast` and `--ui`.** They are 20ms apart
 and mean different things: `--fast` is for a value that keeps changing, `--ui` is
