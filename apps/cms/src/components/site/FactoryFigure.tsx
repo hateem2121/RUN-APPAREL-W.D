@@ -14,14 +14,14 @@ import type { FactoryPhoto } from '../../lib/factoryPhotos'
  * the widest file.
  *
  * FROM 1,280 PX THE WIDTHS ARE TIMES `PARALLAX_SCALE` (owner, 26 Nov 2026: "Use 1,200 px").
- * `.photo-parallax` (site.css) scales the picture 1.12 inside its clipped frame, so it is DRAWN
+ * `.photo-parallax` (shared-article-parts.css) scales the picture 1.12 inside its clipped frame, so it is DRAWN
  * 1.12 times its layout width, and a browser picks a file from `sizes` alone (MDN `<img>`: sizes
  * gives "the intended display size of the image"; it says nothing of transforms). Measured live on
  * 25 Nov at 13 widths: on a 1x screen 1,280 to 1,919 px wide the 624 px slot took the 640 px file
  * and drew it up to 697 px wide, 1.09 times stretched. 624 x 1.12 = 699 now asks for the 1,200 px
  * file there (+25 to +55 KB a photo). Below 1,280 the drawn width stays under 640 px on 1x
  * (544 x 1.12 = 609), so those entries are left as they were and phones and tablets load nothing
- * more. `FactoryFigure.test.ts` holds these numbers to the scale in site.css.
+ * more. `FactoryFigure.test.ts` holds these numbers to the scale there.
  */
 export const PARALLAX_SCALE = 1.12
 
@@ -44,7 +44,7 @@ export const FULL_COLUMN_SIZES =
 /**
  * One factory photo placed inside a section (owner, 2026-09-29: "each section should have its
  * own media"). A server component: the picture is complete with scripting off, and the wipe and
- * drift of `.photo-wipe` / `.photo-parallax` in site.css are scroll-driven CSS that a browser
+ * drift of `.photo-wipe` / `.photo-parallax` there are scroll-driven CSS that a browser
  * without them simply skips.
  *
  * ⚠️ LAZY EVERYWHERE EXCEPT A PAGE'S FIRST-SCREEN FIGURE, AND ALWAYS SIZED. A factory picture is

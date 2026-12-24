@@ -263,7 +263,7 @@ test.describe('FA-D-06 / FA-E-05 — nothing scrolls sideways, in 30 conditions'
           /*
            * ⚠️ A PICTURE CROPPED BY ITS OWN FRAME IS NOT OUTSIDE THE VIEWPORT (2026-09-29). The
            * factory photos drift inside an `overflow: hidden` frame, scaled 1.12 so no edge
-           * shows (site.css, `.photo-parallax`), so a full-width frame's image box reaches 6%
+           * shows (`.photo-parallax`), so a full-width frame's image box reaches 6%
            * past each side while nothing can be seen or scrolled there. ONLY media is excused:
            * `.site-hero` and the footer slab clip too, and text clipped mid-word by the slab at
            * 200% was a real bug (site.css, `.footer-cta`), so text inside a clip still counts.
