@@ -5,7 +5,11 @@
  * name and code. `swap-live-model.mjs` refuses that, rightly: the new file has other colours. Done
  * with the existing scripts one by one, a visitor would meet the new 3D under the old colour names,
  * or colours with no picture. So the pictures go up first, where no page uses them, and then ONE
- * PATCH changes everything: the CMS accepts all of it or none.
+ * PATCH changes everything. The CMS checks all of it before it writes any of it.
+ *
+ * ⚠️ BUT THE DATABASE HAS NO TRANSACTION (D1; payload.config.ts sets none): a fault in the middle of
+ * the writing could leave the new 3D without its colours, and the page would answer "not found". So a
+ * save that fails or cannot be read back says so, and says how to put the garment back.
  *
  * WHERE EACH VALUE COMES FROM: colours, their order and addresses from scripts/colourway-names.json;
  * fabric, weight, fit, features and description from scripts/catalogue-products.json; the model and
@@ -183,11 +187,17 @@ const sent = {
   ...(report.variantColours?.length ? { fileColourDetails: report.variantColours } : {}),
   colourways,
 }
-const saved = await client.patchDoc('products', product.id, sent, {
-  verify: (stored) => newDesignReadBackProblems(product, sent, stored),
-})
+const saved = await client
+  .patchDoc('products', product.id, sent, {
+    verify: (stored) => newDesignReadBackProblems(product, sent, stored),
+  })
+  .catch((error) => ({ ok: false, stage: 'write', error: String(error) }))
 if (!saved.ok) {
-  console.error(`[design] ✗ ${saved.stage}: ${saved.error}`)
+  console.error(
+    `[design] ✗ ${saved.stage}: ${saved.error}\n` +
+      '  THE LIVE PAGE MAY BE HALF CHANGED. Open the garment now: if it is not right, open it in the CMS,\n' +
+      `  Versions, and restore the newest version from before this run. As it was: ${saveBefore}`,
+  )
   process.exit(1)
 }
 console.log(`[design] ✅ saved and read back. The garment as it was: ${saveBefore}`)
