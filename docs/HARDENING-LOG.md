@@ -1853,6 +1853,11 @@ buckets. The database stall of 07:06:18 drew the garment too; that drawing was t
 What Cloudflare documents is what happened: the first request for a stale copy "immediately
 receives stale content" (Cache changelog, 2026-02-26, read 2026-12-24).
 
+**Reproduced live the same day.** The Training Trouser's new design was saved at 07:56 UTC. At
+08:00:22 its six addresses were asked from Pakistan (Singapore data centre), each once: four
+answered `api-cache;desc="hit"` with the old colours and the old 3D file. Eight seconds later all
+six answered with the new ones.
+
 **What it means for a visitor.** The first person in a region to open a garment after a save gets the
 garment as it was before the save, for up to `STALE_SECONDS` (a week). That is the 25 Oct trade,
 and for a garment that has just got its 3D it means one more "3D coming soon" page per region and
