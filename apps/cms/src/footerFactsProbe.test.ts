@@ -154,7 +154,7 @@ describe('missingFacts', () => {
     )
   })
 
-  it('derives what it checks from the approved facts, 17 shown lines today', () => {
+  it('derives what it checks from the approved facts, 23 shown lines today', () => {
     const want = expectedFacts()
     // 12 until 2026-10-06: the owner's 2026-09-29 additions took it 10 → 12, then
     // polish X23 started rendering the two "Suppliers:" rows as ONE merged line and
@@ -165,7 +165,8 @@ describe('missingFacts', () => {
     // 11 text + 4 hrefs = 15. The live probe read all 15 on wear-run.com that day.
     // 15 until 2026-12-08: the owner put the new Facebook Page in the footer, one more label
     // and one more href: 12 text + 5 hrefs = 17.
-    expect(want.text.length + want.hrefs.length).toBe(17)
+    // 17 until 2026-12-24: the three video channels, YouTube, Pinterest and TikTok: 15 + 8 = 23.
+    expect(want.text.length + want.hrefs.length).toBe(23)
   })
 
   it('treats 403 and 429 as inconclusive, a real error as an answer', () => {

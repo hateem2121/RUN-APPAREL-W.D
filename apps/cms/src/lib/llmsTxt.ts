@@ -75,6 +75,9 @@ export const PROFILES: readonly { label: string; url: string }[] = [
   { label: 'Instagram', url: 'https://www.instagram.com/runapparel.official' },
   { label: 'Facebook', url: 'https://www.facebook.com/runapparelofficial' },
   { label: 'Google Maps', url: 'https://www.google.com/maps?cid=4820576127932193003' },
+  { label: 'YouTube', url: 'https://www.youtube.com/@thecuttingmat' },
+  { label: 'Pinterest', url: 'https://www.pinterest.com/thecuttingmat' },
+  { label: 'TikTok', url: 'https://www.tiktok.com/@thecuttingmatfilms' },
   {
     label: 'Crunchbase',
     url: 'https://www.crunchbase.com/organization/run-apparel-private-limited',

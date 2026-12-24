@@ -23,7 +23,9 @@ const SLAB = '.site-footer__slab'
  * line and badge, which are put back after it as the build draws them. Refresh the file when the
  * owner changes the facts. 🟡 A stale copy hides an overflow: the October copy, with three older
  * Standards lines, four "What we make" links and the GOTS mark, kept LA-13 green while the live
- * slab was 928px at 768x900 (measured 2026-12-08).
+ * slab was 928px at 768x900 (measured 2026-12-08). Its Elsewhere has the three video channels since
+ * 2026-12-24. 🟡 Its "What we make" is stale again: 7 links here, 12 live, where the slab measured
+ * 1,064px at 1440x900 that day, before the channels were added.
  */
 async function withLiveFacts(page: Page) {
   const facts = readFileSync(
@@ -809,14 +811,14 @@ test.describe("the footer's quiet band stays inside D7's documented range (DS-09
  */
 /**
  * Elsewhere in two columns from 768px (owner, 2026-12-08), so the fifth link, the Facebook Page,
- * costs no height. The columns have no gap of their own, so a longer label in the CMS would run
- * into the next column with nothing else to notice. This is that notice. 🟡 It allows only HALF
+ * costs no height; four rows since the three video channels (2026-12-24). A longer label in the CMS
+ * would run into the next column with nothing else to notice. This is that notice. 🟡 It allows only HALF
  * the gap between blocks: the first version allowed all 24px, passed on a Mac with 1px to spare,
  * and failed on CI's Linux browsers, which set "Google Maps ↗" 9px wider (PR #601, 2026-12-08).
  * 899 and 900 are the two sides of the band where the ↗ mark is hidden (`packages/ui/src/footer.css`).
  */
 test.describe("Elsewhere's two columns stay inside their own column", () => {
-  test('three rows, links apart, and nothing past the gap at 768-1920', async ({ page }) => {
+  test('four rows, links apart, and nothing past the gap at 768-1920', async ({ page }) => {
     await page.goto('/contact')
     await withLiveFacts(page)
     for (const width of [768, 800, 899, 900, 1024, 1440, 1920]) {
@@ -840,7 +842,7 @@ test.describe("Elsewhere's two columns stay inside their own column", () => {
           tightest: Math.min(...spacing),
         }
       })
-      expect(m.rows, `Elsewhere uses ${m.rows} rows at ${width}px`).toBe(3)
+      expect(m.rows, `Elsewhere uses ${m.rows} rows at ${width}px`).toBe(4)
       expect(
         m.furthest,
         `an Elsewhere link ends at ${m.furthest}px at ${width}px, past the gap (${m.limit}px)`,
