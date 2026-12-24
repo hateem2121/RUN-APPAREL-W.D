@@ -3,6 +3,7 @@ import { FACTS, PRECISION_MACHINES, CUTTING_LINES } from './companyFacts'
 import { FACTORY_PHOTOS } from './factoryPhotos'
 import { AUTHORS } from './bylines'
 import { ENVIRONMENTAL_LINES, ABOUT_FACTORY_PATHS, ABOUT_PAGE, FACTORY_PAGE } from './aboutPages'
+import { ABOUT_PAGE_RU } from './aboutPages.ru'
 import { DESCRIPTION_MAX, DESCRIPTION_MIN, TITLE_MAX } from '../../../../scripts/seo-page-rules.mjs'
 
 /**
@@ -46,9 +47,9 @@ describe("the owner's approved words stay word for word", () => {
  * the six-figure band and the facts table (every figure and row is on the home page or in the
  * footer: the site says nothing twice), the three department cards, and the closing "Tell us what
  * you're making" (the footer asks the same). The four department-and-name boxes became the family
- * line, in the order the owner confirmed: Allah Ditta Ghafuree, his sons, M. Iqbal Sandal, and
- * M. Hateem Jamshaid. Every name but the owner's is already in the timeline, so the line invents
- * no one; the owner's is the guides' byline.
+ * line. Corrected by the owner on 2026-12-24 ("Currently what you have in about is wrong"): the page
+ * had his sons second and M. Iqbal Sandal third. M. Iqbal Sandal is the second generation and
+ * Jamshaid Iqbal the third.
  */
 describe('the 28 November rework (owner, 2026-11-28)', () => {
   it('the mission, the word strip, the figures band and the facts table are gone', () => {
@@ -65,20 +66,25 @@ describe('the 28 November rework (owner, 2026-11-28)', () => {
     expect(Object.keys(ABOUT_PAGE.people)).not.toContain('cards')
     expect(generations.map((step) => step.name)).toEqual([
       'Allah Ditta Ghafuree',
-      'His sons',
       'M. Iqbal Sandal',
+      'Jamshaid Iqbal',
       AUTHORS.hateem.name,
     ])
+    // The Russian page keeps the names in Latin letters, so the same people in the same order.
+    expect(ABOUT_PAGE_RU.people.generations.map((step) => step.name)).toEqual(
+      generations.map((step) => step.name),
+    )
     expect(generations[3]?.line).toContain(AUTHORS.hateem.jobTitle)
   })
 
-  it('names no one the timeline does not already name', () => {
-    const timeline = ABOUT_PAGE.timeline.entries.map((entry) => entry.body).join(' ')
-    for (const step of ABOUT_PAGE.people.generations.slice(0, 3))
-      expect(timeline, step.name).toContain(step.name)
-    // The sons' two companies and their years, as card 3 writes them.
-    expect(timeline).toContain('Sandal Trading Corporation in 1942, Loyal Sports in 1952')
-    expect(ABOUT_PAGE.people.generations[1]?.when).toBe('1942 · 1952')
+  it('each year and company is one the timeline already gives', () => {
+    const [first, second, third] = ABOUT_PAGE.people.generations
+    const bodies = ABOUT_PAGE.timeline.entries.map((entry) => entry.body)
+    expect(bodies[0]).toContain(first.name)
+    expect(bodies.join(' ')).toContain(`${second.name} joins ${second.line} in ${second.when}`)
+    // Jamshaid Iqbal is in no timeline entry: his name, year and company are the owner's (2026-12-24).
+    const durus = ABOUT_PAGE.timeline.entries.find((entry) => entry.year === third.when)
+    expect(durus?.body).toContain(third.line)
   })
 })
 
