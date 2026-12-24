@@ -96,6 +96,23 @@ describe('suggestedFilename', () => {
 // objectUrl moved to container/ingest.ts as ingestObjectUrl (2026-12-01); tested in ingestGateway.test.ts.
 
 describe('buildReportText — the artwork block', () => {
+  it('counts the prints and the cloth under them that kept their detail', () => {
+    const simplify = {
+      attributeAware: 131,
+      fallback: 0,
+      skipped: 0,
+      ownedElsewhere: 0,
+      uvSetsWeighted: [0],
+      artworkAtRisk: [],
+      artworkUntouched: 18,
+      artworkUntouchedMaterials: ['Neck Tape_1072414'],
+      clothUnderPrints: 8,
+    }
+    expect(buildReportText(opt({ simplify }), glb(), 'x.glb')).toContain(
+      '18 print piece(s) left exactly as exported (Neck Tape_1072414), and 8 piece(s) of cloth under them.',
+    )
+  })
+
   // THE line that matters. A published garment with a torn logo is worse than no
   // garment, and until 2026-08-03 the only signal was a soft "⚠️ most parts"
   // count that named nothing and blocked nothing.
@@ -111,6 +128,7 @@ describe('buildReportText — the artwork block', () => {
           artworkAtRisk: ['Teamwear Logo_3139', 'RUN LOGO_3183'],
           artworkUntouched: 0,
           artworkUntouchedMaterials: [],
+          clothUnderPrints: 0,
         },
       }),
       glb(),
@@ -182,6 +200,7 @@ describe('buildReportText — the artwork block', () => {
           artworkAtRisk: [],
           artworkUntouched: 0,
           artworkUntouchedMaterials: [],
+          clothUnderPrints: 0,
         },
       }),
       glb(),

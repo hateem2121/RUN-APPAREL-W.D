@@ -51,6 +51,21 @@ rendered print is the only judge (its "Before you change the pipeline").
   exists: it renders the real wordmark before and after the real chain on a
   synthetic fixture, so it catches a preset or simplifier regression and would still
   miss damage specific to one CLO export.
+  🟡 **A word in `NOT_ARTWORK_NAME` (`artwork-geometry.ts`) switches all of this OFF, so a wrong one
+  is worse than a missing one.** `tape` was on it until 2026-12-24 and matched `Neck Tape`, a print on
+  20 of the 54 live models: The Aggressor Uniform's waistband went live cut from 6,753 triangles to
+  1,657, and the cloth broke through it on every side. Before adding a word, list the live material
+  names it matches.
+- **🟡 The cloth a print lies on is never decimated either — since 2026-12-24** (`clothUnderPrints` in
+  `simplify-textured.ts`). Reduced, it cut across the curve of the whole print and came out in front:
+  holes in The Aggressor Uniform's waistband, back 46 and helmet, for 0.15 MB saved. Built with the old and
+  the new code, the other 11 exports large enough to be reduced gain 0 to 1.1 MB, tear nowhere new, and
+  lose the same holes on the Kinetic Matrix Jacket (camouflage, a zip) and the Geovent dress. Two other cures were
+  measured and refused. The −8/−8 nudge pulled the band's stripes through to its inside, seen from above.
+  `--simplify-error 0.0005` for the whole garment tore the side panels, where cloth is folded on itself.
+  **Judge such a repair on three counts:** prints against the same garment built with `--simplify 1`, the
+  whole picture against the live file (a print count cannot see cloth tearing), and at 2x or 3x sharpness:
+  a nudge's tilt part is per pixel, and the hole in the 46, about 3 px wide at 1x, was about 19 × 53 px at 2x.
 - **`--simplify` is not the aggression dial — `--simplify-error` is.** The
   simplifier stops early once the budget binds, so lowering the ratio alone does
   nothing. A sweep over the ratio produces near-identical files and reads as

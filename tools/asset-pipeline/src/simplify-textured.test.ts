@@ -333,6 +333,15 @@ function tileUvs(prim: Primitive, repeats: number): void {
   uv.setArray(array)
 }
 
+/** Shift a piece along one axis (0 = x, 1 = y, 2 = z). */
+function moveBy(prim: Primitive, axis: 0 | 1 | 2, by: number): void {
+  const position = prim.getAttribute('POSITION')
+  const array = position?.getArray()
+  if (!position || !array) throw new Error('moveBy needs POSITION')
+  for (let i = axis; i < array.length; i += 3) array[i] = (array[i] as number) + by
+  position.setArray(array)
+}
+
 describe('runSimplifyTextured — print pieces are never decimated', () => {
   it('leaves an artwork primitive untouched even where it would have taken the fallback', () => {
     const document = new Document()
@@ -401,22 +410,56 @@ describe('runSimplifyTextured — print pieces are never decimated', () => {
     expect(result.artworkUntouched).toBe(0)
   })
 
-  it('protects a print whose material carries a CLO code-name, by UV span alone (HG-03)', () => {
-    // Anonymous name, but a decal-sized UV rectangle: findArtworkTexturesByGeometry says
-    // artwork. buildGrid's UVs span exactly 1x1, well under ARTWORK_MAX_UV_SPAN.
+  // `Neck Tape`: The Aggressor Uniform's waistband went live cut from 6,753 triangles to 1,657, and
+  // the cloth broke through its stripes (2026-12-24).
+  it.each(['Asset 2@2400x_220324', 'Neck Tape_1072414'])(
+    'protects a print no word list names, by UV span alone (HG-03): %s',
+    (name) => {
+      // Anonymous name, but a decal-sized UV rectangle: findArtworkTexturesByGeometry says
+      // artwork. buildGrid's UVs span exactly 1x1, well under ARTWORK_MAX_UV_SPAN.
+      const document = new Document()
+      const prim = buildGrid(document)
+      const texture = document
+        .createTexture()
+        .setMimeType('image/png')
+        .setImage(new Uint8Array([0x89, 0x50, 0x4e, 0x47]))
+      prim.setMaterial(document.createMaterial(name).setBaseColorTexture(texture))
+      const before = triangleCount(prim)
+
+      const result = runSimplifyTextured(document, options())
+
+      expect(triangleCount(prim)).toBe(before)
+      expect(result.artworkUntouchedMaterials).toEqual([name])
+    },
+  )
+
+  it('leaves the cloth under a print whole too, and still decimates the cloth beside it', () => {
+    // The Aggressor Uniform, 2026-12-24: the print was whole, the cloth under it was not, and the
+    // cloth cut across the print's curve: holes in the waistband, the 46 on the back and the helmet.
+    const cloth = (document: Document, at: number) => {
+      const prim = buildGrid(document)
+      const texture = document
+        .createTexture()
+        .setMimeType('image/png')
+        .setImage(new Uint8Array([0x89, 0x50, 0x4e, 0x47]))
+      prim.setMaterial(document.createMaterial('FABRIC 1_2860').setBaseColorTexture(texture))
+      tileUvs(prim, 20)
+      moveBy(prim, 0, at)
+      return prim
+    }
     const document = new Document()
-    const prim = buildGrid(document)
-    const texture = document
-      .createTexture()
-      .setMimeType('image/png')
-      .setImage(new Uint8Array([0x89, 0x50, 0x4e, 0x47]))
-    prim.setMaterial(document.createMaterial('Asset 2@2400x_220324').setBaseColorTexture(texture))
-    const before = triangleCount(prim)
+    const under = cloth(document, 0)
+    const beside = cloth(document, 5)
+    const print = buildGrid(document)
+    attachArtwork(document, print)
+    moveBy(print, 1, 0.0001) // 0.1 mm in front, where CLO puts a print
+    const before = triangleCount(under)
 
     const result = runSimplifyTextured(document, options())
 
-    expect(triangleCount(prim)).toBe(before)
-    expect(result.artworkUntouchedMaterials).toEqual(['Asset 2@2400x_220324'])
+    expect(triangleCount(under)).toBe(before)
+    expect(triangleCount(beside)).toBeLessThan(before)
+    expect(result.clothUnderPrints).toBe(1)
   })
 
   it('does NOT protect thread that happens to be decal-sized in UV', () => {

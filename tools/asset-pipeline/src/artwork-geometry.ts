@@ -69,11 +69,16 @@ export const ARTWORK_MAX_UV_SPAN = 12
  * `Default Topstitch_3569` and `Default Topstitch_3296` (F2-01, B-03, CT-06): the
  * gate read the picture's SHAPE (a 236x39 strip) and never the name. A material
  * named here is never artwork for the gate, whatever its picture looks like — see
- * `classifyArtworkForGate` in texture-artwork.ts. `tape` and `thread` were added for
- * the same reason (CLO's zipper tape is `Zipper 1_TapeFabric`).
+ * `classifyArtworkForGate` in texture-artwork.ts. `thread` was added for
+ * the same reason.
+ *
+ * ⚠️ `tape` IS NOT ON IT, SINCE 2026-12-24. It was added beside `thread` for CLO's zipper tape,
+ * `Zipper 1_TapeFabric`, which `zipper` already matches; alone it only ever matched `Neck Tape`,
+ * a PRINT on 20 of the 54 live models. The Aggressor Uniform's waistband was cut to a quarter of
+ * its triangles as "thread", and the cloth broke through its stripes and letters.
  */
 const NOT_ARTWORK_NAME =
-  /(^|[^a-z])(topstitch|stitch|thread|seam|tape|zipper|zip|slider|puller|stopper|button|snap|rivet|buckle|hook|eyelet|grommet|люверсы)([^a-z]|$)/i
+  /(^|[^a-z])(topstitch|stitch|thread|seam|zipper|zip|slider|puller|stopper|button|snap|rivet|buckle|hook|eyelet|grommet|люверсы)([^a-z]|$)/i
 
 /** Split CamelCase so `TopStitch` matches as two tokens. See material-class.ts. */
 function splitCamelCase(name: string): string {
