@@ -2072,9 +2072,46 @@ back `motion-toggle` or `notch__contact`); `packages/shared/src/motion.test.ts`,
 `apps/cms/src/lib/themeBoot.test.ts` and the two `themeSwitch`/`siteBar` suites' "motion follows
 the system setting only" (an old stored choice changes nothing, either way).
 
+### D61 · A pinch grows the garment by what the fingers ask — completes theme B of 17 Dec 2026
+
+**Decision (owner, 24 Dec 2026):** pinch zoom "feels too slow", so the garment grows and shrinks with
+the fingers, on a Mac trackpad and on a phone, on the garment pages, on the website's live garments and
+in the full-screen HD picture.
+
+**What was measured on the live site that day**, fingers asking for 2.00x (garment `rxps`, real input):
+
+| Input | Grew before | Grows now |
+|---|---|---|
+| Trackpad pinch, 1280 and 1440px | 1.12x | 2.00x |
+| Phone pinch at 320 / 390 / 834px | 3.21x / 1.72x / 1.58x | 2.00x on each |
+| Pinch in, then back | half the opening size | the opening size |
+| Ctrl + one mouse notch | 1.17x | 1.25x |
+
+**How.** `packages/shared/src/pinchZoom.ts`. model-viewer's own zoom is off (`zoom-sensitivity` 0) and
+the zoom is written to `field-of-view`, as the + and − buttons already did. A trackpad pinch is read by
+the browsers' own law (`scale = exp(-deltaY / 100)`, Chromium's `touchpad_pinch_event_queue.cc`), held to
+1.25x an event so that a mouse notch does not jump, as Chromium's PDF viewer does. Two fingers are read as
+the ratio of their distances, so the screen's size no longer matters.
+
+**What it changes besides speed.** The camera no longer moves nearer while zooming, so the way back ends
+where the way in began, and the furthest out is the opening view, where the − button stops too (a pinch
+could shrink the garment to half before). The nearest view stays 1 degree; at that limit, far past the
+print's own detail, the garment is drawn smaller than before because the camera stays back. The website's
+garment now reaches the same 1 degree (model-viewer's own 12 stopped it at 2.5x). Page Up and Page Down
+follow the same path.
+
+**Unchanged:** a plain wheel scrolls the page, an up or down swipe scrolls on a phone, a sideways one
+turns the garment, + and − step as before, and `CAMERA_DECAY_MS` stays 50.
+
+**Guard:** `packages/shared/src/pinchZoom.test.ts` (the arithmetic);
+`apps/viewer/e2e/pinch-zoom-webgl.spec.ts` (two real fingers at 320, 390 and 834px, a trackpad at 1280 and
+1440px, there and back, and a pinch with the thumb held still); `apps/viewer/e2e/audit-guards.spec.ts` SC-08
+and `apps/viewer/e2e/hd-image.spec.ts` (Chromium, WebKit and Firefox); `apps/cms/e2e/liveGarment.spec.ts`
+(the website's garment). Each fails on the code before this one.
+
 ## 2026-12-24 — ten Stitch suggestions: what was built and what was left alone
 
-### D61 · A made-up colour address stays as it is; two guides get a table, two do not
+### D62 · A made-up colour address stays as it is; two guides get a table, two do not
 
 **Decisions (owner, 24 Dec 2026, asked with the question tool):**
 
