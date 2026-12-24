@@ -2118,3 +2118,35 @@ turns the garment, + and − step as before, and `CAMERA_DECAY_MS` stays 50.
 1440px, there and back, and a pinch with the thumb held still); `apps/viewer/e2e/audit-guards.spec.ts` SC-08
 and `apps/viewer/e2e/hd-image.spec.ts` (Chromium, WebKit and Firefox); `apps/cms/e2e/liveGarment.spec.ts`
 (the website's garment). Each fails on the code before this one.
+
+### D62 · The Training Trouser is a new design under the same name; its old colour links open the new colours
+
+**Decision (owner, 24 Dec 2026):** "a completely new design that replaces the old one" (R-TT, `r-tt`).
+Same name, code and address; new 3D, pictures, colours, fabric and text. He saw both pages in a private
+preview and said yes to all of it that day.
+
+| Old address | Opens | Name (the Teamwear style, 11 Dec) |
+|---|---|---|
+| `royal-blue` | `navy` (the page opens on it) | Varsity Navy |
+| `charcoal` | `black` | Puck Black |
+| `heather-grey` | `ash` | Stadium Grey |
+| `crimson` | `burgundy` | Derby Red |
+| `lilac` | `forest-green` (no natural match; his choice) | Baize Green |
+
+**Fabric (his words):** 88% nylon / 12% spandex, 110–120 GSM. No knit or weave is named: he gave none.
+
+**The cloth's colour was changed in a copy of the export.** CLO lights its pictures brightly and the file
+holds the cloth dark, so the site drew navy, black and green almost black. Over the whole trouser the 3D was
+9 to 33 (CIEDE2000) from his five pictures as exported, and is 0.4 to 1.2 with the two cloths' colours
+matched. He chose that beside the plain export. `raw/CANONICAL.json` records both files.
+
+**How the old links work.** `MOVED_COLOURS` in `packages/shared/src/slugs.ts`, read by the rule that already
+tidies capitals and slashes, so an old link takes one hop, in both languages and from the old tag host. A
+colour address is printed on tags: add a row there only on the owner's word.
+
+**Also that day:** The Aggressor Uniform (R-AU) got its two missing studio pictures, `powder-blue` (his file
+"Colorway 3") and `pebble` ("Colorway 4"), as they came: they are nearer to the 3D than the other three.
+
+**Guard:** `packages/shared/src/slugs.test.ts`, `apps/viewer/worker/index.test.ts` and
+`apps/viewer/worker/oldViewerHost.test.ts` (each fails without the rows);
+`apps/cms/src/liveGarmentWrites.test.ts` (the save is refused while an old link leads nowhere).

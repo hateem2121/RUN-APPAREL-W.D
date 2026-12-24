@@ -84,3 +84,38 @@ export function productTextReadBackProblems(
     | null
     | undefined,
 ): string[]
+
+export interface NewDesignRow {
+  variantId: string
+  displayName: string
+  slug: string
+  hexSwatch: string
+  altText: string
+  active: true
+}
+
+export function newDesignPlan(input: {
+  product: Record<string, unknown> | null
+  dataset: Array<Record<string, unknown>>
+  slug: string
+  namePlan:
+    | {
+        colours?: Array<{
+          variantId?: unknown
+          displayName?: unknown
+          slug?: unknown
+          hex?: unknown
+        }>
+      }
+    | undefined
+  fileColours: string[]
+  forward: (colourSlug: string) => string
+  translated?: string
+  hasNote?: (feature: string) => boolean
+}): { problems: string[]; rows?: NewDesignRow[]; facts?: Record<string, unknown> }
+
+export function newDesignReadBackProblems(
+  before: Record<string, unknown>,
+  sent: Record<string, unknown>,
+  stored: Record<string, unknown> | null | undefined,
+): string[]

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   attachReadBackProblems,
   comingSoonRows,
+  newDesignPlan,
+  newDesignReadBackProblems,
   productTextPlan,
   productTextReadBackProblems,
   renderFolderProblems,
@@ -439,5 +441,112 @@ describe('productTextPlan and its read-back (apply-product-text.mjs, 2026-12-10)
     expect(productTextReadBackProblems(sent, draft, null)).toContain(
       'description not stored as sent',
     )
+  })
+})
+
+/** A new design under a live garment's name: Training Trouser, 24 Dec 2026. */
+describe('newDesignPlan and its read-back (replace-live-design.mjs)', () => {
+  const old = {
+    id: 11,
+    slug: 'r-tt',
+    productCode: 'R-TT',
+    productName: 'TRAINING TROUSER',
+    status: 'published',
+    sortOrder: 13,
+    glbAsset: 700,
+    gsm: '170–260 GSM',
+    shortDescription: 'The old one.',
+    performanceFeatures: [{ id: 'f', feature: 'Ribbed ankle cuffs' }],
+    colourways: [
+      { id: 'a', variantId: 'Colorway A', slug: 'heather-grey' },
+      { id: 'b', variantId: 'Colorway 1', slug: 'crimson' },
+    ],
+  }
+  const input = {
+    product: old as Record<string, unknown>,
+    dataset: [
+      {
+        slug: 'r-tt',
+        fabricComposition: '88% Nylon / 12% Spandex',
+        gsm: '110-120 GSM',
+        garmentFit: 'Athletic tapered fit',
+        shortDescription: 'The new one.',
+        performanceFeatures: ['Zip pockets'],
+      },
+    ],
+    slug: 'r-tt',
+    namePlan: {
+      colours: [
+        { variantId: 'Colorway 1', displayName: 'Varsity Navy', slug: 'navy', hex: '#28314D' },
+        { variantId: 'Colorway 2', displayName: 'Derby Red', slug: 'burgundy', hex: '#66242F' },
+      ],
+    },
+    fileColours: ['Colorway 1', 'Colorway 2'],
+    forward: (slug: string) => ({ 'heather-grey': 'navy', crimson: 'burgundy' })[slug] ?? slug,
+    translated: 'The new one.',
+    hasNote: () => true,
+  }
+
+  it('plans the new rows in order, and the facts the way the CMS writes them', () => {
+    const { problems, rows, facts } = newDesignPlan(input)
+    expect(problems).toEqual([])
+    expect(rows?.map((row) => [row.variantId, row.slug, row.active])).toEqual([
+      ['Colorway 1', 'navy', true],
+      ['Colorway 2', 'burgundy', true],
+    ])
+    expect(facts).toMatchObject({ gsm: '110–120 GSM', shortDescription: 'The new one.' })
+  })
+
+  it('refuses while one old colour address, printed on a tag, would lead nowhere', () => {
+    const { problems, rows } = newDesignPlan({ ...input, forward: (slug) => slug })
+    expect(problems).toEqual([
+      'the old link heather-grey would lead nowhere',
+      'the old link crimson would lead nowhere',
+    ])
+    expect(rows).toBeUndefined()
+  })
+
+  it.each([
+    ['a file whose colours are in another order', { fileColours: ['Colorway 2', 'Colorway 1'] }],
+    ['a draft', { product: { ...old, status: 'draft' } }],
+    ['a product that is not there', { product: null }],
+    ['a description its Russian does not translate', { translated: 'The old one.' }],
+    ['a feature with no note', { hasNote: () => false }],
+    ['no colour plan', { namePlan: undefined }],
+    ['no weight', { dataset: [{ ...input.dataset[0]!, gsm: '' }] }],
+  ])('refuses %s', (_name, change) => {
+    const plan = newDesignPlan({ ...input, ...change })
+    expect(plan.problems).not.toEqual([])
+    expect(plan.rows).toBeUndefined()
+  })
+
+  it('reads back what was sent, and names a field that moved without being sent', () => {
+    const { rows, facts } = newDesignPlan(input)
+    const sent = { ...facts, glbAsset: 1100, colourways: rows }
+    const stored = {
+      ...old,
+      ...facts,
+      glbAsset: 1100,
+      variantsVerified: true,
+      performanceFeatures: [{ id: 'n', feature: 'Zip pockets' }],
+      colourways: rows!.map((row, i) => ({ id: `n${i}`, renderImage: null, ...row })),
+    }
+    expect(newDesignReadBackProblems(old, sent, stored)).toEqual([])
+    expect(
+      newDesignReadBackProblems(old, sent, {
+        ...stored,
+        sortOrder: 0,
+        glbAsset: 700,
+        colourways: [...stored.colourways].reverse(),
+      }),
+    ).toEqual([
+      'glbAsset not stored as sent',
+      'colourways not stored as sent',
+      'sortOrder changed, and was not sent',
+    ])
+    expect(newDesignReadBackProblems(old, sent, { ...stored, variantsVerified: false })).toEqual([
+      'the colours do not all match the new file',
+    ])
+    expect(newDesignReadBackProblems(old, sent, null)).not.toEqual([])
   })
 })

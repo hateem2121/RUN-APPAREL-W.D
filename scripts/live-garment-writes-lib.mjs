@@ -308,3 +308,83 @@ export function productTextReadBackProblems(sent, before, stored) {
     problems.push(`status moved: ${before.status} → ${stored?.status}`)
   return problems
 }
+
+/**
+ * A NEW DESIGN under a live garment's name (Training Trouser, 24 Dec 2026): what
+ * `replace-live-design.mjs` will save, or why it must not. The garment keeps its address and code;
+ * its model, colours, pictures and facts all change, so `swapProblems` rightly refuses it.
+ *
+ * ⚠️ A colour address is printed on tags. So every live colour that goes must already lead to one
+ * of the new ones: `forward` is the website's own redirect rule, given as a function of the slug.
+ *
+ * @param {{
+ *   product: Record<string, any> | null,
+ *   dataset: Array<Record<string, any>>,
+ *   slug: string,
+ *   namePlan: { colours?: Array<Record<string, unknown>> } | undefined,
+ *   fileColours: string[],
+ *   forward: (colourSlug: string) => string,
+ *   translated?: string,
+ *   hasNote?: (feature: string) => boolean,
+ * }} input
+ */
+export function newDesignPlan(input) {
+  const { product, dataset, slug, namePlan, fileColours, forward, translated, hasNote } = input
+  const text = productTextPlan(dataset, slug, product, { published: true, translated, hasNote })
+  if ('refuse' in text) return { problems: [text.refuse] }
+  const built = comingSoonRows(namePlan ?? {}, String(product?.productName ?? ''))
+  if ('error' in built) return { problems: [built.error] }
+  const { rows } = built
+  const problems = []
+  if (product?.status !== 'published') problems.push(`the product is ${product?.status}, not live`)
+  if (rows.map((row) => row.variantId).join() !== fileColours.join())
+    problems.push(`the file holds ${fileColours.join(', ')}, not the colours of the plan in order`)
+  const slugs = new Set(rows.map((row) => row.slug))
+  for (const { slug: old } of product?.colourways ?? [])
+    if (!slugs.has(forward(String(old)))) problems.push(`the old link ${old} would lead nowhere`)
+  const row = dataset.find((p) => p.slug === slug) ?? {}
+  const facts = {
+    fabricComposition: row.fabricComposition,
+    // The CMS writes a range with an en dash; the dataset, copied from the printed book, a hyphen.
+    gsm: String(row.gsm ?? '').replace(/(\d)-(\d)/g, '$1–$2'),
+    garmentFit: row.garmentFit,
+    shortDescription: row.shortDescription,
+    performanceFeatures: (row.performanceFeatures ?? []).map((feature) => ({ feature })),
+  }
+  for (const [key, value] of Object.entries(facts))
+    if (!value || value.length === 0) problems.push(`the dataset row has no ${key}`)
+  return problems.length ? { problems } : { problems, rows, facts }
+}
+
+/** Is everything in `sent` in `stored`? The CMS adds its own ids and empty fields to a row. */
+const holds = (sent, stored) => {
+  if (Array.isArray(sent))
+    return (
+      Array.isArray(stored) &&
+      sent.length === stored.length &&
+      sent.every((item, i) => holds(item, stored[i]))
+    )
+  if (sent && typeof sent === 'object')
+    return Object.entries(sent).every(([key, value]) => holds(value, stored?.[key]))
+  return sent === stored
+}
+
+/**
+ * The read-back: every field as sent, in order, and every field that was NOT sent as it was.
+ *
+ * @param {Record<string, unknown>} before
+ * @param {Record<string, unknown>} sent
+ * @param {Record<string, unknown> | null | undefined} stored
+ */
+export function newDesignReadBackProblems(before, sent, stored) {
+  if (!stored) return ['the product could not be read back']
+  const problems = Object.keys(sent)
+    .filter((key) => !holds(sent[key], stored[key]))
+    .map((key) => `${key} not stored as sent`)
+  for (const key of new Set([...Object.keys(before), ...Object.keys(stored)]))
+    if (!(key in sent) && !['updatedAt', 'variantsVerified'].includes(key))
+      if (JSON.stringify(before[key]) !== JSON.stringify(stored[key]))
+        problems.push(`${key} changed, and was not sent`)
+  if (stored.variantsVerified !== true) problems.push('the colours do not all match the new file')
+  return problems
+}

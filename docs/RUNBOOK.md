@@ -2386,6 +2386,31 @@ add `--production` to each command for the live garment (next section). Then unt
 row (the smoke check prints a reminder once a model is there), and re-make the posters from the
 3D as for any garment.
 
+## Giving a live garment a new design
+
+**When you need this:** the owner replaces a garment that is already live with another design under the same
+name and code. First used 2026-12-24 for the Training Trouser (D62 in `docs/DECISIONS-BETA-WEBSITE.md`).
+`scripts/swap-live-model.mjs` refuses such a file, because its colours are not the live ones.
+
+1. On a branch: the new export in `raw/CANONICAL.json`; names and addresses in `scripts/colourway-names.json`;
+   facts and description in `scripts/catalogue-products.json`; steps in
+   `docs/CUSTOMISATION-COPY-2026-09-04.md`; the Russian in `apps/cms/src/lib/productDescriptions.ru.ts` and
+   `apps/cms/src/lib/productCustomisation.ru.ts`; the new row in `scripts/live-products.mjs`; the link cards.
+   Each old colour address goes in `MOVED_COLOURS` (`packages/shared/src/slugs.ts`), with the owner's word.
+2. Show the owner the page and get his yes. Have the pull request green, and nothing else about to merge:
+   between step 3 and the end of the release, any other release stops at the live checks, because the list of
+   live garments and the CMS disagree.
+3. Back up D1, then, each first without `--apply`:
+   `scripts/process-local.mjs <slug> --folder "<folder>" --production --apply` (makes the Media file only),
+   `scripts/replace-live-design.mjs` (its header has the full command: pictures, then everything in one save),
+   `scripts/apply-customisation-copy.mjs --only <slug> --production --apply`.
+4. Merge at once. Until the release ends, an old colour link opens the first colour with the "no longer
+   active" notice, and the Russian page shows the English text.
+
+**To undo:** revert the pull request, and in the CMS open the garment, Versions, and restore the version from
+before that day. The old 3D file and pictures are still there. Browsers may keep an old link's redirect for
+one day.
+
 ## Re-processing a garment (the Retry tick-box)
 
 **When you need this:** the pipeline was fixed and you want the fix applied to a
