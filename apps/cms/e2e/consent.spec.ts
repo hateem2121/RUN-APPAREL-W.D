@@ -327,6 +327,51 @@ test.describe('the cookie choice', () => {
     )
   })
 
+  test('the inquiry names the page before the contact page, only after Accept', async ({
+    page,
+    context,
+  }) => {
+    await liftAutomationGate(context)
+    await watch(page)
+    const source = page.locator('input[type="hidden"][name="sourcePage"]').first()
+    await page.goto('/')
+    await afterCurtain(page)
+    // Reached by a tap inside the site; a full page load, as from a garment page, is tested further down.
+    await page.goto('/guides/aql-inspection')
+    await scriptsHaveRun(page)
+    await afterCurtain(page)
+    await markSamePage(page)
+    await page.locator('a[href^="/contact"]:visible').first().click()
+    await page.waitForURL(/\/contact/)
+    await expectSamePage(page)
+    await expect(source).toHaveValue('/contact')
+
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await expect(source).toHaveValue('/guides/aql-inspection')
+
+    await page.locator('.footer-legal').getByRole('link', { name: 'Cookies' }).click()
+    await banner(page).getByRole('button', { name: 'Decline' }).click()
+    await expect(source).toHaveValue('/contact')
+  })
+
+  test('a visitor who accepted earlier carries the page before from the moment the form opens', async ({
+    page,
+    context,
+  }) => {
+    await liftAutomationGate(context)
+    await watch(page)
+    await page.goto('/')
+    await page.evaluate(() => localStorage.setItem('run-consent', 'accepted'))
+    await page.goto('/guides/aql-inspection')
+    await scriptsHaveRun(page)
+    await afterCurtain(page)
+    await page.locator('a[href^="/contact"]:visible').first().click()
+    await page.waitForURL(/\/contact/)
+    await expect(page.locator('input[type="hidden"][name="sourcePage"]').first()).toHaveValue(
+      '/guides/aql-inspection',
+    )
+  })
+
   test('delayed consent after CMS SPA navigation preserves landing UTMs without pre-consent storage', async ({
     page,
     context,
@@ -374,6 +419,10 @@ test.describe('the cookie choice', () => {
     await afterCurtain(page)
     await banner(page).getByRole('button', { name: 'Accept' }).click()
     await expect(page.locator('input[type="hidden"][name="landingPage"]').first()).toHaveValue('')
+    // The page before is still known: the browser's own list holds it across a full page load.
+    await expect(page.locator('input[type="hidden"][name="sourcePage"]').first()).toHaveValue(
+      '/privacy',
+    )
     expect(await page.evaluate(() => sessionStorage.getItem('run-attribution'))).toBeNull()
   })
 
