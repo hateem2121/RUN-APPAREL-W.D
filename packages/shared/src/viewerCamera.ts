@@ -117,6 +117,22 @@ export function stepFieldOfView(
   }
 }
 
+/**
+ * The field of view that draws the garment `scale` times as large, within `[minDeg, maxDeg]`.
+ *
+ * Size on screen goes with `1 / tan(fov / 2)`, so the tangent is divided, never the angle: halving the
+ * angle from 30deg draws 2.04x, and model-viewer widens the angle on a narrow screen by a factor on
+ * the tangent (`adjustedFoV`), which cancels out only this way.
+ */
+export function scaleFieldOfView(
+  currentDeg: number,
+  scale: number,
+  bounds: { minDeg: number; maxDeg: number },
+): number {
+  const tan = Math.tan((currentDeg / 2) * DEG_TO_RAD) / scale
+  return round(clamp(2 * Math.atan(tan) * RAD_TO_DEG, bounds.minDeg, bounds.maxDeg))
+}
+
 /** Whether field of view can still zoom in or out within `[minDeg, maxDeg]`. */
 export function fieldOfViewBounds(
   currentDeg: number,

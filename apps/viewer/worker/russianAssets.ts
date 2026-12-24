@@ -5,6 +5,6 @@
 // Pinned by apps/viewer/scripts/preload.test.ts, which fails if this manifest and
 // dist/assets/ ever disagree.
 export const RUSSIAN_ASSETS = {
-  js: '/assets/ru-BW_7r8TX.js',
+  js: '/assets/ru-C3Mb0Bpc.js',
   css: '/assets/ru-C3vC4gHc.css',
 } as const

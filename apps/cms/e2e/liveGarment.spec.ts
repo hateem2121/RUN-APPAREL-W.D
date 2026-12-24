@@ -1243,6 +1243,66 @@ test.describe('№03 on a touch phone: a strip down each side scrolls the page',
     )
   })
 
+  /*
+   * The garment grows and shrinks with the fingers, as on its own page (packages/shared/src/
+   * pinchZoom.ts; owner, 24 Dec 2026). What would have to break: the pinch no longer wired to this
+   * copy of the garment, model-viewer's own zoom back on top of it, or a nearest view too far away.
+   */
+  test('after a tap, fingers twice as far apart draw the garment twice as large, and back', async ({
+    page,
+    browserName,
+    context,
+  }) => {
+    test.skip(browserName !== 'chromium', 'only Chromium can be given two real fingers')
+    await serveModel(page, true)
+    await openWithGarment(page)
+    await page.locator('.proof__figure').scrollIntoViewIfNeeded()
+    await page.locator('.live-garment__offer').tap()
+    const layer = page.locator('.live-garment')
+    await expect(layer).toHaveAttribute('data-phase', 'shown', { timeout: 30000 })
+    await layer.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    const box = await page.locator('.live-garment model-viewer').boundingBox()
+    if (!box) throw new Error('the model has no box')
+    const at = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) }
+    await page.touchscreen.tap(at.x, at.y)
+    await expect(layer).toHaveAttribute('data-zoom', '')
+
+    const cdp = await context.newCDPSession(page)
+    const pinch = async (from: number, to: number) => {
+      const fingers = (gap: number) => [
+        { x: at.x - gap / 2, y: at.y, id: 0 },
+        { x: at.x + gap / 2, y: at.y, id: 1 },
+      ]
+      const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: object[]) =>
+        cdp.send('Input.dispatchTouchEvent', { type, touchPoints } as never)
+      await send('touchStart', fingers(from).slice(0, 1))
+      await send('touchStart', fingers(from))
+      for (let i = 1; i <= 12; i++) await send('touchMove', fingers(from + ((to - from) * i) / 12))
+      await send('touchEnd', [])
+      await page.waitForTimeout(900)
+    }
+    /** How large the garment is drawn: 1 / (camera distance x tan(half the view angle)). */
+    const size = () =>
+      page.evaluate(() => {
+        const mv = document.querySelector('.live-garment model-viewer') as unknown as {
+          getFieldOfView: () => number
+          getCameraOrbit: () => { radius: number }
+        }
+        const half = (mv.getFieldOfView() * Math.PI) / 360
+        return 1 / (mv.getCameraOrbit().radius * Math.tan(half))
+      })
+    const start = await size()
+    await pinch(80, 160)
+    const near = (await size()) / start
+    expect(near, 'fingers asked for 2.00x').toBeGreaterThan(1.8)
+    expect(near, 'fingers asked for 2.00x').toBeLessThan(2.2)
+    await pinch(80, 160)
+    expect((await size()) / start, 'a second pinch asked for 4.00x').toBeGreaterThan(3.6)
+    await pinch(160, 80)
+    await pinch(160, 80)
+    expect(Math.abs((await size()) / start - 1), 'pinched back to the start').toBeLessThan(0.05)
+  })
+
   test('a mouse screen has no strips: every part of the garment turns it', async ({
     browser,
     browserName,

@@ -10,6 +10,7 @@ import {
   DEFAULT_MAX_FOV_DEG,
   DEFAULT_ORBIT_STEP_DEG,
   fieldOfViewBounds,
+  followPinch,
   installAdaptiveNearPlane,
   internalCamera,
   isMotionReduced,
@@ -448,7 +449,8 @@ export function LiveGarment({
     return () => observer.disconnect()
   }, [autoStartOnMount, start])
 
-  const parsedFov = parseFieldOfViewDeg(model.camera.fieldOfView)
+  const { fieldOfView } = model.camera
+  const parsedFov = parseFieldOfViewDeg(fieldOfView)
   const maxFovRef = useRef(parsedFov ?? DEFAULT_MAX_FOV_DEG)
   useEffect(() => {
     maxFovRef.current = parsedFov ?? DEFAULT_MAX_FOV_DEG
@@ -600,7 +602,9 @@ export function LiveGarment({
       mv.addEventListener('keydown', onKey)
       mv.addEventListener('pointerleave', onLeave)
       mv.addEventListener('camera-change', onCameraChange)
+      const stopPinch = followPinch(mv, { home: fieldOfView, onZoom: () => setTouched(true) })
       return () => {
+        stopPinch()
         mv.removeEventListener('before-render', onBeforeRender)
         resume?.()
         mv.removeEventListener('load', onLoad)
@@ -614,7 +618,7 @@ export function LiveGarment({
         viewer.current = null
       }
     },
-    [syncZoomBounds],
+    [syncZoomBounds, fieldOfView],
   )
 
   useEffect(() => {
@@ -660,6 +664,9 @@ export function LiveGarment({
               'camera-orbit': model.camera.orbit,
               'camera-target': model.camera.target,
               'field-of-view': model.camera.fieldOfView,
+              // The garment pages' limit, and the one the + button already counts to
+              // (`fieldOfViewBounds`); model-viewer's own 12deg stopped a zoom at 2.5x.
+              'min-field-of-view': '1deg',
               ...(zoom ? {} : { 'disable-zoom': '' }),
               'disable-pan': '',
               'disable-tap': '',
