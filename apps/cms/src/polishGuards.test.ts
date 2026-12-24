@@ -32,6 +32,7 @@ const NOTCH = css('packages', 'ui', 'src', 'notch.css')
 const SITE =
   css('apps', 'cms', 'src', 'app', '(frontend)', 'site.css') +
   css('apps', 'cms', 'src', 'app', '(frontend)', 'about-factory.css') +
+  css('apps', 'cms', 'src', 'app', '(frontend)', 'shared-article-parts.css') +
   css('apps', 'cms', 'src', 'app', '(frontend)', 'shared-inquiry-form.css') +
   css('apps', 'cms', 'src', 'app', '(frontend)', 'shared-contact-blocks.css') +
   css('apps', 'cms', 'src', 'app', '(frontend)', 'shared-section-nav.css') +

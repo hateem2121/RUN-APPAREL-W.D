@@ -882,7 +882,7 @@
    */
   .notch__menu {
     --notch-rest: calc(var(--target-min) + 7.2rem + var(--notch-gap) + 2 * var(--notch-pad));
-    --notch-halo: calc(32px * clamp(0, (var(--notch-open) - 0.995) * 200, 1));
+    --notch-halo: clamp(0px, (var(--notch-open) - 0.995) * 6400px, 32px);
     --notch-side: calc(
       max(0px, 100% - var(--notch-rest)) /
       2 *
@@ -954,7 +954,6 @@
    */
   .notch .notch__menu > * {
     --notch-row: clamp(0, var(--notch-open) * 8 - var(--notch-i, 0), 1);
-    --notch-line: 0;
 
     position: relative;
     width: 100%;
@@ -1042,13 +1041,13 @@
     inline-size: 16px;
     border-block-start: 2px solid currentColor;
     color: var(--volt);
-    scale: var(--notch-line) 1;
+    scale: var(--notch-line, 0) 1;
     transform-origin: 0 50%;
     transition: scale var(--ui) var(--ease);
   }
 
   .notch__menu :is(.nav-link__label, .theme-toggle__face) {
-    translate: calc(26px * var(--notch-line)) 0;
+    translate: calc(26px * var(--notch-line, 0)) 0;
     transition: translate var(--ui) var(--ease);
   }
 

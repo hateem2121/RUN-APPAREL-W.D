@@ -12,6 +12,8 @@
  * §6 lists, motion inside the site's guards. The style tests read this file beside site.css.
  */
 
+@import "./shared-article-parts.css";
+
 /*
  * The about and factory pages (the about-factory build, 2026-10-09). These are the STILL
  * layouts: complete in the server's HTML, no script, and what reduced motion, Firefox, no

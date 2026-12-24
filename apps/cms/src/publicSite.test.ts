@@ -70,6 +70,7 @@ const css = () =>
   stripComments(read(FRONTEND, 'site.css')) +
   stripComments(read(FRONTEND, 'about-factory.css')) +
   stripComments(read(FRONTEND, 'products.css')) +
+  stripComments(read(FRONTEND, 'shared-article-parts.css')) +
   stripComments(read(FRONTEND, 'shared-inquiry-form.css')) +
   stripComments(read(FRONTEND, 'shared-contact-blocks.css')) +
   stripComments(read(FRONTEND, 'shared-section-nav.css')) +

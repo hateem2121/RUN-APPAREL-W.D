@@ -2221,6 +2221,12 @@ off for popovers (WebKit bug 311648; MDN's data, read 24 Dec 2026). Now every pa
 number (`--notch-open`), the rows look the same open and closed, and the page draws the exit itself while
 `data-closing` is on.
 
+**What it cost.** 377 bytes in the stylesheet every page waits for, and 130ms of first paint on slow 3G
+(home page, CI and this Mac alike): the bytes arrive in packets, and that was one packet more. The byline,
+the facts list, the factory photo and the form's chosen answer moved to the sheets of the pages that draw
+them (`shared-article-parts.css`, `shared-inquiry-form.css`), and the first paint is where it was: 3,424ms
+against 3,416 to 3,520 before. 30 full-page pictures, old beside new, show no change from the move.
+
 **Known.** Without script the menu still closes at once. A CMS wordmark longer than "RUN APPAREL" would
 start the panel a little narrower than the bar for the first frames (`--notch-rest`, `notch.css`).
 
