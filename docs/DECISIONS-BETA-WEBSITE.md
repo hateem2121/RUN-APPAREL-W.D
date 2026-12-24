@@ -223,6 +223,11 @@ mouse, where it needed 974 to 1,072px. Phones and tablets under 1024px are as th
 the same two columns with 44px rows everywhere. `e2e/footer.spec.ts` holds one screen again, for a
 mouse and a finger, in English and Russian.
 
+**What it cost.** About 80 bytes in the sheet every page waits for, one network packet more: on slow 3G
+the home page's first paint went from 3,444 to 3,644ms in CI. The breadcrumbs and the factory photos' wipe
+moved to the sheet their own pages load (`shared-article-parts.css`), and it was 3,436ms again on this
+Mac. The sheet is 22,085 bytes; at 22,132 (D64) the next packet had started.
+
 ### D8 · The marketing site gets the viewer's entrance animations — `FA-H-11`
 
 **Decision: add matching fade-ins, using the existing motion tokens.**
