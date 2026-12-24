@@ -105,7 +105,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (#773). Measured Asia/Karachi time from `date`.
   // 18 Dec 2026: the plain line and four facts (theme I) and the accent typed as it shows (theme H).
   // 18 Dec 2026, later: the hero lists every width and №03 asks for resized copies (theme F, markup).
-  '/': page('2026-12-19T16:19:33+05:00', 'c274e9b2e616', RU_STITCH_TEN, 'c6ae1d4222a3'),
+  // 24 Dec 2026: Pinterest's tag in the <head>, and three more profiles for Google; no visible copy.
+  '/': page('2026-12-24T11:26:26+05:00', '2129b2427705', RU_STITCH_TEN, 'c6ae1d4222a3'),
   // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
   // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
   // (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769, 2026-12-14T18:07:04+05:00), after in-page

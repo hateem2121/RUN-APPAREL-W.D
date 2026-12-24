@@ -26,11 +26,24 @@ const TITLE = HOME_TITLE
  */
 const FACEBOOK_DOMAIN_VERIFICATION = '0ayx7ip81xc3t4fccp0t02ek5qh7zc'
 
+/**
+ * Pinterest's tag that ties wear-run.com to the account "thecuttingmat", copied from Pinterest →
+ * Settings → Link to Pinterest on 2026-12-24 (owner: a tag, no DNS change). Pinterest says it may
+ * go once the site is claimed (help.pinterest.com/en/business/article/claim-your-website, read that
+ * day); it stays, so a later re-check still finds it.
+ */
+const PINTEREST_DOMAIN_VERIFICATION = '047fb1c87e93251a5c43fcd777f053cc'
+
 export const metadata: Metadata = {
   ...buildMetadata({ title: TITLE, description: HOME_DESCRIPTION, path: '/' }),
   // The template in layout.tsx would render "RUN APPAREL — … — RUN APPAREL".
   title: { absolute: TITLE },
-  verification: { other: { 'facebook-domain-verification': FACEBOOK_DOMAIN_VERIFICATION } },
+  verification: {
+    other: {
+      'facebook-domain-verification': FACEBOOK_DOMAIN_VERIFICATION,
+      'p:domain_verify': PINTEREST_DOMAIN_VERIFICATION,
+    },
+  },
 }
 
 /**
