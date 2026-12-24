@@ -12,13 +12,14 @@ import { Marquee } from './Marquee'
 import { PhotoHero } from './PhotoHero'
 import { FACTORY_PAGE } from '../../lib/aboutPages'
 import { FACTORY_PAGE_RU } from '../../lib/aboutPages.ru'
-import { HERO_PHOTO_ALT_RU, ruPhoto } from '../../lib/factoryPhotos.ru'
+import { AI_LABEL_RU, HERO_PHOTO_ALT_RU, ruPhoto } from '../../lib/factoryPhotos.ru'
 import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
 import { POLICIES } from '../../lib/policies'
 import { POLICIES_RU } from '../../lib/policies.ru'
 import { STAGE_FILM, STAGE_FILM_SLOT } from '../../lib/productsFilm'
 import {
+  AI_LABEL,
   FACTORY_PHOTO_ASPECT,
   factoryPhotoImage,
   factoryPhotoSrc,
@@ -191,6 +192,7 @@ export function FactoryPage({
                             name={STAGE_FILM}
                             photo={photo}
                             sizes={HALF_COLUMN_SIZES}
+                            aiLabel={ru ? AI_LABEL_RU : AI_LABEL}
                           />
                         )
                       return (

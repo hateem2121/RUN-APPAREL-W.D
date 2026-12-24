@@ -93,7 +93,7 @@ export const ORDER_PHASES: readonly OrderPhase[] = [
         // "Approval" since 2026-10-15 (owner): "You approve" until then. "Sign-off" was refused
         // because it repeats the words' own "sign off".
         title: 'Approval',
-        photo: 'inspection',
+        photo: 'hand-inspection',
         body: 'Nothing goes into bulk until you sign off the sample.',
         detail: 'We keep your patterns and samples for your next order.',
       },

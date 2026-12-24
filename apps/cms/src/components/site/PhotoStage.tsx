@@ -71,6 +71,10 @@ export function PhotoStage({
           aria-hidden={copy === 'year' ? 'true' : undefined}
         >
           {children}
+          {/* Small and quiet, but readable: a disclosure nobody can read is none (owner, 2026-12-24). */}
+          {copy === 'panel' && photo.aiLabel ? (
+            <small className="mono">{photo.aiLabel}</small>
+          ) : null}
         </div>
       ) : null}
     </div>

@@ -156,7 +156,7 @@ export const STEP_VIEW = {
   showroom: 0.9,
   lab: 0.55,
   'screen-printing': 0.5,
-  inspection: 0.5,
+  'hand-inspection': 0.5,
   exterior: 0.5,
   'final-check': 0.5,
   packing: 0.5,
@@ -195,7 +195,7 @@ export function stepCrop(source, kind) {
  *   2026-11-05, so nothing is converted). Allah Ditta Ghafuree's original is 1156 px wide, so his
  *   widest file is that and no wider (an upscale is bytes with no detail in them).
  * - the four buyer pages' photos, the same pictures as `SOURCES` above but whole: those are cut to
- *   8:5 and 4:5, these keep the original's shape (screen printing and inspection are 0.545:1,
+ *   8:5 and 4:5, these keep the original's shape (screen printing is 0.545:1, the seam check 0.81:1,
  *   the stitching floor 2.03:1, tagging 1.43:1).
  *
  * `original` is the original's size, checked as for every source here; `widths` never pass it.
@@ -215,10 +215,10 @@ export const WHOLE_SOURCES = [
     widths: [400, 800, 1600, 2400],
   },
   {
-    slug: 'whole-inspection',
-    file: 'QC.png',
-    original: [1536, 2816],
-    widths: [400, 800, 1536],
+    slug: 'whole-hand-inspection',
+    file: 'Quality Inspection.png',
+    original: [888, 1102],
+    widths: [400, 888],
   },
   {
     slug: 'whole-stitching',
@@ -379,13 +379,6 @@ export const SOURCES = [
     focus: [0.5, 0.45],
   },
   {
-    slug: 'inspection',
-    file: 'QC.png',
-    original: [1536, 2816],
-    shape: 'single',
-    focus: [0.5, 0.5],
-  },
-  {
     slug: 'stitching',
     file: 'Apparel Stitching Department.png',
     original: [4875, 2403],
@@ -477,7 +470,7 @@ export const SOURCES = [
     file: 'Quality Inspection.png',
     original: [888, 1102],
     shape: 'single',
-    widths: [400, 800],
+    widths: [400, 800, 882],
     focus: [0.5, 0.5],
   },
   // Three guide pictures (owner, 2026-12-10, "use as is" / "we own the rights" / "AI illustration").
