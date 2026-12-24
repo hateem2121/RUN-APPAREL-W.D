@@ -1,63 +1,121 @@
-import { IntentLink as Link } from './IntentLink'
-import type { CSSProperties } from 'react'
+import { logosFor, markBox } from '@run-apparel/shared'
 import { LinkList } from './ArticleParts'
-import { Byline } from './Byline'
 import { Breadcrumb } from './Breadcrumb'
-import { FootEdgeBox } from './FootEdgeBox'
+import { Byline } from './Byline'
+import { IntentLink as Link } from './IntentLink'
 import { JsonLd } from './JsonLd'
 import { ABOUT_PAGE } from '../../lib/aboutPages'
 import { ABOUT_PAGE_RU } from '../../lib/aboutPages.ru'
 import { CERTIFICATION_LINES, CERTIFICATION_PROMISE } from '../../lib/companyFacts'
 import { CERTIFICATION_LINES_RU, CERTIFICATION_PROMISE_RU } from '../../lib/companyFacts.ru'
+import {
+  ABOUT_HERO_PHOTO,
+  aboutHeroSrc,
+  FACTORY_PHOTOS,
+  factoryPhotoImage,
+  type HeroShape,
+  MAKE_PICTURE_ASPECT,
+  MAKE_PICTURE_WIDTHS,
+  WHOLE_PHOTOS,
+  wholePhotoImage,
+} from '../../lib/factoryPhotos'
 import { ABOUT_HERO_PHOTO_ALT_RU, ruPhoto } from '../../lib/factoryPhotos.ru'
 import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
-import {
-  ABOUT_HERO_PHOTO,
-  ABOUT_PORTRAITS,
-  HERO_PHOTO,
-  aboutHeroSrc,
-  wholePhoto,
-} from '../../lib/factoryPhotos'
-import { PhotoStage } from './PhotoStage'
 import { aboutPageJsonLd, aboutPersonJsonLd, breadcrumbTrailJsonLd } from '../../lib/structuredData'
 import { trustLinksFor } from '../../lib/trustLinks'
 
 /**
- * The /about page, still version (the about-factory build, 2026-10-09). Every word is
- * `ABOUT_PAGE`'s, approved by the owner on 2026-10-09 and cut down by him on 2026-11-28 (the
- * look-and-feel audit: hero, opening, timeline, portraits, family line, certificates, one link
- * to the factory). The scroll-expanding hero of section 8.3 arrives with the motion phase and only
- * inside the site's motion guards — this layout, complete in the server's HTML with the headline
- * over the photo and the site's ink wash, is what reduced motion, Firefox, no-JavaScript and
- * print keep.
+ * The /about page, version A (owner, 2026-12-24, picked from a demo of three beside the page of that
+ * day; DECISIONS-BETA-WEBSITE D65). Every word is `ABOUT_PAGE`'s, each shown to him old beside new.
  *
- * ⚠️ THE HEADING IS ONE <h1> IN TWO PARTS, laid out either side of the hero photo where the
- * motion layout runs; here the parts sit on one line over the photo. `composition.spec.ts`
- * fails a heading that splits a word at any width.
+ * ⚠️ NOTHING HERE HOLDS THE SCREEN STILL OR SLIDES WORDS SIDEWAYS. Until that day the hero stuck for
+ * 150svh while its headline, its lede and its only button slid off the screen, and the timeline stuck
+ * for 200svh while its text ran past both edges: at 1440x900, 11 lines of text were cut off and 7 of 18
+ * screens were more than half empty (measured on the live page). The owner called it "broken while
+ * scrolling". `e2e/aboutScroll.spec.ts` scrolls the page at five sizes and fails on either.
+ *
+ * ⚠️ EACH NUMBER STANDS UNDER THE PHOTO OF THE THING IT COUNTS, and the family is told once, a person at
+ * a time. A server component: complete without scripting.
  */
-
-/** The phone crops, named for `factoryPhotos.test.ts`'s AVIF-first check. */
-const [tall640, tall1080, tall1600] = ABOUT_HERO_PHOTO.widths.heroTall
 
 /**
- * HOW WIDE THE PHOTO IS PAINTED, not how wide its box is (2026-11-11, owner: "use the originals").
- * In the motion layout the photo fills a 100svh stage `object-fit: cover`, so a file is painted at
- * the screen's height times its own shape whenever that is wider than the screen: 80vh for the 4:5
- * crop, 178vh for the 16:9 one. Told only "100vw", a phone at 2x took the 1,080 file for a 1,350 px
- * paint, and an upright tablet the 1,280 file for 2,100 px (stretched 1.9-2.9x, site check).
- *
- * ⚠️ THE FILE STAYS THE SAME SHAPE; ONLY ITS SIZE MOVES. A 4:5 file on an upright tablet would have
- * been sharper still, but the still hero (reduced motion, a short screen, a browser without scroll
- * timelines, Firefox in November 2026) is a wide box there (2.2:1 at 768x1024, measured), where the
- * 4:5 file zooms in. A media query cannot tell those apart, so the condition here is the motion
- * layout's own; where it holds but the browser draws the still hero, the browser takes a larger file
- * than it needs, and the picture is the same.
+ * HOW WIDE EACH PICTURE IS PAINTED, not how wide its box is: a picture that covers a box flatter than
+ * itself is painted at the box's width, one that covers a taller box at the box's height times its own
+ * shape. The heights are about-factory.css's. `e2e/aboutScroll.spec.ts` measures every picture at 1x
+ * and 2x and fails on one that is stretched while a wider file exists.
  */
-const MOTION_LAYOUT = '(prefers-reduced-motion: no-preference) and (min-height: 700px)'
-const TALL_SIZES = `${MOTION_LAYOUT} max(100vw, 80vh), 100vw`
-const WIDE_SIZES = `${MOTION_LAYOUT} max(100vw, 178vh), 100vw`
-const [wide1280, wide1920, wide2560] = ABOUT_HERO_PHOTO.widths.heroWide
+const HERO_SIZES = {
+  heroWide:
+    '(min-width: 900px) max(100vw, min(250vh - 825px, 1900px)), max(100vw, min(110vh, 1050px))',
+  heroTall: 'max(100vw, min(44vh, 420px))',
+} as const satisfies Record<HeroShape, string>
+
+const FLOOR_SIZES: Readonly<Record<string, string>> = {
+  'whole-stitching': '(min-width: 900px) clamp(650px, 65vw, 1015px), 122vw',
+  'sewing-machine': '(min-width: 900px) clamp(512px, 51.2vw, 800px), 72vw',
+  cutting: '(min-width: 900px) clamp(352px, 32vw, 528px), 72vw',
+  packing: '(min-width: 900px) clamp(270px, 30vw, 480px), 45vw',
+  'solar-roof': '(min-width: 900px) clamp(352px, 32vw, 528px), 72vw',
+}
+
+const GENERATION_SIZES: Readonly<Record<string, string>> = {
+  'portrait-ghafuree':
+    '(min-width: 1920px) 350px, (min-width: 1000px) 23vw, (min-width: 720px) 45vw, 90vw',
+  'portrait-sandal':
+    '(min-width: 1920px) 584px, (min-width: 1000px) 37vw, (min-width: 720px) 74vw, 120vw',
+  exterior: '(min-width: 1920px) 700px, (min-width: 1000px) 44vw, (min-width: 720px) 88vw, 144vw',
+  showroom: '(min-width: 1920px) 700px, (min-width: 1000px) 44vw, (min-width: 720px) 88vw, 144vw',
+}
+
+/** The area each certificate mark is drawn at: a 44px square's, as on the home page's slab. */
+const MARK_AREA_HERE = 44 * 44
+
+type Picture = {
+  src: string
+  srcSet: string
+  width: number
+  height: number
+  alt: string
+  caption?: string
+}
+
+/** A register photo by its slug, whole or cut, with its words in the page's language. */
+function pictureOf(slug: string, ru: boolean): Picture {
+  const whole = WHOLE_PHOTOS.find((photo) => photo.slug === slug)
+  if (whole) {
+    const { sizes: _stage, ...image } = wholePhotoImage(whole)
+    return { ...image, alt: (ru ? ruPhoto(whole) : whole).alt }
+  }
+  const cut = FACTORY_PHOTOS.find((photo) => photo.slug === slug)
+  if (!cut) throw new Error(`AboutPage: no photo "${slug}" in factoryPhotos.ts`)
+  const { alt, caption } = ru ? ruPhoto(cut) : cut
+  return { ...factoryPhotoImage(cut), alt, caption }
+}
+
+/** One photo below the first screen: lazy, sized, on a ground of its own until it arrives. */
+function Photo({
+  picture: { src, srcSet, width, height, alt },
+  sizes,
+}: {
+  picture: Picture
+  sizes: string
+}) {
+  return (
+    // biome-ignore lint/performance/noImgElement: no `sharp` on Workers, so next/image cannot resize; the widths are pre-built files, picked by srcSet.
+    <img
+      className="about-photo"
+      src={src}
+      srcSet={srcSet}
+      sizes={sizes}
+      width={width}
+      height={height}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+    />
+  )
+}
 
 /** "Lead a, b and c." with each name a link. */
 function LinkedList({
@@ -87,7 +145,7 @@ function LinkedList({
           {ru ? 'и' : 'and'} <Link href={last.href}>{last.name}</Link>
         </>
       ) : null}
-      {close.startsWith(',') || close.startsWith('.') ? close : ` ${close}`}
+      {close}
     </>
   )
 }
@@ -97,226 +155,272 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
   const ru = locale === 'ru'
   const page = ru ? ABOUT_PAGE_RU : ABOUT_PAGE
   const trail = [{ name: ru ? 'О компании' : 'About', path: page.path }]
+  const heroSet = (shape: HeroShape, format: 'webp' | 'avif') =>
+    ABOUT_HERO_PHOTO.widths[shape].map((w) => `${aboutHeroSrc(shape, w, format)} ${w}w`).join(', ')
+  const heroSize = (shape: HeroShape) => {
+    const [width] = ABOUT_HERO_PHOTO.widths[shape]
+    return { width, height: Math.round(width / ABOUT_HERO_PHOTO.aspect[shape]) }
+  }
+  const { run, balls } = page.people
 
   return (
     <>
-      {/* First on the page: its script decides before anything below can paint. */}
       <JsonLd data={aboutPageJsonLd(page, locale)} />
       <JsonLd data={aboutPersonJsonLd(locale)} />
       <JsonLd data={breadcrumbTrailJsonLd(trail, locale)} />
 
-      {/*
-       * The scroll-expanding hero. Still, this is the photo hero below; inside the
-       * site's motion guards (about-factory.css, "The /about hero expands"), the section grows tall and
-       * `.about-hero__stage` sticks while the photo opens from a card to the screen and the two
-       * halves of the headline slide away. The ghost "1889" is drawn, not written: an SVG, hidden
-       * from screen readers, shown only in the motion layout.
-       */}
-      <section className="site-hero site-hero--photo about-hero">
-        <FootEdgeBox className="about-hero__stage">
-          {/* The wrapper moves, never the SVG: moving the <svg> itself re-laid out its <text> on
-              every frame of the scroll (86 layouts in a Chrome trace, 2026-10-09). */}
-          <div className="about-hero__ghost" aria-hidden="true">
-            <svg
-              className="about-hero__ghost-art"
-              viewBox="0 0 200 64"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <text x="100" y="56" textAnchor="middle">
-                1889
-              </text>
-            </svg>
-          </div>
-          <picture className="site-hero__photo">
-            <source
-              type="image/avif"
-              media="(max-width: 700px)"
-              srcSet={`${aboutHeroSrc('heroTall', tall640, 'avif')} ${tall640}w, ${aboutHeroSrc('heroTall', tall1080, 'avif')} ${tall1080}w, ${aboutHeroSrc('heroTall', tall1600, 'avif')} ${tall1600}w`}
-              sizes={TALL_SIZES}
-              width={tall640}
-              height={Math.round(tall640 / HERO_PHOTO.aspect.heroTall)}
-            />
-            <source
-              media="(max-width: 700px)"
-              srcSet={`${aboutHeroSrc('heroTall', tall640)} ${tall640}w, ${aboutHeroSrc('heroTall', tall1080)} ${tall1080}w, ${aboutHeroSrc('heroTall', tall1600)} ${tall1600}w`}
-              sizes={TALL_SIZES}
-              width={tall640}
-              height={Math.round(tall640 / HERO_PHOTO.aspect.heroTall)}
-            />
-            <source
-              type="image/avif"
-              srcSet={`${aboutHeroSrc('heroWide', wide1280, 'avif')} ${wide1280}w, ${aboutHeroSrc('heroWide', wide1920, 'avif')} ${wide1920}w, ${aboutHeroSrc('heroWide', wide2560, 'avif')} ${wide2560}w`}
-              sizes={WIDE_SIZES}
-              width={wide1280}
-              height={Math.round(wide1280 / HERO_PHOTO.aspect.heroWide)}
-            />
-            {/* A plain <img>: pre-built crops picked by srcSet, as the home hero's note says. */}
-            <img
-              className="site-hero__img"
-              src={aboutHeroSrc('heroWide', wide1280)}
-              srcSet={`${aboutHeroSrc('heroWide', wide1280)} ${wide1280}w, ${aboutHeroSrc('heroWide', wide1920)} ${wide1920}w, ${aboutHeroSrc('heroWide', wide2560)} ${wide2560}w`}
-              sizes={WIDE_SIZES}
-              width={wide1280}
-              height={Math.round(wide1280 / HERO_PHOTO.aspect.heroWide)}
-              alt={ru ? ABOUT_HERO_PHOTO_ALT_RU : ABOUT_HERO_PHOTO.alt}
-              loading="eager"
-              fetchPriority="high"
-              decoding="async"
-            />
-          </picture>
-          <div className="blueprint site-hero__grid" aria-hidden="true" />
-          <div className="site-container">
-            <Breadcrumb trail={trail} locale={locale} />
-            <h1 className="display display--hero about-hero__heading">
-              <span className="about-hero__part">{page.hero.partLeft}</span>{' '}
-              <span className="about-hero__part">
-                {page.hero.partRight} <span className="serif-accent">{page.hero.accent}</span>
-              </span>
-            </h1>
-            <div className="about-hero__foot">
-              <p className="site-lede about-hero__subtitle">{page.hero.subtitle}</p>
-              <div className="site-actions">
-                <Link className="btn btn--primary" href="/contact#inquiry">
-                  {t(locale, 'Start a conversation')}
-                </Link>
-              </div>
-            </div>
-          </div>
-        </FootEdgeBox>
-      </section>
-
-      {/*
-       * ONE SECTION FOR THE OPENING WORDS (owner, 2026-10-26, site check Hallmark H-12), now two
-       * paragraphs side by side on a wide screen (2026-11-28): the answer with its byline on the
-       * left, the categories on the right. The mission quote held the right column until the owner
-       * took it out that day (look-and-feel audit: "feels like AI slop"); one column alone left the
-       * right half of the screen blank. The word strip under this section went the same day: it
-       * repeated the categories as decoration.
-       *
-       * The byline sits directly under the opening paragraph, as on the guides, policies and
-       * careers (approved with the words).
-       */}
-      <section className="site-section" data-site-reveal>
-        <div className="site-container about-intro">
-          <div className="about-intro__words">
-            <p className="site-lede about-lead">{page.quickAnswer}</p>
-            <Byline path={page.path} locale={locale} />
-          </div>
-          <p className="site-lede about-lead">
-            <LinkedList words={page.whatWeMake} ru={ru} />{' '}
-            <LinkedList words={page.linePages} ru={ru} />
-          </p>
+      {/* The words on paper, the works under them (on a phone, between them): no word lies on a picture. */}
+      <section className="site-hero about-hero">
+        <div className="blueprint site-hero__grid" aria-hidden="true" />
+        <div className="about-hero__words">
+          <Breadcrumb trail={trail} locale={locale} />
+          <h1 className="display display--hero about-hero__heading">
+            <span className="about-hero__part">{page.hero.partLeft}</span>{' '}
+            <span className="about-hero__part">
+              {page.hero.partRight} <span className="serif-accent">{page.hero.accent}</span>
+            </span>
+          </h1>
         </div>
-      </section>
-
-      {/*
-       * The timeline. An `<ol>` in time order at every width. On a wide screen with
-       * the site's motion allowed, the section grows tall and `.about-timeline__stage` sticks while
-       * the list moves left as a track, a line drawing under it (about-factory.css, "the timeline runs
-       * sideways"); anywhere else it is this vertical list.
-       */}
-      <section
-        className="site-section about-timeline-section"
-        data-site-reveal
-        style={{ '--tl-count': page.timeline.entries.length } as CSSProperties}
-      >
-        <div className="site-container about-timeline__stage">
-          <p className="label">{page.timeline.label}</p>
-          <h2 className="display display--section">{page.timeline.heading}</h2>
-          <span className="about-timeline__progress" aria-hidden="true" />
-          <ol className="about-timeline">
-            {page.timeline.entries.map((entry) => (
-              <li className="about-timeline__entry" key={entry.year}>
-                <p className="mono about-timeline__year">{entry.year}</p>
-                <h3 className="about-timeline__title">{entry.title}</h3>
-                <p>{entry.body}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/*
-       * The two archive portraits (owner, 2026-11-05): one whole screen each, after the timeline
-       * that names them and unchanged by them. Photo and year only, no words of their own, so
-       * nothing the timeline says is told twice; the year is the card's, drawn huge and hidden
-       * from screen readers (`PhotoStage.tsx`, "year").
-       */}
-      <div className="about-portraits">
-        {ABOUT_PORTRAITS.map((portrait) => (
-          <PhotoStage
-            key={portrait.slug}
-            photo={ru ? ruPhoto(wholePhoto(portrait.slug)) : wholePhoto(portrait.slug)}
-            copy="year"
-            tone={portrait.yearTone}
-          >
-            <p>{portrait.shownYear}</p>
-          </PhotoStage>
-        ))}
-      </div>
-
-      {/*
-       * The family line (owner, 2026-11-28): the four generations, in his order, right under the two
-       * portraits of the first and the second. It replaced a name card beside three department cards
-       * (Merchandising, Production, HR) that named no one; the six-figure band and the facts table
-       * that followed left the page the same day, because the home page and the footer already say
-       * every figure and row. One rule runs under the four steps, so they read as one line from
-       * 1889 to today rather than four boxes.
-       */}
-      <section className="site-section" data-site-reveal>
-        <div className="site-container">
-          <p className="label">{page.people.label}</p>
-          <h2 className="display display--section">{page.people.heading}</h2>
-          <ol className="about-family">
-            {page.people.generations.map((step) => (
-              <li
-                className="about-family__step"
-                key={step.generation}
-                id={'id' in step ? step.id : undefined}
-              >
-                <p className="mono about-family__when">
-                  {step.generation} · {step.when}
-                </p>
-                <h3 className="about-family__name">{step.name}</h3>
-                <p className="about-family__line">{step.line}</p>
-                {'bio' in step && step.bio ? <p className="about-family__bio">{step.bio}</p> : null}
-                {'scope' in step && step.scope ? (
-                  <p className="about-family__scope">{step.scope}</p>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/*
-       * `[data-facts]`: the certificate lines are names (SEDEX, OEKO-TEX, the SECP), as on the
-       * policies hub and the home page's slab — the readability test skips them, and the lines
-       * are the same `companyFacts.ts` constants those pages draw.
-       */}
-      <section className="site-section" data-site-reveal>
-        <div className="site-container">
-          <h2 className="display display--section">{page.certificates.heading}</h2>
-          <div data-facts>
-            <ul className="about-cert">
-              {(ru ? CERTIFICATION_LINES_RU : CERTIFICATION_LINES).map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-            <p className="about-cert__promise">
-              {ru ? CERTIFICATION_PROMISE_RU : CERTIFICATION_PROMISE}
-            </p>
-          </div>
-          {/* The link to the factory closes this section and the page (owner, 2026-11-28): the
-              "Tell us what you're making" block that followed it went, because the footer's own
-              prompt asks the same thing directly below. */}
+        <div className="about-hero__side">
+          <p className="site-lede">{page.hero.subtitle}</p>
           <div className="site-actions">
             <Link className="btn btn--primary" href="/contact#inquiry">
               {t(locale, 'Start a conversation')}
             </Link>
             <Link className="btn btn--ghost" href={page.crossLink.href}>
               {page.crossLink.name} <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        </div>
+        <picture className="about-hero__photo">
+          <source
+            type="image/avif"
+            media="(max-width: 700px)"
+            srcSet={heroSet('heroTall', 'avif')}
+            sizes={HERO_SIZES.heroTall}
+            {...heroSize('heroTall')}
+          />
+          <source
+            media="(max-width: 700px)"
+            srcSet={heroSet('heroTall', 'webp')}
+            sizes={HERO_SIZES.heroTall}
+            {...heroSize('heroTall')}
+          />
+          <source
+            type="image/avif"
+            srcSet={heroSet('heroWide', 'avif')}
+            sizes={HERO_SIZES.heroWide}
+          />
+          {/* A plain <img>: pre-built crops picked by srcSet, as the home hero's note says. */}
+          <img
+            className="about-photo"
+            src={aboutHeroSrc('heroWide', heroSize('heroWide').width)}
+            srcSet={heroSet('heroWide', 'webp')}
+            sizes={HERO_SIZES.heroWide}
+            {...heroSize('heroWide')}
+            alt={ru ? ABOUT_HERO_PHOTO_ALT_RU : ABOUT_HERO_PHOTO.alt}
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+          />
+        </picture>
+      </section>
+
+      {/* The answer, large, with its byline beside it, as on the guides, policies and careers. */}
+      <section className="site-section" data-site-reveal>
+        <div className="site-container about-intro">
+          <p className="about-lead">{page.quickAnswer}</p>
+          <Byline path={page.path} locale={locale} />
+        </div>
+      </section>
+
+      <section className="site-section about-section--joined" data-site-reveal>
+        <div className="site-container">
+          <div className="section-head">
+            <h2 className="display display--section">{page.floor.heading}</h2>
+            <p className="site-lede">{page.floor.body}</p>
+          </div>
+          <div className="about-floor">
+            {page.floor.figures.map(({ photo, value, words }) => (
+              <figure className="about-floor__item" key={photo}>
+                <Photo picture={pictureOf(photo, ru)} sizes={FLOOR_SIZES[photo] ?? '100vw'} />
+                <figcaption className="about-floor__fact">
+                  <strong className="display display--section">{value}</strong> <span>{words}</span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="site-section" data-site-reveal>
+        <div className="site-container">
+          <div className="section-head">
+            <h2 className="display display--section">{page.people.heading}</h2>
+            <p className="site-lede">{page.people.lead}</p>
+          </div>
+          <ol className="about-family">
+            {page.people.generations.map((step) => {
+              const picture = pictureOf(step.photo, ru)
+              const note = 'note' in step ? step.note : undefined
+              return (
+                <li
+                  className="about-family__step"
+                  key={step.generation}
+                  id={'id' in step ? step.id : undefined}
+                >
+                  <div className="about-family__photo" data-photo={step.photo}>
+                    {/* The one picture with a note says what it shows today, so its text does too. */}
+                    <Photo
+                      picture={note ? { ...picture, alt: picture.caption ?? picture.alt } : picture}
+                      sizes={GENERATION_SIZES[step.photo] ?? '100vw'}
+                    />
+                    {note ? <p className="about-note">{note}</p> : null}
+                  </div>
+                  <p className="about-family__generation">{step.generation}</p>
+                  <h3 className="about-family__name">{step.name}</h3>
+                  <dl className="about-years">
+                    {step.years.map(({ year, body }) => (
+                      <div key={year}>
+                        <dt>{year}</dt>
+                        <dd>{body}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {'scope' in step && step.scope ? (
+                    <p className="about-family__scope">{step.scope}</p>
+                  ) : null}
+                </li>
+              )
+            })}
+          </ol>
+          <p className="about-run">
+            {run.before} <Link href={run.link.href}>{run.link.name}</Link>
+            {run.after.startsWith(',') ? run.after : ` ${run.after}`}
+          </p>
+          <div className="about-balls">
+            <div className="about-balls__old">
+              <Photo
+                picture={pictureOf('whole-old-ball', ru)}
+                sizes="(min-width: 900px) clamp(270px, 26vw, 390px), 49vw"
+              />
+              <p className="about-note">{balls.note}</p>
+            </div>
+            <Photo
+              picture={pictureOf('whole-ball-stitching', ru)}
+              sizes="(min-width: 1920px) 728px, (min-width: 900px) 46vw, 62vw"
+            />
+            <p className="about-balls__words">{balls.body}</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="site-section" data-site-reveal>
+        <div className="site-container">
+          <div className="section-head">
+            <h2 className="display display--section">{page.whatWeMake.heading}</h2>
+            <p className="site-lede">{page.whatWeMake.lead}</p>
+          </div>
+          <ul className="about-makes">
+            {page.whatWeMake.links.map(({ name, href, id }) => {
+              const file = (width: number, format: string) =>
+                `/factory/make-${id}-${width}.${format} ${width}w`
+              const [small] = MAKE_PICTURE_WIDTHS
+              return (
+                <li key={href}>
+                  <Link className="about-makes__link" href={href}>
+                    <picture>
+                      <source
+                        type="image/avif"
+                        srcSet={MAKE_PICTURE_WIDTHS.map((w) => file(w, 'avif')).join(', ')}
+                        sizes="200px"
+                      />
+                      {/* The link's words name it, so the garment is decoration to a screen reader. */}
+                      <img
+                        src={`/factory/make-${id}-${small}.webp`}
+                        srcSet={MAKE_PICTURE_WIDTHS.map((w) => file(w, 'webp')).join(', ')}
+                        sizes="200px"
+                        width={small}
+                        height={small / MAKE_PICTURE_ASPECT}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </picture>
+                    {name}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="about-makes__more">
+            {page.whatWeMake.also.lead}{' '}
+            <Link href={page.whatWeMake.also.link.href}>{page.whatWeMake.also.link.name}</Link>.{' '}
+            <LinkedList words={page.linePages} ru={ru} />
+          </p>
+        </div>
+      </section>
+
+      {/*
+       * On ink in both themes, because the bodies' marks are drawn for a dark ground (the home page's
+       * slab). `[data-facts]`: the lines are names (SEDEX, OEKO-TEX, the SECP), so the readability
+       * test skips them; they are the `companyFacts.ts` constants every page draws.
+       */}
+      <section className="about-check">
+        <div className="about-check__words">
+          <h2 className="display display--section">{page.certificates.heading}</h2>
+          <div data-facts>
+            <ul className="about-cert">
+              {(ru ? CERTIFICATION_LINES_RU : CERTIFICATION_LINES).map((line) => {
+                const marks = logosFor(line)
+                return (
+                  <li key={line}>
+                    <div className="about-cert__marks">
+                      {marks.map((logo) => (
+                        // biome-ignore lint/performance/noImgElement: a small SVG served as it is.
+                        <img
+                          key={logo.slug}
+                          src={logo.src}
+                          alt={logo.alt}
+                          {...markBox(logo, MARK_AREA_HERE)}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ))}
+                      {/* A regulator, so its name and never its emblem (standardsLogos.ts). */}
+                      {marks.length === 0 ? <span className="about-cert__name">SECP</span> : null}
+                    </div>
+                    <p>{line}</p>
+                  </li>
+                )
+              })}
+            </ul>
+            <p className="about-cert__promise">
+              {ru ? CERTIFICATION_PROMISE_RU : CERTIFICATION_PROMISE}
+            </p>
+          </div>
+        </div>
+        <Photo picture={pictureOf('lab', ru)} sizes="(min-width: 900px) max(50vw, 1100px), 107vw" />
+      </section>
+
+      {/* Our days drawn solid, the buyer's dotted, and the lighter half the weeks an order can vary. */}
+      <section className="site-section" data-site-reveal>
+        <div className="site-container">
+          <div className="section-head">
+            <h2 className="display display--section">{page.order.heading}</h2>
+            <p className="site-lede">{page.order.lead}</p>
+          </div>
+          <ol className="about-order">
+            {page.order.steps.map(({ title, body }) => (
+              <li className="about-order__step" key={title}>
+                <h3 className="about-order__title">{title}</h3>
+                {body ? <p>{body}</p> : null}
+              </li>
+            ))}
+          </ol>
+          <div className="site-actions">
+            <Link className="btn btn--primary" href="/contact#inquiry">
+              {t(locale, 'Start a conversation')}
             </Link>
           </div>
           <LinkList

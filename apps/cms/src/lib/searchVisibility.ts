@@ -281,7 +281,7 @@ export function sitemapFor(
   const allFactoryPictures = FACTORY_PHOTOS.map((photo) => widestFactoryPhotoUrl(origin, photo))
   const aboutPictures = [
     `${origin}${aboutHeroSrc('heroWide', Math.max(...ABOUT_HERO_PHOTO.widths.heroWide))}`,
-    ...ABOUT_PORTRAITS.map((portrait) => widestWholePhotoUrl(origin, portrait.slug)),
+    ...ABOUT_PORTRAITS.map((slug) => widestWholePhotoUrl(origin, slug)),
   ]
   const contactHeroUrl = `${origin}${contactHeroSrc('heroWide', Math.max(...CONTACT_HERO_PHOTO.widths.heroWide))}`
   const companyPictures = (path: string) => {

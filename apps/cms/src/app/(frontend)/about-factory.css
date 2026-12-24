@@ -15,611 +15,607 @@
 /*
  * The about and factory pages (the about-factory build, 2026-10-09). These are the STILL
  * layouts: complete in the server's HTML, no script, and what reduced motion, Firefox, no
- * JavaScript and print keep. The scroll-expanding hero, the horizontal timeline, the pinned
- * walkthrough and the gallery's wipes arrive with the motion phase, inside the site's motion
- * guards (`prefers-reduced-motion: no-preference` and the scroll-timeline `@supports`), and
- * they layer onto this markup — a browser without them sees exactly this page.
+ * JavaScript and print keep. The factory page's walkthrough and gallery wipes layer onto this
+ * markup inside the site's motion guards (`prefers-reduced-motion: no-preference` and the
+ * scroll-timeline `@supports`); a browser without them sees exactly this page.
  */
 
-/* The /about hero: the two-part headline over the building, on the photo hero's ink wash. */
-.about-hero .site-container {
+/*
+ * ------------------------------------------------ the about page (version A, owner, 2026-12-24)
+ *
+ * ⚠️ NOTHING STICKS, NOTHING SLIDES SIDEWAYS. Until that day the hero and the timeline were held still
+ * while their words moved off the screen ("broken while scrolling", owner). The page now moves only as
+ * every page here does, by the sections' own small rise (`data-site-reveal`).
+ *
+ * ⚠️ A PHOTO HAS A GROUND OF ITS OWN (`--wash`) UNTIL IT ARRIVES, so a fast scroll meets a photo's shape
+ * and never a hole in the page.
+ */
+.about-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  background: var(--wash);
+}
+
+/* The hero: the words on paper, then the works from edge to edge. On a phone the works come between
+   the headline and the words, so both are on the first screen. */
+.about-hero {
   display: grid;
-  gap: 12px;
-  justify-items: start;
+  padding-block: var(--notch-clearance) 0;
+}
+
+.about-hero__words,
+.about-hero__side {
+  /* The column's own edge, although the photo runs the whole screen. */
+  --about-edge: max(var(--site-gutter), calc((100vw - var(--site-max)) / 2 + var(--site-gutter)));
+  padding-inline: var(--about-edge);
+}
+
+.about-hero__words {
+  padding-block-end: 18px;
 }
 
 .about-hero__heading {
-  margin: 0;
+  margin: 10px 0 0;
 }
 
 .about-hero__part {
-  display: inline-block;
+  display: block;
 }
 
-.about-hero__foot {
-  display: grid;
-  gap: 12px;
-  justify-items: start;
+.about-hero__side {
+  order: 1;
+  padding-block: 20px 64px;
 }
 
-.about-hero__subtitle {
+.about-hero__side p {
   margin: 0;
-  max-width: var(--site-measure);
 }
 
-/* The ghost "1889" belongs to the motion layout only; the still hero is unchanged without it. */
-.about-hero__ghost {
-  display: none;
+.about-hero__side .site-actions {
+  margin-block-start: 16px;
 }
 
-/*
- * ------------------------------------------------ the /about hero expands
- *
- * The section grows to 250svh and its stage sticks for the 150svh between: the building opens from
- * a 4:5 card in the middle of the page's own ground to 90vw x 75svh, the picture settles from 1.12
- * to 1 inside it, and the headline's two halves (with the crumbs and the subtitle) slide out
- * sideways, gone by 60% of the way. Then the section scrolls away as any other.
- *
- * ⚠️ ONLY WHERE IT CAN WORK, AS EVERY SCROLL EFFECT HERE (`card-rise`): `screen`, motion allowed,
- * and scroll timelines WITH ranges. Reduced motion, Firefox (no scroll timelines, Oct 2026) and
- * print keep the still photo hero above. Scripting is not needed: this is CSS, as `site-reveal` is.
- * ⚠️ AND A SCREEN AT LEAST 700px TALL. A 320x568 phone cannot hold the crumbs, the headline, the
- * card and the subtitle in one sticky screen; the stage would cut the subtitle off. It keeps the
- * still hero.
- *
- * ⚠️ `overflow: clip`, NOT `hidden`, ON THE SECTION. `.site-hero` is `overflow: hidden`, which makes
- * it a scroll container, and a sticky child sticks to its nearest scroll container: the stage would
- * never stick. `clip` clips the same and is no scroll container.
- *
- * ⚠️ NO TEXT OVER THE PHOTO IN THIS LAYOUT, SO THE PAGE'S OWN COLOURS. The words sit on the ground
- * beside the card and are gone before the card reaches them, so the photo hero's dark tokens are
- * handed back to the page (the same reset print uses, above) and the wash comes off the picture.
- * Text moves by `translate` only, never opacity (the axe contrast trap at `site-reveal`).
- *
- * The timeline is the section's own (`view-timeline: --about-hero`); its `contain` range is exactly
- * the sticky stretch, from the section's top at the screen's top to its bottom at the screen's
- * bottom. Movement that only tracks the scroll is `linear` (D36).
- */
-@keyframes about-hero-open {
-  from {
-    clip-path: inset(
-      calc(50% - var(--about-card-w) * 0.625) calc(50% - var(--about-card-w) / 2) round
-        var(--radius-card)
-    );
+.about-hero__photo .about-photo {
+  height: clamp(300px, 44svh, 420px);
+}
+
+@media (width >= 900px) {
+  .about-hero {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
   }
-  to {
-    clip-path: inset(12.5% 5% round var(--radius-card));
+
+  .about-hero__words {
+    padding-inline-end: 0;
+    padding-block-end: 24px;
+  }
+
+  .about-hero__side {
+    order: 0;
+    justify-self: end;
+    width: min(46vw, 720px);
+    padding-inline-start: 0;
+    padding-block: 0 24px;
+  }
+
+  .about-hero__photo {
+    grid-column: 1 / -1;
+  }
+
+  /* What the words leave of the first screen. */
+  .about-hero__photo .about-photo {
+    height: clamp(330px, 100svh - 330px, 760px);
   }
 }
 
-@keyframes about-hero-settle {
-  from {
-    scale: 1.12;
-  }
-  to {
-    scale: 1;
-  }
-}
-
-@keyframes about-hero-away-start {
-  to {
-    translate: calc(-1 * var(--about-away)) 0;
-  }
-}
-
-@keyframes about-hero-away-end {
-  to {
-    translate: var(--about-away) 0;
-  }
-}
-
-@keyframes about-hero-ghost {
-  from {
-    translate: 0 6svh;
-  }
-  to {
-    translate: 0 -6svh;
-  }
-}
-
-@media screen and (prefers-reduced-motion: no-preference) and (min-height: 700px) {
-  @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    .about-hero {
-      --about-card-w: clamp(240px, 32vmin, 420px);
-      /* How far the words slide: past the edge on a phone, where a line is nearly the screen wide
-         (80vw left the subtitle's last letters on screen at 390px); 80vw from 900px. */
-      --about-away: 105vw;
-      color-scheme: inherit;
-      --bg: inherit;
-      --text: inherit;
-      --muted: inherit;
-      --grid: inherit;
-      --line: inherit;
-      --line-control: inherit;
-      --label-bg: inherit;
-      --label-text: inherit;
-      --btn-primary-bg: inherit;
-      --btn-primary-text: inherit;
-      --headline: inherit;
-      --heading: inherit;
-      --serif-accent: inherit;
-      --dimension: inherit;
-      --focus-ring: inherit;
-      height: 250svh;
-      padding-block: 0;
-      overflow: clip;
-      view-timeline: --about-hero;
-      /* `auto` takes the page's scroll-padding (the fixed bar's 84px clearance), which started the
-         timeline 84px before the top: at scroll 0 the card was 6% open (measured 2026-10-09). */
-      view-timeline-inset: 0;
-    }
-
-    .about-hero__stage {
-      position: sticky;
-      top: 0;
-      height: 100svh;
-      overflow: clip;
-    }
-
-    /*
-     * ⚠️ HIDDEN TO SAFARI ONCE IT LEAVES THE SCREEN'S FOOT (site check-up, 2026-10-22). This is a
-     * full-width sticky box, and iPhone Safari keeps the colour of the last one at the foot while it
-     * stays visible: in the Compact layout the strip under the bar stayed paper at the end of the
-     * page, under the dark footer (362 of 441 apart, iOS 27.0 simulator; lib/footEdge.ts). The stage
-     * paints nothing of its own and its children stay visible, so nothing on screen changes.
-     */
-    .about-hero__stage[data-edge="off"] {
-      visibility: hidden;
-    }
-
-    .about-hero__stage > * {
-      visibility: visible;
-    }
-
-    .about-hero__ghost {
-      display: grid;
-      place-items: center;
-      position: absolute;
-      inset: 0;
-      z-index: var(--z-hero-grid);
-      animation: about-hero-ghost var(--slow) linear both;
-      animation-timeline: --about-hero;
-      animation-range: contain 0% contain 100%;
-    }
-
-    .about-hero__ghost-art {
-      width: min(150vw, 200svh);
-      height: auto;
-      fill: color-mix(in srgb, var(--text) 4%, transparent);
-      font-family: var(--font-display);
-      font-weight: 800;
-    }
-
-    .about-hero .site-hero__photo {
-      animation: about-hero-open var(--slow) linear both;
-      animation-timeline: --about-hero;
-      animation-range: contain 0% contain 100%;
-    }
-
-    .about-hero .site-hero__photo::after {
-      opacity: 0;
-    }
-
-    .about-hero .site-hero__img {
-      animation: about-hero-settle var(--slow) linear both;
-      animation-timeline: --about-hero;
-      animation-range: contain 0% contain 100%;
-    }
-
-    /*
-     * SYMMETRIC ROWS, so the card's row is the middle of the screen, where the card is: equal
-     * `1fr` rows above and below. The crumbs top the first; the subtitle tops the last. (The
-     * byline is under the opening paragraph, below this section.)
-     */
-    .about-hero .site-container {
-      position: absolute;
-      inset: 0;
-      /* The same top and bottom, or the grid's middle row is not the screen's middle, where the
-         card is (it sat 30px low at 390x844 with 24px under). */
-      padding-block: var(--notch-clearance);
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: 1fr auto calc(var(--about-card-w) * 1.25) auto 1fr;
-      justify-items: center;
-      row-gap: 12px;
-      text-align: center;
-    }
-
-    .about-hero .crumbs {
-      grid-row: 1;
-      align-self: start;
-      justify-self: start;
-    }
-
-    /* On a phone the halves sit over and under the card: the heading takes rows 2-4 as its own. */
-    .about-hero__heading {
-      grid-row: 2 / 5;
-      display: grid;
-      grid-template-rows: subgrid;
-      justify-items: center;
-    }
-
-    .about-hero__part:first-child {
-      grid-row: 1;
-      align-self: end;
-    }
-
-    .about-hero__part:last-child {
-      grid-row: 3;
-      align-self: start;
-    }
-
-    /* Named column too: with the byline once beside it in row 5, auto-placement (which never
-       shares a cell) opened a new column that took the whole width (measured: 0px and 338px). */
-    .about-hero__foot {
-      grid-row: 5;
-      grid-column: 1;
-      align-self: start;
-      justify-items: center;
-    }
-
-    .about-hero .crumbs,
-    .about-hero__part:first-child {
-      /* `linear`, as everything that only tracks the scroll: on a scroll timeline an ease-out
-         front-loads the travel, and the words were 560px gone at a tenth of the way (measured). */
-      animation: about-hero-away-start var(--slow) linear both;
-      animation-timeline: --about-hero;
-      animation-range: contain 0% contain 60%;
-    }
-
-    .about-hero__part:last-child,
-    .about-hero__foot {
-      animation: about-hero-away-end var(--slow) linear both;
-      animation-timeline: --about-hero;
-      animation-range: contain 0% contain 60%;
-    }
-
-    /* From 900px the halves sit either side of the card, the subtitle under the right. */
-    @media (width >= 900px) {
-      .about-hero {
-        --about-away: 80vw;
-      }
-
-      .about-hero .site-container {
-        grid-template-columns: minmax(0, 1fr) var(--about-card-w) minmax(0, 1fr);
-        grid-template-rows: 1fr auto 1fr;
-        column-gap: 24px;
-        justify-items: stretch;
-        text-align: start;
-      }
-
-      .about-hero .crumbs {
-        grid-column: 1 / -1;
-      }
-
-      .about-hero__heading {
-        grid-row: 2;
-        grid-column: 1 / -1;
-        grid-template-columns: subgrid;
-        grid-template-rows: auto;
-        align-items: center;
-      }
-
-      .about-hero__part:first-child {
-        grid-row: 1;
-        grid-column: 1;
-        align-self: center;
-        justify-self: end;
-        text-align: end;
-      }
-
-      .about-hero__part:last-child {
-        grid-row: 1;
-        grid-column: 3;
-        align-self: center;
-        justify-self: start;
-      }
-
-      .about-hero__foot {
-        grid-row: 3;
-        grid-column: 3;
-        align-self: start;
-        justify-items: start;
-      }
-    }
-  }
-}
-
-/* The quick answer and the categories: one lead paragraph each, at the measure. */
-.about-lead {
-  margin: 0;
-  max-width: var(--site-measure);
-}
-
-/*
- * The opening words in one section (owner, 2026-10-26, site check H-12): the answer and its byline,
- * then the categories, beside each other on a wide screen and one under the other on a phone. The
- * mission quote held the right half until 2026-11-28 (owner: it went), and the categories moved
- * into its place so the row is not half blank.
- */
+/* The answer reads as the page's opening statement, not as one more paragraph. */
 .about-intro {
   display: grid;
   gap: 24px;
 }
 
-.about-intro__words {
-  display: grid;
-  gap: 16px;
-  align-content: start;
+.about-lead,
+.about-run {
+  margin: 0;
+  max-width: none;
+  font-size: var(--text-lead);
+  line-height: 1.35;
+  color: var(--heading);
+  text-wrap: pretty;
 }
 
 @media (width >= 900px) {
   .about-intro {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 64px;
-    align-items: start;
+    align-items: end;
   }
 }
 
-/* The timeline: a vertical list in time order at every width (the horizontal track is the
-   motion phase's; the markup is always this `<ol>`). */
-.about-timeline {
-  list-style: none;
-  margin: 24px 0 0;
-  padding: 0;
+/* Two sections that are one thought: no rule and no second gap between them. */
+.site-section + .about-section--joined {
+  border-block-start: 0;
+  padding-block-start: 0;
+}
+
+/* Today's works: five photos, each with its number under it. */
+.about-floor {
   display: grid;
-  gap: 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 12px;
+  margin-block-start: 24px;
 }
 
-.about-timeline__entry {
-  border-block-start: 1px solid var(--line);
-  padding-block-start: 16px;
-  display: grid;
-  gap: 8px;
-  /* `start`: the entries are stretched to the tallest one in the row, and a stretched grid shared
-     the spare height between its rows, so the titles sat at y 492, 501 and 509 (site check,
-     Hallmark H-05, 2026-10-26). */
-  align-content: start;
-  /* Its own width is what the title is sized against (`.about-timeline__title`). */
-  container-type: inline-size;
-}
-
-.about-timeline__year {
+.about-floor__item {
   margin: 0;
-  color: var(--muted);
 }
 
-.about-timeline__title {
-  margin: 0;
-  /*
-   * The lead size, or less when the entry is too narrow for its longest word, as the careers path's
-   * names do (and a title never breaks inside a word). Measured 29 Nov 2026 in Chromium, Firefox
-   * and WebKit: with text at twice the size on a 320px phone the Russian "производством." is 318px
-   * at 40px in a 280px entry, and the grid track grew to it, so /ru/about scrolled 18px sideways
-   * (65px on the live site the day before). It is 7.95em wide: at 12cqi it needs 267px of 280. At the
-   * usual size the lead size is the smaller from 320px up, so nothing changes there.
-   */
-  font-size: min(var(--text-lead), 12cqi);
+.about-floor__item:first-child {
+  grid-column: 1 / -1;
+}
+
+.about-floor .about-photo {
+  aspect-ratio: 1;
+  border-radius: var(--radius-card);
+}
+
+.about-floor :where(.about-floor__item:first-child) .about-photo {
+  aspect-ratio: 3 / 2;
+}
+
+.about-floor__fact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding-block-start: 12px;
+}
+
+/* A number is one piece: `.display` lets a word break anywhere, and "100,000" must not. */
+.about-floor__fact .display {
+  line-height: 1;
   overflow-wrap: normal;
-  color: var(--heading);
-}
-
-.about-timeline__entry p:last-child {
-  margin: 0;
-  max-width: var(--site-measure);
 }
 
 @media (width >= 900px) {
-  .about-timeline {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px 24px;
+  .about-floor {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+
+  .about-floor__item {
+    grid-column: span 4;
+  }
+
+  .about-floor__item:first-child {
+    grid-column: span 8;
+  }
+
+  .about-floor .about-photo,
+  .about-floor :where(.about-floor__item:first-child) .about-photo {
+    aspect-ratio: auto;
+    height: clamp(220px, 20vw, 330px);
+  }
+
+  .about-floor :where(.about-floor__item:nth-child(-n + 2)) .about-photo {
+    height: clamp(320px, 32vw, 500px);
   }
 }
 
-/* The drawn line under the sideways timeline belongs to the motion layout only. */
-.about-timeline__progress {
-  display: none;
-}
-
-/*
- * ------------------------------------------------ the timeline runs sideways
- *
- * From 900px wide and 700px tall, with motion allowed and scroll timelines with ranges: the section
- * grows to 300svh, its stage sticks, the `<ol>` lies down as one row and moves left by exactly its
- * overflow, a line draws under it, and each year runs at 0.85 of the track's speed. Phones, reduced
- * motion, Firefox and print keep the vertical list above. The `<ol>` stays in time order.
- *
- * ⚠️ THE TRAVEL IS `100cqw - 100%`, NO NUMBER TYPED. The stage is a size container, so `100cqw` is
- * its width, and a `translate` percentage is the list's own width: their difference is how far the
- * last entry has to come to end at the stage's right edge, at any screen width.
- * ⚠️ AND THE YEARS' 0.85: each year slides forward 15% of that travel against its entry, so the
- * same `calc` is written out from the entry width and gap (`--tl-entry`, `--tl-gap`) and the
- * number of entries, which `AboutPage.tsx` passes as `--tl-count` from the words module.
- * ⚠️ `view-timeline-inset: 0`, as the hero: `auto` takes the page's scroll-padding and starts
- * the run 84px early.
- */
-@keyframes about-timeline-travel {
-  to {
-    translate: calc(100cqw - 100%) 0;
-  }
-}
-
-/* `--tl-count` comes from the page's inline style; the `1` only keeps the declaration valid. */
-@keyframes about-timeline-year {
-  to {
-    translate: calc(
-        0.15 *
-        (var(--tl-count, 1) * var(--tl-entry) + (var(--tl-count, 1) - 1) * var(--tl-gap) - 100cqw)
-      )
-      0;
-  }
-}
-
-@keyframes about-timeline-draw {
-  from {
-    scale: 0 1;
-  }
-  to {
-    scale: 1 1;
-  }
-}
-
-@media screen and (prefers-reduced-motion: no-preference) and (width >= 900px) and (
-    min-height: 700px
-  ) {
-  @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    .about-timeline-section {
-      --tl-entry: clamp(280px, 30vw, 420px);
-      --tl-gap: 32px;
-      height: 300svh;
-      padding-block: 0;
-      view-timeline: --about-timeline;
-      view-timeline-inset: 0;
-    }
-
-    .about-timeline__stage {
-      position: sticky;
-      top: 0;
-      height: 100svh;
-      padding-block: var(--notch-clearance) 24px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      /* `flex-start`: a column flex stretches its children, and the label chip ran the full width. */
-      align-items: flex-start;
-      container-type: inline-size;
-      overflow-x: clip;
-    }
-
-    .about-timeline__stage > .label,
-    .about-timeline__stage > h2 {
-      margin-block: 0 12px;
-    }
-
-    .about-timeline__progress {
-      display: block;
-      align-self: stretch;
-      height: 2px;
-      margin-block: 12px 0;
-      background: var(--heading);
-      transform-origin: left center;
-      animation: about-timeline-draw var(--slow) linear both;
-      animation-timeline: --about-timeline;
-      animation-range: contain 0% contain 100%;
-    }
-
-    .about-timeline {
-      display: flex;
-      gap: var(--tl-gap);
-      /* The exact width, not `max-content`: WebKit sums the entries' TEXT for a flex row's
-         max-content (3,373px at 1440 where Chromium summed the bases, 2,680), so `100%` was too
-         wide and the track stopped 692px short of its edge (measured 2026-10-09). */
-      width: calc(var(--tl-count, 1) * var(--tl-entry) + (var(--tl-count, 1) - 1) * var(--tl-gap));
-      animation: about-timeline-travel var(--slow) linear both;
-      animation-timeline: --about-timeline;
-      animation-range: contain 0% contain 100%;
-    }
-
-    .about-timeline__entry {
-      flex: 0 0 var(--tl-entry);
-      max-width: none;
-    }
-
-    .about-timeline__year {
-      animation: about-timeline-year var(--slow) linear both;
-      animation-timeline: --about-timeline;
-      animation-range: contain 0% contain 100%;
-    }
-  }
-}
-
-@media print {
-  .about-timeline,
-  .about-timeline__year,
-  .about-timeline__progress {
-    animation: none;
-  }
-}
-
-/*
- * The family line (owner, 2026-11-28): four generations in time order. One rule runs under all four
- * on a wide screen (the steps touch, with their gap inside them as padding), so they read as a line
- * from 1889 to today; on a phone each step is a row under its own rule, like the timeline above.
- * No card edge, fill or rounded box: the department cards it replaced were all three.
- */
+/* The family, a person at a time. */
 .about-family {
   list-style: none;
   margin: 24px 0 0;
   padding: 0;
   display: grid;
-  gap: 20px;
+  gap: 64px 24px;
 }
 
 .about-family__step {
   /* An `<li>`: the site caps every `p, li` at the reading measure, which here would only narrow a
      column (the factory stages hit the same cap, 2026-10-09). */
   max-width: none;
-  border-block-start: 1px solid var(--line);
-  padding-block-start: 16px;
   display: grid;
   gap: 8px;
   align-content: start;
-}
-
-.about-family__when,
-.about-family__line,
-.about-family__bio,
-.about-family__scope {
-  margin: 0;
 }
 
 .about-family__step[id] {
   scroll-margin-top: 96px;
 }
 
-.about-family__bio,
-.about-family__scope {
-  font-size: var(--text-sm);
-  color: var(--muted);
+.about-family__photo,
+.about-balls__old {
+  position: relative;
 }
 
-.about-family__when {
+.about-family .about-photo {
+  aspect-ratio: 1;
+  object-position: 50% 18%;
+  border-radius: var(--radius-card);
+}
+
+/* The building's door and the showroom's logo wall sit elsewhere in their pictures than a face does. */
+.about-family :where([data-photo="exterior"]) .about-photo {
+  object-position: 50% 50%;
+}
+
+.about-family :where([data-photo="showroom"]) .about-photo {
+  object-position: 94% 50%;
+}
+
+/* A small line on a picture that could be read as older than it is: on paper, never bare on the photo. */
+.about-note {
+  position: absolute;
+  inset-inline-start: 10px;
+  inset-block-end: 10px;
+  max-width: calc(100% - 20px);
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-chip);
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+
+.about-family__generation,
+.about-family__scope {
+  margin: 0;
   color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.about-family__generation {
+  padding-block-start: 6px;
 }
 
 .about-family__name {
   margin: 0;
   font-size: var(--text-lead);
+  line-height: 1.15;
   color: var(--heading);
   /* With the reader's text at twice the size, a name may meet a narrow column: break rather than
      run past it (the department cards ran 22px over on a 320px phone, 2026-10-22). */
   overflow-wrap: anywhere;
 }
 
-@media (width >= 900px) {
+.about-years {
+  margin: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.about-years dt {
+  font-family: var(--font-display);
+  font-weight: 860;
+  font-stretch: 122%;
+  color: var(--heading);
+}
+
+.about-years dd {
+  margin: 2px 0 0;
+  max-width: var(--site-measure);
+}
+
+@media (width >= 720px) {
   .about-family {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .about-family__step {
-    padding-inline-end: 24px;
+  .about-family .about-photo {
+    aspect-ratio: 4 / 5;
   }
 }
 
-/* The certificate lines, the same `[data-facts]` the policies hub marks. */
-.about-cert {
+@media (width >= 1000px) {
+  .about-family {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.about-run {
+  margin-block-start: 24px;
+  padding-block-start: 24px;
+  border-block-start: 1px solid var(--line);
+}
+
+.about-balls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-block-start: 24px;
+}
+
+.about-balls .about-photo {
+  aspect-ratio: 1;
+  border-radius: var(--radius-card);
+}
+
+.about-balls__words {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+@media (width >= 900px) {
+  .about-balls {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 6fr) minmax(0, 3fr);
+    gap: 16px;
+  }
+
+  .about-balls .about-photo {
+    aspect-ratio: auto;
+    height: clamp(250px, 24vw, 360px);
+  }
+
+  .about-balls__words {
+    grid-column: auto;
+  }
+}
+
+/* What we make: six garments, each the way into its own page. */
+.about-makes {
   list-style: none;
-  margin: 20px 0 0;
+  margin: 24px 0 0;
   padding: 0;
   display: grid;
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.about-makes li {
+  max-width: none;
+}
+
+.about-makes__link {
+  display: grid;
+  gap: 12px;
+  height: 100%;
+  padding: 16px 12px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--heading);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color var(--ui) var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-makes__link:hover {
+    background: var(--wash);
+  }
+}
+
+.about-makes__link img {
+  display: block;
+  width: 100%;
+  height: clamp(170px, 17vw, 250px);
+  object-fit: contain;
+}
+
+.about-makes__more {
+  margin: 18px 0 0;
   max-width: var(--site-measure);
+}
+
+@media (width >= 720px) {
+  .about-makes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 1100px) {
+  .about-makes {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* Audits and certificates, on ink in both themes (the marks are drawn for it), the lab beside them. */
+.about-check {
+  --check-text: light-dark(var(--paper), var(--text));
+  --check-line: light-dark(rgba(241, 239, 234, 0.22), rgba(236, 235, 228, 0.22));
+  display: grid;
+  background: light-dark(var(--ink), var(--raised));
+  color: var(--check-text);
+}
+
+.about-check .display {
+  color: var(--check-text);
+}
+
+.about-check__words {
+  padding: 64px var(--site-gutter) 24px;
+}
+
+.about-check > .about-photo {
+  aspect-ratio: 3 / 2;
+}
+
+.about-cert {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+}
+
+.about-cert li {
+  max-width: none;
+  display: grid;
+  gap: 14px 24px;
+  align-items: center;
+  padding-block: 18px;
+  border-block-start: 1px solid var(--check-line);
+}
+
+.about-cert p {
+  margin: 0;
+}
+
+.about-cert__marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.about-cert__name {
+  font-family: var(--font-display);
+  font-size: var(--text-lead);
+  font-weight: 860;
+  font-stretch: 122%;
 }
 
 .about-cert__promise {
-  margin: 14px 0 0;
-  max-width: var(--site-measure);
+  margin: 0;
+  padding-block-start: 18px;
+  border-block-start: 1px solid var(--check-line);
+}
+
+@media (width >= 560px) {
+  .about-cert li {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+}
+
+@media (width >= 900px) {
+  .about-check {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .about-check__words {
+    padding-block: 64px;
+    padding-inline: max(
+        var(--site-gutter),
+        calc((100vw - var(--site-max)) / 2 + var(--site-gutter))
+      )
+      var(--site-gutter);
+  }
+
+  /* The words set the height; the photo fills it without adding any. */
+  .about-check > .about-photo {
+    aspect-ratio: auto;
+    height: 0;
+    min-height: 100%;
+  }
+}
+
+/*
+ * What a first order takes, as one measured line. Down a phone, across a computer. Solid is our time,
+ * dotted is the buyer's, and the lighter half of the order is the two weeks it can vary by.
+ */
+.about-order {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+  display: grid;
+}
+
+.about-order__step {
+  position: relative;
+  max-width: none;
+  padding: 0 0 22px 24px;
+  --about-rule: var(--dimension);
+  --about-run-to: bottom;
+}
+
+.about-order__step:nth-child(2) {
+  --about-rule: repeating-linear-gradient(
+    to var(--about-run-to),
+    var(--muted) 0 3px,
+    transparent 3px 9px
+  );
+}
+
+.about-order__step:nth-child(3) {
+  --about-rule: linear-gradient(
+    to var(--about-run-to),
+    var(--dimension) 50%,
+    color-mix(in srgb, var(--dimension) 38%, transparent) 50%
+  );
+}
+
+.about-order__step:last-child {
+  --about-rule: none;
+  padding-block-end: 0;
+}
+
+/* The line, then the tick where each stretch begins. */
+.about-order__step::before,
+.about-order__step::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 10px;
+}
+
+.about-order__step::before {
+  width: 3px;
+  inset-block-end: -10px;
+  background: var(--about-rule);
+}
+
+.about-order__step::after {
+  width: 12px;
+  height: 3px;
+  background: var(--dimension);
+}
+
+.about-order__title {
+  margin: 0;
+  font-size: var(--text-lead);
+  line-height: 1.15;
+  color: var(--heading);
+}
+
+.about-order__step p {
+  margin: 6px 0 0;
+}
+
+@media (width >= 900px) {
+  .about-order {
+    grid-template-columns: 13fr 11fr 22fr 12fr;
+  }
+
+  .about-order__step {
+    --about-run-to: right;
+    padding: 24px 18px 0 0;
+  }
+
+  .about-order__step::before,
+  .about-order__step::after {
+    inset-block-start: 0;
+  }
+
+  .about-order__step::before {
+    inset-block-end: auto;
+    inset-inline-end: 0;
+    width: auto;
+    height: 3px;
+  }
+
+  .about-order__step::after {
+    width: 3px;
+    height: 12px;
+  }
+
+  .about-order__step p {
+    max-width: 30ch;
+  }
+}
+
+/* Browsers drop the ink ground on paper, so the page's own colours, and no marks drawn for a dark one. */
+@media print {
+  .about-check {
+    --check-text: var(--text);
+    --check-line: var(--line);
+    background: none;
+  }
+
+  .about-cert__marks {
+    display: none;
+  }
 }
 
 /* The factory page. The hero is the split hero's own classes; these are its stages, gallery
@@ -1359,43 +1355,4 @@
 .photo-figure__film {
   position: absolute;
   inset: 0;
-}
-
-/* Phones have no room for it. ⚠️ BEFORE the rule for computers: #731 left this at the end of the file,
-   where it hid the years there too, from 14 to 23 Dec 2026. */
-.photo-stage__year {
-  display: none;
-}
-
-@media screen and (min-width: 900px) {
-  /* A portrait's year: huge, quiet, and the card's own (the timeline above says it small). */
-  .photo-stage__year {
-    display: block;
-    position: absolute;
-    inset-inline-start: 3vw;
-    inset-block-start: 6svh;
-    font-family: var(--font-display);
-    font-size: clamp(4.5rem, 13vw, 13.125rem);
-    font-weight: 800;
-    letter-spacing: var(--tracking-display-large);
-    line-height: 0.8;
-    color: color-mix(in srgb, var(--text) 10%, transparent);
-    pointer-events: none;
-  }
-
-  .photo-stage__year p {
-    margin: 0;
-  }
-
-  /* Over a bright part of the picture (M. Iqbal Sandal's wall), ink instead of paper: the light
-     year was half readable there (owner, 2026-11-05: "darken it"). `--ink` is the page's own. */
-  .photo-stage__year--dark {
-    color: color-mix(in srgb, var(--ink) 40%, transparent);
-  }
-}
-
-@media (min-width: 900px) {
-  .photo-stage--tall .photo-stage__img {
-    object-position: 72% 50%;
-  }
 }
