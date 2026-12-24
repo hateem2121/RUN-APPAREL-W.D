@@ -46,7 +46,7 @@ import { ExternalContactLink } from './ExternalContactLink'
 import { FieldError } from './FieldError'
 import { FilePicker } from './FilePicker'
 import { GarmentQuotePicker } from './GarmentQuotePicker'
-import { kitWhatsAppUrl } from '../../lib/kitWhatsApp'
+import { kitMailtoUrl, kitWhatsAppUrl } from '../../lib/kitWhatsApp'
 import { InquiryAttributionFields } from './InquiryAttributionFields'
 import { InquiryFormEnhancer } from './InquiryFormEnhancer'
 import { InquiryProblem, InquiryReceived } from './InquiryOutcome'
@@ -182,6 +182,8 @@ export async function ContactPageView({
         },
       })
     : kitWhatsAppUrl(settings.whatsappNumber, locale, initialKit?.items ?? [])
+  // The email links open with the same garments (24 Dec 2026); with none, on the plain address.
+  const mailto = kitMailtoUrl(settings.email, locale, initialKit?.items ?? [])
   const pickerCatalog = cards
     .filter((card) => card.colours.length > 0)
     .map((card) => ({
@@ -298,11 +300,7 @@ export async function ContactPageView({
            * because a screen has one primary action and "Send inquiry" is this page's (CT-08).
            */}
           <div className="site-actions">
-            <a
-              className="btn btn--ghost"
-              href={`mailto:${settings.email}`}
-              data-contact-place="hero"
-            >
+            <a className="btn btn--ghost" href={mailto} data-contact-place="hero">
               {t(locale, 'Email us')}
             </a>
             <ExternalContactLink
@@ -370,11 +368,7 @@ export async function ContactPageView({
                 {t(locale, 'WhatsApp us')}
                 <span aria-hidden="true"> ↗</span>
               </ExternalContactLink>
-              <a
-                className="btn btn--ghost"
-                href={`mailto:${settings.email}`}
-                data-contact-place="form"
-              >
+              <a className="btn btn--ghost" href={mailto} data-contact-place="form">
                 {t(locale, 'Email us')}
               </a>
             </div>
@@ -612,6 +606,7 @@ export async function ContactPageView({
                 initialItems={initialKit?.items ?? []}
                 locale={locale}
                 whatsappNumber={settings.whatsappNumber}
+                email={settings.email}
               />
 
               {/*
@@ -834,11 +829,7 @@ export async function ContactPageView({
                 <button className="btn btn--primary" type="submit">
                   {t(locale, 'Send inquiry')}
                 </button>
-                <a
-                  className="btn btn--ghost"
-                  href={`mailto:${settings.email}`}
-                  data-contact-place="form"
-                >
+                <a className="btn btn--ghost" href={mailto} data-contact-place="form">
                   {t(locale, 'Or email us instead')}
                 </a>
                 <ExternalContactLink
@@ -906,7 +897,7 @@ export async function ContactPageView({
           <div className="inquiry-layout__details contact-grid" data-contact-place="details">
             <div className="contact-block">
               <p className="field-label">{t(locale, '[ Partnerships ]')}</p>
-              <a className="contact-block__value" href={`mailto:${settings.email}`}>
+              <a className="contact-block__value" href={mailto}>
                 {settings.email}
               </a>
               <p className="contact-block__note">
