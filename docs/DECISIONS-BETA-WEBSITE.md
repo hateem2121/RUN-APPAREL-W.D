@@ -2274,13 +2274,13 @@ removed on 28 November. The numbers came back as captions of photos, not as a ba
 | Screens more than half empty, of the five sizes together | 25 of 87 | 0 of 80 |
 | Emptiest screen | 68% | 33% (Russian 40%) |
 | Pictures | 3 | 19 |
-| Length at 1440x900 / 390x844 | 9.4 / 8.6 screens | 6.5 / 11.1 screens |
+| Length at 1440x900 / 390x844 | 9.4 / 8.6 screens | 6.5 / 11.2 screens |
 | Largest paint on this Mac, phone (Lighthouse, each good run) | 2,265 and 3,008 ms | 2,181, 2,183 and 2,199 ms |
 | Largest paint on this Mac, computer (Lighthouse, median of 3) | 667 ms | 526 ms |
 
 **What it cost.** The page is heavier: a sharp phone scrolling to the end takes 820 KB of pictures where
 it took 266, and Lighthouse's phone 696 KB in all against 517. Every photo therefore has an AVIF twin
-(1,132 KB without them), sized for its place. The phone page is 2.5 screens longer.
+(1,132 KB without them), sized for its place. The phone page is 2.6 screens longer.
 
 **Guard:** `apps/cms/e2e/aboutScroll.spec.ts` in Chromium, WebKit and Firefox (all seven of its scrolls
 failed on the live page of that day), `apps/cms/e2e/aboutFactory.spec.ts`,
