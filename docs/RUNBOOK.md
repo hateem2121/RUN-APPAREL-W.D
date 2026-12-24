@@ -2386,6 +2386,47 @@ add `--production` to each command for the live garment (next section). Then unt
 row (the smoke check prints a reminder once a model is there), and re-make the posters from the
 3D as for any garment.
 
+## Giving a live garment a new design
+
+**When you need this:** the owner replaces a garment that is already live with another design under the same
+name and code. First used 2026-12-24 for the Training Trouser (D63 in `docs/DECISIONS-BETA-WEBSITE.md`).
+`scripts/swap-live-model.mjs` refuses such a file, because its colours are not the live ones.
+
+1. On a branch: the new export in `raw/CANONICAL.json`; names and addresses in `scripts/colourway-names.json`;
+   facts and description in `scripts/catalogue-products.json`; steps in
+   `docs/CUSTOMISATION-COPY-2026-09-04.md`; the Russian in `apps/cms/src/lib/productDescriptions.ru.ts` and
+   `apps/cms/src/lib/productCustomisation.ru.ts`; the new row in `scripts/live-products.mjs`; the link cards.
+   Each old colour address goes in `MOVED_COLOURS` (`packages/shared/src/slugs.ts`), with the owner's word.
+2. Show the owner the page and get his yes. Open the pull request **as a draft** and get it green. 🟡 It stays
+   a draft until step 3 is done: a ready one merges by itself here, and its release then stops at the live
+   checks, because the CMS still has the old colours. Let every other release finish, and have nothing else
+   about to merge: between steps 3 and 4 any other release stops at the same checks.
+3. Back up D1, and see in the CMS that the garment's Versions holds one from before today. Then, each first
+   without `--apply`:
+   `scripts/process-local.mjs <slug> --folder "<folder>" --production --apply` (for a live garment it makes the
+   Media file and nothing else), and `scripts/replace-live-design.mjs` (its header has the full command: the
+   pictures go up where no page uses them, then 3D, colours, facts and all text change in one save).
+   🟡 If that save reports a failure, or stops without saying it saved, **always restore** the newest
+   published version with the old 3D file and the old colours: undo step 2 alone, while the pull request is still
+   a draft. Then run it again with a new `--save-before` name. The database has no transaction, so the garment
+   may be half changed in a way that is easy to miss, and the live page still shows a kept copy of the old one.
+4. Mark the pull request ready and merge it at once. Until its release ends, an old colour link opens the first
+   colour with the "no longer active" notice, and the Russian page shows the English text.
+
+**To undo, in this order.** 🟡 Reverting first fails: that release would look for the old colours in a CMS that
+still has the new ones, and stop.
+
+1. Open a pull request that reverts the change, **as a draft**, and get it green.
+2. In the CMS open the garment → Versions → restore the **newest published** version that holds the old 3D file
+   and the old colours; older ones may be drafts, which take the page offline, or lack later text. The old 3D file
+   and pictures were kept. For the Training Trouser: version 681 of 23 Dec 2026, 3D file Media #896
+   (`r-tt-2026-12-10-optimized.glb`), colours `heather-grey`, `charcoal`, `royal-blue`, `crimson`, `lilac`.
+3. Mark the revert ready and merge it at once. Until its release ends, the five old addresses still forward to
+   colours that are gone, which open the first colour with the notice. A browser may keep a forward for one day.
+
+A garment that only got pictures needs step 2 alone: for The Aggressor Uniform, the same day, version 537 of
+26 Oct 2026, whose colours `powder-blue` and `pebble` have no studio picture.
+
 ## Re-processing a garment (the Retry tick-box)
 
 **When you need this:** the pipeline was fixed and you want the fix applied to a

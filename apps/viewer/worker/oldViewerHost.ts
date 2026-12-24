@@ -1,4 +1,4 @@
-import { GARMENT_PATH_PREFIX, garmentPathPrefix, parseViewerPath } from '@run-apparel/shared'
+import { canonicalViewerPath, GARMENT_PATH_PREFIX, garmentPathPrefix } from '@run-apparel/shared'
 import { SITE_ORIGIN } from '../src/lib/siteLinks'
 import { isWellKnownPath } from './notFound'
 import { workerResponseHeaders } from './securityHeaders'
@@ -25,7 +25,8 @@ const REDIRECT_CACHE = 'public, max-age=86400'
 /**
  * Where a request to the old viewer host goes, or null when it is not one.
  *
- * - A garment, in either address shape → the same garment and colour under /products.
+ * - A garment, in either address shape → the same garment and colour under /products (a colour
+ *   that moved goes straight to its new address: `canonicalViewerPath`).
  * - `/` (the old host's bare address) → the /products listing, the nearest page.
  * - Anything else → the same path on the website, which serves the viewer's own files
  *   (apps/cms/viewerForward.mjs) and gives everything else its honest 404.
@@ -44,12 +45,10 @@ export function oldViewerHostRedirect(request: Request): Response | null {
   const url = new URL(request.url)
   if (url.hostname !== OLD_VIEWER_HOST) return null
 
-  const route = isWellKnownPath(url.pathname) ? null : parseViewerPath(url.pathname)
+  const garment = isWellKnownPath(url.pathname) ? null : canonicalViewerPath(url.pathname)
   let path = url.pathname
-  if (route) {
-    const prefix = garmentPathPrefix(url.pathname) || GARMENT_PATH_PREFIX
-    const colour = route.colourSlug ? `/${route.colourSlug}` : ''
-    path = `${prefix}/${route.productSlug}${colour}`
+  if (garment) {
+    path = garmentPathPrefix(url.pathname) ? garment : `${GARMENT_PATH_PREFIX}${garment}`
   } else if (url.pathname === '/') {
     path = GARMENT_PATH_PREFIX
   }

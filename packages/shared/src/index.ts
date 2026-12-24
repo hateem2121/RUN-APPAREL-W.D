@@ -22,6 +22,7 @@ export {
   viewerApiPath,
   buildViewerPath,
   canonicalViewerPath,
+  currentColourSlug,
 } from './slugs.ts'
 export {
   CATEGORY_PAGE_PATHS,

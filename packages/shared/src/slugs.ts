@@ -143,15 +143,35 @@ export function buildViewerPath(
 }
 
 /**
+ * Colour addresses that moved. On 24 Dec 2026 the owner replaced the Training Trouser with a new
+ * design in five other colours and chose where each old link opens; lilac has no natural match.
+ *
+ * ⚠️ ONLY ON THE OWNER'S WORD: a colour address is printed on tags. A `Map`, so that a path like
+ * `/products/constructor/name` cannot find a built-in property of a plain object.
+ */
+const MOVED_COLOURS: ReadonlyMap<string, string> = new Map([
+  ['r-tt/heather-grey', 'ash'],
+  ['r-tt/charcoal', 'black'],
+  ['r-tt/royal-blue', 'navy'],
+  ['r-tt/crimson', 'burgundy'],
+  ['r-tt/lilac', 'forest-green'],
+])
+
+/** A colour's address today: the new one if it moved, else the same. */
+export function currentColourSlug(productSlug: string, colourSlug: string): string {
+  return MOVED_COLOURS.get(`${productSlug}/${colourSlug}`) ?? colourSlug
+}
+
+/**
  * The canonical lowercase, trailing-slash-free path for a parseable viewer route, preserving its
  * garment folder prefix (`/products`, `/ru/products`, or `''`) and whether a colourway was named.
+ * A colour that moved (`MOVED_COLOURS`) is answered with its new address, so an old link takes one hop.
  * Returns null when the path is not a parseable viewer route.
  */
 export function canonicalViewerPath(pathname: string): string | null {
   const route = parseViewerPath(pathname)
   if (!route) return null
   const prefix = garmentPathPrefix(pathname)
-  return route.colourSlug === null
-    ? `${prefix}/${route.productSlug}`
-    : `${prefix}/${route.productSlug}/${route.colourSlug}`
+  if (route.colourSlug === null) return `${prefix}/${route.productSlug}`
+  return `${prefix}/${route.productSlug}/${currentColourSlug(route.productSlug, route.colourSlug)}`
 }

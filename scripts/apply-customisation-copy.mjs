@@ -53,6 +53,7 @@ import {
   explainPayloadError as explain,
   resolveCmsKey,
 } from './cms-client.mjs'
+import { lexicalParagraph } from './live-garment-writes-lib.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const DOC = path.join(HERE, '..', 'docs', 'CUSTOMISATION-COPY-2026-09-04.md')
@@ -164,54 +165,6 @@ function parseFits(markdown) {
     if (m) fits[m[1]] = m[2]
   }
   return fits
-}
-
-/**
- * One paragraph as a Lexical editor state — the shape `customisationIntro` stores.
- *
- * ⚠️ NOT ESCAPED, AND THAT IS THE FIX RATHER THAN AN OMISSION. The first version of
- * this script escaped the text and wrote pre-built HTML, reasoning that the field is
- * rendered with dangerouslySetInnerHTML. Both halves were wrong. `convertLexicalToHTML`
- * escapes every text node itself — MEASURED 2026-09-04 against the installed package:
- *
- *     "Teamwear & Uniforms"             -> <p>Teamwear &amp; Uniforms</p>
- *     "a <script>alert(1)</script> tag" -> <p>a &lt;script&gt;alert(1)&lt;/script&gt; tag</p>
- *
- * so escaping here would double-escape and put a literal "&amp;" on eleven live pages.
- * The escaping belongs at the layer that builds the markup, and that layer already has
- * it.
- */
-function lexicalParagraph(text) {
-  return {
-    root: {
-      type: 'root',
-      format: '',
-      indent: 0,
-      version: 1,
-      direction: 'ltr',
-      children: [
-        {
-          type: 'paragraph',
-          format: '',
-          indent: 0,
-          version: 1,
-          direction: 'ltr',
-          textFormat: 0,
-          children: [
-            {
-              type: 'text',
-              detail: 0,
-              format: 0,
-              mode: 'normal',
-              style: '',
-              text,
-              version: 1,
-            },
-          ],
-        },
-      ],
-    },
-  }
 }
 
 const markdown = readFileSync(DOC, 'utf8')
