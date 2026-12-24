@@ -3871,7 +3871,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               ['Band knife', 'Cuts more accurately than a straight knife'],
               ['Round knife', 'Stacks lower than a quarter of its blade’s diameter'],
               ['Die press', 'A piece that is cut the same way many times'],
-              ['Automatic cutter', 'Many plies of fabric at once, along the marker'],
+              // A soft hyphen: at 320px the column broke the word as "Automati / c", with no hyphen.
+              ['Auto\u00admatic cutter', 'Many plies of fabric at once, along the marker'],
             ],
           },
         ],

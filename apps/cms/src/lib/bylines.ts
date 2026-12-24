@@ -389,7 +389,7 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     AUTHORS.production,
     LIBRARY,
     TABLES_AND_JOURNAL_LINKS,
-    '7bbd92d9d75a',
+    '3fc52599e357',
     RU_TABLES_AND_JOURNAL_LINKS,
     'd88eacc0680a',
   ),
