@@ -796,6 +796,20 @@ model and poster on both media hosts and fails if a model does not answer exactl
 if a poster answers any `X-Robots-Tag` at all (`none` included). `scripts/media-noindex-check.mjs`
 is the same test, run by hand.
 
+### Response-header Transform Rule — a missing garment page file is never kept
+
+One rule, `wear-run.com` zone only (24 Dec 2026, risk group 3).
+
+| Field | Value |
+|---|---|
+| Name | `garment pages: never keep the page's HTML sent in place of a missing script or style file` |
+| If | host `wear-run.com`, path starts with `/assets/`, and the answer's `content-type` contains `text/html` |
+| Set static | `Cache-Control` = `no-store` |
+| Body | `infra/cloudflare/viewer-missing-files.wear-run.com.json` |
+
+A real script or style file is never `text/html`, so it keeps its year. Why, checking and undoing:
+`docs/RUNBOOK.md` → "A garment page opened while a deploy is spreading".
+
 ### After changing an object in R2, PURGE
 
 Deleting or overwriting an R2 object does **not** change what the edge serves. Measured

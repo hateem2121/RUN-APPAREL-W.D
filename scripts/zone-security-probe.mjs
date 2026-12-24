@@ -59,6 +59,11 @@
  * no `X-Robots-Tag` at all: `none` means "noindex, nofollow", and a rule widened past `.glb`
  * would take our pictures out of image search. `scripts/media-noindex-check.mjs` is the same
  * test run by hand; this is the daily one. Decision: `docs/DECISION-MEDIA-GLB-NOINDEX.md`.
+ *
+ * SINCE 2026-12-24 IT ALSO ASKS wear-run.com FOR A GARMENT PAGE FILE THAT DOES NOT EXIST. The viewer
+ * answers one with the page's HTML and `max-age=31536000, immutable`, so a browser that asked during
+ * a release kept the HTML as the script: Chrome stayed broken after a reload and in a new tab. A
+ * Transform Rule (`infra/cloudflare/viewer-missing-files.wear-run.com.json`) makes it `no-store`.
  */
 
 import tls from 'node:tls'
@@ -149,16 +154,19 @@ export function samplesOnHost(samples, host) {
   return { poster: move(samples.poster), model: move(samples.model) }
 }
 
+/** A file no release has. Its answer is what a browser gets for a script a release has not brought yet. */
+export const MISSING_FILE = '/assets/zone-probe-no-such-file.js'
+
 /** What a model must answer. Exactly this: `noindex, noindex` means two rules set it. */
 export const MODEL_ROBOTS = 'noindex'
 
 /**
- * @typedef {{ host: string, hsts: boolean, subdomains?: boolean, media?: boolean, samples?: boolean }} ZoneTarget
+ * @typedef {{ host: string, hsts: boolean, subdomains?: boolean, media?: boolean, samples?: boolean, missingFile?: boolean }} ZoneTarget
  *
  * `media` asks for the Rank 8 headers (no-store on a miss, timing-allow-origin) AND reads a
  * poster and a model. `samples` reads the poster and the model only (CORP and X-Robots-Tag):
  * media.wear-run.help has its own copy of those rules, while its Rank 8 copies were never part
- * of this probe.
+ * of this probe. `missingFile` asks for `MISSING_FILE`, which only the garment pages' host has.
  */
 
 /**
@@ -198,7 +206,7 @@ export const TARGETS = [
    * project's hosts (go., mta-sts.), which the owner has not asked to bind. A year's
    * max-age is still required. Raising it is an owner decision, then flip these two.
    */
-  { host: 'wear-run.com', hsts: true, subdomains: false },
+  { host: 'wear-run.com', hsts: true, subdomains: false, missingFile: true },
 ]
 
 /**
@@ -270,6 +278,10 @@ export function parseHsts(header) {
  *   expectSubdomains?: boolean,
  *   expectMedia?: boolean,
  *   expectSamples?: boolean,
+ *   expectMissingFile?: boolean,
+ *   missingStatus?: number,
+ *   missingCache?: string | null,
+ *   missingError?: string,
  * }[]} observations
  * @returns {{ ok: boolean, measured: number, failures: string[], inconclusive: string[], lines: string[] }}
  */
@@ -292,6 +304,24 @@ export function evaluate(observations) {
 
   for (const o of observations) {
     const label = o.host.padEnd(24)
+
+    // Judged on its own, like the media files below: another header's trouble must not hide it.
+    if (o.expectMissingFile) {
+      if (o.missingStatus === undefined || INCONCLUSIVE_STATUSES.has(o.missingStatus)) {
+        const why = o.missingError ?? `HTTP ${o.missingStatus ?? 'not measured'}`
+        inconclusive.push(`${o.host}: could not read a missing file's answer (${why}). NOT a pass.`)
+        lines.push(`  ${label} missing file unread — inconclusive`)
+      } else if (!(o.missingCache ?? '').toLowerCase().includes('no-store')) {
+        failures.push(
+          `${o.host}: a missing garment page file answers "cache-control: ${o.missingCache ?? '(none)'}" — ` +
+            'a browser that asks during a release keeps that answer as the script. Restore the rule in ' +
+            'infra/cloudflare/viewer-missing-files.wear-run.com.json (docs/RUNBOOK.md, "A garment page opened while a deploy is spreading").',
+        )
+        lines.push(`  ${label} missing file cache-control ${o.missingCache ?? '(none)'}  FAIL`)
+      } else {
+        lines.push(`  ${label} missing file no-store ok`)
+      }
+    }
 
     /**
      * IM-13, evaluated INDEPENDENTLY of every other check on this host (M5,
@@ -619,16 +649,33 @@ async function readMediaSamples(host = SITE_MEDIA_HOST, product = DEFAULT_PRODUC
   }
 }
 
+/** What a garment page file that does not exist answers. A plain GET, as a browser's. */
+async function readMissingFile(host) {
+  try {
+    const response = await fetch(`https://${host}${MISSING_FILE}`, {
+      signal: AbortSignal.timeout(20_000),
+    })
+    await response.body?.cancel()
+    return {
+      missingStatus: response.status,
+      missingCache: response.headers.get('cache-control'),
+    }
+  } catch (error) {
+    return { missingError: error.message ?? String(error) }
+  }
+}
+
 /** Gather every observation. All network lives here. */
 export async function probe(targets = TARGETS) {
   return Promise.all(
     targets.map(async (target) => {
-      const [tls10, tls11, tls12, headers, media] = await Promise.all([
+      const [tls10, tls11, tls12, headers, media, missing] = await Promise.all([
         handshake(target.host, 'TLSv1'),
         handshake(target.host, 'TLSv1.1'),
         handshake(target.host, 'TLSv1.2'),
         target.hsts ? readHeaders(target.host) : Promise.resolve({}),
         target.media || target.samples ? readMediaSamples(target.host) : Promise.resolve({}),
+        target.missingFile ? readMissingFile(target.host) : Promise.resolve({}),
       ])
       return {
         host: target.host,
@@ -639,8 +686,10 @@ export async function probe(targets = TARGETS) {
         expectSubdomains: target.subdomains !== false,
         expectMedia: target.media === true,
         expectSamples: target.samples === true,
+        expectMissingFile: target.missingFile === true,
         ...headers,
         ...media,
+        ...missing,
       }
     }),
   )
@@ -683,7 +732,8 @@ if (isMain) {
     console.log(
       `\n✓ ${measured}/${observations.length} hosts measured: TLS 1.0 and 1.1 refused, ` +
         `TLS 1.2 negotiates, HSTS in force, media CORP ${MEDIA_CORP} (M5), ` +
-        `models ${MODEL_ROBOTS} and pictures without X-Robots-Tag on both media hosts.`,
+        `models ${MODEL_ROBOTS} and pictures without X-Robots-Tag on both media hosts, ` +
+        `and a missing garment page file is never kept.`,
     )
   }
 }

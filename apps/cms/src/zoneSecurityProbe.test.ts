@@ -464,6 +464,47 @@ describe('evaluate — models stay out of search, pictures stay in (X-Robots-Tag
   })
 })
 
+describe('evaluate — a missing garment page file is never kept (24 Dec 2026)', () => {
+  const site = (missing: Record<string, unknown>) => ({
+    ...healthy('wear-run.com'),
+    expectMissingFile: true,
+    ...missing,
+  })
+
+  it('passes no-store', () => {
+    const { ok, lines } = evaluate([site({ missingStatus: 200, missingCache: 'no-store' })])
+    expect(ok).toBe(true)
+    expect(lines.join('\n')).toContain('missing file no-store ok')
+  })
+
+  it('FAILS on the answer the live site gave before the rule, and names the rule to restore', () => {
+    const { ok, failures } = evaluate([
+      site({ missingStatus: 200, missingCache: 'public, max-age=31536000, immutable' }),
+    ])
+    expect(ok).toBe(false)
+    expect(failures.join('\n')).toContain('viewer-missing-files.wear-run.com.json')
+  })
+
+  it('FAILS on it even when the host was not measured for TLS', () => {
+    const { ok } = evaluate([
+      { ...site({ missingStatus: 200, missingCache: null }), tls12: 'unknown' },
+    ])
+    expect(ok).toBe(false)
+  })
+
+  it('reads a 403 and an unread answer as NOT a pass, and not a failure', () => {
+    for (const missing of [{ missingStatus: 403 }, { missingError: 'timeout' }, {}]) {
+      const { ok, inconclusive } = evaluate([site(missing)])
+      expect(ok).toBe(true)
+      expect(inconclusive.join('\n')).toContain('NOT a pass')
+    }
+  })
+
+  it('is asked of wear-run.com only', () => {
+    expect(TARGETS.filter((t) => t.missingFile).map((t) => t.host)).toEqual(['wear-run.com'])
+  })
+})
+
 describe('samplesOnHost', () => {
   it('reads the same objects on the other name of the bucket, path untouched', () => {
     expect(

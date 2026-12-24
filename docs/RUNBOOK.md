@@ -2691,7 +2691,7 @@ whether to deploy again; a failed deploy is never re-run without the owner's yes
 **What it does not cover.**
 - For the few seconds a deploy takes to reach every Cloudflare location, a NEW page's file
   request can reach a location still on the old version (Cloudflare, "Version skew and static
-  assets", last updated 12 Nov 2026).
+  assets", last updated 12 Nov 2026). Garment pages recover from it: the next section.
 - A rollback restores an older version with its own file set: files of releases newer than it
   are not in it.
 - With KV `front-door` = `full` or `off` the site-only build's list is not reachable from outside,
@@ -2700,6 +2700,31 @@ whether to deploy again; a failed deploy is never re-run without the owner's yes
 **To stop it:** remove the keep step from `.github/workflows/ci.yml` and the
 `keep-earlier-files.mjs` call from the two `upload` scripts in `apps/cms/package.json`. The next
 release then carries only its own files.
+
+### A garment page opened while a deploy is spreading
+
+**What happened** (24 Dec 2026). Three openings of the live site ended on "PREPARING…" for good,
+within 17 seconds of a release on 23 Dec. The new page asked for its script, a location still on
+the old version did not have it, and that version answers any missing file with the page's HTML,
+status 200, marked `max-age=31536000, immutable`. So the browser also kept it: on a test copy
+Chrome stayed broken after a reload and in a new tab, Safari's engine after a reload, and Firefox
+recovered on a reload.
+
+**Two cures, and one needs the other.**
+- *The page reloads itself* when its script fails: after 4, 8 and 16 seconds, at most three times
+  in a tab (the first inline script in `apps/viewer/index.html`; `apps/viewer/e2e/release-gap.spec.ts`).
+- *A Cloudflare rule keeps the bad answer out of the browser*: a Response Header Transform Rule on
+  `wear-run.com`, body in `infra/cloudflare/viewer-missing-files.wear-run.com.json`. Without it
+  the reload finds the kept copy again: still broken in Chrome after 4 loads, against 12-14 s to
+  recover in all three engines with both.
+
+**Is the rule working?** `node scripts/zone-security-probe.mjs` prints `missing file no-store ok`;
+`.github/workflows/uptime.yml` runs it. Adding it again or undoing it: the numbered steps under
+"Model files kept out of search results", with this body and the `wear-run.com` zone only.
+
+⚠️ `not_found_handling: "none"` in `apps/viewer/wrangler.jsonc` is **not** a cure: tried in
+Cloudflare's local runtime the same day, a missing file then answers 404 and still carries
+`max-age=31536000, immutable`, because `_headers` puts it on every `/assets/` answer.
 
 ## Link previews — what a shared link looks like
 
