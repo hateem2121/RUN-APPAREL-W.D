@@ -315,15 +315,13 @@ export const LIVE_PRODUCTS = [
     productCode: 'R-CVN',
   },
   {
-    // "3D coming soon" (owner decision 2026-10-08): live on its five CLO renders while its CLO
-    // export is redone — the 12 Sep file holds one look and no colour links. The gates check
-    // its pictures instead of a model (smoke-viewer-payload.mjs). Slugs chosen by the owner
-    // the same day from the renders, brightened to the file's own green.
+    // Live on its five CLO renders from 2026-10-08 ("3D coming soon", owner decision) until
+    // 2026-12-23, when an export with colour links arrived. Slugs chosen by the owner on
+    // 2026-10-08 from the renders, brightened to the file's own green.
     slug: 'r-sps',
     colourway: 'sage',
     colourways: ['sage', 'lilac', 'sand', 'blush', 'powder-blue'],
     productCode: 'R-SPS',
-    modelComingSoon: true,
   },
   {
     slug: 'kaizen',

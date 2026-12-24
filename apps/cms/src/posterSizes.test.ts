@@ -120,8 +120,8 @@ describe('OWNER_EXCEPTIONS', () => {
     for (const row of OWNER_EXCEPTIONS.slice(1, 7)) expect(row.reason).toMatch(/2026-09-29/)
   })
 
-  // 2026-10-08: Structure Polo Set's posters are brightened CLO renders (live as "3D coming
-  // soon"); the owner chose quality 75 over quality 50, which cleared 2x by smoothing the knit.
+  // 2026-10-08: Structure Polo Set's posters were brightened CLO renders until its 3D arrived on
+  // 2026-12-23; the owner chose quality 75 over quality 50, which cleared 2x by smoothing the knit.
   it('records the Structure Polo exception the owner chose on 2026-10-08', () => {
     expect(OWNER_EXCEPTIONS.slice(7, 8).map((row) => [row.product, row.maxRatio])).toEqual([
       ['r-sps', 3],

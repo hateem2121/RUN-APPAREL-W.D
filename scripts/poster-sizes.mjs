@@ -123,9 +123,10 @@ export const OWNER_EXCEPTIONS = [
   },
   { product: 'r-pps', maxRatio: 2.5, reason: `${REVIEWED_2026_09_29}fleece texture (peach 2.10×)` },
   /*
-   * 2026-10-08: Structure Polo Set's posters are its brightened CLO studio renders (it is live as
-   * "3D coming soon"), so they carry the waffle knit a 3D poster smooths away. Quality 50 would
-   * clear 2× and visibly smooth the knit; the owner chose quality 75 with this ceiling.
+   * 2026-10-08: Structure Polo Set's posters were its brightened CLO studio renders (it was live as
+   * "3D coming soon"), so they carried the waffle knit a 3D poster smooths away. Quality 50 would
+   * have cleared 2× and visibly smoothed the knit; the owner chose quality 75 with this ceiling.
+   * Drawn from its 3D since 2026-12-23: 34,268–40,026 B, 1.05–1.23×.
    */
   {
     product: 'r-sps',

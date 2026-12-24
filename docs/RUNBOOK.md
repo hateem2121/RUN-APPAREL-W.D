@@ -2353,8 +2353,9 @@ default: they hold no key, cannot write, and exist to check what visitors are se
 ## Publishing a garment before its 3D file ("3D coming soon")
 
 **When you need this:** a garment should go online now, but its CLO export cannot be used yet.
-First used 2026-10-08 for Structure Polo Set, whose export holds one look and no colour links
-(`docs/CLO-EXPORT-CHECKLIST.md`, item 1).
+First used 2026-10-08 for Structure Polo Set, whose export then held one look and no colour links
+(`docs/CLO-EXPORT-CHECKLIST.md`, item 1); its 3D arrived on 2026-12-23, and no garment is waiting
+since.
 
 Tick **3D coming soon (publish with pictures only)** on the garment's "3D file" tab
 (`modelComingSoon`, `apps/cms/src/collections/Products.ts`). While it is ticked AND no model is
