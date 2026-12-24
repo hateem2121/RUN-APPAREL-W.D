@@ -313,7 +313,7 @@ describe('XS-02 — one menu bar on both surfaces, styled once', () => {
    * ⚠️ APPEARANCE ONLY, NOT EVERY MENTION. Each surface legitimately keeps its own
    * POSITIONING (the site fixes the bar over the page; the viewer keeps it in the page flow
    * so --header-h measures its stage), the site's asking for the bar's small size
-   * (`--notch-small`, which notch.css alone turns into padding; D63), its print block, and the footer's own `.footer-legal .nav-link` overrides. What must stay in one
+   * (`--notch-small`, which notch.css alone turns into padding; D64), its print block, and the footer's own `.footer-legal .nav-link` overrides. What must stay in one
    * place is how the bar looks and lays out.
    */
   const NOTCH_CSS = join(REPO_ROOT, 'packages', 'ui', 'src', 'notch.css')

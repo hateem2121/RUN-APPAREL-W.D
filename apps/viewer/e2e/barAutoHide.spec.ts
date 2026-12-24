@@ -213,7 +213,7 @@ test.describe('on a touch phone, the bar leaves and returns (VA-40)', () => {
     expect(
       await page.evaluate(() => matchMedia('(prefers-reduced-motion: no-preference)').matches),
     ).toBe(true)
-    // The owner's softer slide (D63, 24 Dec 2026); it was --ui, 220ms.
+    // The owner's softer slide (D64, 24 Dec 2026); it was --ui, 220ms.
     expect(await durations(), 'the slide is not on --settle (500ms)').toEqual({
       transform: 0.5,
       visibility: 0.5,

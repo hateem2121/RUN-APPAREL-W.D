@@ -19,7 +19,7 @@ const PHONE_WIDTHS = [320, 360, 375, 390, 414, 430]
 
 /**
  * The menu has finished arriving: the bar and the panel have grown to their full size and every row is
- * lit (VA-51, D63). Anything that measures the open menu waits for this — even reduced motion's 0.01ms
+ * lit (VA-51, D64). Anything that measures the open menu waits for this — even reduced motion's 0.01ms
  * leaves one frame.
  */
 const menuLanded = (page: Page) =>
@@ -137,7 +137,7 @@ test.describe('the open menu', () => {
        */
       await page.setViewportSize({ width, height: 800 })
       await page.goto('/')
-      // At rest, and with the bar at its small size, 8px shorter (D63): open, it is back at its
+      // At rest, and with the bar at its small size, 8px shorter (D64): open, it is back at its
       // full height.
       for (const scrollY of [0, 240]) {
         await page.evaluate((y) => window.scrollTo(0, y), scrollY)
@@ -1129,7 +1129,7 @@ test.describe('the Speed Lines move, and hold still for reduced motion (owner, 2
       )
     })()`
 
-  test('with motion: the lines gather on --instant, then turn on --ui, and closing plays it backwards (D63)', async ({
+  test('with motion: the lines gather on --instant, then turn on --ui, and closing plays it backwards (D64)', async ({
     page,
   }) => {
     await page.goto('/')
@@ -1203,7 +1203,7 @@ test.describe('the Speed Lines move, and hold still for reduced motion (owner, 2
   })
 })
 
-test.describe('the menu opens as one motion and closes faster; instant for reduced motion (VA-51, D63)', () => {
+test.describe('the menu opens as one motion and closes faster; instant for reduced motion (VA-51, D64)', () => {
   /*
    * One transition moves everything (`--notch-open`, notch.css), and it is read in the same task as the
    * click, as the Speed Lines test above does: a finished transition leaves getAnimations(). What each
@@ -1246,7 +1246,7 @@ test.describe('the menu opens as one motion and closes faster; instant for reduc
     const closing = (await page.evaluate(clickAndRead())) as MenuMotion
     expect(closing.closing, 'the menu was not marked as closing').toBe('')
     expect(closing.shell, 'closing is not the quicker of the two').toEqual(['--notch-open:220:0'])
-    // `visibility` only holds the panel in sight until the shape is back in the bar. Until D63 this was
+    // `visibility` only holds the panel in sight until the shape is back in the bar. Until D64 this was
     // Chromium's alone: WebKit and Firefox dropped a closing popover at once.
     expect(closing.parts).toEqual(['visibility:220:0'])
     expect(closing.display, 'the panel vanished instead of leaving').toBe('flex')

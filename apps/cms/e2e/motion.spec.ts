@@ -240,7 +240,7 @@ test.describe('VA-46 — both buttons answer a mouse the same way', () => {
   })
 })
 
-test.describe('D63 — the bar takes its small size in one soft step', () => {
+test.describe('D64 — the bar takes its small size in one soft step', () => {
   /**
    * 60px at the top of the page, 52px once it is scrolled (owner, 24 Dec 2026, from a live demo). Until
    * then a scroll-driven animation tied the size to the first 160px, so it changed by a hair with every

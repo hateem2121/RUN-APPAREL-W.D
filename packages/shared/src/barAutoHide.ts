@@ -3,7 +3,7 @@
  *
  * 1. IT LEAVES ON A PHONE WHILE THE VISITOR SCROLLS DOWN, AND COMES BACK AS THEY SCROLL UP: the garment
  *    pages since visual audit VA-40 (2026-10-02, owner-approved), the website too since 24 Dec 2026
- *    (owner, D63; this file was the viewer's own until then). `data-bar-hidden` on the bar's shell.
+ *    (owner, D64; this file was the viewer's own until then). `data-bar-hidden` on the bar's shell.
  * 2. IT TAKES ITS SMALL SIZE ONCE THE PAGE IS SCROLLED, in one step: `data-bar-small`. Only the
  *    website's stylesheet answers it (site.css, SCROLL RESPONSE); the garment pages' bar is in the
  *    page flow and keeps its size.

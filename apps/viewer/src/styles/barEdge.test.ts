@@ -89,7 +89,7 @@ describe('the bar leaves', () => {
     expect(away).toBeGreaterThanOrEqual(reach)
   })
 
-  it('animates on --settle and --ease (the owner’s softer slide, D63), and visibility waits going out and not coming back', () => {
+  it('animates on --settle and --ease (the owner’s softer slide, D64), and visibility waits going out and not coming back', () => {
     expect(base).toContain('transform var(--settle) var(--ease)')
     expect(base).toContain('visibility var(--settle) step-start')
     expect(leaving).toContain('transform var(--settle) var(--ease)')
@@ -122,7 +122,7 @@ describe('the bar leaves', () => {
     }
   })
 
-  it('is asked for by both hosts, through the one shared watcher (D63, 24 Dec 2026)', () => {
+  it('is asked for by both hosts, through the one shared watcher (D64, 24 Dec 2026)', () => {
     for (const file of [
       'apps/viewer/src/components/Header.tsx',
       'apps/cms/src/components/site/NavLinks.tsx',

@@ -2,12 +2,12 @@ import { expect, test } from '@playwright/test'
 import { menuMotionFaults, sweepMenu } from '../../../scripts/menu-motion-probe.mjs'
 
 /**
- * D63 (owner, 24 Dec 2026): the menu opens and closes as one shape, on the garment pages as on the
+ * D64 (owner, 24 Dec 2026): the menu opens and closes as one shape, on the garment pages as on the
  * website (apps/cms/e2e/menuMotion.spec.ts has what was wrong and the rest of the cases: the stylesheet
  * is one, packages/ui/src/notch.css). What only this app can break is the bar IN THE PAGE FLOW: its
  * shell is sticky, not fixed, and the page beneath it must not move while the menu does.
  */
-test.describe('the menu opens and closes as one shape (D63) — the garment pages', () => {
+test.describe('the menu opens and closes as one shape (D64) — the garment pages', () => {
   for (const width of [320, 390, 834, 1440, 1920]) {
     test(`at ${width}px: one width, one direction, no row lost, every row in time`, async ({
       page,

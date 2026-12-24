@@ -4,7 +4,7 @@ import { expect, type Page, test } from './offlineMedia'
 import { scriptsHaveRun } from './pageReady'
 
 /**
- * D63 (owner, 24 Dec 2026): the menu opens and closes as one shape. Read frame by frame with the
+ * D64 (owner, 24 Dec 2026): the menu opens and closes as one shape. Read frame by frame with the
  * clock stopped (scripts/menu-motion-probe.mjs says how and why).
  *
  * WHAT IT WAS, on the live site that day, in Chromium, WebKit and Firefox: closing at 1440px the bar
@@ -27,7 +27,7 @@ async function open(page: Page, width: number, height = 900) {
   ).toBe(true)
 }
 
-test.describe('the menu opens and closes as one shape (D63) — the site', () => {
+test.describe('the menu opens and closes as one shape (D64) — the site', () => {
   for (const width of [320, 390, 834, 1440, 1920]) {
     test(`at ${width}px: one width, one direction, no row lost, every row in time`, async ({
       page,
@@ -142,7 +142,7 @@ test.describe('the menu opens and closes as one shape (D63) — the site', () =>
   })
 })
 
-test.describe('a row answers with a speed line (D63) — the site', () => {
+test.describe('a row answers with a speed line (D64) — the site', () => {
   const line = (page: Page, name: string) =>
     page
       .locator(MENU)

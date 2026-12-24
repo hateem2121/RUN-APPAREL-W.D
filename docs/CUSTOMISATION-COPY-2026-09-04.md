@@ -963,16 +963,16 @@ intro and no steps. The Russian is in `apps/cms/src/lib/productCustomisation.ru.
 
 **Intro**
 
-> A soccer training trouser in a stretch interlock knit, with a slim tapered leg and sublimated panel graphics. We produce custom training pants for clubs and teamwear brands. A squad order can begin at 50 pieces.
+> A soccer training trouser in a light nylon and spandex stretch fabric, with a tapered leg, zip pockets and zip ankles. We produce custom training pants for clubs and teamwear brands. A squad order can begin at 50 pieces.
 
 **Steps**
 
 | # | Title | Body |
 |---|---|---|
-| 1 | START WHERE YOU ARE | Club colors, a training kit it has to match, or the words you want down the leg. A photo of the kit is enough to begin. |
-| 2 | LOCK THE SPECIFICATION | We fix the 90% polyester / 10% spandex interlock knit at 170–260 GSM, the slim athletic tapered fit, the elastic waistband with drawstring and the ribbed ankle cuffs. |
-| 3 | ADD YOUR BRAND | Digital sublimation carries the geometric panels, your crest and your own leg print in the fabric itself. The “Never Look Back” line on this pair shows where your words can go. |
-| 4 | SAMPLE, APPROVE, PRODUCE | A development pair is trained in, not only measured. We check the taper, the ankle cuffs and the leg print on a moving player, you approve the reference pair, and production is made to it. |
+| 1 | START WHERE YOU ARE | Club colors, a training kit it has to match, or two shades for the leg and the side panel. A photo of the kit is enough to begin. |
+| 2 | LOCK THE SPECIFICATION | We fix the 88% nylon / 12% spandex fabric at 110–120 GSM, the tapered leg, the side panel with its white piping, the zip pockets, the zip ankles and the plain elastic waistband. |
+| 3 | ADD YOUR BRAND | Your crest can sit where the RUN mark is on this pair, and your name can repeat inside the waistband. The side panel and the piping can take your club colors. The decoration method is agreed at specification. |
+| 4 | SAMPLE, APPROVE, PRODUCE | A development pair is trained in, not only measured. We check the taper, the ankle zips and the waistband on a moving player, you approve the reference pair, and production is made to it. |
 
 ## 47. UPWARD MOMENTUM JERSEY — `r-umj` (R-UMJ)
 

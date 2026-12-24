@@ -253,7 +253,7 @@ describe("VA-18 — the cookie card's sentence has a line length of its own", ()
 })
 
 describe('VA-19 — the menu icon folds by moving, turning and scaling, never by width', () => {
-  /** What the compositor carries. Three properties, not one `transform`, so each keeps its own time (D63). */
+  /** What the compositor carries. Three properties, not one `transform`, so each keeps its own time (D64). */
   const CARRIED = ['rotate', 'translate', 'scale', 'opacity']
   /** The property each comma-separated part of a `transition` value names, in order. */
   const transitionedProperties = (value: string | undefined) =>

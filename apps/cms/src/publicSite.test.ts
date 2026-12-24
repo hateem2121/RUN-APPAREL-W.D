@@ -85,7 +85,7 @@ const barCss = () =>
 /**
  * Rules that give the CLOSED menu list (`.notch__menu` as the subject, not `:popover-open`) a
  * `display` outside the wide-screen block — the shape of bug 1, designed out. `[data-closing]` is the
- * one other state that may: the script sets it for the half second the menu takes to go (D63).
+ * one other state that may: the script sets it for the half second the menu takes to go (D64).
  */
 function closedMenuDisplays(source: string): string[] {
   const offenders: string[] = []
@@ -711,7 +711,7 @@ describe('the notch', () => {
     expect(barCss()).toMatch(/color: var\(--notch-text, var\(--text\)\)/)
   })
 
-  it('takes the small size in one step, and never under reduced motion (D63)', () => {
+  it('takes the small size in one step, and never under reduced motion (D64)', () => {
     // A scroll-driven animation tied the bar's size to the first 160px of the page until 24 Dec 2026,
     // so it changed with every turn of the wheel. It is decoration, so reduced motion opts out; the
     // resting bar is the design without script.
@@ -764,7 +764,7 @@ describe('the notch', () => {
     // and they sit on the closed list too, so the panel keeps its shape while it fades out.
     // Since 18 Dec 2026 (D60) a computer opens it too, and the open bar stops at --notch-menu-w,
     // so the insets are the larger of the fillets' width and half of what that width leaves. Since
-    // 24 Dec 2026 (D63) that is the shell's padding AT ALL TIMES, never a limit on the open rule
+    // 24 Dec 2026 (D64) that is the shell's padding AT ALL TIMES, never a limit on the open rule
     // alone: one there ended the moment closing began, and the bar shot out to 1,404px at 1440.
     const rule = /\.notch__menu\s*\{[^}]*position: fixed[^}]*\}/.exec(barCss())?.[0] ?? ''
     expect(rule, 'the menu panel rule is missing').not.toBe('')

@@ -163,4 +163,23 @@ describe('multi-garment quote resolution and POST parsing', () => {
     )
     expect(formatSubmittedKitBlock([])).toBe('')
   })
+
+  // The owner gave the Training Trouser five new colours on 24 Dec 2026: a list saved, or a contact link
+  // sent, before that day still names an old one, and used to lose the garment without a word.
+  it('keeps a garment asked about in a colour that has moved, once, in its new colour', () => {
+    const cards = [card('r-tt', 'R-TT', 'Training Trouser', [['burgundy', 'Derby Red']])]
+    const resolved = resolveGarmentPairs(
+      [
+        { productSlug: 'r-tt', colourSlug: 'crimson', quantity: 50 },
+        { productSlug: 'r-tt', colourSlug: 'burgundy' },
+        { productSlug: 'r-tt', colourSlug: 'pink' },
+      ],
+      cards,
+      'en',
+    )
+    expect(resolved).toMatchObject([
+      { colourName: 'Derby Red', quantity: 50, href: '/products/r-tt/burgundy' },
+    ])
+    expect(resolved).toHaveLength(1)
+  })
 })
