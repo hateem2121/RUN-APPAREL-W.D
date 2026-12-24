@@ -3,6 +3,8 @@ import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { EMPTY_FOOTER, type ProductCard, type PublicSiteSettings } from '../../lib/projectPublic'
+import { PRODUCTS_TITLE } from '../../lib/pageDescriptions'
+import { PRODUCTS_TITLE_RU } from '../../lib/pageDescriptions.ru'
 import { SITE_ORIGIN } from '../../lib/seo'
 import { ProductsPageView } from './ProductsPage'
 
@@ -87,9 +89,9 @@ describe('ProductsPageView BreadcrumbList JSON-LD', () => {
       } as unknown as ProductCard,
     ]
     const enTypes = jsonLdBlocksIn(await renderProducts('en')).map((block) => block['@type'])
-    expect(enTypes).toEqual(['BreadcrumbList', 'ItemList'])
+    expect(enTypes).toEqual(['BreadcrumbList', 'CollectionPage', 'ItemList'])
     const ruTypes = jsonLdBlocksIn(await renderProducts('ru')).map((block) => block['@type'])
-    expect(ruTypes).toEqual(['BreadcrumbList', 'ItemList'])
+    expect(ruTypes).toEqual(['BreadcrumbList', 'CollectionPage', 'ItemList'])
   })
 
   // NEGATIVE CONTROL: stripping JSON-LD scripts from the rendered HTML is caught.
@@ -101,5 +103,42 @@ describe('ProductsPageView BreadcrumbList JSON-LD', () => {
     expect(jsonLdBlocksIn(stripped).some((block) => block['@type'] === 'BreadcrumbList')).toBe(
       false,
     )
+  })
+})
+
+describe('ProductsPageView data for the page and its list (24 Dec 2026)', () => {
+  it('names the page as a collection, in its language, and ties the list to it', async () => {
+    mockedProducts = [
+      {
+        slug: 'rxps',
+        productName: 'X-MILO PRO SKIN-SUIT',
+        productCode: 'R-XPS',
+        garmentType: "Women's Cycling Skinsuit",
+        category: 'Teamwear & Uniforms',
+        shortDescription: '',
+        fabricComposition: '',
+        gsm: '',
+        garmentFit: '',
+        performanceFeatures: [],
+        defaultColourSlug: 'wine',
+        colours: [{ slug: 'wine', name: 'Claret', swatch: null, image: null }],
+      } as unknown as ProductCard,
+    ]
+    for (const [locale, url, name] of [
+      ['en', `${SITE_ORIGIN}/products`, PRODUCTS_TITLE],
+      ['ru', `${SITE_ORIGIN}/ru/products`, PRODUCTS_TITLE_RU],
+    ] as const) {
+      const blocks = jsonLdBlocksIn(await renderProducts(locale))
+      expect(blocks.find((block) => block['@type'] === 'CollectionPage')).toMatchObject({
+        '@id': `${url}#page`,
+        url,
+        name,
+        inLanguage: locale,
+      })
+      expect(blocks.find((block) => block['@type'] === 'ItemList')).toMatchObject({
+        numberOfItems: 1,
+        mainEntityOfPage: { '@id': `${url}#page` },
+      })
+    }
   })
 })

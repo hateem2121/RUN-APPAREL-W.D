@@ -52,6 +52,7 @@ export {
   formatPhoneForDisplay,
   buildWhatsAppUrl,
   buildContextualWhatsAppUrlEn,
+  buildEnquirySubject,
 } from './contact.ts'
 export type { EnquiryContext, QuoteGarmentContext, WhatsAppContext } from './contact.ts'
 export {
@@ -63,6 +64,7 @@ export {
   UNREACHABLE_ENQUIRY_RU,
   CRASHED_ENQUIRY_RU,
   UNAVAILABLE_ENQUIRY_RU,
+  buildEnquirySubjectRu,
 } from './contact.ru.ts'
 export { buildContextualWhatsAppUrl } from './contextualWhatsApp.ts'
 export { POSTAL_ADDRESS, COUNTRY_NAME, formatAddress } from './company.ts'

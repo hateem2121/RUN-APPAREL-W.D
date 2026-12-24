@@ -53,6 +53,7 @@ export const CASE_STUDIES_HUB_RU: Widen<typeof CASE_STUDIES_HUB> = {
         'Цифры. Количества указаны диапазоном, даты — месяцем и годом.',
       ],
       links: [
+        { phrase: 'письменно согласитесь', href: '/journal/two-orders-in-our-clients-words' },
         {
           phrase: 'Наш ответ про NDA — в разделе «Вопросы и ответы»',
           href: '/faq/working-with-us#nda',

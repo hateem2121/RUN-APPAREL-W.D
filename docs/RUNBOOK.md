@@ -2389,7 +2389,7 @@ row (the smoke check prints a reminder once a model is there), and re-make the p
 ## Giving a live garment a new design
 
 **When you need this:** the owner replaces a garment that is already live with another design under the same
-name and code. First used 2026-12-24 for the Training Trouser (D62 in `docs/DECISIONS-BETA-WEBSITE.md`).
+name and code. First used 2026-12-24 for the Training Trouser (D63 in `docs/DECISIONS-BETA-WEBSITE.md`).
 `scripts/swap-live-model.mjs` refuses such a file, because its colours are not the live ones.
 
 1. On a branch: the new export in `raw/CANONICAL.json`; names and addresses in `scripts/colourway-names.json`;

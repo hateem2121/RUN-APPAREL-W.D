@@ -1,9 +1,11 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CaseStudyView } from '../../lib/caseStudyPublic'
+import { caseStudyRenders } from '../../lib/caseStudyRenders'
 import type { CardColour, ProductCard } from '../../lib/projectPublic'
-import { CASE_RENDERS_NOTE, CaseStudyIndex, CaseStudyPage, caseStudyRenders } from './CaseStudyPage'
+import { CASE_RENDERS_NOTE, CaseStudyIndex, CaseStudyPage } from './CaseStudyPage'
+import { stripUntilStable } from '../../../../../scripts/strip-until-stable.mjs'
 
 /*
  * The case studies show studio renders of their related garments, labelled as renders (owner,
@@ -68,8 +70,11 @@ describe('a case study shows its garments as labelled studio renders (owner, 202
     expect(html.match(/class="case-renders__link"/g)?.length).toBe(2)
     expect(html).toContain('href="/products/r-vpj/blue"')
     expect(html).not.toContain('poster-red')
-    expect(html).toContain(
-      `<figcaption class="case-renders__note">${CASE_RENDERS_NOTE}</figcaption>`,
+    const note = /<figcaption class="case-renders__note">(.*?)<\/figcaption>/.exec(html)?.[1] ?? ''
+    expect(stripUntilStable(note, /<[^>]+>/g, '').replace(/\u00a0/g, ' ')).toBe(CASE_RENDERS_NOTE)
+    // Its first words open the post that says why (24 Dec 2026).
+    expect(note).toMatch(
+      /<a [^>]*href="\/journal\/why-our-case-studies-show-renders"[^>]*>Studio renders<\/a>/,
     )
     expect(CASE_RENDERS_NOTE).toBe(
       'Studio renders of similar garments from our catalogue, not the client’s order.',
@@ -149,5 +154,35 @@ describe('the case-study hub shows each study’s own render, labelled', () => {
     const html = renderToStaticMarkup(createElement(CaseStudyIndex, { studies: [club], cards: [] }))
     expect(html).toContain('case-studies-share.jpg')
     expect(html).not.toContain('journal-card__note')
+  })
+})
+
+/*
+ * Both live case studies showed two or three renders and their four sitemap entries listed none
+ * (24 Dec 2026): the sitemap read the list without its garments. Google's image sitemap guide: list
+ * the pictures it "might not otherwise find".
+ */
+describe('the sitemap lists the renders a case study shows', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.doUnmock('../../lib/content')
+  })
+
+  it('on the study, the hub and the Russian hub, and none that is not shown', async () => {
+    vi.stubEnv('SITE_INDEXING', 'visible')
+    vi.doMock('../../lib/content', () => ({
+      getProductCards: async () => cards,
+      getJournalPosts: async () => [],
+      // As the database answers: the plain list has no garments (`caseStudiesQuery`).
+      getCaseStudies: async () => [{ ...study, garments: [] }],
+      getCaseStudiesWithGarments: async () => [study],
+    }))
+    const { default: sitemap } = await import('../../app/sitemap')
+    const shown = caseStudyRenders(study.garments, cards).map((render) => render.url)
+    const entries = await sitemap()
+    for (const path of ['/case-studies', '/ru/case-studies', '/case-studies/club-kit']) {
+      const entry = entries.find((each) => each.url === `https://wear-run.com${path}`)
+      expect(entry?.images, path).toEqual(shown)
+    }
   })
 })

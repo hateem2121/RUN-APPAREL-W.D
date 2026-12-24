@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { clientQuotes } from '../lib/caseStudyPublic'
-import { getCaseStudies, getJournalPosts, getProductCards } from '../lib/content'
+import { caseStudyRenders } from '../lib/caseStudyRenders'
+import { getCaseStudiesWithGarments, getJournalPosts, getProductCards } from '../lib/content'
 import { searchVisibility, sitemapFor } from '../lib/searchVisibility'
 import { SITE_ORIGIN } from '../lib/seo'
 
@@ -32,12 +33,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [garments, posts, caseStudies] = await Promise.all([
     getProductCards(),
     getJournalPosts(),
-    getCaseStudies(),
+    getCaseStudiesWithGarments(),
   ])
   // The quotes the home page and the buyer pages show date those pages too (10 Dec 2026).
   return sitemapFor(await searchVisibility(), SITE_ORIGIN, garments, {
     posts,
-    caseStudies,
+    // With the studio renders each one shows (24 Dec 2026): its own photos, then its garments'.
+    caseStudies: caseStudies.map((study) => ({
+      ...study,
+      images: [...study.images, ...caseStudyRenders(study.garments, garments)],
+    })),
     quotes: clientQuotes(caseStudies),
   })
 }

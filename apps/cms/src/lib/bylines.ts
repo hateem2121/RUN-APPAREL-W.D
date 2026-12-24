@@ -168,13 +168,6 @@ const VERIFICATION_COPY_FIX = '2026-12-19T15:14:33+05:00'
  */
 const GUIDE_BUYER_LINKS = '2026-12-12T16:03:08+05:00'
 /**
- * Static HTML workbook preview tables added directly above all four template request forms in EN
- * and RU, plus Excel metadata/H1 alignment on /guides/tech-pack-template (2026-12-15). Measured
- * `Asia/Karachi` time from `date`. Replaced TEMPLATE_MANUAL_REVIEW (2026-12-12T18:47:00+00:00)
- * and RU_TEMPLATE_MANUAL_REVIEW (2026-12-12T21:07:10+00:00), kept here in history.
- */
-const TEMPLATE_PREVIEWS = '2026-12-15T11:29:43+05:00'
-/**
  * Guide H1 alignment and apparel-trims search title/description update (2026-12-12): updated H1s
  * on clothing-labels, apparel-trims, yarn-count-and-denier, apparel-design-software, and
  * fabric-and-garment-testing, plus apparel-trims metaTitle and description (re-measured after
@@ -222,6 +215,11 @@ const RU_GUIDE_HEADLINES = '2026-12-12T20:45:35+00:00'
 /** Russian twin upgrade for top four guides: activewear tests, tables, stitch title, links, HowTo (2026-12-15). */
 const RU_TOP_GUIDES_CONTENT_UPGRADE = '2026-12-15T19:04:08+05:00'
 
+/** The cutting and 3D guides' tables, and three guides' links to Journal posts (24 Dec 2026). */
+const TABLES_AND_JOURNAL_LINKS = '2026-12-24T10:31:25+05:00'
+/** Their Russian twins. */
+const RU_TABLES_AND_JOURNAL_LINKS = '2026-12-24T10:32:11+05:00'
+
 export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-a-private-label-order-works': byline(
     AUTHORS.merchandiser,
@@ -234,10 +232,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/3d-garment-reference': byline(
     AUTHORS.hateem,
     GUIDES_1,
-    GUIDE_BUYER_LINKS,
-    '997aec779b10',
-    RU_GUIDE_BUYER_LINKS,
-    'db78cfcd8e83',
+    TABLES_AND_JOURNAL_LINKS,
+    '5ab4b4559d1f',
+    RU_TABLES_AND_JOURNAL_LINKS,
+    '7805d3217feb',
   ),
   '/guides/minimum-order-and-samples': byline(
     AUTHORS.merchandiser,
@@ -282,10 +280,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/cost-to-start-an-activewear-brand': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
-    TEMPLATE_PREVIEWS,
-    'c0e24f516095',
-    TEMPLATE_PREVIEWS,
-    '04c2b5a4181f',
+    TABLES_AND_JOURNAL_LINKS,
+    '685b1715b70d',
+    RU_TABLES_AND_JOURNAL_LINKS,
+    '85d95a2c3179',
   ),
   '/guides/pakistan-vs-china-vs-turkey': byline(
     AUTHORS.hateem,
@@ -318,10 +316,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-to-vet-a-clothing-manufacturer': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    TEMPLATE_PREVIEWS,
-    'a295a2f5d843',
-    TEMPLATE_PREVIEWS,
-    'db639a376506',
+    TABLES_AND_JOURNAL_LINKS,
+    'bed600c089d6',
+    RU_TABLES_AND_JOURNAL_LINKS,
+    '4ca26097a824',
   ),
   '/guides/clothing-labels': byline(
     AUTHORS.merchandiser,
@@ -390,10 +388,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/garment-cutting': byline(
     AUTHORS.production,
     LIBRARY,
-    '2026-12-16T15:07:39+05:00',
-    '62f8dca5ecec',
-    '2026-12-16T15:07:40+05:00',
-    '73a42e8c9b17',
+    TABLES_AND_JOURNAL_LINKS,
+    '3fc52599e357',
+    RU_TABLES_AND_JOURNAL_LINKS,
+    'd88eacc0680a',
   ),
   '/guides/sportswear-compliance-by-market': byline(
     AUTHORS.merchandiser,

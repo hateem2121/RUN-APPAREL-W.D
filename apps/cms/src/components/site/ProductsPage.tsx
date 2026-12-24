@@ -20,9 +20,11 @@ import { getProductCards, getSiteSettings, type ProductCard } from '../../lib/co
 import { FAMILIES } from '../../lib/families'
 import { familyFilterForward, familyIsSoon, familyPageFor } from '../../lib/familyPages'
 import { preconnectHost } from '../../lib/posterHost'
-import { breadcrumbJsonLd, productListJsonLd } from '../../lib/structuredData'
+import { breadcrumbJsonLd, productListJsonLd, webPageJsonLd } from '../../lib/structuredData'
 import { t } from '../../lib/i18n/ui'
 import { type Locale, ruPath } from '../../lib/locale'
+import { PRODUCTS_DESCRIPTION, PRODUCTS_TITLE } from '../../lib/pageDescriptions'
+import { PRODUCTS_DESCRIPTION_RU, PRODUCTS_TITLE_RU } from '../../lib/pageDescriptions.ru'
 import { trustLinksFor } from '../../lib/trustLinks'
 
 type PageProps = { searchParams: Promise<{ family?: string | string[] }> }
@@ -140,13 +142,29 @@ export async function ProductsPageView({
         data={breadcrumbJsonLd({ title: ru ? 'Продукция' : 'Products', path: '/products' }, locale)}
       />
       {all.length > 0 ? (
-        <JsonLd
-          data={
-            ru
-              ? productListJsonLd(all, 'RUN APPAREL: 3D-модели изделий', locale)
-              : productListJsonLd(all)
-          }
-        />
+        <>
+          <JsonLd
+            data={{
+              ...webPageJsonLd(
+                {
+                  title: ru ? PRODUCTS_TITLE_RU : PRODUCTS_TITLE,
+                  description: ru ? PRODUCTS_DESCRIPTION_RU : PRODUCTS_DESCRIPTION,
+                  path: '/products',
+                },
+                locale,
+              ),
+              '@type': 'CollectionPage',
+            }}
+          />
+          <JsonLd
+            data={productListJsonLd(
+              all,
+              ru ? 'RUN APPAREL: 3D-модели изделий' : undefined,
+              locale,
+              '/products',
+            )}
+          />
+        </>
       ) : null}
       {/* The hoodie film plays behind these words (owner, 2026-10-01); the words stay the server's. */}
       <ProductsFilmHero>

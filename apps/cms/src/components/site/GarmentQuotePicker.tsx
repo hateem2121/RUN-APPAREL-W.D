@@ -14,7 +14,7 @@ import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, use
 import { colourForSearch } from '../../lib/garmentSearch'
 import { GARMENT_PICKER_COPY } from '../../lib/inquiryForm'
 import { GARMENT_PICKER_COPY_RU } from '../../lib/inquiryForm.ru'
-import { kitWhatsAppUrl } from '../../lib/kitWhatsApp'
+import { kitMailtoUrl, kitWhatsAppUrl } from '../../lib/kitWhatsApp'
 import type { Locale } from '../../lib/locale'
 import { EXTERNAL_LINK_NEW_TAB_HINT } from './ExternalContactLink'
 
@@ -113,11 +113,13 @@ export function GarmentQuotePicker({
   initialItems,
   locale,
   whatsappNumber,
+  email,
 }: {
   catalog: readonly PickerCatalogItem[]
   initialItems: readonly PickerInitialItem[]
   locale: Locale
   whatsappNumber: string
+  email: string
 }) {
   const ru = locale === 'ru'
   const copy = ru ? GARMENT_PICKER_COPY_RU : GARMENT_PICKER_COPY
@@ -195,15 +197,18 @@ export function GarmentQuotePicker({
     }
   }, [bySlug, enhanced, ru, selected])
 
-  // Every WhatsApp link in the page's content opens with the list as it stands; the footer's stays.
+  // Every WhatsApp and email link in the page's content opens with the list as it stands; the
+  // footer's stay.
   useEffect(() => {
     if (!enhanced || !userTouched.current) return
-    const href = kitWhatsAppUrl(whatsappNumber, locale, buildContexts(selected, bySlug))
-    for (const link of document.querySelectorAll<HTMLAnchorElement>(
-      'main a[href^="https://wa.me/"]',
-    ))
-      link.href = href
-  }, [bySlug, enhanced, locale, selected, whatsappNumber])
+    const garments = buildContexts(selected, bySlug)
+    for (const [start, href] of [
+      ['https://wa.me/', kitWhatsAppUrl(whatsappNumber, locale, garments)],
+      [`mailto:${email}`, kitMailtoUrl(email, locale, garments)],
+    ] as const)
+      for (const link of document.querySelectorAll<HTMLAnchorElement>(`main a[href^="${start}"]`))
+        link.href = href
+  }, [bySlug, email, enhanced, locale, selected, whatsappNumber])
 
   // Removing a row takes its focused button away: the focus goes to the next row's, or to the search.
   useEffect(() => {

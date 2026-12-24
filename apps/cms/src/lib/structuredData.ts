@@ -477,6 +477,17 @@ export function faqJsonLd(
   }
 }
 
+/**
+ * The Journal, as every post names what it is part of. Self-contained for `websiteRef`'s reason: the
+ * full node is on /journal alone, so a bare `@id` left each post pointing at nothing (24 Dec 2026).
+ */
+const JOURNAL_REF = {
+  '@type': 'Blog',
+  '@id': `${SITE_ORIGIN}/journal#blog`,
+  name: 'RUN APPAREL Journal',
+  url: `${SITE_ORIGIN}/journal`,
+} as const
+
 /** The Journal as a blog: its newest posts by address (PLAN.md E2). */
 /**
  * On the Russian hub (2026-11-15) the node is the Russian page: its own address and name, in
@@ -492,7 +503,7 @@ export function blogJsonLd(
     '@context': 'https://schema.org',
     '@type': 'Blog',
     '@id': `${SITE_ORIGIN}${path}#blog`,
-    name: ru ? ru.name : 'RUN APPAREL Journal',
+    name: ru ? ru.name : JOURNAL_REF.name,
     url: `${SITE_ORIGIN}${path}`,
     inLanguage: ru ? 'ru' : 'en',
     publisher: { '@id': `${SITE_ORIGIN}/#organization` },
@@ -627,7 +638,7 @@ function articleData(type: 'BlogPosting' | 'Article', article: ArticleInput) {
 
 /** One Journal post, part of the Journal's Blog node. */
 export function blogPostingJsonLd(post: ArticleInput) {
-  return { ...articleData('BlogPosting', post), isPartOf: { '@id': `${SITE_ORIGIN}/journal#blog` } }
+  return { ...articleData('BlogPosting', post), isPartOf: JOURNAL_REF }
 }
 
 /** One case study (Task 5.3): the post's shape as an `Article`, part of no blog. */

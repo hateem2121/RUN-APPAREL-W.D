@@ -51,7 +51,7 @@
     "ADDED 2026-12-23: r-kss, names approved by the owner beside the CLO pictures. `hex` is the splatter",
     "print's colour as the file holds it: the cloth under it is black in all five, so the robot said Black.",
     "",
-    "CHANGED 2026-12-24: r-tt is a new design in five new colours (D62), so the r-tt lines above describe the",
+    "CHANGED 2026-12-24: r-tt is a new design in five new colours (D63), so the r-tt lines above describe the",
     "garment it replaced. Names and addresses approved by the owner that day. `hex` is the median colour of his own",
     "picture of each colour, which is also what the 3D shows: the file holds a lighter cloth, because its colour was",
     "matched to those pictures (raw/CANONICAL.json), and `robotName` is the robot's word for that lighter cloth."

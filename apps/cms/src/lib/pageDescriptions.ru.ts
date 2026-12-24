@@ -24,5 +24,7 @@ const WHAT_WE_ARE_RU = 'производителем спортивной оде
 
 export const CONTACT_DESCRIPTION_RU = `Свяжитесь с RUN APPAREL, ${WHAT_WE_ARE_RU}. Мы отвечаем в течение 24 часов.`
 
+export const PRODUCTS_TITLE_RU = 'Спортивная одежда под вашим брендом в 3D'
+
 export const PRODUCTS_DESCRIPTION_RU =
   'Вся одежда RUN APPAREL в 3D. Поверните изделие, посмотрите, как оно сшито, и проверьте принт до отправки образца.'
