@@ -10,6 +10,7 @@ import {
   weld,
 } from '@gltf-transform/functions'
 import { findArtworkTexturesByGeometry, isThreadOrHardwareName } from './artwork-geometry'
+import { measureOverlays } from './overlay-depth'
 import { isArtworkMaterialByName } from './texture-artwork'
 
 /**
@@ -175,6 +176,8 @@ export interface SimplifyTexturedResult {
    */
   artworkUntouched: number
   artworkUntouchedMaterials: string[]
+  /** Cloth pieces left untouched because a print lies on them — see `clothUnderPrints`. */
+  clothUnderPrints: number
 }
 
 const TRIANGLES = 4
@@ -367,6 +370,7 @@ export function runSimplifyTextured(
     artworkAtRisk: [],
     artworkUntouched: 0,
     artworkUntouchedMaterials: [],
+    clothUnderPrints: 0,
   }
 
   // Which textures are artwork by UV span (language-independent; excludes thread and
@@ -374,6 +378,10 @@ export function runSimplifyTextured(
   // Audit HG-03: a garment whose prints are called `Asset 2@2400x` has no artwork by
   // NAME at all, so a name-only skip would decimate its prints and never know.
   const artworkByGeometry = findArtworkTexturesByGeometry(document)
+  const underPrints =
+    options.decimateArtwork === true
+      ? new Set<Primitive>()
+      : clothUnderPrints(document, artworkByGeometry)
   const untouchedMaterials = new Set<string>()
   const untouched: { prim: Primitive; indexCount: number; names: string[] }[] = []
   const decimatedArtwork: { prim: Primitive; indexCount: number; names: string[] }[] = []
@@ -405,6 +413,10 @@ export function runSimplifyTextured(
         // The opt-in still names every print it decimates — on BOTH paths, which the
         // old fallback-only alarm never did (audit HG-02, F1-09).
         decimatedArtwork.push({ prim, indexCount, names })
+      }
+      if (underPrints.has(prim)) {
+        result.clothUnderPrints++
+        continue
       }
       if (trySimplifyTexturedPrimitive(document, prim, options, weighted)) {
         result.attributeAware++
@@ -475,6 +487,34 @@ function artworkMaterialNames(prim: Primitive, artworkByGeometry: Set<Texture>):
     }
   }
   return [...names]
+}
+
+/**
+ * The cloth pieces that prints lie on. They keep every triangle, as the prints do.
+ *
+ * ⚠️ A WHOLE PRINT ON REDUCED CLOTH GETS HOLES. CLO puts a print 0.1 to 0.3 mm in front of its
+ * cloth. Reduced, the cloth cuts straight across a curve the print still follows, and comes out in
+ * front of it: The Aggressor Uniform's waistband, the 46 on its back and its helmet (2026-12-24).
+ * Two other cures were measured there and refused. A stronger nudge at draw time pulled the print's
+ * back through its own cloth, seen from above. Reducing the whole garment less tore the side panels,
+ * where cloth is folded on itself and each level moves the place it crosses.
+ *
+ * shortcut: protects the one piece most of a print lies on; collect every piece under it when a
+ * print that spans two of them shows holes on the second.
+ */
+function clothUnderPrints(document: Document, artworkByGeometry: Set<Texture>): Set<Primitive> {
+  const meshes = document
+    .getRoot()
+    .listMeshes()
+    .map((mesh) => mesh.listPrimitives())
+  const under = new Set<Primitive>()
+  for (const reading of measureOverlays(document)) {
+    const print = meshes[reading.meshIndex]?.[reading.primitiveIndex]
+    const cloth = meshes[reading.supportMeshIndex ?? -1]?.[reading.supportPrimitiveIndex ?? -1]
+    if (!print || !cloth || isThreadOrHardwareName(reading.supportPrimitive ?? '')) continue
+    if (artworkMaterialNames(print, artworkByGeometry).length > 0) under.add(cloth)
+  }
+  return under
 }
 
 /**

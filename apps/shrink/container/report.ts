@@ -205,7 +205,10 @@ export function buildReportText(
         // so the owner sees what was protected — and so an old-style export whose
         // whole panel IS the print shows up as a big number rather than a mystery.
         ((opt.simplify.artworkUntouched ?? 0) > 0
-          ? `, ${opt.simplify.artworkUntouched} print piece(s) left exactly as exported (${(opt.simplify.artworkUntouchedMaterials ?? []).join(', ')}).`
+          ? `, ${opt.simplify.artworkUntouched} print piece(s) left exactly as exported (${(opt.simplify.artworkUntouchedMaterials ?? []).join(', ')})` +
+            (opt.simplify.clothUnderPrints
+              ? `, and ${opt.simplify.clothUnderPrints} piece(s) of cloth under them.`
+              : '.')
           : '.') +
         (opt.simplify.fallback > opt.simplify.attributeAware
           ? ' ⚠️ Most parts were decimated WITHOUT artwork protection — printed graphics on those are at risk.'

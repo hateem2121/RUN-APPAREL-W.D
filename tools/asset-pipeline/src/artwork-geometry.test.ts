@@ -153,6 +153,8 @@ describe('isThreadOrHardwareName — the list the blocking gate now trusts', () 
   it.each([
     'RUN LOGO_3183',
     'THE EXTRA MILE (Slogan)',
+    // The Aggressor Uniform's printed waistband: read as thread until 2026-12-24.
+    'Neck Tape_1072414',
     'Tapestry Print',
     'Cordura Fabric',
     'FABRIC 1',

@@ -437,7 +437,7 @@ export interface GateClassification {
  * CT-06). Re-exporting could never clear it: the shape of the picture is CLO's.
  *
  * The rules, in order:
- *   1. A material named as thread, seam, tape, zipper or hardware is never artwork
+ *   1. A material named as thread, seam, zipper or hardware is never artwork
  *      here, whatever its picture (`NOT_ARTWORK_NAME`, the list the compression
  *      budget already trusted). The word was in the file all along.
  *   2. A material — or its base-colour or emissive texture — NAMED as artwork is.
