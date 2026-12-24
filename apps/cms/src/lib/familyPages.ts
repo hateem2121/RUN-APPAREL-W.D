@@ -1466,7 +1466,7 @@ const LINE_GUIDE_PATHS: Readonly<Record<string, readonly string[]>> = {
 export const ORDER_PHOTO_BY_FAMILY: Readonly<Record<string, string>> = {
   'teamwear-uniforms': 'whole-print-sweatshirt',
   sportswear: 'whole-stretch',
-  outerwear: 'whole-inspection',
+  outerwear: 'whole-hand-inspection',
   'casual-wear': 'whole-finished-hoodies',
 }
 

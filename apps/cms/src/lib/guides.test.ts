@@ -513,7 +513,7 @@ describe('a guide shows a factory photo only beside words that name it (polish X
     [
       '/guides/fabric-and-garment-testing',
       'On our floor',
-      'inspection',
+      'hand-inspection',
       'bulk garments before shipping',
     ],
   ] as const

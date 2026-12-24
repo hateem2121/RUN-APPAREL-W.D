@@ -76,7 +76,7 @@ export const TARGETS = [
   { name: 'site favicon', url: 'https://wear-run.com/favicon.ico', kind: 'file' },
   {
     name: 'site photo',
-    url: 'https://wear-run.com/factory/inspection-1536.webp',
+    url: 'https://wear-run.com/factory/final-check-1536.webp',
     kind: 'file',
   },
   { name: 'old site root', url: 'https://wear-run.help/', kind: 'redirect', to: 'wear-run.com' },

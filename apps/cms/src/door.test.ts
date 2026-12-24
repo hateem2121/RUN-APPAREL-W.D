@@ -187,7 +187,7 @@ describe('the site’s static files', () => {
   it('every file in public/ is handed on, and the page store is never asked for it', async () => {
     // The folder holds what the site serves: an empty walk would prove nothing.
     expect(served.length).toBeGreaterThan(200)
-    expect(served).toContain('/factory/inspection-1536.webp')
+    expect(served).toContain('/factory/final-check-1536.webp')
     expect(served).toContain('/favicon.ico')
     const notHandedOn = served.filter(
       (path) => !alwaysHandedOn(new URL(`https://wear-run.com${path}`)),
@@ -196,7 +196,7 @@ describe('the site’s static files', () => {
   })
 
   it.each([
-    'https://wear-run.com/factory/inspection-1536.webp',
+    'https://wear-run.com/factory/final-check-1536.webp',
     'https://wear-run.com/favicon.ico',
     'https://wear-run.com/icon.svg',
     'https://wear-run.com/standards/sedex.svg',
