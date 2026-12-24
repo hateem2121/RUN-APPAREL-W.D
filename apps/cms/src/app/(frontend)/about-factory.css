@@ -316,7 +316,7 @@
 }
 
 .about-years dd {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   max-width: var(--site-measure);
   overflow-wrap: anywhere;
 }
