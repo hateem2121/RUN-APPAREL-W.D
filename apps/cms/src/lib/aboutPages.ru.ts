@@ -95,9 +95,9 @@ export const ABOUT_PAGE_RU: Widen<typeof ABOUT_PAGE> = {
       {
         year: '1904–1980',
         title: 'Годы роста.',
-        // The owner's English of 2026-10-09, word for word: nothing added (no years of leadership,
+        // The owner's English of 2026-12-24, word for word: nothing added (no years of leadership,
         // no worker count — both ruled out).
-        body: 'Allah Ditta Ghafuree помогает довести ежедневный выпуск футбольных мячей в Пакистане до 200 000. Его сыновья расширяют дело: Sandal Trading Corporation в 1942 году, Loyal Sports в 1952 году. К 1958 году они уже экспортировали в Европу.',
+        body: 'Allah Ditta Ghafuree помогает довести ежедневный выпуск футбольных мячей в Пакистане до 200 000. В 1942 году он открывает Sandal Trading Corporation, а в 1952 году переименовывает её в Loyal Sports. К 1958 году семья уже экспортировала в Европу.',
       },
       {
         year: '1956–1992',
@@ -107,7 +107,7 @@ export const ABOUT_PAGE_RU: Widen<typeof ABOUT_PAGE> = {
       {
         year: '1992',
         title: 'Durus.',
-        body: `Семья объединяет свои предприятия в одно: ${SITE_COMPANY}. По-арабски «Durus» означает силу, прочность и выносливость.`,
+        body: `M. Iqbal Sandal основывает ${SITE_COMPANY} вместе с сыновьями, Jamshaid Iqbal и Junaid Iqbal. Компания объединяет предприятия семьи. По-арабски «Durus» означает силу, прочность и выносливость.`,
       },
       {
         year: 'Сегодня',
@@ -126,18 +126,18 @@ export const ABOUT_PAGE_RU: Widen<typeof ABOUT_PAGE> = {
         generation: 'Первое поколение',
         when: '1889',
         name: 'Allah Ditta Ghafuree',
-        line: 'Мастер по коже',
+        line: 'Мастер по коже, основатель Loyal Sports',
       },
       {
         generation: 'Второе поколение',
-        when: '1956',
+        when: '1956 · 1992',
         name: 'M. Iqbal Sandal',
-        line: 'Loyal Sports',
+        line: `Пришёл в Loyal Sports, основал ${SITE_COMPANY}`,
       },
       {
         generation: 'Третье поколение',
         when: '1992',
-        name: 'Jamshaid Iqbal',
+        name: 'Jamshaid Iqbal и Junaid Iqbal',
         line: SITE_COMPANY,
       },
       {

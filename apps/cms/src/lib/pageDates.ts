@@ -96,9 +96,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (#773). Measured Asia/Karachi time from `date`.
   // 18 Dec 2026: the plain line and four facts (theme I) and the accent typed as it shows (theme H).
   // 18 Dec 2026, later: the hero lists every width and №03 asks for resized copies (theme F, markup).
+  // 24 Dec 2026: Pinterest's tag in the <head>, and three more profiles for Google; no visible copy.
   '/': page(
-    '2026-12-19T16:19:33+05:00',
-    '6384b09d97aa',
+    '2026-12-24T11:26:26+05:00',
+    '0dd91b401c44',
     '2026-12-18T01:41:11+05:00',
     '7c2b36aad74c',
   ),
