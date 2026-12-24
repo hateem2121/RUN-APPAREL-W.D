@@ -128,9 +128,10 @@ export const ABOUT_PAGE = {
       {
         year: '1904–1980',
         title: 'The scale years.',
-        // The owner's own words, 2026-10-09, verbatim: nothing added back (no "leads for 76
+        // The owner's words of 2026-10-09, corrected by him on 2026-12-24: Allah Ditta Ghafuree, not
+        // his sons, started the 1942 company and renamed it. Nothing added back (no "leads for 76
         // years", no worker count — both ruled out).
-        body: "Allah Ditta Ghafuree helps scale Pakistan's daily football output to 200,000. His sons extend the reach: Sandal Trading Corporation in 1942, Loyal Sports in 1952. They were exporting to Europe by 1958.",
+        body: "Allah Ditta Ghafuree helps scale Pakistan's daily football output to 200,000. He starts Sandal Trading Corporation in 1942 and renames it Loyal Sports in 1952. The family was exporting to Europe by 1958.",
       },
       {
         year: '1956–1992',
@@ -140,7 +141,8 @@ export const ABOUT_PAGE = {
       {
         year: '1992',
         title: 'Durus.',
-        body: `The family brings its businesses together as one: ${SITE_COMPANY}. In Arabic, "Durus" means strength, durability and endurance.`,
+        // Who founded it: the owner, 2026-12-24.
+        body: `M. Iqbal Sandal founds ${SITE_COMPANY} with his sons, Jamshaid Iqbal and Junaid Iqbal. It brings the family's businesses together as one. In Arabic, "Durus" means strength, durability and endurance.`,
       },
       {
         year: 'Today',
@@ -155,8 +157,9 @@ export const ABOUT_PAGE = {
   /*
    * The family line (owner, 2026-11-28): it replaced the name card and the three department cards
    * (Merchandising, Production, HR), which named no one. Names and order corrected by the owner on
-   * 2026-12-24: M. Iqbal Sandal is the second generation, not the third, and Jamshaid Iqbal is the
-   * third. Each line stays a few words, so the timeline's sentences are not told twice.
+   * 2026-12-24: M. Iqbal Sandal is the second generation, not the third; his sons, Jamshaid Iqbal
+   * and Junaid Iqbal, are the third. Each line stays a few words, so the timeline's sentences are
+   * not told twice.
    */
   people: {
     label: '[ THE FAMILY ]',
@@ -166,18 +169,18 @@ export const ABOUT_PAGE = {
         generation: 'First generation',
         when: '1889',
         name: 'Allah Ditta Ghafuree',
-        line: 'Leather artisan',
+        line: 'Leather artisan, founder of Loyal Sports',
       },
       {
         generation: 'Second generation',
-        when: '1956',
+        when: '1956 · 1992',
         name: 'M. Iqbal Sandal',
-        line: 'Loyal Sports',
+        line: `Joined Loyal Sports, founded ${SITE_COMPANY}`,
       },
       {
         generation: 'Third generation',
         when: '1992',
-        name: 'Jamshaid Iqbal',
+        name: 'Jamshaid Iqbal and Junaid Iqbal',
         line: SITE_COMPANY,
       },
       {
