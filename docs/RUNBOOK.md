@@ -2397,19 +2397,28 @@ name and code. First used 2026-12-24 for the Training Trouser (D62 in `docs/DECI
    `docs/CUSTOMISATION-COPY-2026-09-04.md`; the Russian in `apps/cms/src/lib/productDescriptions.ru.ts` and
    `apps/cms/src/lib/productCustomisation.ru.ts`; the new row in `scripts/live-products.mjs`; the link cards.
    Each old colour address goes in `MOVED_COLOURS` (`packages/shared/src/slugs.ts`), with the owner's word.
-2. Show the owner the page and get his yes. Have the pull request green, and nothing else about to merge:
-   between step 3 and the end of the release, any other release stops at the live checks, because the list of
-   live garments and the CMS disagree.
-3. Back up D1, then, each first without `--apply`:
-   `scripts/process-local.mjs <slug> --folder "<folder>" --production --apply` (makes the Media file only),
-   `scripts/replace-live-design.mjs` (its header has the full command: pictures, then everything in one save),
-   `scripts/apply-customisation-copy.mjs --only <slug> --production --apply`.
-4. Merge at once. Until the release ends, an old colour link opens the first colour with the "no longer
-   active" notice, and the Russian page shows the English text.
+2. Show the owner the page and get his yes. Open the pull request **as a draft** and get it green. 🟡 It stays
+   a draft until step 3 is done: a ready one merges by itself here, and its release then stops at the live
+   checks, because the CMS still has the old colours. Let every other release finish, and have nothing else
+   about to merge: between steps 3 and 4 any other release stops at the same checks.
+3. Back up D1. Then, each first without `--apply`:
+   `scripts/process-local.mjs <slug> --folder "<folder>" --production --apply` (for a live garment it makes the
+   Media file and nothing else), and `scripts/replace-live-design.mjs` (its header has the full command: the
+   pictures go up where no page uses them, then 3D, colours, facts and all text change in one save).
+4. Mark the pull request ready and merge it at once. Until its release ends, an old colour link opens the first
+   colour with the "no longer active" notice, and the Russian page shows the English text.
 
-**To undo:** revert the pull request, and in the CMS open the garment, Versions, and restore the version from
-before that day. The old 3D file and pictures are still there. Browsers may keep an old link's redirect for
-one day.
+**To undo, in this order.** 🟡 Reverting first fails: that release would look for the old colours in a CMS that
+still has the new ones, and stop.
+
+1. Open a pull request that reverts the change, **as a draft**, and get it green.
+2. In the CMS open the garment → Versions → restore the version from before that day. The old 3D file and
+   pictures were kept. (Before the Training Trouser: 3D file Media #896, colours `heather-grey`, `charcoal`,
+   `royal-blue`, `crimson`, `lilac`.)
+3. Mark the revert ready and merge it at once. Until its release ends, the five old addresses still forward to
+   colours that are gone, which open the first colour with the notice. A browser may keep a forward for one day.
+
+A garment that only got pictures (The Aggressor Uniform, the same day) needs step 2 alone.
 
 ## Re-processing a garment (the Retry tick-box)
 

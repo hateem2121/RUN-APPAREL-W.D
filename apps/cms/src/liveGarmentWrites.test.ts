@@ -485,6 +485,7 @@ describe('newDesignPlan and its read-back (replace-live-design.mjs)', () => {
     forward: (slug: string) => ({ 'heather-grey': 'navy', crimson: 'burgundy' })[slug] ?? slug,
     translated: 'The new one.',
     hasNote: () => true,
+    copy: { intro: { en: 'A new opening.' }, steps: [{ titleEn: 'START', bodyEn: 'A sketch.' }] },
   }
 
   it('plans the new rows in order, and the facts the way the CMS writes them', () => {
@@ -495,6 +496,11 @@ describe('newDesignPlan and its read-back (replace-live-design.mjs)', () => {
       ['Colorway 2', 'burgundy', true],
     ])
     expect(facts).toMatchObject({ gsm: '110–120 GSM', shortDescription: 'The new one.' })
+    // In the same save, or the new 3D would stand above the old garment's steps.
+    expect(facts).toMatchObject({
+      customisationSteps: [{ number: 1, title: 'START', body: 'A sketch.' }],
+    })
+    expect(JSON.stringify(facts?.customisationIntro)).toContain('A new opening.')
   })
 
   it('refuses while one old colour address, printed on a tag, would lead nowhere', () => {
@@ -513,6 +519,7 @@ describe('newDesignPlan and its read-back (replace-live-design.mjs)', () => {
     ['a description its Russian does not translate', { translated: 'The old one.' }],
     ['a feature with no note', { hasNote: () => false }],
     ['no colour plan', { namePlan: undefined }],
+    ['no "make it yours" text', { copy: undefined }],
     ['no weight', { dataset: [{ ...input.dataset[0]!, gsm: '' }] }],
   ])('refuses %s', (_name, change) => {
     const plan = newDesignPlan({ ...input, ...change })

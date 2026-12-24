@@ -157,6 +157,11 @@ const MOVED_COLOURS: ReadonlyMap<string, string> = new Map([
   ['r-tt/lilac', 'forest-green'],
 ])
 
+/** A colour's address today: the new one if it moved, else the same. */
+export function currentColourSlug(productSlug: string, colourSlug: string): string {
+  return MOVED_COLOURS.get(`${productSlug}/${colourSlug}`) ?? colourSlug
+}
+
 /**
  * The canonical lowercase, trailing-slash-free path for a parseable viewer route, preserving its
  * garment folder prefix (`/products`, `/ru/products`, or `''`) and whether a colourway was named.
@@ -168,6 +173,5 @@ export function canonicalViewerPath(pathname: string): string | null {
   if (!route) return null
   const prefix = garmentPathPrefix(pathname)
   if (route.colourSlug === null) return `${prefix}/${route.productSlug}`
-  const colour = MOVED_COLOURS.get(`${route.productSlug}/${route.colourSlug}`) ?? route.colourSlug
-  return `${prefix}/${route.productSlug}/${colour}`
+  return `${prefix}/${route.productSlug}/${currentColourSlug(route.productSlug, route.colourSlug)}`
 }

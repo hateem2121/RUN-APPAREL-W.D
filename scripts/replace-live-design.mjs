@@ -11,11 +11,10 @@
  * fabric, weight, fit, features and description from scripts/catalogue-products.json; the model and
  * the colours it holds from process-local.mjs (its Media id and its report). `newDesignPlan`
  * (live-garment-writes-lib.mjs) refuses it all while one old colour address would lead nowhere.
- * The "make it yours" steps are saved right after by apply-customisation-copy.mjs.
+ * The "make it yours" opening and steps come from productCustomisation.ru.ts, in the same save.
  *
- * NOTHING IS DELETED: the old model and pictures stay in the CMS. To undo, revert the pull request,
- * then restore the garment's previous version in the CMS (Versions), or send the fields of the
- * `--save-before` file back.
+ * NOTHING IS DELETED: the old model and pictures stay in the CMS. The order to publish in, and the
+ * order to undo in, are in docs/RUNBOOK.md, "Giving a live garment a new design": both matter.
  *
  * Usage (dry run unless --apply; the live CMS only with --production):
  *   cd tools/asset-pipeline && node --import tsx ../../scripts/replace-live-design.mjs <slug> \
@@ -60,11 +59,12 @@ if (
   process.exit(2)
 }
 
-const { canonicalViewerPath } = await import('../packages/shared/src/slugs.ts')
+const { currentColourSlug } = await import('../packages/shared/src/slugs.ts')
 const { specNote } = await import('../packages/shared/src/specNotes.ts')
 const { noteKey } = await import('../packages/shared/src/specs.ts')
 const { FEATURE_NOTES_RU } = await import('../packages/shared/src/specNotes.ru.ts')
 const { PRODUCT_DESCRIPTIONS_RU } = await import('../apps/cms/src/lib/productDescriptions.ru.ts')
+const { PRODUCT_CUSTOMISATION_RU } = await import('../apps/cms/src/lib/productCustomisation.ru.ts')
 const readJson = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'))
 
 const base = defaultCmsBase()
@@ -83,8 +83,9 @@ const { problems, rows, facts } = newDesignPlan({
   slug,
   namePlan: readJson('colourway-names.json').products[slug],
   fileColours,
-  forward: (colour) => canonicalViewerPath(`/${slug}/${colour}`)?.split('/')[2] ?? colour,
+  forward: (colour) => currentColourSlug(slug, colour),
   translated: PRODUCT_DESCRIPTIONS_RU[slug]?.en,
+  copy: PRODUCT_CUSTOMISATION_RU[slug],
   hasNote: (feature) =>
     Boolean(specNote('performance', feature) && FEATURE_NOTES_RU[noteKey(feature)]),
 })
@@ -122,7 +123,7 @@ if (problems.length) {
 console.log(`[design] ${product.productName} (#${product.id}, ${product.status}) at ${base}`)
 console.log(`  3D file: Media #${product.glbAsset} -> #${mediaId}`)
 for (const { slug: old, displayName } of product.colourways)
-  console.log(`  old link ${old} (${displayName}) -> ${canonicalViewerPath(`/${slug}/${old}`)}`)
+  console.log(`  old link ${old} (${displayName}) -> ${currentColourSlug(slug, old)}`)
 for (const row of rows)
   console.log(`  ${row.variantId} = ${row.displayName}, /${row.slug}, ${row.hexSwatch}`)
 for (const [field, value] of Object.entries(facts))

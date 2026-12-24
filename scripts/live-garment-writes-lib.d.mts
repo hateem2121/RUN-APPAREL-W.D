@@ -112,6 +112,12 @@ export function newDesignPlan(input: {
   forward: (colourSlug: string) => string
   translated?: string
   hasNote?: (feature: string) => boolean
+  copy:
+    | {
+        intro: { en: string }
+        steps: ReadonlyArray<{ titleEn: string; bodyEn: string }>
+      }
+    | undefined
 }): { problems: string[]; rows?: NewDesignRow[]; facts?: Record<string, unknown> }
 
 export function newDesignReadBackProblems(
@@ -119,3 +125,5 @@ export function newDesignReadBackProblems(
   sent: Record<string, unknown>,
   stored: Record<string, unknown> | null | undefined,
 ): string[]
+
+export function lexicalParagraph(text: string): { root: Record<string, unknown> }

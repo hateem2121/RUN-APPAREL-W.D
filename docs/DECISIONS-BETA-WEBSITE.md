@@ -2141,7 +2141,8 @@ holds the cloth dark, so the site drew navy, black and green almost black. Over 
 matched. He chose that beside the plain export. `raw/CANONICAL.json` records both files.
 
 **How the old links work.** `MOVED_COLOURS` in `packages/shared/src/slugs.ts`, read by the rule that already
-tidies capitals and slashes, so an old link takes one hop, in both languages and from the old tag host. A
+tidies capitals and slashes, so an old link takes one hop, in both languages and from the old tag host. The
+contact form reads it too, so a quote list saved before that day keeps the trouser, in its new colour. A
 colour address is printed on tags: add a row there only on the owner's word.
 
 **Also that day:** The Aggressor Uniform (R-AU) got its two missing studio pictures, `powder-blue` (his file

@@ -310,6 +310,54 @@ export function productTextReadBackProblems(sent, before, stored) {
 }
 
 /**
+ * One paragraph as a Lexical editor state — the shape `customisationIntro` stores.
+ *
+ * ⚠️ NOT ESCAPED, AND THAT IS THE FIX RATHER THAN AN OMISSION. The first version of
+ * this script escaped the text and wrote pre-built HTML, reasoning that the field is
+ * rendered with dangerouslySetInnerHTML. Both halves were wrong. `convertLexicalToHTML`
+ * escapes every text node itself — MEASURED 2026-09-04 against the installed package:
+ *
+ *     "Teamwear & Uniforms"             -> <p>Teamwear &amp; Uniforms</p>
+ *     "a <script>alert(1)</script> tag" -> <p>a &lt;script&gt;alert(1)&lt;/script&gt; tag</p>
+ *
+ * so escaping here would double-escape and put a literal "&amp;" on eleven live pages.
+ * The escaping belongs at the layer that builds the markup, and that layer already has
+ * it.
+ */
+export function lexicalParagraph(text) {
+  return {
+    root: {
+      type: 'root',
+      format: '',
+      indent: 0,
+      version: 1,
+      direction: 'ltr',
+      children: [
+        {
+          type: 'paragraph',
+          format: '',
+          indent: 0,
+          version: 1,
+          direction: 'ltr',
+          textFormat: 0,
+          children: [
+            {
+              type: 'text',
+              detail: 0,
+              format: 0,
+              mode: 'normal',
+              style: '',
+              text,
+              version: 1,
+            },
+          ],
+        },
+      ],
+    },
+  }
+}
+
+/**
  * A NEW DESIGN under a live garment's name (Training Trouser, 24 Dec 2026): what
  * `replace-live-design.mjs` will save, or why it must not. The garment keeps its address and code;
  * its model, colours, pictures and facts all change, so `swapProblems` rightly refuses it.
@@ -326,10 +374,13 @@ export function productTextReadBackProblems(sent, before, stored) {
  *   forward: (colourSlug: string) => string,
  *   translated?: string,
  *   hasNote?: (feature: string) => boolean,
- * }} input
+ *   copy: { intro: { en: string }, steps: ReadonlyArray<{ titleEn: string, bodyEn: string }> } | undefined,
+ * }} input `copy`: the "make it yours" text (productCustomisation.ru.ts, whose English a test holds
+ *   equal to docs/CUSTOMISATION-COPY-2026-09-04.md).
  */
 export function newDesignPlan(input) {
-  const { product, dataset, slug, namePlan, fileColours, forward, translated, hasNote } = input
+  const { product, dataset, slug, namePlan, fileColours, forward, translated, hasNote, copy } =
+    input
   const text = productTextPlan(dataset, slug, product, { published: true, translated, hasNote })
   if ('refuse' in text) return { problems: [text.refuse] }
   const built = comingSoonRows(namePlan ?? {}, String(product?.productName ?? ''))
@@ -350,9 +401,15 @@ export function newDesignPlan(input) {
     garmentFit: row.garmentFit,
     shortDescription: row.shortDescription,
     performanceFeatures: (row.performanceFeatures ?? []).map((feature) => ({ feature })),
+    customisationIntro: copy?.intro.en ? lexicalParagraph(copy.intro.en) : null,
+    customisationSteps: (copy?.steps ?? []).map((step, i) => ({
+      number: i + 1,
+      title: step.titleEn,
+      body: step.bodyEn,
+    })),
   }
   for (const [key, value] of Object.entries(facts))
-    if (!value || value.length === 0) problems.push(`the dataset row has no ${key}`)
+    if (!value || value.length === 0) problems.push(`there is no ${key} to save`)
   return problems.length ? { problems } : { problems, rows, facts }
 }
 
