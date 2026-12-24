@@ -193,15 +193,15 @@ const TOP_GUIDES_CONTENT_UPGRADE = '2026-12-15T19:04:07+05:00'
  * time from `date`.
  */
 const HERO_CALCULATOR_AND_YARN_GUIDE = '2026-12-15T18:49:38+05:00'
-/** /about names the second and third generations correctly, EN and RU (owner, 24 Dec 2026). */
-const FAMILY_LINE_FIX = '2026-12-24T10:19:56+05:00'
+/** /about says who started, joined and founded each family company, EN and RU (owner, 24 Dec 2026). */
+const FAMILY_LINE_FIX = '2026-12-24T11:11:32+05:00'
 /*
  * The words' fingerprints, as `bylines.test.ts` computes them. Filled from that test's failure
  * output the first time (the same way every date here is measured, never guessed); the test then
  * fails again if the words move without this moving.
  */
 const ABOUT_FACTORY_FINGERPRINTS = {
-  '/about': 'a740aa9bc880',
+  '/about': '7c8a9a9d66b9',
   '/inside-the-factory': '8cea49fa2a1d',
 } as const
 
@@ -542,7 +542,7 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     FAMILY_LINE_FIX,
     ABOUT_FACTORY_FINGERPRINTS['/about'],
     FAMILY_LINE_FIX,
-    'd6c1659b0f8f',
+    '50ea2f3e4104',
   ),
   '/inside-the-factory': byline(
     AUTHORS.contentTeam,
