@@ -333,12 +333,13 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 14 Dec 2026: added "or video-call booking link" ("или запись на видеозвонок") to the Google
   // Analytics and Meta Pixel contact_click sentences on /privacy and /ru/privacy (replaces
   // RU_PRIVACY_STITCH, 2026-12-12T13:29:49+05:00). 22 Dec 2026: the Google Analytics sentence names the
-  // garment page's two events, 3D and Ask (owner, word for word that day).
+  // garment page's two events, 3D and Ask (owner, word for word that day). 24 Dec 2026: an inquiry can
+  // carry the page before the contact page (owner, word for word that day).
   '/privacy': page(
-    '2026-12-22T22:02:48+05:00',
-    '3a461ae417fb',
-    '2026-12-22T22:02:48+05:00',
-    '529ec133e22f',
+    '2026-12-24T10:46:18+05:00',
+    '0adb0df263a6',
+    '2026-12-24T10:46:19+05:00',
+    'f64afe108f4c',
   ),
   '/terms': page(SITE_CHECK, '852a77676dab', RU_AUDIT_POLISH, 'b9fbb8667711'),
 }

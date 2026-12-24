@@ -12,6 +12,7 @@ import {
   ATTRIBUTION_STORAGE_KEY,
   type AttributionWindowLike,
   captureEntryAttribution,
+  pageBeforeContact,
   type EntryAttribution,
   deriveAcquisitionChannel,
   extractInquiryAttribution,
@@ -497,5 +498,62 @@ describe('captureEntryAttribution & readEntryAttribution', () => {
     expect(
       readEntryAttribution({ sessionStorage: corruptStorage, localStorage: answered('accepted') }),
     ).toBeNull()
+  })
+})
+
+/**
+ * Every inquiry said it came from /contact, the form's own page (24 Dec 2026). The team now sees the
+ * page before it, only for a visitor who accepted (owner, that day), and nothing new is stored: the
+ * browser already keeps this tab's own list of our pages (the Navigation API).
+ */
+describe('pageBeforeContact', () => {
+  const at = (
+    urls: readonly (string | null)[],
+    { index = urls.length - 1, answer = 'accepted' as 'accepted' | 'declined', referrer = '' } = {},
+  ): AttributionWindowLike => ({
+    location: { pathname: '/contact', search: '', hostname: 'wear-run.com' },
+    document: { referrer },
+    localStorage: answered(answer),
+    navigation: {
+      currentEntry: { index },
+      entries: () => urls.map((url) => ({ url: url && `https://wear-run.com${url}` })),
+    },
+  })
+
+  it('is the last page that is not the contact page, without its query', () => {
+    expect(pageBeforeContact(at(['/', '/products/r-taz/coral?utm_source=x', '/contact']))).toBe(
+      '/products/r-taz/coral',
+    )
+    // A tap on "Start a conversation", a change of language and a refused Send are all still contact.
+    expect(
+      pageBeforeContact(
+        at(['/guides/aql-inspection', '/contact#inquiry', '/ru/contact', '/contact?error=invalid']),
+      ),
+    ).toBe('/guides/aql-inspection')
+    // Back from a later page: what is ahead in the list does not count.
+    expect(pageBeforeContact(at(['/press', '/contact', '/faq'], { index: 1 }))).toBe('/press')
+  })
+
+  it('is empty for a visitor who arrived on it, and for one who did not accept', () => {
+    expect(pageBeforeContact(at(['/contact']))).toBe('')
+    expect(pageBeforeContact(at([null, '/contact']))).toBe('')
+    expect(pageBeforeContact(at(['/press', '/contact'], { answer: 'declined' }))).toBe('')
+  })
+
+  it('in a new tab, is the page that opened it', () => {
+    const referrer = 'https://wear-run.com/products/kaizen/orange'
+    expect(pageBeforeContact(at(['/contact'], { referrer }))).toBe('/products/kaizen/orange')
+    // The tab's own list comes first: the referrer still names the page before the tab's first one.
+    expect(pageBeforeContact(at(['/contact', '/faq', '/contact'], { referrer }))).toBe('/faq')
+    // Another site's address is the source of the visit, never one of our pages.
+    expect(pageBeforeContact(at(['/contact'], { referrer: 'https://google.com/search' }))).toBe('')
+    expect(pageBeforeContact(at(['/contact'], { referrer: 'https://wear-run.com/contact' }))).toBe(
+      '',
+    )
+  })
+
+  it('names nothing in a browser without the list: its referrer can be two pages back', () => {
+    const { navigation: _none, ...older } = at([], { referrer: 'https://wear-run.com/press' })
+    expect(pageBeforeContact(older)).toBe('')
   })
 })
