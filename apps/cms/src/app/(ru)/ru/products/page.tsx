@@ -3,14 +3,14 @@
 import type { Metadata } from 'next'
 import '../../../(frontend)/products.css'
 import { ProductsPageView } from '../../../../components/site/ProductsPage'
-import { PRODUCTS_DESCRIPTION_RU } from '../../../../lib/pageDescriptions.ru'
+import { PRODUCTS_DESCRIPTION_RU, PRODUCTS_TITLE_RU } from '../../../../lib/pageDescriptions.ru'
 import { buildMetadata } from '../../../../lib/seo'
 
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({
-    title: 'Спортивная одежда под вашим брендом в 3D',
+    title: PRODUCTS_TITLE_RU,
     description: PRODUCTS_DESCRIPTION_RU,
     path: '/products',
     locale: 'ru',

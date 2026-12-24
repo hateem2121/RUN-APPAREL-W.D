@@ -44,6 +44,51 @@ export const FAMILY_TEXT_RU: Readonly<
   },
 }
 
+/**
+ * The words of the cards' lists, by the English word the admin holds (Site Settings, `familyLists`);
+ * approved by the owner on 24 Dec 2026. A word missing here is shown in English, marked as English.
+ */
+export const FAMILY_LIST_RU: Readonly<Record<string, string>> = {
+  'Gym & training': 'Фитнес и тренировки',
+  Running: 'Бег',
+  'Yoga & pilates': 'Йога и пилатес',
+  Athleisure: 'Атлейжер',
+  'Outdoor & hiking': 'Туризм и походы',
+  'Combat sports': 'Единоборства',
+  Soccer: 'Футбол',
+  'American football': 'Американский футбол',
+  'Tennis and pickleball': 'Теннис и пиклбол',
+  Cycling: 'Велоспорт',
+  Training: 'Тренировки',
+  'Water sports': 'Водные виды спорта',
+  Basketball: 'Баскетбол',
+  Rugby: 'Регби',
+  Cricket: 'Крикет',
+  Baseball: 'Бейсбол',
+  Volleyball: 'Волейбол',
+  Hockey: 'Хоккей',
+  'Hoodies & sweatshirts': 'Худи и свитшоты',
+  'Tracksuits & joggers': 'Спортивные костюмы и джоггеры',
+  'Polos & T-shirts': 'Поло и футболки',
+  Shorts: 'Шорты',
+  'Loungewear sets': 'Домашние комплекты',
+  Windbreakers: 'Ветровки',
+  Puffers: 'Дутые куртки',
+  Leather: 'Кожа',
+  Fleece: 'Флис',
+  Softshell: 'Софтшелл',
+  'Rain jackets': 'Дождевики',
+  'Gilets & vests': 'Жилеты',
+  'Bomber & track jackets': 'Бомберы и олимпийки',
+  Parkas: 'Парки',
+  'Varsity jackets': 'Куртки варсити',
+  'Soccer balls': 'Футбольные мячи',
+  'Bags & backpacks': 'Сумки и рюкзаки',
+  'Caps & headwear': 'Кепки и головные уборы',
+  Socks: 'Носки',
+  Gloves: 'Перчатки',
+}
+
 /** `FAMILY_PHOTOS`' alt text, by family slug. */
 export const FAMILY_PHOTO_ALT_RU: Readonly<Record<string, string>> = {
   'sports-accessories': 'Синий сетчатый рюкзак RUN, рядом с ним чёрный и красный.',

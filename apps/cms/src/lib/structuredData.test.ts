@@ -543,7 +543,14 @@ describe('the Journal and case-study data', () => {
       dateModified: post.dateModified,
       image: [{ '@type': 'ImageObject', ...image }],
       author: { '@type': 'Organization', '@id': `${SITE_ORIGIN}/#organization`, name: SITE_NAME },
-      isPartOf: { '@id': `${SITE_ORIGIN}/journal#blog` },
+      // Named here too (24 Dec 2026): the node itself is on /journal, and a reader of this page alone
+      // had only an address to go by.
+      isPartOf: {
+        '@type': 'Blog',
+        '@id': `${SITE_ORIGIN}/journal#blog`,
+        name: 'RUN APPAREL Journal',
+        url: `${SITE_ORIGIN}/journal`,
+      },
     })
   })
 

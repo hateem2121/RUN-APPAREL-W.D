@@ -87,6 +87,15 @@ const RU_TRIM_DESCRIPTIONS = '2026-12-12T13:20:48+00:00'
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
 const WAVE_1_PRODUCT_LINES = '2026-12-19T08:42:10+05:00'
 
+/**
+ * The Russian home page's category words, the collection data on /products, the case studies' link
+ * to a post, and the chosen garments in /contact's email links (24 Dec 2026). The English home page
+ * changed in markup alone, so it keeps its date.
+ */
+const STITCH_TEN = '2026-12-24T10:31:25+05:00'
+/** Their Russian twins. */
+const RU_STITCH_TEN = '2026-12-24T10:32:11+05:00'
+
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 15 Dec 2026: added AREA_SERVED_RU in companyFacts.ru.ts for Russian Organization JSON-LD;
   // merged FactsBento booking CTA ExternalContactLink migration (`works-ask`, new tab,
@@ -96,12 +105,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (#773). Measured Asia/Karachi time from `date`.
   // 18 Dec 2026: the plain line and four facts (theme I) and the accent typed as it shows (theme H).
   // 18 Dec 2026, later: the hero lists every width and №03 asks for resized copies (theme F, markup).
-  '/': page(
-    '2026-12-19T16:19:33+05:00',
-    '6384b09d97aa',
-    '2026-12-18T01:41:11+05:00',
-    '7c2b36aad74c',
-  ),
+  '/': page('2026-12-19T16:19:33+05:00', 'c274e9b2e616', RU_STITCH_TEN, 'c6ae1d4222a3'),
   // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
   // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
   // (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769, 2026-12-14T18:07:04+05:00), after in-page
@@ -110,12 +114,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // `ProductsFilm` removed from the /products fingerprint without moving either date.
   // 23 Dec 2026: the cards' "Add to quote" and the "Request a quote" button (owner), then the words
   // on a full list.
-  '/products': page(
-    '2026-12-23T12:52:28+05:00',
-    '6f2fa0d37098',
-    '2026-12-16T10:27:17+05:00',
-    'e687846c09f7',
-  ),
+  '/products': page(STITCH_TEN, '153facd67095', RU_STITCH_TEN, 'f3feac2fc8f2'),
   // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
   // 2026-12-14T22:16:41+05:00, #769) with updated EN/RU titles, headings, shared shipping and
   // import-duty FAQs, and accessories FAQs across buyer pages (`NON_ACTIVEWEAR_SEO_FAQS`,
@@ -264,12 +263,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 19 Dec 2026: added optional CASE_STUDY_SPECS labels for production specification tables.
   // 20 Dec 2026: added Russian summary teasers and localized render note on /ru/case-studies.
   // 23 Dec 2026: the cards' pictures say their words are English on the Russian hub (markup only).
-  '/case-studies': page(
-    '2026-12-23T12:52:28+05:00',
-    'c8676fc408f2',
-    '2026-12-18T10:27:56+05:00',
-    'f5dc74069383',
-  ),
+  '/case-studies': page(STITCH_TEN, '3fd14a0e5bc2', RU_STITCH_TEN, '436a68ad5dfe'),
   // 14 Dec 2026: merged BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, 2026-12-14T16:52:48+05:00)
   // with Russian /contact garment banner colour framing and FilePicker "Файлы" label
   // (2026-12-14T21:15:00-08:00), `pageDescriptions.ts` aligned with STANDARD_MINIMUM (#741,
@@ -297,12 +291,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 20 Dec 2026: consolidated split phone code + number into one international #inquiry-phone input
   // with international format guidance in PHONE_FIELD_NOTE / PHONE_FIELD_NOTE_RU.
   // 23 Dec 2026: the Russian page's garment search got Russian words (data, nothing shown): date kept.
-  '/contact': page(
-    '2026-12-22T21:22:21+05:00',
-    '9a7a0c90a152',
-    '2026-12-20T09:48:33+00:00',
-    'b64366aef5e6',
-  ),
+  '/contact': page(STITCH_TEN, '0384fa48d366', RU_STITCH_TEN, '5f61c1650500'),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,
   // 2026-12-12T12:40:45+05:00), "a Google tool" at Stitch Loop's first mention, Cloudflare's request

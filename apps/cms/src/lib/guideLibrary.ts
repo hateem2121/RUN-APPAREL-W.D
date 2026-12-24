@@ -327,6 +327,12 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               'References. We give buyer references, with that customer’s written okay.',
               'A visit. Come and see the stitching floor and the rest of the works, or ask us for a video call.',
             ],
+            links: [
+              {
+                phrase: 'ask us for a video call',
+                href: '/journal/see-our-factory-floor-on-a-video-call',
+              },
+            ],
           },
         ],
       },
@@ -3855,6 +3861,19 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               'The details are checked. A 2025 article on garment production calls checking a style’s details before cutting critically important.',
             ],
           },
+          // Owner, 24 Dec 2026: the sections below, at a glance and in their own words.
+          {
+            kind: 'table',
+            caption: 'What each cutting tool suits',
+            columns: ['Tool', 'What it suits'],
+            rows: [
+              ['Straight knife', 'Tall stacks and sharp curves'],
+              ['Band knife', 'Cuts more accurately than a straight knife'],
+              ['Round knife', 'Stacks lower than a quarter of its blade’s diameter'],
+              ['Die press', 'A piece that is cut the same way many times'],
+              ['Automatic cutter', 'Many plies of fabric at once, along the marker'],
+            ],
+          },
         ],
       },
       {
@@ -4007,6 +4026,10 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             ],
             links: [
               { phrase: 'our minimum order guide', href: '/guides/minimum-order-and-samples' },
+              {
+                phrase: 'What happens to the scraps',
+                href: '/journal/where-our-fabric-offcuts-go',
+              },
               { phrase: 'our environmental policy', href: '/policies/environmental' },
             ],
           },

@@ -32,7 +32,7 @@ import { CONTACT_STEPS_RU } from './lib/contactSteps.ru'
 import { FACTORY_PHOTOS, WHOLE_PHOTOS } from './lib/factoryPhotos'
 import { FACTORY_PHOTO_TEXT_RU } from './lib/factoryPhotos.ru'
 import { FAMILIES } from './lib/families'
-import { FAMILY_NAMES_RU, FAMILY_TEXT_RU } from './lib/families.ru'
+import { FAMILY_LIST_RU, FAMILY_NAMES_RU, FAMILY_TEXT_RU } from './lib/families.ru'
 import { FAMILY_PAGES } from './lib/familyPages'
 import { FAMILY_PAGES_RU } from './lib/familyPages.ru'
 import { FAQ_INDEX, FAQ_TOPICS } from './lib/faqs'
@@ -228,6 +228,22 @@ describe('every Russian twin has its English page’s shape (2026-11-15)', () =>
   it.each(PAIRS)('%s', (_name, en, ru) => {
     expect(sameShape(en, ru)).toEqual([])
     expect(strandedPhrases(ru)).toEqual([])
+  })
+
+  it('gives every category word on the home page’s cards its Russian (24 Dec 2026)', () => {
+    // The admin's lists that day. A word added there later shows in English, marked as English
+    // (`FamilyCard.test.ts`), until it is added to both this list and `FAMILY_LIST_RU`.
+    const lists = [
+      'Gym & training, Running, Yoga & pilates, Athleisure, Outdoor & hiking, Combat sports',
+      'Soccer, American football, Tennis and pickleball, Cycling, Training, Water sports',
+      'Basketball, Rugby, Cricket, Baseball, Volleyball, Hockey',
+      'Hoodies & sweatshirts, Tracksuits & joggers, Polos & T-shirts, Shorts, Loungewear sets',
+      'Windbreakers, Puffers, Leather, Fleece, Softshell, Rain jackets, Gilets & vests',
+      'Bomber & track jackets, Parkas, Varsity jackets',
+      'Soccer balls, Bags & backpacks, Caps & headwear, Socks, Gloves',
+    ].flatMap((line) => line.split(', '))
+    expect(lists).toHaveLength(38)
+    expect(lists.filter((word) => !/^[А-Яа-яё -]+$/.test(FAMILY_LIST_RU[word] ?? ''))).toEqual([])
   })
 
   it('names every family, every photo, every journal topic and every case-study part', () => {

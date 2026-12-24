@@ -184,6 +184,21 @@ describe('a family card (D44)', () => {
     )
   })
 
+  it('on the Russian page: the list in Russian, and a word with no Russian marked as English', () => {
+    const ru = cardOf('teamwear-uniforms', 19, {
+      list: ['Soccer', 'American football', 'Kabaddi'],
+      garment: BIB,
+      colours: BIB_COLOURS,
+      locale: 'ru',
+    })
+    expect(itemsOf(ru)).toEqual(['Футбол', 'Американский футбол', 'Kabaddi'])
+    expect(ru).toContain('<li lang="en">Kabaddi</li>')
+    expect(ru).not.toContain('<li lang="en">Футбол')
+    // The colour's name stays English (owner, 23 Dec 2026), so it is read out in an English voice.
+    expect(ru).toMatch(/<p class="family-card__label family-card__colour-name"[^>]* lang="en"/)
+    expect(html).not.toContain('lang="en"')
+  })
+
   // The owner's rule, 2026-10-15: nothing said twice. The hero states the minimum; the second
   // picture is the same garment, already named by the first.
   it('says no minimum, and its second picture is silent', () => {
