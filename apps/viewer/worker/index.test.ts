@@ -899,6 +899,12 @@ describe('canonical garment URL redirects', () => {
       'https://wear-run.com/ru/products/RXPS/WINE/?a=1',
       'https://wear-run.com/ru/products/rxps/wine?a=1',
     ],
+    // A colour that moved: before the CMS is asked, so no answer about an unknown colour can win.
+    ['https://wear-run.com/products/r-tt/heather-grey', 'https://wear-run.com/products/r-tt/ash'],
+    [
+      'https://wear-run.com/ru/products/r-tt/royal-blue?a=1',
+      'https://wear-run.com/ru/products/r-tt/navy?a=1',
+    ],
   ] as const
 
   for (const method of ['GET', 'HEAD'] as const) {

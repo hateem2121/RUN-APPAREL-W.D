@@ -2331,43 +2331,43 @@
       "productName": "TRAINING TROUSER",
       "colours": [
         {
-          "variantId": "Colorway A",
-          "displayName": "Stadium Grey",
-          "slug": "heather-grey",
-          "hex": "#B8BCC4",
-          "robotName": "Optic White",
-          "needsOwnerEye": false
-        },
-        {
           "variantId": "Colorway 1",
-          "displayName": "Cinder Grey",
-          "slug": "charcoal",
-          "hex": "#504F4F",
-          "robotName": "Charcoal",
+          "displayName": "Varsity Navy",
+          "slug": "navy",
+          "hex": "#28314D",
+          "robotName": "Navy",
           "needsOwnerEye": false
         },
         {
           "variantId": "Colorway 2",
-          "displayName": "Court Blue",
-          "slug": "royal-blue",
-          "hex": "#090099",
-          "robotName": "Indigo",
+          "displayName": "Puck Black",
+          "slug": "black",
+          "hex": "#252527",
+          "robotName": "Black",
           "needsOwnerEye": false
         },
         {
           "variantId": "Colorway 3",
-          "displayName": "Cricket Ball",
-          "slug": "crimson",
-          "hex": "#A12044",
-          "robotName": "Magenta",
+          "displayName": "Stadium Grey",
+          "slug": "ash",
+          "hex": "#9BA1AA",
+          "robotName": "Ash",
           "needsOwnerEye": false
         },
         {
           "variantId": "Colorway 4",
-          "displayName": "Podium Lilac",
-          "slug": "lilac",
-          "hex": "#9386D8",
-          "robotName": "Lilac",
+          "displayName": "Derby Red",
+          "slug": "burgundy",
+          "hex": "#66242F",
+          "robotName": "Burgundy",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 5",
+          "displayName": "Baize Green",
+          "slug": "forest-green",
+          "hex": "#2A4136",
+          "robotName": "Forest Green",
           "needsOwnerEye": false
         }
       ]

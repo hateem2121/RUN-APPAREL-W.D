@@ -40,6 +40,13 @@ describe('the old viewer host forwards to the website (domain move, 2026-09-28)'
     )
   })
 
+  it('sends a tag of the old Training Trouser straight to its new colour, in one hop', () => {
+    expect(location('/r-tt/crimson')).toBe('https://wear-run.com/products/r-tt/burgundy')
+    expect(location('/ru/products/r-tt/lilac?src=qr')).toBe(
+      'https://wear-run.com/ru/products/r-tt/forest-green?src=qr',
+    )
+  })
+
   it('sends the old home page to the garment listing, which is what it showed a visitor', () => {
     expect(location('/')).toBe('https://wear-run.com/products')
   })

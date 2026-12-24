@@ -1914,41 +1914,41 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
   },
   'r-tt': {
     intro: {
-      en: 'A soccer training trouser in a stretch interlock knit, with a slim tapered leg and sublimated panel graphics. We produce custom training pants for clubs and teamwear brands. A squad order can begin at 50 pieces.',
-      ru: 'Футбольные тренировочные брюки из эластичного интерлока, зауженные книзу, с сублимационной графикой на вставках. Мы производим тренировочные брюки на заказ для клубов и брендов командной формы. Заказ на команду — от 50 штук.',
+      en: 'A soccer training trouser in a light nylon and spandex stretch fabric, with a tapered leg, zip pockets and zip ankles. We produce custom training pants for clubs and teamwear brands. A squad order can begin at 50 pieces.',
+      ru: 'Футбольные тренировочные брюки из лёгкой эластичной ткани (нейлон и спандекс), зауженные книзу, с карманами на молниях и молниями у щиколоток. Мы производим тренировочные брюки на заказ для клубов и брендов командной формы. Заказ на команду — от 50 штук.',
     },
     steps: [
       {
         titleEn: 'START WHERE YOU ARE',
         titleRu: STEP_TITLE_RU.start,
         bodyEn:
-          'Club colors, a training kit it has to match, or the words you want down the leg. A photo of the kit is enough to begin.',
+          'Club colors, a training kit it has to match, or two shades for the leg and the side panel. A photo of the kit is enough to begin.',
         bodyRu:
-          'Клубные цвета, тренировочный комплект, к которому нужны брюки, или надпись для штанины. Чтобы начать, достаточно фотографии комплекта.',
+          'Клубные цвета, тренировочный комплект, к которому нужны брюки, или два оттенка: для штанины и боковой вставки. Чтобы начать, достаточно фотографии комплекта.',
       },
       {
         titleEn: 'LOCK THE SPECIFICATION',
         titleRu: STEP_TITLE_RU.lock,
         bodyEn:
-          'We fix the 90% polyester / 10% spandex interlock knit at 170–260 GSM, the slim athletic tapered fit, the elastic waistband with drawstring and the ribbed ankle cuffs.',
+          'We fix the 88% nylon / 12% spandex fabric at 110–120 GSM, the tapered leg, the side panel with its white piping, the zip pockets, the zip ankles and the plain elastic waistband.',
         bodyRu:
-          'Фиксируем трикотаж интерлок (90% полиэстер / 10% спандекс, 170–260 г/м²), узкую спортивную посадку, зауженную книзу, эластичный пояс со шнурком и манжеты из рибаны у щиколоток.',
+          'Фиксируем ткань (88% нейлон / 12% спандекс, 110–120 г/м²), зауженную книзу штанину, боковую вставку с белым кантом, карманы на молниях, молнии у щиколоток и гладкий эластичный пояс.',
       },
       {
         titleEn: 'ADD YOUR BRAND',
         titleRu: STEP_TITLE_RU.brand,
         bodyEn:
-          'Digital sublimation carries the geometric panels, your crest and your own leg print in the fabric itself. The “Never Look Back” line on this pair shows where your words can go.',
+          'Your crest can sit where the RUN mark is on this pair, and your name can repeat inside the waistband. The side panel and the piping can take your club colors. The decoration method is agreed at specification.',
         bodyRu:
-          'Цифровая сублимация переносит геометрические вставки, ваш герб и вашу надпись на штанине прямо в ткань. Строка «Never Look Back» на этой модели показывает, где могут быть ваши слова.',
+          'Ваш герб может занять место знака RUN, а ваше название — повторяться с внутренней стороны пояса. Боковая вставка и кант могут быть в клубных цветах. Способ нанесения согласуем вместе со спецификацией.',
       },
       {
         titleEn: 'SAMPLE, APPROVE, PRODUCE',
         titleRu: STEP_TITLE_RU.sample,
         bodyEn:
-          'A development pair is trained in, not only measured. We check the taper, the ankle cuffs and the leg print on a moving player, you approve the reference pair, and production is made to it.',
+          'A development pair is trained in, not only measured. We check the taper, the ankle zips and the waistband on a moving player, you approve the reference pair, and production is made to it.',
         bodyRu:
-          'В рабочем образце тренируются, а не только снимают с него мерки. Мы проверяем в движении, как сидят брюки, манжеты и надпись на штанине, вы утверждаете эталон, и партия шьётся по нему.',
+          'В рабочем образце тренируются, а не только снимают с него мерки. Мы проверяем в движении, как сидят брюки, молнии у щиколоток и пояс, вы утверждаете эталон, и партия шьётся по нему.',
       },
     ],
   },

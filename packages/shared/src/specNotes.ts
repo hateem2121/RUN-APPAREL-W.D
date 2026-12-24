@@ -307,6 +307,11 @@ export const FEATURE_NOTES: Record<string, string> = {
   'wide-leg flow pants': 'Pants cut wide from hip to hem that move loosely as you walk.',
   'elastic high-rise waist': 'A stretchy waistband that sits high and stays put.',
   'premium ribbed trim': 'Stretchy ribbed edging that holds the shape.',
+  // R-TT (the new design of 24 Dec 2026; the owner sees these lines in its preview)
+  'zip pockets': 'Side pockets that close with a zip, so small things stay in.',
+  'zip ankles': 'A zip at each ankle opens the hem, so the pants go on and off easily.',
+  'contrast side panels': 'A panel in a second shade down the side of each leg.',
+  'white piping': 'A thin white line along the edge of the side panel.',
 }
 
 /**
