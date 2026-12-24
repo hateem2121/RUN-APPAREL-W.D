@@ -368,7 +368,8 @@ export function TemplateDownload({
         method: 'POST',
         body: formData,
         headers: { [PROGRESS_HEADER]: '1' },
-        signal: AbortSignal.timeout(SEND_SILENCE_MS),
+        // `?.`: Safari before 16 has no `timeout`, and there the request simply has no limit, as before.
+        signal: AbortSignal.timeout?.(SEND_SILENCE_MS),
       })
       if (!res.ok) throw new Error(`answered ${res.status}`)
       const { to } = (await res.json()) as { to: string }

@@ -421,7 +421,9 @@ export function LiveGarment({
         setPhase('loading')
       },
       () => {
-        if (!signal.aborted) setPhase('failed')
+        if (signal.aborted) return
+        controller.abort()
+        setPhase('failed')
       },
     )
   }, [model.url])
