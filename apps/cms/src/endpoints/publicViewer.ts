@@ -1,8 +1,8 @@
-import type { ViewerApiError } from '@run-apparel/shared'
+import type { ViewerApiError, ViewerApiSuccess } from '@run-apparel/shared'
 import { normalizeSlug } from '@run-apparel/shared'
 import { convertLexicalToHTML } from '@payloadcms/richtext-lexical/html'
 import type { Endpoint, Payload, PayloadRequest } from 'payload'
-import { drawingToKeep } from '../../pageCache.mjs'
+import { drawingToKeep, garmentTag } from '../../pageCache.mjs'
 import { COPY_KEY_HEADER } from '../../pageCopy.mjs'
 import { withViewerCors } from '../../publicCors.mjs'
 import { errorStatus, reportServerErrors } from '../lib/reportServerError'
@@ -231,11 +231,15 @@ const richTextToHtml = (value: unknown): string => {
  * refused Google drew all 205 pages in their did-not-load state (`lib/robotsTxt.ts`,
  * `RENDER_ALLOW`). A crawlable URL is a candidate for a search result, and raw JSON is not
  * a page. The header governs indexing THIS address only; a renderer still uses the body.
+ *
+ * `Cache-Tag` names the garment on every copy kept of this answer, so a save can delete them
+ * (worker.mjs forgetGarments); a visitor never sees it (pageCache.mjs servedHeaders).
  */
-const successHeaders = (): Record<string, string> => ({
+const successHeaders = (slug: string): Record<string, string> => ({
   'Cache-Control': PUBLIC_CACHE_CONTROL,
   'X-Robots-Tag': 'noindex',
   Vary: ORIGIN_VARY,
+  'Cache-Tag': garmentTag(slug),
 })
 
 /**
@@ -285,9 +289,9 @@ const buildHandler =
      */
     const keeping = drawingToKeep()
     const contentVersion = contentVersionFromCopyKey(req.headers?.get?.(COPY_KEY_HEADER))
-    const cached = keeping ? null : readViewerCache(cacheKey)
+    const cached = keeping ? null : readViewerCache<ViewerApiSuccess>(cacheKey)
     if (cached) {
-      return Response.json(cached, { headers: successHeaders() })
+      return Response.json(cached, { headers: successHeaders(cached.product.slug) })
     }
 
     const notFoundKey = viewerNotFoundCacheKey(origin, productSlug, colourSlug, contentVersion)
@@ -380,7 +384,7 @@ const buildHandler =
     // the separate bounded 30s negative tier, and thrown D1 errors are never cached.
     writeViewerCache(cacheKey, body)
 
-    return Response.json(body, { headers: successHeaders() })
+    return Response.json(body, { headers: successHeaders(body.product.slug) })
   }
 
 /**

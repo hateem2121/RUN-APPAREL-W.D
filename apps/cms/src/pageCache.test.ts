@@ -51,9 +51,11 @@ import { Products } from './collections/Products'
 import { SiteSettings } from './globals/SiteSettings'
 import { buyerQuestionsCsv, CSV_FILE_NAME } from './lib/buyerQuestions'
 import {
-  keptPagesAfterChange,
   keptPagesAfterDelete,
   keptPagesAfterGlobalChange,
+  keptPagesAfterMediaChange,
+  keptPagesAfterProductChange,
+  keptPagesAfterProductDelete,
 } from './lib/contentVersion'
 import { buildJournalRss } from './lib/journalRss'
 import { buildLlmsFullTxt } from './lib/llmsFullTxt'
@@ -992,9 +994,10 @@ describe('what the cache relies on', () => {
   it('worker.mjs marks the kept copies stale from inside SitePages, and never throws', () => {
     const method = worker.slice(worker.indexOf('async invalidateKept('))
     expect(method.length, 'SitePages has no invalidateKept').toBeLessThan(worker.length)
-    expect(method).toMatch(/this\.ctx\?\.cache/)
-    expect(method).toMatch(/cache\.invalidate\(\{ tags: \[\.\.\.tags\] \}\)/)
-    expect(method.slice(0, method.indexOf('\n  }\n'))).toMatch(/catch \(error\)/)
+    // tellStore never throws and reads a refusal: forgetGarment.test.ts.
+    expect(method.slice(0, method.indexOf('\n  }\n'))).toContain(
+      "return tellStore(this.ctx?.cache, 'invalidate', tags)",
+    )
   })
 
   /*
@@ -1080,9 +1083,9 @@ describe('what the cache relies on', () => {
   })
 
   it('every save of what the website shows records a change', () => {
-    expect(Products.hooks?.afterChange).toContain(keptPagesAfterChange)
-    expect(Products.hooks?.afterDelete).toContain(keptPagesAfterDelete)
-    expect(Media.hooks?.afterChange).toContain(keptPagesAfterChange)
+    expect(Products.hooks?.afterChange).toContain(keptPagesAfterProductChange)
+    expect(Products.hooks?.afterDelete).toContain(keptPagesAfterProductDelete)
+    expect(Media.hooks?.afterChange).toContain(keptPagesAfterMediaChange)
     expect(Media.hooks?.afterDelete).toContain(keptPagesAfterDelete)
     expect(SiteSettings.hooks?.afterChange).toContain(keptPagesAfterGlobalChange)
   })

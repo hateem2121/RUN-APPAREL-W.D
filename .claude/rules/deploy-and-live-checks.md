@@ -90,10 +90,11 @@ twice, then `verify` at 30m21s — with nothing in the repository changed. Raisi
 ceiling only moved which job died. See `.github/CLAUDE.md`.
 
 🟡 **"has no glbUrl" for a garment that has just got its 3D is an old kept copy, not a lost file.**
-2026-12-24, issue #1085: a CMS save marks the kept garment data stale and deletes none of it, so
-the first request in each region still gets the garment as it was before the save. The check that
-fails also renews that region's copy. Prove it before you believe it: a 5 ms answer with no
-`SitePages` line in Workers Logs was not drawn (`docs/HARDENING-LOG.md`, the entry of that day).
+2026-12-24, issue #1085: a save only marked the kept data stale, so the first request in each region
+still got the garment from before it. Since that day (D65) such a save deletes the garment's copies;
+if you see it again, look in Workers Logs for `the store refused to purge` (Cloudflare allows 25
+such calls, then 5 a minute) or `could not delete the … copies`. A 5 ms answer with no `SitePages`
+line was not drawn (`docs/HARDENING-LOG.md`, the entry of that day).
 
 ## Reading the edge cache
 

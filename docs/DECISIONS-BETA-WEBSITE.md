@@ -2236,7 +2236,33 @@ start the panel a little narrower than the bar for the first frames (`--notch-re
 `apps/cms/e2e/motion.spec.ts` (the one step); `apps/cms/e2e/navbar.spec.ts` (the timing, reduced motion);
 `packages/shared/src/barAutoHide.test.ts` (the script). Run against the old live site, 33 of these failed.
 
-### D65 · The About page shows today's works first, tells the family once, and holds nothing still — amends D36 and the rework of 28 November
+### D65 · A garment's kept copies are deleted when its 3D, colours or status change — amends the 25 October 2026 store plan
+
+**Decision (owner, 24 Dec 2026, "Yes, build it"):** when a live garment's 3D file, colours (their
+pictures included) or status change in the CMS, every kept copy of that garment's data is deleted. The
+next visitor in each region waits about 1 to 3 seconds, once. Every other save keeps the 25 October plan:
+the old copy is served once more while the new one is drawn, and nobody waits.
+
+**Why.** Under the 25 October plan the first person in a region to open a garment after a save got the
+garment from before it, for up to a week. On 24 December Portland served the Structure Polo Set without its
+3D twelve hours after the file was attached, which stopped a release (issue #1085), and four minutes after
+the Training Trouser's new design was saved, 4 of its 6 addresses still showed the old one from Singapore.
+
+**How.** The endpoint labels its answer with the garment; the save deletes the shared R2 copies first, then
+the copies under that label in every region. "Did it change" is the publish gate's own list of fields.
+
+**Found on the way.** Cloudflare allows an account 25 of these calls, then 5 a minute, and answers a refusal
+without an error. The polo set's launch on 23 December made 42 calls in 102 seconds, two for each of 16 uploads and
+5 saves, and nine of the last ten came back in 2 to 14 ms, refused; the code reported them as done. Now
+a refusal is tried again and then logged, and a file that is only uploaded, on no page yet, makes no call.
+
+**Not covered.** The website's own lists (Products, the category pages, "More from") still follow the
+25 October plan. The garment page's own memory can hold the old data for up to a minute.
+
+**Guard:** `apps/cms/src/forgetGarment.test.ts` replays the Portland case with the real serving code, with
+a control that shows the old garment coming back when only the store is emptied.
+
+### D66 · The About page shows today's works first, tells the family once, and holds nothing still — amends D36 and the rework of 28 November
 
 **Decision (owner, 24 Dec 2026):** he found the page "incomplete" and chose all four reasons offered: too
 empty with too much text, today's factory missing, proof and numbers missing, and "broken while

@@ -27,7 +27,7 @@ import { trustLinksFor } from '../../lib/trustLinks'
 
 /**
  * The /about page, version A (owner, 2026-12-24, picked from a demo of three beside the page of that
- * day; DECISIONS-BETA-WEBSITE D65). Every word is `ABOUT_PAGE`'s, each shown to him old beside new.
+ * day; DECISIONS-BETA-WEBSITE D66). Every word is `ABOUT_PAGE`'s, each shown to him old beside new.
  *
  * ⚠️ NOTHING HERE HOLDS THE SCREEN STILL OR SLIDES WORDS SIDEWAYS. Until that day the hero stuck for
  * 150svh while its headline, its lede and its only button slid off the screen, and the timeline stuck

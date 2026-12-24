@@ -205,7 +205,7 @@ test.describe('FA-I-11 — the copy stays readable by someone reading English se
   const GRADE_CEILING = 11
   const EASE_FLOOR = 50
   // /about had a floor of its own, 45, from 28 Nov to 24 Dec 2026 (owner: his history kept its words,
-  // ease 46.4). Told once, a person at a time, it reads at 60 and is held to the site's floor (D65).
+  // ease 46.4). Told once, a person at a time, it reads at 60 and is held to the site's floor (D66).
 
   for (const path of PAGES) {
     test(`${path} reads below grade ${GRADE_CEILING}`, async ({ page }) => {

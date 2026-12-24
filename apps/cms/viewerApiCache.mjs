@@ -169,13 +169,46 @@ function apiRenderRequest(request, copyName) {
  *
  * The copy's name holds the data's SHAPE and the CONTENT VERSION, as a page's holds the build and
  * the content version. That is what keeps it honest: the store's own key says `live` and relies
- * on a Cache-Tag purge after a CMS save, and R2 has no purge. A product save bumps the content
- * version (src/collections/Products.ts keptPagesAfterChange), so the next request asks for a name
- * no old copy has. A copy is believed only if it is still a whole, real garment
+ * on being told after a CMS save, and R2 has no tags. A product save bumps the content version
+ * (src/lib/contentVersion.ts), so once KV has spread the next request asks for a name no old copy
+ * has; a save that changes a garment's 3D, colours or status deletes the old ones at once
+ * (forgetGarmentCopies). A copy is believed only if it is still a whole, real garment
  * (keepableApiAnswer), exactly the test a drawing must pass to be kept.
  */
 export function apiCopyName(url, contentVersion) {
   return copyKey(url, VIEWER_DATA_SHAPE, contentVersion)
+}
+
+/**
+ * Delete every shared copy of these garments' data, whatever content version it is named by.
+ *
+ * ⚠️ BEFORE THE STORE IS EMPTIED (worker.mjs forgetGarments). A region reads the content version up
+ * to two minutes late (KV), so with its store emptied first it would find the garment's old copy
+ * under the old version's name and keep it again. R2 deletes are seen everywhere at once; the names
+ * are listed, not worked out, because no one knows which versions a region may still believe in.
+ *
+ * shortcut: a drawing already under way when the save lands can still be kept with the old garment;
+ * empty the store a second time if that is ever seen.
+ */
+export async function forgetGarmentCopies(env, slugs) {
+  const prefix = `pages/${API_HOST}/${VIEWER_DATA_SHAPE}/`
+  const wanted = new Set(slugs.map((slug) => slug.toLowerCase()))
+  const slugOf = (key) => key.split('/api/public/viewer/')[1]?.split('/')[0].toLowerCase()
+  await Promise.all(
+    copyBuckets(env).map(async ({ name, bucket }) => {
+      try {
+        let cursor
+        do {
+          const page = await bucket.list({ prefix, cursor })
+          const keys = page.objects.map(({ key }) => key).filter((key) => wanted.has(slugOf(key)))
+          if (keys.length > 0) await bucket.delete(keys)
+          cursor = page.truncated ? page.cursor : undefined
+        } while (cursor)
+      } catch (error) {
+        console.error(`[api-cache] could not delete the ${name} copies of`, slugs, error)
+      }
+    }),
+  )
 }
 
 /** One Workers Logs line per garment-data copy decision (state, ms, bucket: the repo is public). */
@@ -330,7 +363,7 @@ export async function keepApiAnswer(request, draw, copies) {
  * save still marks them stale at once (Cache-Tag, contentVersion.ts). The test recomputes the
  * fingerprint and fails until it is updated, so a changed answer can never meet an old copy.
  */
-export const VIEWER_DATA_SHAPE = 'shape-16bb63363429879b'
+export const VIEWER_DATA_SHAPE = 'shape-9c8c42d78937f450'
 
 /**
  * For the network panel and a `curl -D -`: did this answer come from a kept copy, and where did

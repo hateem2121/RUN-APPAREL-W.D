@@ -140,7 +140,10 @@ anything in the CMS"** (`.claude/rules/cms-media-deletion.md`), which also gover
   🟡 Since 2026-10-25 a save no longer changes the key: `src/lib/contentVersion.ts` calls
   `SitePages.invalidateKept` (Workers Cache `invalidate()`, which works only inside the cached
   entrypoint) and each copy carries `Cache-Tag` + `stale-while-revalidate`, so a region is served
-  the old copy while the new one is drawn. KV `page-store-mode` = `versioned` puts the content
+  the old copy while the new one is drawn. 🟡 A live garment whose 3D, colours or status changed has
+  its copies deleted instead (`SitePages.forgetGarments`, D65, 24 Dec 2026): R2 first, then the store,
+  or a region that still reads the old content version keeps the old copy again. 🟡 Both calls share
+  25 per account, then 5 a minute, and a refusal is `success: false`, not an error (`tellStore`). KV `page-store-mode` = `versioned` puts the content
   version back in the key without a deploy (the off switch; saves still write it). Taps between
   pages have their own (since 2026-10-27, `apps/cms/tapStore.mjs`): KV `rsc-store` = `off` draws
   every tap again, as before the store, within 30 seconds (`VERSION_CACHE_SECONDS`). 🟡 A hovered

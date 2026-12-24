@@ -161,7 +161,7 @@ export default defineConfig({
     // reads Safari's tree, so the fields' names are proven in WebKit too.
     // `menuMotion` and `barEdge` joined 24 Dec 2026 (D64): the menu had no exit at all in WebKit, and
     // the bar that leaves on a phone is an iPhone's.
-    // `aboutScroll` the same day (D65): the owner saw the About page break on his phone, an iPhone.
+    // `aboutScroll` the same day (D66): the owner saw the About page break on his phone, an iPhone.
     {
       name: 'webkit',
       testMatch:

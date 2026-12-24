@@ -1549,7 +1549,7 @@ before 159), reduced motion, print and short screens get the still layouts, whic
 Movement that only follows the scroll is `linear` (D36). Tests: `apps/cms/e2e/aboutFactory.spec.ts`,
 in Chromium, Firefox and WebKit.
 
-- **/about holds nothing still since 24 Dec 2026 (D65).** Its expanding hero and sideways timeline stuck
+- **/about holds nothing still since 24 Dec 2026 (D66).** Its expanding hero and sideways timeline stuck
   to the screen while their words slid off it, and the owner read that as broken. The page now moves as
   every page does, by its sections' small rise. `apps/cms/e2e/aboutScroll.spec.ts` scrolls it at five
   sizes and fails on a cut word, a word across a picture's edge or a screen more than half empty.
