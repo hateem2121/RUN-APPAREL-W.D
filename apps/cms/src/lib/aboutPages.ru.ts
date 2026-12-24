@@ -130,15 +130,15 @@ export const ABOUT_PAGE_RU: Widen<typeof ABOUT_PAGE> = {
       },
       {
         generation: 'Второе поколение',
-        when: '1942 · 1952',
-        name: 'Его сыновья',
-        line: 'Sandal Trading Corporation, Loyal Sports',
-      },
-      {
-        generation: 'Третье поколение',
         when: '1956',
         name: 'M. Iqbal Sandal',
         line: 'Loyal Sports',
+      },
+      {
+        generation: 'Третье поколение',
+        when: '1992',
+        name: 'Jamshaid Iqbal',
+        line: SITE_COMPANY,
       },
       {
         id: 'm-hateem-jamshaid',

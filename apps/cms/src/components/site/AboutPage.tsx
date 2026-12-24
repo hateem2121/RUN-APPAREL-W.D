@@ -258,7 +258,7 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
 
       {/*
        * The family line (owner, 2026-11-28): the four generations, in his order, right under the two
-       * portraits of the first and the third. It replaced a name card beside three department cards
+       * portraits of the first and the second. It replaced a name card beside three department cards
        * (Merchandising, Production, HR) that named no one; the six-figure band and the facts table
        * that followed left the page the same day, because the home page and the footer already say
        * every figure and row. One rule runs under the four steps, so they read as one line from
