@@ -6,7 +6,7 @@ import { drawingToKeep } from '../../pageCache.mjs'
 import { COPY_KEY_HEADER } from '../../pageCopy.mjs'
 import { withViewerCors } from '../../publicCors.mjs'
 import { errorStatus, reportServerErrors } from '../lib/reportServerError'
-import { buildViewerResponse } from './projectViewer'
+import { buildViewerResponse, UnreadMediaError } from './projectViewer'
 import { contentVersionFromCopyKey, pickRelated, publishedCards } from './relatedGarments'
 import {
   readViewerCache,
@@ -315,8 +315,8 @@ const buildHandler =
      *   60 s per isolate keyed by contentVersion, and omitting the shared mutable `req`
      *   (same concurrency pattern as endpoints/events.ts).
      */
-    const [products, settings, cards] = await Promise.all([
-      req.payload.find({
+    const readProduct = async () => {
+      const { docs } = await req.payload.find({
         collection: 'products',
         where: {
           and: [{ slug: { equals: productSlug } }, { status: { equals: 'published' } }],
@@ -326,7 +326,11 @@ const buildHandler =
         pagination: false,
         joins: false,
         select: VIEWER_PRODUCT_SELECT,
-      }),
+      })
+      return docs[0] as unknown as Record<string, unknown> | undefined
+    }
+    const [product, settings, cards] = await Promise.all([
+      readProduct(),
       // ⚠️ ONE global now, not two. `build-process` was read here on every public
       // request until 2026-09-05 and is retired — see the docblock on
       // buildViewerResponse for why a shared copy that silently overrode eleven
@@ -336,29 +340,35 @@ const buildHandler =
       // why they travel in this answer, and keeps them a minute per isolate.
       publishedCards(req.payload, { fresh: keeping, contentVersion }),
     ])
-    const product = products.docs[0]
-    if (!product) {
-      const message = 'This product reference is not currently available.'
-      if (canUseNotFoundCache) writeViewerNotFoundCache(notFoundKey, message)
-      return notFound(message)
-    }
 
     // Colours arrive with the product (inline array, populated at depth 1), so
     // the second query this endpoint used to run — a `where` against the old
     // top-level `colourways` collection — is gone. Ordering, the active filter and
     // the default colour are all derived from the array itself inside buildViewerResponse.
-    const colourwayDocs = Array.isArray(product.colourways) ? product.colourways : []
-
+    //
     // The public projection (only whitelisted fields cross this boundary) lives
-    // in a pure, unit-tested function. Null → no usable colourway → 404.
-    const body = buildViewerResponse(
-      product as unknown as Record<string, unknown>,
-      colourwayDocs as unknown as Record<string, unknown>[],
-      settings as unknown as Record<string, unknown>,
-      origin,
-      colourSlug,
-      { richTextToHtml },
-    )
+    // in a pure, unit-tested function. Null → no garment, or no usable colourway → 404.
+    const project = (doc: Record<string, unknown> | undefined) =>
+      doc
+        ? buildViewerResponse(
+            doc,
+            (Array.isArray(doc.colourways) ? doc.colourways : []) as Record<string, unknown>[],
+            settings,
+            origin,
+            colourSlug,
+            { richTextToHtml },
+          )
+        : null
+    let body: ReturnType<typeof project>
+    try {
+      body = project(product)
+    } catch (error) {
+      if (!(error instanceof UnreadMediaError)) throw error
+      // A file the garment has was not read. Ask once more; a second failure is thrown, so it goes
+      // out as an error nothing keeps, never as a garment without its 3D (projectViewer.ts).
+      console.warn('[public viewer] reading the garment once more:', productSlug, error.message)
+      body = project(await readProduct())
+    }
     if (!body) {
       const message = 'This product reference is not currently available.'
       if (canUseNotFoundCache) writeViewerNotFoundCache(notFoundKey, message)

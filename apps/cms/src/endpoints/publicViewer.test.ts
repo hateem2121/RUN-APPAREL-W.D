@@ -1,5 +1,5 @@
 import type { PayloadRequest } from 'payload'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { keptRenders } from '../../pageCache.mjs'
 import { COPY_KEY_HEADER } from '../../pageCopy.mjs'
 import {
@@ -592,6 +592,110 @@ describe('the other garments of its category (polish S6)', () => {
  * fail if either comes back, or if the three reads stop starting together, and prove the
  * answer did not change by a byte for it.
  */
+/**
+ * A FILE THAT WAS NOT READ IS NOT "NO FILE" (24 Dec 2026, issue #1085). When a `media` row does not
+ * come back, Payload leaves the link as its bare row id and says nothing (payload 3.95.0,
+ * `relationshipPopulationPromise.js`; run by hand that day: `{ glbAsset: 9 }` stays `{ glbAsset: 9 }`).
+ * The projection read that as "this garment has no 3D", answered 200, and the shared store may keep
+ * a 200 for a day. `9` below is that id, exactly as Payload leaves it.
+ */
+describe('a linked file that could not be read', () => {
+  const NOT_READ = 9
+  const FULL = {
+    ...PRODUCT,
+    colourways: PRODUCT.colourways.map((colour) => ({
+      ...colour,
+      glbAsset: media(`/media/${colour.slug}.glb`),
+      renderImage: { ...media(`/media/${colour.slug}.png`), filename: `${colour.slug}.png` },
+      renderScreen: {
+        ...media(`/media/${colour.slug}-screen.webp`),
+        filename: `${colour.slug}-screen.webp`,
+      },
+    })),
+  }
+  const PER_COLOUR = { ...FULL, variantMode: 'separate-glb-per-colour' }
+  const inWine = (product: typeof FULL, change: Record<string, unknown>) => ({
+    ...product,
+    colourways: product.colourways.map((colour) =>
+      colour.slug === 'wine' ? { ...colour, ...change } : colour,
+    ),
+  })
+
+  /** The garment as each successive read of it finds it; the last one repeats. */
+  const reading = (...reads: Record<string, unknown>[]) => {
+    let at = 0
+    const find = vi.fn(async (args: { where?: { and?: unknown } }) =>
+      Array.isArray(args?.where?.and)
+        ? { docs: [reads[Math.min(at++, reads.length - 1)]] }
+        : { docs: [] },
+    )
+    return {
+      find,
+      ask: () =>
+        withColour({
+          routeParams: { productSlug: 'n001', colourSlug: 'wine' },
+          url: 'https://cms.example/api/public/viewer/n001/wine',
+          payload: { find, findGlobal: vi.fn().mockResolvedValue({}) },
+        } as unknown as PayloadRequest),
+    }
+  }
+
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  const CASES = [
+    ['the 3D file', FULL, { ...FULL, glbAsset: NOT_READ }],
+    ['a colour’s own 3D file', PER_COLOUR, inWine(PER_COLOUR, { glbAsset: NOT_READ })],
+    ['the garment’s poster', FULL, { ...FULL, posterFallback: NOT_READ }],
+    ['a colour’s poster', FULL, inWine(FULL, { posterPreview: NOT_READ })],
+    ['a colour’s render', FULL, inWine(FULL, { renderImage: NOT_READ })],
+    ['a render’s screen copy', FULL, inWine(FULL, { renderScreen: NOT_READ })],
+  ] as const
+
+  it.each(CASES)('%s: read once more, and the whole answer goes out', async (_, whole, broken) => {
+    const healthy = await (await reading(whole).ask()).text()
+    __clearViewerCache()
+    const { find, ask } = reading(broken, whole)
+    const res = await ask()
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe(healthy)
+    expect(productQueries(find)).toHaveLength(2)
+  })
+
+  it.each(CASES)('%s: still not read is an error, never kept', async (_, whole, broken) => {
+    const { find, ask } = reading(broken, broken, whole)
+    const res = await ask()
+    expect(res.status).toBe(500)
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    expect(productQueries(find), 'one more read, not a loop').toHaveLength(2)
+    expect((await ask()).status, 'nothing kept the failure').toBe(200)
+  })
+
+  it('CONTROL: a garment with no file at all still answers "no 3D", from one read', async () => {
+    const { find, ask } = reading({ ...FULL, glbAsset: null, posterFallback: null })
+    const res = await ask()
+    expect(res.status).toBe(200)
+    const { product } = (await res.json()) as { product: unknown }
+    expect(product).toMatchObject({ glbUrl: null, posterFallback: null })
+    expect(productQueries(find)).toHaveLength(1)
+  })
+
+  it('CONTROL: an unread file the answer never uses changes nothing', async () => {
+    const offColour = { ...FULL.colourways[0], slug: 'off', active: false, posterPreview: NOT_READ }
+    const unused = inWine({ ...FULL, colourways: [...FULL.colourways, offColour] } as typeof FULL, {
+      glbAsset: NOT_READ, // one file for all colours: a colour's own is never sent
+    })
+    const { find, ask } = reading(unused)
+    expect((await ask()).status).toBe(200)
+    expect(productQueries(find)).toHaveLength(1)
+  })
+})
+
 describe('the database round trips behind one answer (2026-10-07)', () => {
   type FindArgs = {
     where?: { and?: unknown }

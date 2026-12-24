@@ -31,8 +31,18 @@ export const absolutize = (url: string | null | undefined, origin: string): stri
   return `${origin}${url.startsWith('/') ? '' : '/'}${url}`
 }
 
+/**
+ * ⚠️ A BARE ID IS NOT "NO FILE" (24 Dec 2026, issue #1085). When a file's `media` row does not come
+ * back, Payload leaves the link as its row id and raises nothing (`relationshipPopulationPromise.js`,
+ * payload 3.95.0). Deleting a file empties the link (`ON DELETE set null` on every media column), so
+ * an id left here always means the garment HAS the file and it was not read. Sent as null, that is
+ * a garment page without its 3D, which the shared store may then keep for a day.
+ */
+export class UnreadMediaError extends Error {}
+
 export const toMediaAsset = (media: unknown, origin: string): ViewerMediaAsset | null => {
-  if (!media || typeof media !== 'object') return null
+  if (!media) return null
+  if (typeof media !== 'object') throw new UnreadMediaError(`media ${media} was not read`)
   const doc = media as {
     url?: string | null
     alt?: string | null
@@ -79,11 +89,12 @@ export const toScreenCopy = (
   copy: unknown,
   origin: string,
 ): ViewerMediaAsset | null => {
-  if (!render || typeof render !== 'object' || !copy || typeof copy !== 'object') return null
+  if (!render || !copy) return null
+  const asset = toMediaAsset(copy, origin)
   const renderName = (render as { filename?: unknown }).filename
   const copyName = (copy as { filename?: unknown }).filename
   if (typeof renderName !== 'string' || copyName !== screenCopyName(renderName)) return null
-  return toMediaAsset(copy, origin)
+  return asset
 }
 
 type Doc = Record<string, unknown>
@@ -95,7 +106,8 @@ export interface ProjectionDeps {
 
 /**
  * Build the public viewer payload, or `null` when the product has no active
- * colourway with a usable poster (the endpoint turns null into a 404).
+ * colourway with a usable poster (the endpoint turns null into a 404). Throws
+ * `UnreadMediaError` when a file the answer names was not read.
  *
  * `colourwayDocs` used to be separate `colourways` documents fetched with their
  * own query; it is now `product.colourways`, the inline array. The signature is

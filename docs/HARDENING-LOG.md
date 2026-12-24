@@ -1833,3 +1833,35 @@ scheduled probes' logs.
   later 403s have no recorded cause. The note now says "cause not established".
 - Code written because of these behaviours was **left in place** in this change. The list is in
   the pull request.
+
+## A release stopped by a garment's old kept copy (2026-12-24)
+
+Issue #1085. The deploy of 58e6c865 stopped at 07:09:15 UTC at the pre-live payload smoke test:
+`r-sps/sage` answered 200 with 5 colours, 5 posters and 10 facts, and no `glbUrl`. The first
+suspicion was a `media` row that Payload had not filled in. The Workers' own logs say otherwise.
+
+| UTC | What the logs and the kept copies show |
+|---|---|
+| 23 Dec 17:49:38 | The Portland data centre's store takes its copy of `r-sps/sage`. The garment is still "3D coming soon", so the copy rightly says `glbUrl: null, modelComingSoon: true` |
+| 23 Dec 18:44:37 | The 3D file is attached in the CMS. The save marks every kept copy stale; it deletes none (`src/lib/contentVersion.ts`, since 2026-10-25) |
+| 24 Dec 00:08 | `scripts/live-products.mjs` starts to require a model for `r-sps` (#1075) |
+| 24 Dec 07:09:15 | The runner is the first to ask Portland for it since. The store answers in 5 ms with the old copy, and only then renews it. Nothing was drawn for that request |
+
+**Why it was not a failed read.** Every drawing of `r-sps/sage` after 23 Dec 18:47:37 lost its race to
+the shared R2 copy, so none of them reached a store, and that R2 copy names the model in all three
+buckets. The database stall of 07:06:18 drew the garment too; that drawing was thrown away.
+What Cloudflare documents is what happened: the first request for a stale copy "immediately
+receives stale content" (Cache changelog, 2026-02-26, read 2026-12-24).
+
+**What it means for a visitor.** The first person in a region to open a garment after a save gets the
+garment as it was before the save, for up to `STALE_SECONDS` (a week). That is the 25 Oct trade,
+and for a garment that has just got its 3D it means one more "3D coming soon" page per region and
+colour. **What it means for a deploy:** a garment that has just got its 3D can stop the next release
+once, from a region that has not been asked since; the failed request is what renews the copy.
+
+**The hole the suspicion found.** It was real, though it did not cause this. Payload leaves an
+unfilled file as its bare id and raises nothing, and the projection read that as "no file": a 200,
+fit to be kept for a day. Since this change `toMediaAsset` tells the two apart; the endpoint reads
+the garment once more and then answers an error that nothing keeps. No live garment is affected:
+the backup check of 07:06 UTC that day (`scripts/verify-backup.mjs`, `foreign_key_check`) found no
+file link without its row.
