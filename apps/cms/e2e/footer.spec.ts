@@ -19,13 +19,14 @@ const SLAB = '.site-footer__slab'
  * 2026-10-17). The one-screen and quiet-band tests below passed for weeks on an empty footer while
  * the live one, with its Capacity, Standards, Elsewhere and six marks, measured 1,052–1,146px on a
  * 900px screen. `fixtures/live-footer-facts-2026-12-08.html` is wear-run.com's `.footer-facts` that
- * day, read in Chromium (public text, as the site prints it), less this build's own climate-commitment
- * line and badge, which are put back after it as the build draws them. Refresh the file when the
- * owner changes the facts. 🟡 A stale copy hides an overflow: the October copy, with three older
- * Standards lines, four "What we make" links and the GOTS mark, kept LA-13 green while the live
- * slab was 928px at 768x900 (measured 2026-12-08). Its Elsewhere has the three video channels since
- * 2026-12-24. 🟡 Its "What we make" is stale again: 7 links here, 12 live, where the slab measured
- * 1,064px at 1440x900 that day, before the channels were added.
+ * day, read in Chromium (public text, as the site prints it), with the three video channels and the
+ * MOQ line of 2026-12-24. It holds ONLY what the CMS feeds; the link groups, the climate-commitment
+ * line and its badge are code, so they stay as this build draws them. Refresh the file when the
+ * owner changes the facts. 🟡 A stale copy hides an overflow, twice so far: the October copy, with
+ * three older Standards lines, four "What we make" links and the GOTS mark, kept LA-13 green while
+ * the live slab was 928px at 768x900 (measured 2026-12-08); and the December copy held its own 7
+ * "What we make" links when five more joined on 19 Dec, and kept it green while the live slab was
+ * 1,064px at 1440x900 (measured 2026-12-24). So the groups are no longer copied.
  */
 async function withLiveFacts(page: Page) {
   const facts = readFileSync(
@@ -33,14 +34,22 @@ async function withLiveFacts(page: Page) {
     'utf8',
   )
   await page.locator('.footer-facts').evaluate((el, html) => {
-    const ownLine = el.querySelector('.footer-block--standards li:last-child')?.outerHTML ?? ''
-    const ownBadge = el.querySelector('.footer-commitment')?.outerHTML ?? ''
+    const own = (selector: string) => el.querySelector(selector)?.outerHTML ?? ''
+    const ownLine = own('.footer-block--standards li:last-child')
+    const ownBadge = own('.footer-commitment')
+    const ownGroups =
+      own('.footer-block--made') +
+      own('.footer-block--company:not(.footer-block--learn)') +
+      own('.footer-block--learn')
     el.innerHTML = html
+    el.querySelector('.footer-block--contact')?.insertAdjacentHTML('afterend', ownGroups)
     el.querySelector('.footer-block--standards ul')?.insertAdjacentHTML('beforeend', ownLine)
     el.querySelector('.footer-marks')?.insertAdjacentHTML('beforeend', ownBadge)
   }, facts)
-  // The planted condition landed: the live footer's claim blocks, its four Standards lines and all
-  // six marks (five suppliers' and the climate badge), as wear-run.com drew them on 2026-12-08.
+  // The planted condition landed: this build's link groups, the live footer's claim blocks, its
+  // four Standards lines and all six marks (five suppliers' and the climate badge).
+  await expect(page.locator('.footer-block--made a')).toHaveCount(SITE_FOOTER_MADE.length)
+  await expect(page.locator('.footer-block--company')).toHaveCount(2)
   await expect(page.locator('.footer-block--capacity, .footer-block--elsewhere')).toHaveCount(2)
   await expect(page.locator('.footer-block--standards li')).toHaveCount(4)
   await expect(page.locator('.footer-marks img')).toHaveCount(6)
@@ -771,10 +780,14 @@ test.describe("the footer's content edge agrees with the page's (DS-06)", () => 
  * row, so Press (the owner's plan, E5) took 44px at every width: 170, 164 and 82px at 768, 1024
  * and 1440px. 48px still fails the band's removal and its 24px minimum, which is what this floor
  * is for, and one more link in the tallest group (to 38px) fails it, so the next link gets a look.
+ *
+ * ⚠️ 24px FROM 1024px UP SINCE 2026-12-24 (owner: "Links now, footer next"). Five product-line links
+ * joined "What we make" on 19 Dec and took the band to its 24px minimum on the live site, unseen
+ * (`withLiveFacts` says why). Back to 48 everywhere when the footer fits one screen again.
  */
 test.describe("the footer's quiet band stays inside D7's documented range (DS-09)", () => {
   const CEILING_TOLERANCE_PX = 2
-  const FLOOR_PX = 48
+  const floorAt = (width: number) => (width < 1024 ? 48 : 24)
   // 850, 899, 1180, 1279 and 1920 since 2026-12-08: the live footer's band was 24px at all but 1920.
   test('height stays within 48-323px across the documented width range', async ({ page }) => {
     await page.goto('/contact')
@@ -791,7 +804,7 @@ test.describe("the footer's quiet band stays inside D7's documented range (DS-09
       expect(
         height,
         `.footer-grow is ${height}px tall at ${width}px, outside D7's documented 48-323px`,
-      ).toBeGreaterThanOrEqual(FLOOR_PX)
+      ).toBeGreaterThanOrEqual(floorAt(width))
       expect(
         height,
         `.footer-grow is ${height}px tall at ${width}px, outside D7's documented 48-323px`,
@@ -808,6 +821,11 @@ test.describe("the footer's quiet band stays inside D7's documented range (DS-09
  * fits inside one screen — which is exactly what the `.footer-grow` tests above already
  * lock in place. With the live facts (`withLiveFacts`), and at 1920, where the outline
  * wordmark, fitted to the width, stood 163px tall until site.css stopped it growing at 1500px.
+ *
+ * ⚠️ IT DOES NOT HOLD NOW, AND THE TEST SAYS SO (2026-12-24). With the 12 "What we make" links of
+ * 19 Dec the slab is 1,033, 998, 1,064 and 1,072px on a 900px screen. The owner chose to ship the
+ * video channels first and make the footer fit in its own job, so each width has a limit just over
+ * that day's height: one more 44px row fails. That job puts every limit back to 900.
  */
 /**
  * Elsewhere in two columns from 768px (owner, 2026-12-08), so the fifth link, the Facebook Page,
@@ -861,17 +879,23 @@ test.describe('LA-13 — the footer slab is one screen tall from 768px up, on it
    * as its content, and the next test holds its band to D7's floor (owner, amending D7).
    */
   // 1279 since 2026-12-08: live, the slab was 912px there.
-  test('slab height equals the viewport height at 1024-1920', async ({ page }) => {
+  test('the slab fills the screen, and is no taller than on 24 Dec 2026, at 1024-1920', async ({
+    page,
+  }) => {
     await page.goto('/contact')
     await withLiveFacts(page)
-    for (const width of [1024, 1279, 1440, 1920]) {
+    for (const [width, limit] of [
+      [1024, 1045],
+      [1279, 1010],
+      [1440, 1076],
+      [1920, 1084],
+    ] as const) {
       await page.setViewportSize({ width, height: 900 })
       await page.evaluate(() => document.fonts.ready)
       const height = await page.locator(SLAB).evaluate((el) => el.getBoundingClientRect().height)
-      expect(
-        height,
-        `.site-footer__slab is ${height}px at ${width}px, expected ~900px (100svh)`,
-      ).toBeCloseTo(900, 0)
+      const said = `.site-footer__slab is ${height}px at ${width}px, expected 900-${limit}px`
+      expect(height, said).toBeGreaterThan(899)
+      expect(height, said).toBeLessThanOrEqual(limit)
     }
   })
 

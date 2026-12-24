@@ -203,11 +203,11 @@
  * wins (same specificity, later). Until 2026-12-24 there was none, and Crunchbase, the widest name
  * in column one, left the others 14px. With the three video channels it would have touched the
  * link beside it (0px, measured on wear-run.com's footer), so it went last, into column two, and
- * the 14px became a rule: the block is as wide as before. Eight links make four rows, the height of
- * Learn beside them: no width from 768px up got taller. At 768 the block is 155px and the two
- * columns need 178px with the ↗ mark, more on Linux, which is why the next rule hides the mark
- * below 900px. `footer.spec.ts` ("Elsewhere's two columns…") fails if a link runs more than half
- * the gap between blocks past its own block.
+ * the 14px became a rule: the block is as wide as before. Eight links make four rows; beside the
+ * 12 links of "What we make" no width from 768px up got taller (D7's last note). At 768 the block
+ * is 155px and the two columns need 178px with the ↗ mark, more on Linux, which is why the next rule
+ * hides the mark below 900px. `footer.spec.ts` ("Elsewhere's two columns…") fails if a link runs
+ * more than half the gap between blocks past its own block.
  */
 @media (min-width: 768px) {
   .footer-block--elsewhere ul {
