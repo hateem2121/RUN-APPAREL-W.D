@@ -210,8 +210,8 @@ export const PRODUCT_DESCRIPTIONS_RU: Readonly<
   },
   // 2026-12-11: the four garments that went live that day; Russian approved on the launch page.
   'r-tt': {
-    en: 'A premium stretch polyester performance trouser in a slim athletic tapered fit, with bold geometric panel graphics and a custom “Never Look Back” leg print. A secure elastic waistband with drawstring and comfortable ribbed ankle cuffs keep the trouser in place through intense soccer training.',
-    ru: 'Тренировочные брюки премиум-класса из эластичного полиэстера, зауженного спортивного кроя, со смелой геометрической графикой на панелях и фирменной надписью «Never Look Back» на штанине. Надёжный эластичный пояс со шнурком и удобные манжеты в рубчик внизу удерживают брюки на месте даже на интенсивных футбольных тренировках.',
+    en: 'A soccer training trouser in a light nylon and spandex stretch fabric, with a tapered leg. A side panel in a second shade runs down each leg from the waistband to the hem, edged with white piping. The two side pockets and both ankles close with zips, and a plain elastic waistband holds the trouser in place. The RUN mark sits on the left thigh, and the RUN name repeats inside the waistband.',
+    ru: 'Футбольные тренировочные брюки из лёгкой эластичной ткани (нейлон и спандекс), зауженные книзу. По бокам от пояса до низа идёт вставка другого оттенка, отделанная белым кантом. Два боковых кармана и низ штанин застёгиваются на молнии, а гладкий эластичный пояс удерживает брюки на месте. На левом бедре — знак RUN, а с внутренней стороны пояса повторяется название RUN.',
   },
   'r-umj': {
     en: 'A soccer jersey with a tonal wood-grain line pattern sublimated across the main body, giving it a lightweight visual texture without added bulk. A ribbed crew neck keeps a traditional silhouette while supporting mobility, and modern construction delivers an optimized athletic fit. Contrast panels down the sides and across the shoulders define functional zones and add high-contrast structure.',

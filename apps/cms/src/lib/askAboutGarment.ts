@@ -8,6 +8,7 @@ import {
   askedGarment,
   askedGarments,
   buildViewerPath,
+  currentColourSlug,
   type EnquiryContext,
   GARMENT_PATH_PREFIX,
   MAX_QUOTE_GARMENTS,
@@ -85,7 +86,8 @@ export function resolveGarmentPairs(
   for (const pair of pairs) {
     if (resolved.length >= MAX_QUOTE_GARMENTS) break
     const card = bySlug.get(pair.productSlug)
-    const colour = card?.colours.find((entry) => entry.slug === pair.colourSlug)
+    const wanted = currentColourSlug(pair.productSlug, pair.colourSlug)
+    const colour = card?.colours.find((entry) => entry.slug === wanted)
     if (!card || !colour) continue
     const key = `${card.slug}:${colour.slug}`
     if (seen.has(key)) continue
