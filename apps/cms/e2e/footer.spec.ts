@@ -1,5 +1,6 @@
 import { FOOTER_FACTS } from '../../../scripts/apply-footer-facts.mjs'
 import { SITE_FOOTER_MADE, siteFooterAriaSnapshot } from '../../../packages/shared/src/siteFooter'
+import { ruFooter } from '../../../packages/shared/src/siteChrome.ru'
 import { readFileSync } from 'node:fs'
 import { expect, type Page, test } from './offlineMedia'
 import { contrastOf } from '../../../scripts/contrast-rules.mjs'
@@ -28,11 +29,12 @@ const SLAB = '.site-footer__slab'
  * "What we make" links when five more joined on 19 Dec, and kept it green while the live slab was
  * 1,064px at 1440x900 (measured 2026-12-24). So the groups are no longer copied.
  */
-async function withLiveFacts(page: Page) {
+async function withLiveFacts(page: Page, say = (text: string) => text) {
   const facts = readFileSync(
     new URL('./fixtures/live-footer-facts-2026-12-08.html', import.meta.url),
     'utf8',
-  )
+    // `say` puts the claims' plain lines into Russian, as SiteFooter.tsx does on /ru.
+  ).replace(/(<li[^>]*>)([^<]+)(<\/li>)/g, (_, open, text, close) => open + say(text) + close)
   await page.locator('.footer-facts').evaluate((el, html) => {
     const own = (selector: string) => el.querySelector(selector)?.outerHTML ?? ''
     const ownLine = own('.footer-block--standards li:last-child')
@@ -53,6 +55,15 @@ async function withLiveFacts(page: Page) {
   await expect(page.locator('.footer-block--capacity, .footer-block--elsewhere')).toHaveCount(2)
   await expect(page.locator('.footer-block--standards li')).toHaveCount(4)
   await expect(page.locator('.footer-marks img')).toHaveCount(6)
+}
+
+/** The window's new size drawn, with the fonts in and the wordmark fitted to it. */
+async function resizeTo(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height })
+  await page.evaluate(() => document.fonts.ready)
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  )
 }
 
 /** Playwright sets navigator.webdriver; the cursor honours it, as the viewer's does. */
@@ -115,7 +126,7 @@ test.describe('the footer geometry', () => {
 
   // Four on a tablet since the Learn group (2026-10-07): with three, Learn stood alone on a row and
   // the one-screen slab overflowed (site.css says why). The garment pages' footer keeps three.
-  test('the facts take two columns on a phone, four on a tablet and five from 1280px', async ({
+  test('the facts take two columns on a phone, four on a tablet and six from 1280px', async ({
     page,
   }) => {
     for (const [width, tracks] of [
@@ -123,8 +134,8 @@ test.describe('the footer geometry', () => {
       [719, 2],
       [720, 4],
       [1279, 4],
-      [1280, 5],
-      [1920, 5],
+      [1280, 6],
+      [1920, 6],
     ] as const) {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/contact')
@@ -141,6 +152,31 @@ test.describe('the footer geometry', () => {
       expect(m.tracks, `${width}px`).toBe(tracks)
       expect(m.contactWide, `${width}px: Contact spans the row`).toBe(tracks === 2)
       expect(m.madeBelow, `${width}px: "What we make" is under Contact`).toBe(tracks === 2)
+    }
+  })
+
+  /*
+   * The owner's choice of 2026-12-24, which is what makes the footer one screen tall (LA-13 below).
+   * Read down: the first half of the list is the first column. A thirteenth link would open a third
+   * column (`repeat(6, auto)`, packages/ui/src/footer.css) and fails here.
+   */
+  test('"What we make" is two columns read downwards from 1024px, one below', async ({ page }) => {
+    await page.goto('/contact')
+    for (const [width, columns] of [
+      [768, 1],
+      [1023, 1],
+      [1024, 2],
+      [1279, 2],
+      [1280, 2],
+      [1920, 2],
+    ] as const) {
+      await resizeTo(page, width, 900)
+      const lefts = await page
+        .locator('.footer-block--made a')
+        .evaluateAll((all) => all.map((a) => Math.round(a.getBoundingClientRect().left)))
+      const half = Math.ceil(lefts.length / columns)
+      expect(new Set(lefts).size, `${width}px: columns`).toBe(columns)
+      expect(new Set(lefts.slice(0, half)).size, `${width}px: first half, one column`).toBe(1)
     }
   })
 
@@ -781,30 +817,25 @@ test.describe("the footer's content edge agrees with the page's (DS-06)", () => 
  * and 1440px. 48px still fails the band's removal and its 24px minimum, which is what this floor
  * is for, and one more link in the tallest group (to 38px) fails it, so the next link gets a look.
  *
- * ⚠️ 24px FROM 1024px UP SINCE 2026-12-24 (owner: "Links now, footer next"). Five product-line links
- * joined "What we make" on 19 Dec and took the band to its 24px minimum on the live site, unseen
- * (`withLiveFacts` says why). Back to 48 everywhere when the footer fits one screen again.
+ * ⚠️ 48px EVERYWHERE AGAIN SINCE 2026-12-24. Five product-line links joined "What we make" on 19 Dec
+ * and took the band to its 24px minimum on the live site, unseen (`withLiveFacts` says why); in two
+ * columns, it is over 48 at every width again.
  */
 test.describe("the footer's quiet band stays inside D7's documented range (DS-09)", () => {
   const CEILING_TOLERANCE_PX = 2
-  const floorAt = (width: number) => (width < 1024 ? 48 : 24)
   // 850, 899, 1180, 1279 and 1920 since 2026-12-08: the live footer's band was 24px at all but 1920.
   test('height stays within 48-323px across the documented width range', async ({ page }) => {
     await page.goto('/contact')
     await withLiveFacts(page)
     for (const width of [768, 850, 899, 1024, 1180, 1279, 1440, 1920]) {
-      await page.setViewportSize({ width, height: 900 })
-      await page.evaluate(() => document.fonts.ready)
-      await page.evaluate(
-        () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
-      )
+      await resizeTo(page, width, 900)
       const height = await page
         .locator('.footer-grow')
         .evaluate((el) => el.getBoundingClientRect().height)
       expect(
         height,
         `.footer-grow is ${height}px tall at ${width}px, outside D7's documented 48-323px`,
-      ).toBeGreaterThanOrEqual(floorAt(width))
+      ).toBeGreaterThanOrEqual(48)
       expect(
         height,
         `.footer-grow is ${height}px tall at ${width}px, outside D7's documented 48-323px`,
@@ -822,26 +853,38 @@ test.describe("the footer's quiet band stays inside D7's documented range (DS-09
  * lock in place. With the live facts (`withLiveFacts`), and at 1920, where the outline
  * wordmark, fitted to the width, stood 163px tall until site.css stopped it growing at 1500px.
  *
- * ⚠️ IT DOES NOT HOLD NOW, AND THE TEST SAYS SO (2026-12-24). With the 12 "What we make" links of
- * 19 Dec the slab is 1,033, 998, 1,064 and 1,072px on a 900px screen. The owner chose to ship the
- * video channels first and make the footer fit in its own job, so each width has a limit just over
- * that day's height: one more 44px row fails. That job puts every limit back to 900.
+ * ⚠️ IT DID NOT HOLD FROM 19 TO 24 DEC 2026: the 12 "What we make" links stood in one column, the
+ * slab was 1,033, 998, 1,064 and 1,072px on a 900px screen, and this test was green on a saved copy
+ * with 7 of them. So it takes the link groups from the build, and it measures what a visitor can
+ * meet: a mouse (closer lines) and a finger (44px rows), in English and in Russian, whose longer
+ * lines were 911px at 1180 in the first draft of the two columns.
  */
 /**
  * Elsewhere in two columns from 768px (owner, 2026-12-08), so the fifth link, the Facebook Page,
- * costs no height; four rows since the three video channels (2026-12-24). A longer label in the CMS
+ * costs no height; four rows since the three video channels (2026-12-24), and two rows of four from
+ * 1024 to 1279px, where it has two columns of the facts to itself. A longer label in the CMS
  * would run into the next column with nothing else to notice. This is that notice. 🟡 It allows only HALF
  * the gap between blocks: the first version allowed all 24px, passed on a Mac with 1px to spare,
  * and failed on CI's Linux browsers, which set "Google Maps ↗" 9px wider (PR #601, 2026-12-08).
  * 899 and 900 are the two sides of the band where the ↗ mark is hidden (`packages/ui/src/footer.css`).
  */
 test.describe("Elsewhere's two columns stay inside their own column", () => {
-  test('four rows, links apart, and nothing past the gap at 768-1920', async ({ page }) => {
+  test('its rows, links apart, and nothing past the gap at 768-1920', async ({ page }) => {
     await page.goto('/contact')
     await withLiveFacts(page)
-    for (const width of [768, 800, 899, 900, 1024, 1440, 1920]) {
-      await page.setViewportSize({ width, height: 900 })
-      await page.evaluate(() => document.fonts.ready)
+    for (const [width, rows] of [
+      [768, 4],
+      [800, 4],
+      [899, 4],
+      [900, 4],
+      [1023, 4],
+      [1024, 2],
+      [1279, 2],
+      [1280, 4],
+      [1440, 4],
+      [1920, 4],
+    ] as const) {
+      await resizeTo(page, width, 900)
       const m = await page.locator('.footer-block--elsewhere').evaluate((block) => {
         const b = block.getBoundingClientRect()
         const gridGap = Number.parseFloat(
@@ -860,7 +903,7 @@ test.describe("Elsewhere's two columns stay inside their own column", () => {
           tightest: Math.min(...spacing),
         }
       })
-      expect(m.rows, `Elsewhere uses ${m.rows} rows at ${width}px`).toBe(4)
+      expect(m.rows, `Elsewhere uses ${m.rows} rows at ${width}px`).toBe(rows)
       expect(
         m.furthest,
         `an Elsewhere link ends at ${m.furthest}px at ${width}px, past the gap (${m.limit}px)`,
@@ -868,7 +911,7 @@ test.describe("Elsewhere's two columns stay inside their own column", () => {
       expect(
         m.tightest,
         `two Elsewhere links are ${m.tightest}px apart at ${width}px`,
-      ).toBeGreaterThanOrEqual(8)
+      ).toBeGreaterThanOrEqual(13.5)
     }
   })
 })
@@ -878,26 +921,49 @@ test.describe('LA-13 — the footer slab is one screen tall from 768px up, on it
    * An upright screen (768-899 x 900 here) is left out since 17 Dec 2026: there the slab is as tall
    * as its content, and the next test holds its band to D7's floor (owner, amending D7).
    */
-  // 1279 since 2026-12-08: live, the slab was 912px there.
-  test('the slab fills the screen, and is no taller than on 24 Dec 2026, at 1024-1920', async ({
-    page,
-  }) => {
-    await page.goto('/contact')
-    await withLiveFacts(page)
-    for (const [width, limit] of [
-      [1024, 1045],
-      [1279, 1010],
-      [1440, 1076],
-      [1920, 1084],
-    ] as const) {
-      await page.setViewportSize({ width, height: 900 })
-      await page.evaluate(() => document.fonts.ready)
-      const height = await page.locator(SLAB).evaluate((el) => el.getBoundingClientRect().height)
-      const said = `.site-footer__slab is ${height}px at ${width}px, expected 900-${limit}px`
-      expect(height, said).toBeGreaterThan(899)
-      expect(height, said).toBeLessThanOrEqual(limit)
-    }
-  })
+  for (const { pointer, row, use } of [
+    { pointer: 'a mouse', row: 32, use: {} },
+    { pointer: 'a finger', row: 44, use: { hasTouch: true } },
+  ]) {
+    test.describe(`with ${pointer}`, () => {
+      test.use(use)
+      for (const [path, say] of [
+        ['/contact', undefined],
+        ['/ru/contact', ruFooter],
+      ] as const) {
+        test(`${path}: the slab is one screen at 1024-1920, its links ${row}px tall`, async ({
+          page,
+        }) => {
+          await page.goto(path)
+          await withLiveFacts(page, say)
+          // The device is the one named: a mouse's 32px rows would hide a finger's overflow.
+          expect(
+            await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches),
+          ).toBe(row === 32)
+          // The two sides of each change of layout, and 1180, where Russian overflowed.
+          for (const width of [1024, 1180, 1279, 1280, 1440, 1500, 1920]) {
+            await resizeTo(page, width, 900)
+            const m = await page.evaluate(() => {
+              const box = (el: Element) => el.getBoundingClientRect()
+              return {
+                slab: box(document.querySelector('.site-footer__slab') as Element).height,
+                band: box(document.querySelector('.footer-grow') as Element).height,
+                row: Math.min(
+                  ...[...document.querySelectorAll('.footer-block a')].map((a) => box(a).height),
+                ),
+              }
+            })
+            // Half a pixel: WebKit and Firefox lay out in fractions of one.
+            expect(Math.abs(m.slab - 900), `the slab is ${m.slab}px at ${width}px`).toBeLessThan(
+              0.5,
+            )
+            expect(m.band, `the band (D7) at ${width}px`).toBeGreaterThanOrEqual(48)
+            expect(m.row, `the shortest link row at ${width}px`).toBeCloseTo(row, 0)
+          }
+        })
+      }
+    })
+  }
 
   /*
    * ⚠️ AN UPRIGHT TABLET'S FOOTER IS AS TALL AS WHAT IT HOLDS (visual audit, 17 Dec 2026; owner's
@@ -915,11 +981,7 @@ test.describe('LA-13 — the footer slab is one screen tall from 768px up, on it
       [820, 1180],
       [834, 1194],
     ] as const) {
-      await page.setViewportSize({ width, height })
-      await page.evaluate(() => document.fonts.ready)
-      await page.evaluate(
-        () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
-      )
+      await resizeTo(page, width, height)
       const m = await page.evaluate(() => {
         const reply = document.querySelector('.footer-dim')?.getBoundingClientRect()
         const facts = document.querySelector('.footer-facts')?.getBoundingClientRect()

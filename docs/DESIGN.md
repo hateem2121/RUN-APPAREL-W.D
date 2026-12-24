@@ -764,10 +764,11 @@ undocumented). A new one needs the same: the layout it rescues, measured.
 | `700px` and `min-aspect-ratio: 3 / 2` | `page.css` | a landscape phone also gets the two-column stage, so the controls sit beside the garment |
 | `700px` and `orientation: portrait` | `page.css` | an upright tablet keeps the phone's one column, its garment window half the screen tall so the name under it is on the first screen (polish F11) |
 | `max-width: 699px` and `min-height: 501px` | `page.css` | a phone's first screen shows one line over the 3D window, "NAME · CODE" in the page's mono label type (`ProductNameLine`; the owner, 2026-10-26, site check, which brought back a name line polish M5 had taken away on 2026-10-04). It is one line, 17px of text and 8px above it, taken from the garment; `aria-hidden`, as the heading further down is the name. A tablet from 700px has its name on the first screen already (F11) and a computer has it beside the garment (D8) |
+| `1024px` | `footer.css` | the footer's "What we make" goes to two columns, and with a mouse the footer's links stand 32px apart, not 44px, so the footer is one screen (D7, 2026-12-24) |
 | `1024px` and `min-height: 620px`, sideways | `useIdentityInAside.ts`, `page.css` | the product's name and description move beside the garment on every computer and sideways iPad, the description at three lines with "Read more"; 620px is measured so the contact buttons stay on screen with the longest copy (polish D8; a script query, kept a strict subset of the CSS one). The garment's facts follow the same query into the 3D window's four corners, unless the 3D cannot run (polish D10; `specsInCorners` in `App.tsx` decides, so they are drawn once) |
 | `1024px` and `min-height: 656px`, sideways, and container `colourrail` `350px` | `page.css` | beside the garment, each colour's name under its dot, three to a row (polish D8) |
 | `1440px`, with hover | `site.css` | the five product families become a row of five that open in place (the owner, 2026-10-16; 1180px before) |
-| `1280px` | `site.css`, `footer.css` | the website's column widens to 1440px (polish D1; it was 1180px until 1600px); the footer's facts go to five columns (polish X23) |
+| `1280px` | `site.css`, `footer.css` | the website's column widens to 1440px (polish D1; it was 1180px until 1600px); the footer's facts go to six tracks, "What we make" across two (D7, 2026-12-24; five columns from polish X23) |
 | `560px` to `899px`, `900px`, `1440px`, `1920px` | `site.css` | the product grid is one column on a phone, two from 560px (a tablet's odd last card lies across both), three from 900px, four from 1440px (the owner's call of 2026-10-02; D4 had four from 1600px) and five from 1920px (polish D1), each with its own rule against a lone last card (VA-42) |
 | `1920px` | `base.css`, `site.css`, `page.css` | the display headlines and the garment pages' stage keep growing, to their 3840px sizes (VA-12); the website's column is 1600px (polish D1) |
 | container `colourrail`: `252px`, `350px` | `page.css` | below 252px the dots go three to a row (3 + 2, VA-32); from 350px, beside the garment, each dot has its name under it (polish D8) |
@@ -1225,7 +1226,8 @@ SC 3.2.6 Consistent Help asks for contact details in the same place on every pag
 Contact, "What we make" (the four category pages, F9, the owner's Q22), Elsewhere, Capacity and
 Standards, then one row of the standards' marks. They run the column's width from its left edge,
 under a rule as wide as the legal row's: two columns on a phone (the two link groups side by side,
-Contact and the two claims across both), three from 720px, five from 1280px. They were a box of up
+Contact and the two claims across both), and in the columns D7 has since given them from 720px up
+(`docs/DECISIONS-BETA-WEBSITE.md`). They were a box of up
 to 640px pushed to the right, which left a gap under the question on a computer and stood about two
 and a half phone screens tall. Their lines are in normal letters (only the headings and the legal
 row keep capitals); entries naming the same holder share a line (`standardsLines`: the two

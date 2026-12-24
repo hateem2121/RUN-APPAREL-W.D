@@ -205,14 +205,23 @@ From 768px wide in portrait the footer is now as tall as its content and the ban
 a computer, on its side, keeps the full-screen footer and the band as above
 (`packages/ui/src/footer.css`; `e2e/footer.spec.ts` holds both).
 
-**Not met since 2026-12-19, and to be mended in its own job (owner, 2026-12-24: "Links now, footer
-next").** Five product-line links joined "What we make" that day (7 → 12), and from 1024px the live
+**Not met from 2026-12-19 to 2026-12-24 (owner, 2026-12-24: "Links now, footer next").** Five
+product-line links joined "What we make" that day (7 → 12), and from 1024px the live
 footer outgrew one screen: 1,033, 998, 1,064 and 1,072px at 1024, 1279, 1440 and 1920px on a 900px
 screen, the band at its 24px minimum. The test stayed green on a saved copy with 7 links; it now
 takes the link groups from the build. The three video channels added on 24 Dec add 0px from 768px up
 (132px on a phone), because "What we make" is the taller column. Once it is shorter, Elsewhere's
-fourth row counts: with 7 links there it added 44px from 768 to 1079px. Until the footer fits again,
-`e2e/footer.spec.ts` holds each width just over that day's height.
+fourth row counts: with 7 links there it added 44px from 768 to 1079px.
+
+**Met again, by the owner's choice from pictures (2026-12-24).** From 1024px "What we make" is two
+columns read downwards, and the other groups fill the space beside it. With a mouse the links stand
+32px apart; a touch screen keeps its 44px rows. No link, fact or group went. On a 900px screen the
+footer is one screen from 1024 to 2560px in Chromium, Firefox and WebKit, on the website, its Russian
+pages and the garment pages. The band there is 103px or more with a mouse and 56px or more with a
+finger, Russian the least of both. The footer now also fits a window about 775 to 805px tall with a
+mouse, where it needed 974 to 1,072px. Phones and tablets under 1024px are as they were. Turned down:
+the same two columns with 44px rows everywhere. `e2e/footer.spec.ts` holds one screen again, for a
+mouse and a finger, in English and Russian.
 
 ### D8 · The marketing site gets the viewer's entrance animations — `FA-H-11`
 
@@ -1368,8 +1377,8 @@ The footer is one screen from 768px with the real facts (owner: "fit every size"
 the one-screen tests on CI's empty footer while the live one measured 1,052–1,146px on a 900px
 screen. Plain-text lines are no longer 44px touch rows, Standards takes two columns and the marks
 sit beside it from 1280px, a tablet's question is smaller and its legal row one line, and the
-outline wordmark stops growing at 1500px. The tests now measure the live facts. (Not met since
-2026-12-19: D7's last note.)
+outline wordmark stops growing at 1500px. The tests now measure the live facts. (Not met from
+19 to 24 December 2026: D7's last two notes.)
 
 The website may load two stylesheets, the same two on every page (owner, 2026-10-17): Turbopack
 splits the shared stylesheet once it passes about 137 KB, and both are the layout's, so a second

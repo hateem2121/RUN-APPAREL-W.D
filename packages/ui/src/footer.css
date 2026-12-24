@@ -147,8 +147,8 @@
  * approved plan of 2026-10-04). Until then they were one box of up to 640px pushed to the right,
  * bottom-right to answer the question at the top-left: on a computer the columns began about 40%
  * across and left a gap under the big heading, and on a phone the blocks stood one above another
- * for about two and a half screens. Now the blocks, five with "What we make" (F9), take one row
- * from 1280px, three columns from a tablet, and on a phone two short columns: the two link groups
+ * for about two and a half screens. Now the blocks share a grid (its columns from a tablet up are
+ * further down, "FOUR COLUMNS FROM A TABLET"), and on a phone two short columns: the two link groups
  * side by side, Contact and the two claims across both, as their lines are long.
  *
  * The rule over them spans the column, as the legal row's under them does. FA-D-02 (2026-09-07)
@@ -156,36 +156,22 @@
  * rule; there are now always two (Contact and "What we make"), and the live footer has five.
  */
 .footer-facts {
-  padding-block: 16px clamp(16px, 2vw, 32px);
+  padding-block: 16px;
   border-top: 1px solid var(--footer-line);
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, 1fr);
   gap: 16px 24px;
+}
+
+/* A share of the row, never wider for a long word: what `minmax(0, 1fr)` on each column says too. */
+.footer-facts > * {
+  min-width: 0;
 }
 
 .footer-block--contact,
 .footer-block--capacity,
 .footer-block--standards {
   grid-column: 1 / -1;
-}
-
-@media (min-width: 720px) {
-  .footer-facts {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .footer-block--contact,
-  .footer-block--capacity {
-    grid-column: auto;
-  }
-
-  .footer-block--made {
-    grid-row: span 2;
-  }
-
-  .footer-block--standards {
-    grid-column: span 2;
-  }
 }
 
 /*
@@ -203,8 +189,8 @@
  * wins (same specificity, later). Until 2026-12-24 there was none, and Crunchbase, the widest name
  * in column one, left the others 14px. With the three video channels it would have touched the
  * link beside it (0px, measured on wear-run.com's footer), so it went last, into column two, and
- * the 14px became a rule: the block is as wide as before. Eight links make four rows; beside the
- * 12 links of "What we make" no width from 768px up got taller (D7's last note). At 768 the block
+ * the 14px became a rule: the block is as wide as before. Eight links make four rows, and two rows of
+ * four from 1024 to 1279px, where the block is two columns wide (below, 2026-12-24). At 768 the block
  * is 155px and the two columns need 178px with the ↗ mark, more on Linux, which is why the next rule
  * hides the mark below 900px. `footer.spec.ts` ("Elsewhere's two columns…") fails if a link runs
  * more than half the gap between blocks past its own block.
@@ -229,12 +215,6 @@
 @media (min-width: 768px) and (max-width: 899px) {
   .footer-block--elsewhere a > [aria-hidden="true"] {
     display: none;
-  }
-}
-
-@supports (width: round(1px, 2px)) {
-  .footer-facts {
-    padding-block-end: round(clamp(16px, 2vw, 32px), 2px);
   }
 }
 
@@ -287,11 +267,6 @@
   color: var(--footer-text);
   text-decoration: none;
   font-variant-numeric: tabular-nums;
-}
-
-.footer-block__sub {
-  color: var(--footer-muted);
-  font-size: var(--text-mono-lg);
 }
 
 /*
@@ -688,8 +663,8 @@
  * - A line that is not a link (an address, a capacity or a standard) is a line of text, not a 44px
  *   touch row: the floor is for controls. The text lines keep 4px between them.
  * - Less air around the facts, and the legal row's lines closer.
- * - From 1280px, Standards takes two columns (its lines no longer wrap) and the marks take the
- *   last two, beside it, instead of a row of their own.
+ * - From 1280px, Standards has room for its lines unwrapped, with the marks beside it (since
+ *   2026-12-24 right under it, below).
  * - On a tablet, Company runs down two rows, and the legal row's two lines of text take the snug
  *   spacing its links already have, so it is one line, not "Terms" alone on a second.
  * - From 1500px the outline wordmark stops growing (1500px wide): it is fitted to its box's width,
@@ -712,31 +687,34 @@
  * footer.spec.ts). Four columns set the link groups in one row and the claims in the next. Website
  * only until 2026-10-17; every page since (the owner, Q11: the footer identical on every page).
  *
- * ⚠️ THE MARKS SIT BESIDE STANDARDS ON A TABLET TOO, NOT IN A ROW OF THEIR OWN (2026-12-08). The live
- * footer had grown since the rules above were measured (a fourth Standards line, the climate badge,
- * Sports Accessories as a fifth "What we make" link), and wear-run.com's slab measured 928px at
- * 768x900, 917 at 850, 912 at 1279 and 902 at 900, with the quiet band at its 24px minimum (DS-09's
- * floor is 48). The e2e fixture was the October footer, so the tests stayed green. On a tablet,
- * Standards (four lines in a narrow column) set the second row, and under Elsewhere, Capacity and
- * Company stood about 80px of empty column while the marks took a 44px row below. Now Standards runs
- * down two rows in the last column and the marks fill that space, as they sit beside Standards from
- * 1280px; from 1080px, where two columns hold all six marks (460px), Elsewhere runs down two rows
- * too and the marks sit under Capacity and Company. Measured with the live facts every 4px from 768
- * to 2560 in Chromium and Firefox: the slab is 900px at every width and the band never below 50.7px.
- * The 8px row gap is 4px of that: without it the band was 46.7px at 824-847. Further rows above.
+ * ⚠️ THE MARKS FILL EMPTY COLUMN, NOT A ROW OF THEIR OWN (2026-12-08). The live footer had grown since
+ * the rules above were measured, and wear-run.com's slab measured 928px at 768x900 with about 80px of
+ * empty column beside Standards while the marks took a 44px row below. The e2e fixture was the
+ * October footer, so the tests stayed green. The 8px row gap became 4px for the same reason: without
+ * it the band was 46.7px at 824-847. The snug spacing ran to 1279px until 2026-12-24, and since then
+ * at every width from 720px.
  */
-@media (min-width: 720px) and (max-width: 1279px) {
-  .footer-block--company:not(.footer-block--learn) {
+@media (min-width: 720px) {
+  .footer-block--contact,
+  .footer-block--capacity {
+    grid-column: auto;
+  }
+
+  .footer-block--made {
     grid-row: span 2;
   }
 
+  .footer-block--standards,
   .footer-marks {
     grid-column: span 2;
+  }
+
+  .footer-marks {
     align-self: end;
   }
 
   .footer-facts {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(4, 1fr);
     row-gap: 4px;
     padding-block: 8px;
   }
@@ -747,51 +725,116 @@
 
   .footer-legal {
     padding-block: 4px 8px;
+  }
+}
+
+@media (min-width: 720px) and (max-width: 1279px) {
+  .footer-block--company:not(.footer-block--learn) {
+    grid-row: span 2;
+  }
+
+  .footer-legal {
     column-gap: 10px;
     letter-spacing: var(--tracking-caps-snug);
   }
 }
 
-@media (min-width: 1080px) {
-  .footer-block--company:not(.footer-block--learn) {
-    grid-row: auto;
+/*
+ * ⚠️ "WHAT WE MAKE" IN TWO COLUMNS FROM 1024px (owner's choice from pictures, 2026-12-24). Its 12
+ * links stood in one 551px column beside empty ones, and the live slab was 1,033, 998, 1,064 and
+ * 1,072px at 1024, 1279, 1440 and 1920px on a 900px screen, its quiet band at the 24px minimum (D7).
+ * Read down, not across: the short family names make the first column, so the long product-line names
+ * get the room and most stay on one line. Six rows are half the list; a thirteenth link would open a
+ * third column, and `footer.spec.ts` fails on it.
+ *
+ * The rest moves into the space that leaves. To 1279px: Learn under Contact, Elsewhere as two rows of
+ * four, Capacity and Standards down the sides, the marks between them. `dense` lets Capacity take the
+ * place under Learn, which the order of the page has already passed; nothing in it takes the
+ * keyboard's focus. Standards' column is a fifth wider for RUSSIAN: at an equal share its lines wrapped
+ * to nine and /ru was still 911px at 1180. From 1280px each group has the share of the row its words
+ * need, and Standards runs unwrapped over its marks.
+ */
+@media (min-width: 1024px) {
+  .footer-facts {
+    grid-auto-flow: dense;
+    grid-template-columns: repeat(3, 1fr) 1.2fr;
   }
 
-  .footer-block--company:not(.footer-block--learn) ul {
-    grid-template-columns: repeat(2, max-content);
+  .footer-block--made {
+    grid-column: span 2;
+  }
+
+  .footer-block--made ul {
+    grid-auto-flow: column;
+    grid-template: repeat(6, auto) / max-content 1fr;
     column-gap: 24px;
+  }
+
+  .footer-block--company ul {
+    grid-template-columns: repeat(2, max-content);
+    column-gap: 14px;
+  }
+
+  .footer-block--capacity {
+    grid-row: span 2;
   }
 }
 
-@media (min-width: 1080px) and (max-width: 1279px) {
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .footer-block--elsewhere,
+  .footer-marks {
+    grid-column: 2 / span 2;
+  }
+
+  .footer-block--elsewhere ul {
+    grid-template-columns: repeat(4, max-content);
+  }
+
   .footer-block--standards {
     grid-column: auto;
     grid-row: span 2;
   }
 
+  /* 12px, not 20: all six marks stay on one row of these two columns at 1024px. */
   .footer-marks {
-    grid-column: 1 / span 3;
+    column-gap: 12px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .footer-facts {
+    grid-template-columns: repeat(3, 1fr) 1.1fr 0.45fr 1fr;
+  }
+
+  .footer-block--made {
+    grid-row: span 3;
+  }
+
+  .footer-block--learn ul {
+    grid-template-columns: none;
+  }
+
+  .footer-block--standards,
+  .footer-marks {
+    grid-column: 4 / -1;
+  }
+
+  .footer-marks {
+    grid-row: 3;
+    margin-block-start: 8px;
   }
 }
 
 /*
- * From 1280px "What we make" runs down two rows (2026-12-08; extended from 720px up on 2026-12-15
- * once the two product-line buyer pages brought it to seven 44px links): its last links sit beside
- * the second row, so Standards moves one column right and the marks take the last one.
- *
- * The Company group sits in two short columns from 1080px up (owner's choice, 2026-10-09; widened
- * from 1280px on 2026-12-15 so 1080-1279px keeps a single 44px marks row): seven 44px rows become
- * four rows; Learn wears the Company class for print, so it is left out.
+ * CLOSER LINES FOR A MOUSE (owner's choice, 2026-12-24): 32px, so the footer also fits a laptop's
+ * shorter window (about 775 to 805px tall, against 825 to 855 with 44px rows). A finger keeps the 44px
+ * floor above: the query asks for the main pointer, so a sideways tablet, as wide as a laptop, keeps
+ * it too. 32px is over WCAG 2.2's 24px minimum (SC 2.5.8).
  */
-@media (min-width: 1280px) {
-  .footer-facts {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  .footer-marks {
-    grid-column: 5 / -1;
-    grid-row: 2;
-    align-self: end;
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .footer-block li,
+  .footer-block a {
+    min-height: 32px;
   }
 }
 
