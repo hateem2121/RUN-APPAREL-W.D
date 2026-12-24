@@ -2066,7 +2066,7 @@ again.
 **Adding the rules (once, per zone).** Needs a token with *Zone Transform Rules Write* on that
 zone ([Create a response header transform rule via API](https://developers.cloudflare.com/rules/transform/response-header-modification/create-api/),
 last updated 2026-08-25, read 2026-12-06). The token is never committed, logged or printed. The
-bodies are the two files in `infra/cloudflare/`. Adding one rule is
+bodies are the two `media-glb-noindex` files in `infra/cloudflare/`. Adding one rule is
 [`POST …/rules`](https://developers.cloudflare.com/ruleset-engine/rulesets-api/add-rule/) and
 removing one is [`DELETE …/rules/{rule_id}`](https://developers.cloudflare.com/ruleset-engine/rulesets-api/delete-rule/)
 (both last updated 2026-04-16, read 2026-12-06).
@@ -2691,7 +2691,7 @@ whether to deploy again; a failed deploy is never re-run without the owner's yes
 **What it does not cover.**
 - For the few seconds a deploy takes to reach every Cloudflare location, a NEW page's file
   request can reach a location still on the old version (Cloudflare, "Version skew and static
-  assets", last updated 12 Nov 2026). Garment pages recover from it: the next section.
+  assets", last updated 12 Nov 2026). Garment pages have two cures for it: the next section.
 - A rollback restores an older version with its own file set: files of releases newer than it
   are not in it.
 - With KV `front-door` = `full` or `off` the site-only build's list is not reachable from outside,
@@ -2703,24 +2703,47 @@ release then carries only its own files.
 
 ### A garment page opened while a deploy is spreading
 
-**What happened** (24 Dec 2026). Three openings of the live site ended on "PREPARING…" for good,
-within 17 seconds of a release on 23 Dec. The new page asked for its script, a location still on
-the old version did not have it, and that version answers any missing file with the page's HTML,
-status 200, marked `max-age=31536000, immutable`. So the browser also kept it: on a test copy
-Chrome stayed broken after a reload and in a new tab, Safari's engine after a reload, and Firefox
-recovered on a reload.
+**What happened.** On 23 Dec 2026 a release switched versions from 23:48:23 to 23:48:34 PKT (run
+51408235018), and three openings of the live site between 23:48:23 and 23:48:40 ended on
+"PREPARING…" for good. The new page asked for its script, a location still on the old version did
+not have it, and the viewer answers any missing `/assets/` file with the page's HTML, status 200,
+marked `max-age=31536000, immutable`. So a browser also keeps it. On a test copy giving that answer
+once (24 Dec), Chrome stayed broken after a reload and in a new tab, Safari's engine after a reload,
+and Firefox recovered on a reload.
 
-**Two cures, and one needs the other.**
+**Two cures, and the first needs the second.**
 - *The page reloads itself* when its script fails: after 4, 8 and 16 seconds, at most three times
-  in a tab (the first inline script in `apps/viewer/index.html`; `apps/viewer/e2e/release-gap.spec.ts`).
+  in a tab, and never while the visitor is leaving it (the first inline script in
+  `apps/viewer/index.html`; `apps/viewer/e2e/release-gap.spec.ts`).
 - *A Cloudflare rule keeps the bad answer out of the browser*: a Response Header Transform Rule on
-  `wear-run.com`, body in `infra/cloudflare/viewer-missing-files.wear-run.com.json`. Without it
-  the reload finds the kept copy again: still broken in Chrome after 4 loads, against 12-14 s to
-  recover in all three engines with both.
+  `wear-run.com`, body in `infra/cloudflare/viewer-missing-files.wear-run.com.json`. Without it a
+  reload finds the kept copy again. On the test copy, with a gap of 10 seconds, the reload alone was
+  still broken in Chrome after four page loads; with `no-store` as well, all three engines recovered
+  after 12 to 13 seconds.
 
-**Is the rule working?** `node scripts/zone-security-probe.mjs` prints `missing file no-store ok`;
-`.github/workflows/uptime.yml` runs it. Adding it again or undoing it: the numbered steps under
-"Model files kept out of search results", with this body and the `wear-run.com` zone only.
+**Status: NOT LIVE YET** (24 Dec 2026). The rule waits for the owner's yes. It goes live first and
+this change is merged after it, because the daily check fails until the rule is there.
+
+**Is the rule working?** `node scripts/zone-security-probe.mjs` prints `missing file no-store ok`
+for `wear-run.com` when it is, and `missing file cache-control …  FAIL` when it is not.
+`.github/workflows/uptime.yml` runs it.
+
+**Adding it.** Risk group 3, the `wear-run.com` zone only, with the token, calls and dry run of
+"Model files kept out of search results". What differs:
+1. Save the "before" copy of the ruleset. Stop if a rule there already sets `Cache-Control` for the
+   host `wear-run.com` (the two that set it on 24 Dec 2026 are for `assets.wear-run.com`), or if the
+   zone has 10 active Transform Rules.
+2. `POST …/rules?dry_run=true` with this body, then read the ruleset again: unchanged.
+3. The same `POST` without `dry_run`. 🔴 Never `PUT`: it replaces every rule in the list.
+4. Read it again: one rule more, the older ones unchanged. Write down the new rule's `id`.
+5. Wait about 30 seconds, then run the check above, and see that a real script keeps its year:
+   ```bash
+   curl -s https://wear-run.com/products/rxps/wine | grep -o '/assets/index-[A-Za-z0-9_-]*\.js' | head -1 | xargs -I{} curl -s -o /dev/null -D - https://wear-run.com{} | grep -i cache-control
+   ```
+   It must print `public, max-age=31536000, immutable`.
+
+**Undo.** `DELETE …/rules/{rule_id}` with the id from step 4, then read the ruleset: it matches the
+"before" copy. No purge, no deploy.
 
 ⚠️ `not_found_handling: "none"` in `apps/viewer/wrangler.jsonc` is **not** a cure: tried in
 Cloudflare's local runtime the same day, a missing file then answers 404 and still carries

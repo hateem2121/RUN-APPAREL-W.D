@@ -62,8 +62,9 @@
  *
  * SINCE 2026-12-24 IT ALSO ASKS wear-run.com FOR A GARMENT PAGE FILE THAT DOES NOT EXIST. The viewer
  * answers one with the page's HTML and `max-age=31536000, immutable`, so a browser that asked during
- * a release kept the HTML as the script: Chrome stayed broken after a reload and in a new tab. A
- * Transform Rule (`infra/cloudflare/viewer-missing-files.wear-run.com.json`) makes it `no-store`.
+ * a release kept the HTML as the script: Chrome stayed broken after a reload and in a new tab. The
+ * Transform Rule in `infra/cloudflare/viewer-missing-files.wear-run.com.json` is there to make it
+ * `no-store`; docs/RUNBOOK.md, "A garment page opened while a deploy is spreading", says since when.
  */
 
 import tls from 'node:tls'
@@ -314,7 +315,7 @@ export function evaluate(observations) {
       } else if (!(o.missingCache ?? '').toLowerCase().includes('no-store')) {
         failures.push(
           `${o.host}: a missing garment page file answers "cache-control: ${o.missingCache ?? '(none)'}" — ` +
-            'a browser that asks during a release keeps that answer as the script. Restore the rule in ' +
+            'a browser that asks during a release keeps that answer as the script. The zone needs the rule in ' +
             'infra/cloudflare/viewer-missing-files.wear-run.com.json (docs/RUNBOOK.md, "A garment page opened while a deploy is spreading").',
         )
         lines.push(`  ${label} missing file cache-control ${o.missingCache ?? '(none)'}  FAIL`)
@@ -732,8 +733,7 @@ if (isMain) {
     console.log(
       `\n✓ ${measured}/${observations.length} hosts measured: TLS 1.0 and 1.1 refused, ` +
         `TLS 1.2 negotiates, HSTS in force, media CORP ${MEDIA_CORP} (M5), ` +
-        `models ${MODEL_ROBOTS} and pictures without X-Robots-Tag on both media hosts, ` +
-        `and a missing garment page file is never kept.`,
+        `models ${MODEL_ROBOTS} and pictures without X-Robots-Tag on both media hosts.`,
     )
   }
 }

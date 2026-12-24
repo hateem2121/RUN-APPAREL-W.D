@@ -798,7 +798,8 @@ is the same test, run by hand.
 
 ### Response-header Transform Rule — a missing garment page file is never kept
 
-One rule, `wear-run.com` zone only (24 Dec 2026, risk group 3).
+**Not live yet** (24 Dec 2026): it waits for the owner's yes (risk group 3). One rule, for the
+`wear-run.com` zone only.
 
 | Field | Value |
 |---|---|
@@ -807,7 +808,7 @@ One rule, `wear-run.com` zone only (24 Dec 2026, risk group 3).
 | Set static | `Cache-Control` = `no-store` |
 | Body | `infra/cloudflare/viewer-missing-files.wear-run.com.json` |
 
-A real script or style file is never `text/html`, so it keeps its year. Why, checking and undoing:
+A real script or style file is never `text/html`, so it keeps its year. Why, adding, checking and undoing:
 `docs/RUNBOOK.md` → "A garment page opened while a deploy is spreading".
 
 ### After changing an object in R2, PURGE

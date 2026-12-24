@@ -184,22 +184,26 @@
         }
       })()
       // A release takes seconds to reach every Cloudflare location: this page can be the new one and
-      // its script's address answered by the old one, which left it on PREPARING for good (24 Dec
+      // its script's address answered by the old one, which left it on PREPARING for good (23 Dec
       // 2026). Reload after 4, 8 and 16 s: three tries in a tab, then stop. staleChunkReload.ts is
-      // the same cure for the pieces loaded later. Not offline, and not without storage to count in.
-      addEventListener(
-        'error',
-        ({ target }) => {
-          if (target.tagName !== 'SCRIPT' || !target.src.startsWith(`${location.origin}/assets/`)) return
-          try {
-            const tries = Number(sessionStorage.getItem('run:entry-reload'))
-            if (tries > 2 || !navigator.onLine) return
-            sessionStorage.setItem('run:entry-reload', tries + 1)
-            setTimeout(() => location.reload(), 4000 * 2 ** tries)
-          } catch {}
-        },
-        true,
-      )
+      // the same cure for the pieces loaded later, and says why a page being left must not reload.
+      ;(() => {
+        let leaving = false
+        for (const going of ['beforeunload', 'pagehide']) addEventListener(going, () => (leaving = true))
+        addEventListener(
+          'error',
+          ({ target }) => {
+            if (target.tagName !== 'SCRIPT' || !target.src.startsWith(`${location.origin}/assets/`)) return
+            try {
+              const tries = Number(sessionStorage.getItem('run:entry-reload'))
+              if (!(tries < 3) || leaving || !navigator.onLine) return
+              sessionStorage.setItem('run:entry-reload', tries + 1)
+              setTimeout(() => leaving || location.reload(), 4000 * 2 ** tries)
+            } catch {}
+          },
+          true,
+        )
+      })()
     </script>
     <!-- Web Analytics: embedded manually, never via Automatic Setup. Why, and why
          type=module: scripts/csp.mjs. Token is a public site tag, not a secret.

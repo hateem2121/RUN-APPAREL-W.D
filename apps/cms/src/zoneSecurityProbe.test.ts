@@ -477,7 +477,7 @@ describe('evaluate — a missing garment page file is never kept (24 Dec 2026)',
     expect(lines.join('\n')).toContain('missing file no-store ok')
   })
 
-  it('FAILS on the answer the live site gave before the rule, and names the rule to restore', () => {
+  it('FAILS on the answer the live site gave before the rule, and names the rule it needs', () => {
     const { ok, failures } = evaluate([
       site({ missingStatus: 200, missingCache: 'public, max-age=31536000, immutable' }),
     ])
