@@ -49,7 +49,7 @@ const CHOSEN = [
   ['Your quote', 'lab'],
   ['Your sample', 'screen-printing'],
   // "Approval" since 2026-10-15 (owner); "You approve" until then.
-  ['Approval', 'inspection'],
+  ['Approval', 'hand-inspection'],
   // The front of the works since 2026-10-17 (owner): the hero already shows the stitching floor.
   ['Bulk production', 'exterior'],
   ['Checked', 'final-check'],

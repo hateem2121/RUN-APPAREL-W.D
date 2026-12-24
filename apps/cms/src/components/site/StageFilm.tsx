@@ -27,10 +27,13 @@ export function StageFilm({
   name,
   photo,
   sizes,
+  aiLabel,
 }: {
   name: FilmName
   photo: FactoryPhoto
   sizes: string
+  /** The film was made by AI (its file says so); the embroidery photo it stands in for was not. */
+  aiLabel: string
 }) {
   const { containerRef: frameRef, videoRef, mounted } = useAutoplayFilm<HTMLSpanElement>()
 
@@ -73,6 +76,7 @@ export function StageFilm({
           </video>
         ) : null}
       </span>
+      <figcaption className="photo-figure__ai">{aiLabel}</figcaption>
     </figure>
   )
 }

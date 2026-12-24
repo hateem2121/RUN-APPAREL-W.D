@@ -147,13 +147,6 @@ const TECH_PACK_AND_TOOLS = '2026-11-06T20:34:06+05:00'
  */
 const HELD_GUIDES_LIVE = '2026-11-08T19:05:18+05:00'
 /**
- * The factory page's verification steps brought back to the approved copy: the CUIN record, not the
- * SECP name search; DURUS INDUSTRIES in the approved words only; a lead line that promises only
- * what a buyer can check (owner, 2026-12-19). Measured
- * `Asia/Karachi` time from `date`.
- */
-const VERIFICATION_COPY_FIX = '2026-12-19T15:14:33+05:00'
-/**
  * Inline buyer-page links added across the 29 guides that had none (2026-12-12): existing approved
  * phrases linked to the 7 commercial buyer pages, with visible prose unchanged. The time from `date`.
  * Replaced the last uses of 15 earlier guide dates, kept here in history: PRICE_TERMS
@@ -186,6 +179,8 @@ const TOP_GUIDES_CONTENT_UPGRADE = '2026-12-15T19:04:07+05:00'
  * time from `date`.
  */
 const HERO_CALCULATOR_AND_YARN_GUIDE = '2026-12-15T18:49:38+05:00'
+/** The AI-made inspector gave way to a real photo, and two AI items got their label (owner, 24 Dec 2026). */
+const REAL_INSPECTION_PHOTO = '2026-12-24T15:07:20+05:00'
 /**
  * /about, version A (owner, 24 Dec 2026): today's works and numbers, the family's story told once, a
  * first order. Measured `Asia/Karachi` time from `date`; the Russian words were finished after the English.
@@ -199,7 +194,7 @@ const RU_ABOUT_VERSION_A = '2026-12-24T15:06:40+05:00'
  */
 const ABOUT_FACTORY_FINGERPRINTS = {
   '/about': 'fccc9aa83322',
-  '/inside-the-factory': '8cea49fa2a1d',
+  '/inside-the-factory': '29282bdc9e17',
 } as const
 
 /*
@@ -228,10 +223,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-a-private-label-order-works': byline(
     AUTHORS.merchandiser,
     GUIDES_1,
-    SHARED_SPEC_TABLES,
-    '4eca961fd09d',
-    SHARED_SPEC_TABLES,
-    'f99a91c45094',
+    REAL_INSPECTION_PHOTO,
+    '96d485d05132',
+    REAL_INSPECTION_PHOTO,
+    '149033d751f5',
   ),
   '/guides/3d-garment-reference': byline(
     AUTHORS.hateem,
@@ -459,10 +454,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/fabric-and-garment-testing': byline(
     AUTHORS.production,
     HELD_GUIDES_LIVE,
-    TOP_GUIDES_CONTENT_UPGRADE,
-    '7b6d5b35d37a',
-    RU_TOP_GUIDES_CONTENT_UPGRADE,
-    '06fca9d92741',
+    REAL_INSPECTION_PHOTO,
+    'ea96af8c0567',
+    REAL_INSPECTION_PHOTO,
+    '2a23e0a804b8',
   ),
   '/guides/what-sportswear-buyers-ask': byline(
     AUTHORS.contentTeam,
@@ -549,10 +544,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/inside-the-factory': byline(
     AUTHORS.contentTeam,
     ABOUT_FACTORY_WORDS,
-    VERIFICATION_COPY_FIX,
+    REAL_INSPECTION_PHOTO,
     ABOUT_FACTORY_FINGERPRINTS['/inside-the-factory'],
-    VERIFICATION_COPY_FIX,
-    '2806245d3a97',
+    REAL_INSPECTION_PHOTO,
+    'b7291b93bf87',
   ),
 }
 

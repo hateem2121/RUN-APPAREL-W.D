@@ -100,7 +100,7 @@ export const ROLE_ANSWERS: readonly (readonly (readonly string[])[])[] = [
  * work; "Life at RUN APPAREL" shows the sewing, checking and packing its sentence names.
  */
 export const CAREERS_HERO_PHOTO = 'screen-printing'
-export const CAREERS_LIFE_PHOTOS = ['stitching', 'inspection', 'packing'] as const
+export const CAREERS_LIFE_PHOTOS = ['stitching', 'hand-inspection', 'packing'] as const
 
 /**
  * The community photos (C-8: floor and building photos only), for its own layout since

@@ -29,6 +29,7 @@ import { ABOUT_PAGE } from './lib/aboutPages'
 import {
   ABOUT_HERO_PHOTO,
   ABOUT_PORTRAITS,
+  AI_LABEL,
   aboutHeroSrc,
   CONTACT_HERO_PHOTO,
   contactHeroSrc,
@@ -480,6 +481,11 @@ describe('a sharp screen gets a file as wide as the picture asks (X16)', () => {
    * repository, so a wider file is a decision, not an oversight.
    */
   const ORIGINAL_LIMITS = { tagging: 1200, packing: 1200, 'solar-roof': 1600 }
+  /**
+   * The seam check is the owner's pick (2026-12-24): a real photo he confirmed, 888 px wide, over a sharper
+   * picture made by AI. On the largest 2x screens it is drawn up to 2.9 times its widest file.
+   */
+  const SMALL_BY_CHOICE = { 'hand-inspection': 2560 / 882 }
   /** №01's ground (D41): the one photo outside №04 that may fall short, under its ink. */
   const GROUND = 'solar-roof'
   /** The eight step photos (D42): each may fall short on a big sharp screen, at its widest file. */
@@ -551,7 +557,7 @@ describe('a sharp screen gets a file as wide as the picture asks (X16)', () => {
       // The ground shows through 70–90% ink (above); a step photo is never more than 2.13 times short.
       if (miss.slug === GROUND) continue
       expect(miss.asks / miss.gets, `${miss.slug} at ${miss.screen}`).toBeLessThanOrEqual(
-        2560 / 1200,
+        SMALL_BY_CHOICE[miss.slug as keyof typeof SMALL_BY_CHOICE] ?? 2560 / 1200,
       )
     }
     // Not vacuous: the cards really are wider than their files on a big sharp screen.
@@ -752,14 +758,14 @@ describe('the whole pictures are never cut (2026-11-05)', () => {
   })
 
   // NEGATIVE CONTROL: the check sees a cut file. The inspection photo's ordinary file is the 4:5
-  // cut of a 0.545:1 original, so it does not have the whole picture's shape. (The screen-printing
+  // cut of a 0.81:1 original, so it does not have the whole picture's shape. (The screen-printing
   // pair was the control until its whole copy left the buyer pages, 2026-12-09.)
   it('sees a picture cut to 4:5', () => {
-    const cut = webpSize(readFileSync(join(DIR, 'inspection-800.webp')))
+    const cut = webpSize(readFileSync(join(DIR, 'final-check-800.webp')))
     expect(cut.width / cut.height).toBeCloseTo(0.8, 2)
-    expect(hasShape(cut, wholePhoto('whole-inspection').ratio)).toBe(false)
-    const whole = webpSize(readFileSync(join(DIR, 'whole-inspection-800.webp')))
-    expect(hasShape(whole, wholePhoto('whole-inspection').ratio)).toBe(true)
+    expect(hasShape(cut, wholePhoto('whole-hand-inspection').ratio)).toBe(false)
+    const whole = webpSize(readFileSync(join(DIR, 'whole-hand-inspection-888.webp')))
+    expect(hasShape(whole, wholePhoto('whole-hand-inspection').ratio)).toBe(true)
   })
 
   it('the build script and the page list the same pictures, shapes and widths', () => {
@@ -805,10 +811,28 @@ describe('the whole pictures are never cut (2026-11-05)', () => {
     expect(over).toEqual(ABOUT_PORTRAITS.map((slug) => ({ slug, named: true })))
   })
 
+  /*
+   * No picture whose own file says "made by AI" is shown without the label (owner, 2026-12-10 and
+   * 2026-12-24). The originals never enter this repository, so the list is kept by hand: it was read from
+   * the files' own marks on 2026-12-24, when the inspector (QC.png) had been shown for weeks as our floor.
+   */
+  it('labels every picture made by AI, and no longer uses the AI inspector', () => {
+    const madeByAi = ['Stretch.jpeg', 'Fabric Going for Testing.png']
+    const label = (slug: string) =>
+      [...FACTORY_PHOTOS, ...WHOLE_PHOTOS].find((photo) => photo.slug === slug)?.aiLabel
+    const sources = [...SOURCES, ...WHOLE_SOURCES]
+    expect(sources.filter((source) => source.file === 'QC.png')).toEqual([])
+    for (const file of madeByAi) {
+      const slugs = sources.filter((source) => source.file === file).map((source) => source.slug)
+      expect(slugs.length, `${file} is not used`).toBeGreaterThan(0)
+      for (const slug of slugs) expect(label(slug), slug).toBe(AI_LABEL)
+    }
+  })
+
   it('a buyer photo has the alt text of the factory picture it is a whole copy of', () => {
     // Whole copies only: the three garment photos of 2026-12-09 have no cut twin.
     const copies = {
-      'whole-inspection': 'inspection',
+      'whole-hand-inspection': 'hand-inspection',
       'whole-stitching': 'stitching',
       'whole-tagging': 'tagging',
       'whole-lab': 'lab',

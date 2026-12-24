@@ -10,11 +10,15 @@
  * because a test holds each name to its generation on /about; a Cyrillic spelling is the owner's call.
  */
 
+/** `AI_LABEL`, in Russian. */
+export const AI_LABEL_RU = 'Иллюстрация, созданная ИИ'
+
 export type FactoryPhotoTextRu = { alt: string; caption?: string; aiLabel?: string }
 
 const SCREEN_PRINTING_ALT =
   'Печатник протягивает краску ракелем по трафаретной сетке, рядом банки с цветной краской.'
-const INSPECTION_ALT = 'Контролёр держит зелёную куртку на молнии под линейным светильником.'
+const HAND_INSPECTION_ALT =
+  'Руки проверяют шов оливкового худи на белом столе, рядом ножницы для ниток.'
 const STITCHING_ALT =
   'Ряды швейных машин, операторы в красных рубашках, в проходе красные ящики с кроеными деталями.'
 const LAB_ALT =
@@ -38,7 +42,6 @@ export const FACTORY_PHOTO_TEXT_RU: Readonly<Record<string, FactoryPhotoTextRu>>
     caption: 'Наш шоурум',
   },
   'screen-printing': { alt: SCREEN_PRINTING_ALT, caption: 'Шелкография' },
-  inspection: { alt: INSPECTION_ALT, caption: 'Контроль под лампой' },
   stitching: { alt: STITCHING_ALT, caption: 'Швейный цех' },
   lab: {
     alt: LAB_ALT,
@@ -78,7 +81,7 @@ export const FACTORY_PHOTO_TEXT_RU: Readonly<Record<string, FactoryPhotoTextRu>>
     caption: 'Вышивка логотипа',
   },
   'hand-inspection': {
-    alt: 'Руки проверяют шов оливкового худи на белом столе, рядом ножницы для ниток.',
+    alt: HAND_INSPECTION_ALT,
     caption: 'Проверка шва',
   },
   // The three guide pictures of 2026-12-10, as in English (never naming the 3D program).
@@ -93,12 +96,12 @@ export const FACTORY_PHOTO_TEXT_RU: Readonly<Record<string, FactoryPhotoTextRu>>
   'lab-samples-ai': {
     alt: 'Иллюстрация, созданная ИИ: два образца ткани в пакетах с пометкой для сторонней лаборатории рядом с протоколом испытаний на планшете.',
     caption: 'Образцы для лаборатории',
-    aiLabel: 'Иллюстрация, созданная ИИ',
+    aiLabel: AI_LABEL_RU,
   },
   // WHOLE_PHOTOS, in its order.
   'portrait-ghafuree': { alt: 'Чёрно-белый портрет: Allah Ditta Ghafuree.' },
   'portrait-sandal': { alt: 'Чёрно-белый портрет: M. Iqbal Sandal.' },
-  'whole-inspection': { alt: INSPECTION_ALT },
+  'whole-hand-inspection': { alt: HAND_INSPECTION_ALT },
   'whole-stitching': { alt: STITCHING_ALT },
   'whole-tagging': { alt: TAGGING_ALT },
   'whole-ball-stitching': {
@@ -120,6 +123,7 @@ export const FACTORY_PHOTO_TEXT_RU: Readonly<Record<string, FactoryPhotoTextRu>>
   },
   'whole-stretch': {
     alt: 'Две руки растягивают грудь шалфейной спортивной футболки с длинным рукавом и логотипом RUN.',
+    aiLabel: AI_LABEL_RU,
   },
   'whole-finished-hoodies': {
     alt: 'Две стопки сложенных готовых свитшотов, оливковых и кремовых, рядом открытая коробка на упаковочном столе.',

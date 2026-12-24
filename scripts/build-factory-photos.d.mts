@@ -64,7 +64,7 @@ export declare const STEP_VIEW: Record<
   | 'showroom'
   | 'lab'
   | 'screen-printing'
-  | 'inspection'
+  | 'hand-inspection'
   | 'exterior'
   | 'final-check'
   | 'packing'

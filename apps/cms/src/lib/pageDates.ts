@@ -93,6 +93,8 @@ const WAVE_1_PRODUCT_LINES = '2026-12-19T08:42:10+05:00'
  * changed in markup alone, so it keeps its date.
  */
 const STITCH_TEN = '2026-12-24T10:31:25+05:00'
+/** The AI-made inspector left the site for a real photo (owner, 24 Dec 2026): bylines.ts has the same. */
+const REAL_INSPECTION_PHOTO = '2026-12-24T15:07:20+05:00'
 /** Their Russian twins. */
 const RU_STITCH_TEN = '2026-12-24T10:32:11+05:00'
 
@@ -106,7 +108,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 18 Dec 2026: the plain line and four facts (theme I) and the accent typed as it shows (theme H).
   // 18 Dec 2026, later: the hero lists every width and №03 asks for resized copies (theme F, markup).
   // 24 Dec 2026: Pinterest's tag in the <head>, and three more profiles for Google; no visible copy.
-  '/': page('2026-12-24T11:26:26+05:00', '2129b2427705', RU_STITCH_TEN, 'c6ae1d4222a3'),
+  // 24 Dec 2026, later: a real photo on the "Approval" step in place of an AI-made one.
+  '/': page(REAL_INSPECTION_PHOTO, 'f3204bde8c5a', REAL_INSPECTION_PHOTO, '7cfe464e1523'),
   // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
   // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
   // (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769, 2026-12-14T18:07:04+05:00), after in-page
@@ -212,7 +215,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/policies': page(GOOGLE_DETAILS, '11a34e31f4f8', RU_SEO_TITLES, 'c66339b22ac3'),
   '/community': page(GOOGLE_DETAILS, '3121d008d350', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
-  '/press': page(GOOGLE_DETAILS, '5a578f8be3b0', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
+  '/press': page(REAL_INSPECTION_PHOTO, '80279b8ee330', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
   '/faq': page(GOOGLE_DETAILS, 'cf00fa6aaad4', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
   '/faq/orders-and-samples': page(
     GOOGLE_DETAILS,

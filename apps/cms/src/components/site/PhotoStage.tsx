@@ -49,7 +49,13 @@ export function PhotoStage({ photo, children }: { photo: WholePhoto; children?: 
         loading="lazy"
         decoding="async"
       />
-      {children ? <div className="photo-stage__copy">{children}</div> : null}
+      {children ? (
+        <div className="photo-stage__copy">
+          {children}
+          {/* Small and quiet, but readable: a disclosure nobody can read is none (owner, 2026-12-24). */}
+          {photo.aiLabel ? <small className="mono">{photo.aiLabel}</small> : null}
+        </div>
+      ) : null}
     </div>
   )
 }

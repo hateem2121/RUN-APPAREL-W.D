@@ -26,6 +26,9 @@
  */
 export type FactoryPhotoShape = 'wide' | 'single'
 
+/** The words on every picture and film made by AI (owner, 2026-12-10; the stretch and the film 2026-12-24). */
+export const AI_LABEL = 'AI illustration'
+
 export type FactoryPhoto = {
   slug: string
   shape: FactoryPhotoShape
@@ -77,7 +80,6 @@ export const OFF_HOME_PAGE: ReadonlySet<string> = new Set([
   'gsm-cutter',
   'specimen-rack',
   'embroidery',
-  'hand-inspection',
   // The three guide pictures of 2026-12-10.
   'pattern-screen',
   'design-class',
@@ -142,14 +144,6 @@ export const FACTORY_PHOTOS: readonly FactoryPhoto[] = [
     focus: [50, 25],
     alt: 'A printer pulls ink across a screen with a squeegee, pots of colored ink beside him.',
     caption: 'Screen printing',
-  },
-  {
-    slug: 'inspection',
-    shape: 'single',
-    // From the top: the inspector's face, the bar light and the jacket's chest; the hem is the part given up.
-    focus: [50, 5],
-    alt: 'An inspector holds a green zip jacket under a bar light.',
-    caption: 'Inspection under light',
   },
   {
     slug: 'stitching',
@@ -237,10 +231,14 @@ export const FACTORY_PHOTOS: readonly FactoryPhoto[] = [
     caption: 'Logo embroidery',
   },
   {
+    // The order's "Approval" step, careers and the testing guide since 2026-12-24 (owner): it replaced a
+    // picture of an inspector whose file is labelled as made by AI. He confirmed this one is real.
     slug: 'hand-inspection',
     shape: 'single',
-    // Its original's 4:5 crop is 882 px wide, so no 1,200 file.
-    widths: [400, 800],
+    // The hands and the seam between them; the floor behind is the part given up.
+    focus: [50, 60],
+    // Its original's 4:5 crop is 882 px wide, so that is its widest file.
+    widths: [400, 800, 882],
     alt: 'Hands check the seam of an olive hoodie on a white table, thread clippers beside it.',
     caption: 'Seam check',
   },
@@ -265,7 +263,7 @@ export const FACTORY_PHOTOS: readonly FactoryPhoto[] = [
     widths: [640, 1200],
     alt: 'AI illustration: two bagged fabric samples labeled for third-party lab testing, beside a lab test report on a clipboard.',
     caption: 'Samples for the lab',
-    aiLabel: 'AI illustration',
+    aiLabel: AI_LABEL,
   },
 ]
 
@@ -299,6 +297,8 @@ export type WholePhoto = {
   ratio: readonly [width: number, height: number]
   widths: readonly number[]
   alt: string
+  /** As `FactoryPhoto.aiLabel`; drawn small at the foot of the words' panel (`PhotoStage.tsx`). */
+  aiLabel?: string
 }
 
 const altOf = (slug: string) => FACTORY_PHOTOS.find((photo) => photo.slug === slug)?.alt ?? ''
@@ -317,10 +317,10 @@ export const WHOLE_PHOTOS: readonly WholePhoto[] = [
     alt: 'Black-and-white portrait of M. Iqbal Sandal.',
   },
   {
-    slug: 'whole-inspection',
-    ratio: [1536, 2816],
-    widths: [400, 800, 1536],
-    alt: altOf('inspection'),
+    slug: 'whole-hand-inspection',
+    ratio: [888, 1102],
+    widths: [400, 888],
+    alt: altOf('hand-inspection'),
   },
   {
     slug: 'whole-stitching',
@@ -393,6 +393,7 @@ export const WHOLE_PHOTOS: readonly WholePhoto[] = [
     ratio: [2496, 1664],
     widths: [640, 1280, 1920, 2496],
     alt: 'Two hands stretch the chest of a sage long-sleeve sports top printed with the RUN logo.',
+    aiLabel: AI_LABEL,
   },
   {
     slug: 'whole-finished-hoodies',
@@ -538,7 +539,7 @@ export const STEP_CROP_WIDTHS: Readonly<
   showroom: { phone: [480, 750], card: [800, 1125] },
   lab: { phone: [480, 723], card: [800, 1085] },
   'screen-printing': { phone: [480, 800, 1152] },
-  inspection: { phone: [480, 800, 1152] },
+  'hand-inspection': { phone: [480, 661] },
   exterior: { phone: [480, 800, 1200], card: [800, 1200, 1600, 1800] },
   'final-check': { phone: [480, 800, 1200, 1344] },
   packing: { phone: [480, 800, 934] },
