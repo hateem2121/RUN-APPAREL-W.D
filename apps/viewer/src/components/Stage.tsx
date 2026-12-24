@@ -35,6 +35,7 @@ import {
 import { flushSync } from 'react-dom'
 import { track } from '../lib/analytics'
 import { canRender3D, prefersReducedMotion, savesData } from '../lib/capabilities'
+import { createColourMemory } from '../lib/colourMemory'
 import { displayedColourway } from '../lib/colourwayPreview'
 import { diagnostic } from '../lib/diagnostic'
 import {
@@ -334,6 +335,7 @@ export function Stage({
   const dyeRunRef = useRef<{ run: DyeRun; target: string; stopApplied: () => void } | null>(null)
   /** Monotonic counter for colourway switches so stale dye callbacks never write an old variant. */
   const variantSwitchIdRef = useRef(0)
+  const colourMemoryRef = useRef<ReturnType<typeof createColourMemory> | null>(null)
   useEffect(
     () => () => {
       variantSwitchIdRef.current += 1
@@ -855,6 +857,8 @@ export function Stage({
       // Cached per loaded model so `camera-change` (60-120 Hz) does not re-scan
       // `Object.getOwnPropertySymbols(mv)` on every frame. Cleared on context loss and detach.
       let cachedCamera: NearPlaneCamera | null = null
+      const colourMemory = createColourMemory(el as ModelViewerEl)
+      colourMemoryRef.current = colourMemory
 
       /**
        * Pull printed cut-outs toward the camera so they win the depth test.
@@ -1138,6 +1142,10 @@ export function Stage({
       // Fires AFTER `await model[$switchVariant](name)` resolves — i.e. after the
       // newly-active colourway's materials exist and can finally be biased.
       el.addEventListener('variant-applied', biasDecals)
+      // A colour the visitor has left gives its memory back, on a model over the budget only
+      // (lib/colourMemory.ts). A frame later, so the frame that shows the new colour never waits for it.
+      const settleColours = () => requestAnimationFrame(() => colourMemory.settle())
+      el.addEventListener('variant-applied', settleColours)
       el.addEventListener('error', onError)
       el.addEventListener('camera-change', onCameraChange)
       el.addEventListener('render-scale', onRenderScale)
@@ -1159,6 +1167,8 @@ export function Stage({
         cachedCamera = null
         el.removeEventListener('load', onLoad)
         el.removeEventListener('variant-applied', biasDecals)
+        el.removeEventListener('variant-applied', settleColours)
+        colourMemoryRef.current = null
         el.removeEventListener('error', onError)
         el.removeEventListener('camera-change', onCameraChange)
         el.removeEventListener('render-scale', onRenderScale)
@@ -1227,6 +1237,27 @@ export function Stage({
         return
       }
       const switchId = ++variantSwitchIdRef.current
+      /** Shows the colour, after decoding its pictures again if they were let go (lib/colourMemory.ts). */
+      const show = () => {
+        const ready = colourMemoryRef.current?.bringBack(target)
+        if (!ready) {
+          mv.variantName = target
+          return
+        }
+        ready.then(
+          () => {
+            if (variantSwitchIdRef.current === switchId && mvRef.current === mv)
+              mv.variantName = target
+          },
+          () => {
+            diagnostic('colour-restore-failed', {
+              product: product.productCode,
+              variant: target,
+            })
+            if (variantSwitchIdRef.current === switchId) setNotice(words().variantNotice)
+          },
+        )
+      }
       // Superseding an in-flight colourway switch: detach its pending `variant-applied` listener
       // immediately so an intermediate event cannot resolve or leak.
       current?.stopApplied()
@@ -1278,7 +1309,7 @@ export function Stage({
           if (appliedTarget) return
           if (variantSwitchIdRef.current !== switchId || mvRef.current !== mv) return
           appliedTarget = true
-          mv.variantName = target
+          show()
         }
         // Applied only while this is still the newest colour: a newer one applies its own.
         // Decoupled from `dyeRunRef.current === active` because `finished` can resolve before the
@@ -1300,7 +1331,7 @@ export function Stage({
           applyTarget()
         })
       } else {
-        mv.variantName = target
+        show()
       }
       setNotice(null)
     } else {
