@@ -671,7 +671,8 @@ and each copy must follow any change to its original:
 
 | On `wear-run.com` | Copy of |
 |---|---|
-| Response-header Transform Rule on `media.wear-run.com` (CORP `same-site`, `Timing-Allow-Origin: https://wear-run.com`, `no-store` on a miss) | the rule in "Response-header Transform Rule — `media.wear-run.help`" below |
+| Response-header Transform Rule on `media.wear-run.com` (CORP `same-site`, `Timing-Allow-Origin: https://wear-run.com`) | the rule in "Response-header Transform Rule — `media.wear-run.help`" below |
+| Cache Response Rule on `media.wear-run.com`: `no-store` on every answer of 400 and up (read from the zone 2026-12-24; this table had it in the row above) | the `.help` zone's "viewer-media-errors-no-store" |
 | WAF custom rule: a `.glb` with a Referer not starting `https://wear-run.com/` or `https://cms.wear-run.help/` is blocked | "WAF custom rule — hotlinked models" below |
 | Cache rule, 30-day edge TTL on `media.wear-run.com` | the `.help` media cache rule |
 | `model/gltf-binary` compression | the `.help` compression rule |

@@ -195,7 +195,7 @@
           'error',
           ({ target }) => {
             if (target.tagName !== 'SCRIPT' || !target.src.startsWith(`${location.origin}/assets/`)) return
-            const files = [...document.querySelectorAll('script[src^="/assets/"], link[rel="modulepreload"]')]
+            const files = [...document.querySelectorAll('script[src^="/assets/"], link[rel=modulepreload]')]
             const mend = async (wait) => {
               try {
                 const tries = Number(sessionStorage.getItem('run:entry-reload'))

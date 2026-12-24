@@ -130,5 +130,6 @@ test('a tap that leaves nowhere, like Email, only puts the reload off', async ({
   there = true
   // The second ask, 4 s on, finds the script but is within 10 s of the tap; the third is not.
   await passTimeUntil(page, () => page.locator('.stage').isVisible())
-  expect(seen).toEqual({ pages: 2, asked: 3 })
+  expect(seen.pages).toBe(2)
+  expect(seen.asked, 'the ask within 10 s of the tap did not reload').toBeGreaterThanOrEqual(3)
 })

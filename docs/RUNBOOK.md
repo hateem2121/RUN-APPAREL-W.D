@@ -2717,8 +2717,8 @@ Safari's engine after a reload; Firefox recovered on a reload.
 
 **What the page does since then.** When its script fails, it asks for its own script files again
 past the browser's cache, at once and then after 4, 8, 16 s and so on, and reloads when all of them
-are scripts. Three reloads at most in a tab, and none within 10 seconds of a tap or a page change.
-Offline, it never reloads. It is the first inline script in `apps/viewer/index.html`; the test is
+are scripts. Three reloads at most in a tab, and none within 10 seconds of a tap, or of a page change
+the browser announces (an iPhone may not). Offline, it never reloads. It is the first inline script in `apps/viewer/index.html`; the test is
 `apps/viewer/e2e/release-gap.spec.ts`. With a gap of 10 seconds on the test copy, which caches as a
 visitor's browser does, Chromium, WebKit and Firefox each recovered after 12 seconds with one reload.
 
