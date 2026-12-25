@@ -348,7 +348,7 @@ export function instrumentsScript(): string {
     if (!report || !biasSummary) return
     const s = biasSummary
     report.textContent = s.biased + ' surface(s) ' + (biasOn ? 'biased' : 'left un-biased') +
-      (s.overlays ? ' [' + s.overlays + ' opaque overlay]' : '') +
+      (s.overlays ? ' [' + s.overlays + ' recorded by the robot]' : '') +
       (s.pending ? ', ' + s.pending + ' material(s) awaiting their colourway' : '') +
       (s.unreachable ? ' - ' + s.unreachable + ' UNREACHABLE, model-viewer API changed' : '') +
       (nearPlaneSkipped ? ' - NEAR PLANE NOT INSTALLED: ' + nearPlaneSkipped : '')
@@ -378,7 +378,8 @@ export function instrumentsScript(): string {
       // TWO MECHANISMS. alphaTest > 0 IS alphaMode MASK - a printed CUT-OUT, which
       // three.js exposes directly. An OPAQUE printed layer stacked on cloth is
       // invisible from here and is flagged by the PIPELINE in the asset's material
-      // extras, which three.js copies to userData. Fabric with nothing in front of
+      // extras, which three.js copies to userData; a record there also decides a
+      // cut-out's values (since 2026-12-25). Fabric with nothing in front of
       // it is flagged by neither and is never biased.
       let wrapperBiased = false
       let wrapperOverlay = false
