@@ -180,13 +180,13 @@ nothing. To undo one, `wrangler rollback` or Deployments → Rollback restores a
   `GET /api/public/viewer/rxps/wine`.** That before/after diff caught the last data-loss
   incident when the migration logs said success. `.claude/skills/deploy-preflight/`
   walks it; `docs/BACKUP-RESTORE.md` has the detail.
-- 🔴 **Push once, then wait, and judge a run by its `conclusion`.** A second push cancels
-  a pull request's running CI, and `gh run watch --exit-status` returns 1 for
-  `cancelled` exactly as for `failure`:
-  `gh run view <id> --json conclusion -q .conclusion`.
-- 🟡 **The live product is `rxps`** (it was `n001` until 2026-08-15). Before changing a
-  product identity field (`slug`, `productCode`), grep `scripts/smoke-*.mjs` and
-  `ci.yml` for it — renames have broken the post-deploy gates twice.
+- 🟡 **Group small finished changes into one release** (owner, 25 Dec 2026). Each website release redraws every page, about 0.25M ms of CPU; 127 releases in 15 days caused most of the Cloudflare extra. Keep a session's group 1 and 2 work on its one
+  branch and open the pull request when that work is finished, not after each change. Auto-fix and auto-merge stay on. Release at once for a live fault, a security fix, or anything Hateem wants live now. Group 3 stays in its own draft.
+- 🔴 **Push once, then wait, and judge a run by its `conclusion`.** A second push cancels a pull
+  request's running CI, and `gh run watch --exit-status` returns 1 for `cancelled` exactly as for
+  `failure`: `gh run view <id> --json conclusion -q .conclusion`.
+- 🟡 **The live product is `rxps`** (it was `n001` until 2026-08-15). Before changing a product identity field (`slug`,
+  `productCode`), grep `scripts/smoke-*.mjs` and `ci.yml` for it — renames have broken the post-deploy gates twice.
 - 🔴 **Each PDF link code is a Worker secret: never commit, log or print one.** The rest
   of `wear-run.com` (all but the apex, `www.` and `media.`), `mta-sts.wear-run.help` and the
   `/map` + `/meeting` redirects belong to the owner's email-signature project: never list or
