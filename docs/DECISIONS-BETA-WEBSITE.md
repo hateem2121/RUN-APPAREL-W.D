@@ -2406,12 +2406,16 @@ tool).** The four balls get new 3D files, pictures, films, colour names, dots an
 needs 56 to 165, where live garments need up to 247). The owner's rule was not to compress them again. So each
 is allowed by exact size (`REVIEWED_OVER_BUDGET`, #1102), and the garment page lets go of the colours a visitor
 has left once a model is over the budget (`apps/viewer/src/lib/colourMemory.ts`). Measured in WebKit on the Mac
-after tapping every colour three times: KURA 2,189 MB before, 1,080 MB with it, 1,049 MB for the old file. On an
-iPhone simulator all five balls went through it without a reload. No garment is over the budget, so none changes.
+after tapping every colour three times, the middle of three runs: KURA 1,103 MB, the old KURA file 1,078 MB, and
+2,189 MB with the new file but without this. The highest single reading was 1,234 MB (Kaizen), against 1,183 MB
+for the old KURA. On an iPhone simulator all five balls went through it without a reload. No garment is over the
+budget, so none changes.
 
 **Kept by choice.** The films are larger than the November ones (AV1 up to 3.15 MB), and their likeness to the
 masters is not measured: the masters are with the designer. The sports accessories description says "bags, caps
-and socks" without gloves, because the whole line passes 160 characters.
+and socks" without gloves, because the whole line passes 160 characters. The shipping guide's
+TARIC source line opens the tariff of 1 January 2027, read on 25 December 2026: that is the date the new sentence
+speaks of.
 
 **The way back.** `node scripts/update-balls.mjs restore <copy.json>` puts the four balls back from the copy the
 script wrote before it changed them; the old files are all still on the media host. TORO goes back to draft in
