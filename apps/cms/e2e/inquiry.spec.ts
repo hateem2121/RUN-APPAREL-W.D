@@ -938,6 +938,41 @@ test.describe('the inquiry form', () => {
 
   // Final review, 2026-09-29: the server's refusal of a mislabelled file came after the upload and
   // cost the buyer their typed message. The page now reads the bytes first.
+  // 25 Dec 2026: a drop skipped the clean-up a pick gets, so a refused file stayed beside its
+  // replacement and kept the form shut, and the same file dropped twice was attached twice.
+  test('a dropped file takes a refused one’s place, and the same file is attached once', async ({
+    page,
+  }) => {
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    const drop = (name: string, body: string) =>
+      page.locator('label[for="inquiry-files"]').evaluate(
+        (area, file) => {
+          const data = new DataTransfer()
+          data.items.add(
+            new File([file.body], file.name, { type: 'application/pdf', lastModified: 1 }),
+          )
+          area.dispatchEvent(
+            new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }),
+          )
+        },
+        { name, body },
+      )
+    const input = page.locator('.inquiry-form [name="files"]')
+    const attached = () =>
+      input.evaluate((field) => [...((field as HTMLInputElement).files ?? [])].map((f) => f.name))
+    const valid = () => input.evaluate((field) => (field as HTMLInputElement).validity.valid)
+
+    await drop('techpack.pdf', 'MZ this is a program')
+    await expect.poll(valid).toBe(false)
+    await drop('front.pdf', '%PDF-1.7\nxref\n%%EOF\n')
+    await expect.poll(attached).toEqual(['front.pdf'])
+    await expect.poll(valid).toBe(true)
+    await drop('front.pdf', '%PDF-1.7\nxref\n%%EOF\n')
+    await page.waitForTimeout(300)
+    expect(await attached()).toEqual(['front.pdf'])
+  })
+
   test('a program renamed .pdf is stopped in the page, and the typed message stays', async ({
     page,
   }) => {

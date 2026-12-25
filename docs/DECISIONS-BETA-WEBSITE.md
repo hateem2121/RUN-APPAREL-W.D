@@ -2424,3 +2424,40 @@ the admin.
 **Guard:** `apps/cms/src/ballsStayCurrent.test.ts` fails if an old file, count or claim returns;
 `packages/shared/src/balls.test.ts` holds all 25 colours to the approved words;
 `apps/viewer/src/lib/colourMemory.test.ts`.
+
+## 2026-12-25 — twenty-seven Stitch suggestions: what was built and what was left alone
+
+### D69 · Stronger edges, glossary links and guide answers yes; no picture download
+
+**Decisions (owner, 25 Dec 2026, asked with the question tool, with a picture of the edges today beside the new ones):**
+
+1. **The category buttons and "Ask about …" get the edge the outline buttons have** (`--line-control`, 3.6 to 1 in
+   light and 5.1 in dark, where `--line` gave 1.43 and 1.66). WCAG 1.4.11 does not demand it, because their
+   words already say what they are; he chose it because it is easier to see.
+2. **The first GSM, tech pack, grading, MOQ and Incoterms in each guide links to the glossary**, English and Russian
+   (`apps/cms/src/lib/glossaryLinks.ts`). Not where the word means something else: the dyeing and testing guides grade
+   a color change. MOQ stands in no guide's paragraphs today, so it links nothing yet.
+3. **Every guide gets a short answer block**, 30 English and 30 Russian, each shown to him before it is built: a job
+   of its own. Google's page (updated 2 Dec 2026) says its AI answers need no special text; he chose them anyway.
+4. **No download button in the full-screen picture.** The garment page has "Share link" and "Print or save PDF".
+
+**Decided from the evidence, not asked:**
+
+- The source page of an inquiry stays blank where the browser keeps no list of its own pages (D62). Today's Firefox (162)
+  and Safari (27.2) keep one, so the gap is older iPhones only and closes by itself.
+- The certificate window stays as it is: 56 to 104 ms on a phone and a computer slowed four times, 5 taps each on the live
+  site, where the suggestion said 240 to 296. The limit is 200.
+- The garment page's reload after a release gap keeps its three tries a tab. It is not a loop: with the browser's
+  storage off it only waits, longer each time, and asks for nothing.
+- The IMAC line stays off the About page and out of `llms-full.txt` (D68).
+
+**Found on the way:** a first Send that finds a mistake could send the corrected form by itself, and one that waited
+longer than 8 s lost its robot check (#1104). Three more choice buttons drew their high-contrast ring exactly like
+the keyboard's focus. On a 320px phone the Russian loading numbers ran up to 41px past their box.
+
+**Guard:** `apps/cms/e2e/turnstile.spec.ts`, `apps/cms/e2e/garmentQuotePicker.spec.ts`, `apps/cms/e2e/inquiry.spec.ts`,
+`apps/cms/e2e/journalFilter.spec.ts`, `apps/cms/e2e/sportFilter.spec.ts`, `apps/cms/e2e/languageNote.spec.ts`,
+`apps/viewer/e2e/stall-webgl.spec.ts`, `apps/viewer/e2e/working-block.spec.ts`, `apps/viewer/e2e/small-layout.spec.ts`,
+`apps/viewer/e2e/forced-colors-camera.spec.ts`, `apps/viewer/src/llmsTxt.test.ts`,
+`apps/cms/src/lib/searchVisibility.test.ts`, `apps/cms/src/lib/proofDetails.test.ts` and
+`apps/cms/src/lib/glossaryLinks.test.ts`. Each new test ran on the old code first and failed there.

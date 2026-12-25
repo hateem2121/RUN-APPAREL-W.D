@@ -65,7 +65,7 @@
   column-gap: 8px;
   min-height: var(--target-min);
   padding-inline: 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   border-radius: var(--radius-button);
   background: var(--surface);
   font-family: var(--font-mono);
@@ -81,7 +81,6 @@
 @media (hover: hover) and (pointer: fine) {
   .gallery-group__ask:hover {
     background: var(--wash);
-    border-color: var(--line-control);
   }
 }
 
@@ -1554,9 +1553,10 @@ button.product-card__ask:disabled {
     border: 1px solid CanvasText;
   }
 
-  .sport-filter__chip:has(.sport-filter__input:checked) {
-    outline: 2px solid Highlight;
-    outline-offset: 2px;
+  /* The system's own selection pair, never a ring: the keyboard's focus is the ring. */
+  .sport-filter__chip.filter-chip:has(.sport-filter__input:checked) {
+    background: Highlight;
+    color: HighlightText;
   }
 }
 
@@ -1961,10 +1961,10 @@ button.product-card__ask:disabled {
 }
 
 @media (forced-colors: active) {
-  .catalog-filter__toggle[data-active],
-  .catalog-filter__chip[data-pressed] {
-    outline: 2px solid Highlight;
-    outline-offset: 2px;
+  .catalog-filter__toggle.filter-chip[data-active],
+  .catalog-filter__chip.filter-chip[data-pressed] {
+    background: Highlight;
+    color: HighlightText;
   }
 }
 

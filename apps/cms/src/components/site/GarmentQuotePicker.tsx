@@ -30,7 +30,7 @@ export interface PickerCatalogItem {
   slug: string
   productName: string
   productCode: string
-  /** More words the search finds it by: on the Russian page, its type and family in Russian. */
+  /** More words the search finds it by: its type and family, in the page's language. */
   searchWords?: string
   colours: readonly PickerCatalogColour[]
 }
@@ -198,6 +198,19 @@ export function GarmentQuotePicker({
       messageEl.dispatchEvent(new Event('input', { bubbles: true }))
     }
   }, [bySlug, enhanced, ru, selected])
+
+  // A quote link's subject and "Asking about" line name the garments it came with. Once the list holds
+  // others (25 Dec 2026), the subject is left to the server, which names what is sent.
+  const opened = useRef(initialItems.map((item) => `${item.productSlug}:${item.colourSlug}`).join())
+  useEffect(() => {
+    const form = document.getElementById('inquiry-form')
+    const subject = form?.querySelector<HTMLInputElement>('input[type="hidden"][name="subject"]')
+    const now = selected.map((row) => `${row.productSlug}:${row.colourSlug}`).join()
+    if (!subject || now === opened.current) return
+    subject.value = ''
+    const about = form?.querySelector<HTMLElement>('.inquiry-form__about')
+    if (about) about.hidden = true
+  }, [selected])
 
   // Every WhatsApp and email link in the page's content opens with the list as it stands; the
   // footer's stay.

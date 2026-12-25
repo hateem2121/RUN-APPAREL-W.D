@@ -33,7 +33,7 @@ import { DIAGRAM_WORDS } from './guideDiagrams'
 import { BALL_WORDS, CBM_WORDS, GSM_WORDS, YARN_WORDS } from './guideTools'
 import { JOURNAL_HUB, JOURNAL_PATH } from './journal'
 import type { JournalPostView } from './journalPublic'
-import { buildRussianTwinLines, type LlmsDynamicContent } from './llmsTxt'
+import { buildRussianTwinLines, type LlmsDynamicContent, profileLines } from './llmsTxt'
 import { ruPath } from './locale'
 import { ORDER_PHASES } from './orderProcess'
 import { POLICIES, POLICIES_INDEX } from './policies'
@@ -293,6 +293,9 @@ export function buildLlmsFullTxt(
     )
     .join('\n')
 
+  const { run, balls } = ABOUT_PAGE.people
+  const today = `${run.before} [${run.link.name}](${siteOrigin}${run.link.href}) ${run.after}\n\n${balls.body}`
+
   const families = FAMILIES.map(
     (family) => `- [${family.name}](${siteOrigin}${familyHref(family)}): ${family.body}`,
   ).join('\n')
@@ -388,6 +391,11 @@ ${policies}
 ${LINEAGE} This is the story the [About page](${siteOrigin}/about) tells, by year:
 
 ${history}
+
+${today}
+
+### Official profiles
+${profileLines()}
 
 ---
 

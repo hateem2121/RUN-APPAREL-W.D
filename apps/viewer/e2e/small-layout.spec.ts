@@ -87,3 +87,25 @@ test('both "Ask about this garment" buttons are the same height on a computer', 
   expect(Math.abs((heights[0] ?? 0) - (heights[1] ?? 0)), heights.join(' vs ')).toBeLessThan(0.5)
   for (const height of heights) expect(height).toBeGreaterThanOrEqual(44)
 })
+
+/**
+ * 25 Dec 2026: under 500px of height the band keeps no room for the scroll arrow (the bar that needs it
+ * is gone), and the arrow lay over "Side" and "−", 20x30 and 18x30px at 320x256.
+ */
+for (const [width, height] of [
+  [320, 256],
+  [390, 480],
+] as const) {
+  test(`${width}x${height}: the scroll arrow covers no control`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/n001/wine')
+    await expect(page.locator('.colourway-tab').first()).toBeVisible()
+    await expect(page.locator('.stage__more')).toBeHidden()
+  })
+}
+
+test('390x844: the scroll arrow is still there', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/n001/wine')
+  await expect(page.locator('.stage__more')).toBeVisible()
+})

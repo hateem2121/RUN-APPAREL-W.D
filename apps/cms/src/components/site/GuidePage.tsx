@@ -14,6 +14,7 @@ import { FACTORY_PHOTOS, factoryPhotoImage, wholePhoto } from '../../lib/factory
 import { ruPhoto } from '../../lib/factoryPhotos.ru'
 import { GARMENT_TYPE_RU } from '../../lib/garmentTypes.ru'
 import { FAMILY_PAGES, familyOf } from '../../lib/familyPages'
+import { withGlossaryLinks } from '../../lib/glossaryLinks'
 import {
   GUIDES_INDEX,
   type Guide,
@@ -1048,7 +1049,7 @@ export function GuidePage({
           polish D1): the words keep their 50ch measure, and the heading fills the half beside them.
           A section with a photo puts it under its heading, in that half (polish X22); on a phone
           it comes between the heading and the words, as the markup has it. */}
-      {guide.sections.map((section, index) => {
+      {withGlossaryLinks(guide.sections, locale).map((section, index) => {
         const heading = (
           <h2 className={`display display--section${fitSuffix(section.heading)}`} id={ids[index]}>
             <FitWords text={section.heading}>

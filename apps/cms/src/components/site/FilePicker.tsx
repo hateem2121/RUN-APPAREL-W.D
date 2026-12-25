@@ -233,7 +233,7 @@ export function FilePicker() {
           setOver(false)
           const dropped = [...(event.dataTransfer?.files ?? [])]
           if (dropped.length === 0) return
-          place([...(input.current?.files ?? []), ...dropped])
+          void add(dropped)
         }}
       >
         {ru ? (

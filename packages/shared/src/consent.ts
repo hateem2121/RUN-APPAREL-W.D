@@ -1226,6 +1226,9 @@ function flushPostHogBeacon(win: TrackerWindow): void {
         $process_person_profile: false,
         $host: win.location.hostname,
         $lib: 'web',
+        // PostHog's script names its version; this message is sent without it. Named, so a count that
+        // keeps only events with a version keeps a real buyer who left at once (25 Dec 2026).
+        $lib_version: 'beacon',
         ...(currentUrl ? { $current_url: currentUrl } : {}),
         ...(pathname ? { $pathname: pathname } : {}),
         $session_id: sessionId,

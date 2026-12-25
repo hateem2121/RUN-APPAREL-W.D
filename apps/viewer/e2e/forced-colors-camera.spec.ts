@@ -140,3 +140,40 @@ test.describe('the camera views show their state in forced colours (VA-08)', () 
     await page.evaluate(() => document.querySelector('[data-probe="va08"]')?.remove())
   })
 })
+
+/**
+ * 25 Dec 2026: the chosen colour and view carry a ring in forced colours, and the keyboard's focus is a
+ * ring too. The first one won, so a keyboard visitor who reached the chosen colour saw nothing change.
+ */
+test('the keyboard’s place shows on the chosen colour and the chosen view (forced colours)', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'WebKit reports forced colours but replaces none (CO-09)')
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.goto('/n001/wine')
+  await expect(page.locator('.colourway-tab[aria-selected="true"]')).toBeVisible()
+  // The chosen view, as StageControls.tsx draws it: there is none where there is no WebGL.
+  await page.evaluate(() => {
+    const button = document.createElement('button')
+    button.className = 'camera-btn'
+    button.id = 'chosen-view'
+    button.setAttribute('aria-pressed', 'true')
+    button.textContent = 'Front'
+    document.querySelector('main')?.append(button)
+  })
+  for (const selector of ['.colourway-tab[aria-selected="true"]', '#chosen-view']) {
+    const control = page.locator(selector)
+    const ring = () =>
+      control.evaluate((el) => {
+        const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(el)
+        return [outlineStyle, outlineWidth, outlineOffset].join(' ')
+      })
+    const rest = await ring()
+    await page.keyboard.press('Tab')
+    await control.focus()
+    expect(await control.evaluate((el) => el.matches(':focus-visible'))).toBe(true)
+    expect(await ring(), selector).not.toBe(rest)
+    expect(await ring(), `${selector}: a ring round the outside`).toMatch(/^solid \S+ 2px$/)
+  }
+})

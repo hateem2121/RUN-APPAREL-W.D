@@ -10,6 +10,7 @@ import { GUIDES, GUIDES_INDEX, guideAt } from './guides'
 import type { JournalPostView } from './journalPublic'
 import { ORDER_PHASES } from './orderProcess'
 import { buildLlmsFullTxt } from './llmsFullTxt'
+import { PROFILES } from './llmsTxt'
 import { ruPath } from './locale'
 import { FAQ_TOPICS, faqVisibleAnswer } from './faqs'
 import { FOOTBALL_KIT_MINIMUM_SENTENCE } from './footballKit'
@@ -431,5 +432,28 @@ describe('factory, policies, videos, /guides hub, and dynamic case studies & jou
       `### [Sublimation vs Screen Printing for Team Kits](${SITE}/journal/sublimation-vs-screen-print)`,
     )
     expect(dynamicFull).toContain('**Topic:** Printing')
+  })
+})
+
+/*
+ * 25 Dec 2026: the About page tells why RUN APPAREL began and that its balls are stitched in its own
+ * hall, and every page's footer links the company's profiles; this file held neither. The claim about
+ * IMAC left the site that day (D68), so it may not come back through here.
+ */
+describe('the company’s own start and its profiles in llms-full.txt', () => {
+  const text = buildLlmsFullTxt(SITE)
+
+  it('says why RUN APPAREL began, in the About page’s words, and links the post that tells it', () => {
+    const { before, link, after } = ABOUT_PAGE.people.run
+    expect(text).toContain(`${before} [${link.name}](${SITE}${link.href}) ${after}`)
+    expect(text).toContain(ABOUT_PAGE.people.balls.body)
+    expect(text).not.toMatch(/IMAC monitors/)
+  })
+
+  it('links every official profile, the video channels under their own name', () => {
+    for (const { url } of PROFILES) expect(text, url).toContain(`](${url})`)
+    expect(text).toContain(
+      '[YouTube, The Cutting Mat by RUN APPAREL](https://www.youtube.com/@thecuttingmat)',
+    )
   })
 })

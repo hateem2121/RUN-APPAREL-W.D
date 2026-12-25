@@ -331,13 +331,23 @@ test.describe('what a screen reader hears on a Russian page', () => {
     expect((await englishHeard(page)).length).toBeGreaterThan(0)
   })
 
-  test('English garment spec values on /ru carry lang="en" (WCAG 3.1.2)', async ({ page }) => {
+  // In Russian since 25 Dec 2026, in the words approved for the garment pages on 23 Dec: a value with
+  // no Russian yet is still English, and says so.
+  test('the garment facts on /ru are Russian, or carry lang="en" (WCAG 3.1.2)', async ({
+    page,
+  }) => {
     await page.goto('/ru')
     const specs = page.locator('.proof__specs dd')
     const count = await specs.count()
     expect(count).toBeGreaterThan(0)
-    for (let i = 0; i < count; i++) {
-      await expect(specs.nth(i)).toHaveAttribute('lang', 'en')
-    }
+    const facts = await specs.evaluateAll((all) =>
+      all.map((dd) => ({
+        lang: dd.getAttribute('lang'),
+        russian: /[а-я]/i.test(dd.textContent ?? ''),
+      })),
+    )
+    for (const fact of facts)
+      expect(fact.lang, JSON.stringify(fact)).toBe(fact.russian ? null : 'en')
+    expect(facts.filter((fact) => fact.russian).length).toBeGreaterThan(0)
   })
 })

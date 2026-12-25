@@ -2,7 +2,7 @@
 
 import type { DefaultCellComponentProps } from 'payload'
 import { useEffect, useState } from 'react'
-import { LABELS } from './rawUploadStatusLabels'
+import { finishedSinceOpened, LABELS } from './rawUploadStatusLabels'
 
 /**
  * The status column, polling while there is something to watch.
@@ -44,6 +44,16 @@ export const RawUploadStatusCell: React.FC<DefaultCellComponentProps> = ({ cellD
     <span aria-live="polite">
       {LABELS[status] ?? status}
       {spinning ? ' ⏳' : ''}
+      {/* A button, not a reload by itself: the form around it may hold unsaved typing, and the browser
+          asks before it is lost. */}
+      {finishedSinceOpened(cellData, status) ? (
+        <>
+          {' · '}
+          <button type="button" onClick={() => window.location.reload()}>
+            Reload to see the file
+          </button>
+        </>
+      ) : null}
     </span>
   )
 }

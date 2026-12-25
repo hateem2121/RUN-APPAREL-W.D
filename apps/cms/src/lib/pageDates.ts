@@ -101,6 +101,9 @@ const RU_STITCH_TEN = '2026-12-24T10:32:11+05:00'
 /** The five soccer balls: new files, colour names and texts, and TORO (owner, 24 and 25 Dec 2026). */
 const BALLS = '2026-12-25T08:59:51+05:00'
 
+/** The Russian home page's garment facts, in the words approved on 23 Dec 2026. */
+const RU_PROOF_FACTS = '2026-12-25T13:17:29+05:00'
+
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 15 Dec 2026: added AREA_SERVED_RU in companyFacts.ru.ts for Russian Organization JSON-LD;
   // merged FactsBento booking CTA ExternalContactLink migration (`works-ask`, new tab,
@@ -112,7 +115,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 18 Dec 2026, later: the hero lists every width and №03 asks for resized copies (theme F, markup).
   // 24 Dec 2026: Pinterest's tag in the <head>, and three more profiles for Google; no visible copy.
   // 24 Dec 2026, later: a real photo on the "Approval" step in place of an AI-made one.
-  '/': page(REAL_INSPECTION_PHOTO, 'ce5ce9aac99d', REAL_INSPECTION_PHOTO, '5fb64a5a679e'),
+  // 25 Dec 2026: №03's garment facts are in Russian on the Russian page; the English one keeps its words.
+  '/': page(REAL_INSPECTION_PHOTO, '6fa208fbed00', RU_PROOF_FACTS, '12c09f7c6c0f'),
   // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
   // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
   // (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769, 2026-12-14T18:07:04+05:00), after in-page
@@ -287,7 +291,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // sent none (owner, D67); the times `date` printed after each edit.
   '/contact': page(
     '2026-12-25T00:50:17+05:00',
-    '94b36e7c4376',
+    // 25 Dec 2026: the quote search knows types and families; no visible word changed.
+    '651bf6df7636',
     '2026-12-25T00:50:53+05:00',
     'dad625076b8c',
   ),

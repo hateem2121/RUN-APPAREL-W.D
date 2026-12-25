@@ -1798,6 +1798,13 @@ model-viewer.stage__model {
     grid-column: 1 / 3;
   }
 }
+/* The Russian numbers are longer: both on one row ran up to 41px past a 320px phone's block (25 Dec
+   2026). There "Осталось" stays; what has come is in the percent and the bar above. */
+@media (max-width: 374px) {
+  .working__meta:lang(ru) > :first-child:has(+ :not(:empty)) {
+    display: none;
+  }
+}
 /* Sideways phones have the width for one row of numbers. */
 @media (max-height: 420px) and (min-width: 480px) {
   .working__meta {
@@ -3194,7 +3201,9 @@ summary.spec-item__row:focus-visible {
  * larger share of the screen than the garment.
  */
 @media (max-height: 500px) {
-  .action-bar {
+  /* The scroll arrow stands in the bar's reserve, which leaves with it: there it lay over "Side" and "−". */
+  .action-bar,
+  .stage__more {
     display: none;
   }
 
@@ -3255,6 +3264,12 @@ summary.spec-item__row:focus-visible {
   .camera-btn[aria-pressed="true"] {
     outline: 3px solid Highlight;
     outline-offset: -3px;
+  }
+
+  /* The keyboard's place is a ring too: outside, or on the chosen one nothing changes. */
+  .colourway-tab[aria-selected="true"]:focus-visible,
+  .camera-btn[aria-pressed="true"]:focus-visible {
+    outline-offset: 2px;
   }
 
   .colourway-tab__swatch {

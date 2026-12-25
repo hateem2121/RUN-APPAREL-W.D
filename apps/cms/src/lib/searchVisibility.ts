@@ -1,11 +1,11 @@
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { buildViewerPath, GARMENT_PATH_PREFIX } from '@run-apparel/shared'
 import type { Metadata, MetadataRoute } from 'next'
+import { ABOUT_PAGE } from './aboutPages'
 import { bylineFor } from './bylines'
 import { COMPANY_PATHS } from './companyPages'
 import {
   ABOUT_HERO_PHOTO,
-  ABOUT_PORTRAITS,
   aboutHeroSrc,
   CONTACT_HERO_PHOTO,
   contactHeroSrc,
@@ -13,9 +13,12 @@ import {
   type FactoryPhoto,
   factoryPhotoSrc,
   factoryPhotoWidths,
+  GUIDES_ONLY,
   HERO_PHOTO,
   heroPhotoSrc,
+  MAKE_PICTURE_WIDTHS,
   OFF_HOME_PAGE,
+  WHOLE_PHOTOS,
   wholePhoto,
 } from './factoryPhotos'
 import { FAMILIES } from './families'
@@ -29,7 +32,7 @@ import {
   filmWatchWords,
 } from './filmWatch'
 import { GLOSSARY_INDEX } from './glossary'
-import { GUIDE_PATHS } from './guides'
+import { GUIDE_PATHS, GUIDES } from './guides'
 import { hasRussianTwin, type Locale, ruPath } from './locale'
 import { pageDateFor } from './pageDates'
 import { POLICY_PATHS } from './policies'
@@ -168,6 +171,13 @@ function widestWholePhotoUrl(origin: string, slug: string): string {
   return `${origin}/factory/${photo.slug}-${widest}.webp`
 }
 
+/** A photo by its slug, uncut when the owner's whole file exists, as `AboutPage.tsx` picks it. */
+function photoUrl(origin: string, slug: string): string | undefined {
+  if (WHOLE_PHOTOS.some((photo) => photo.slug === slug)) return widestWholePhotoUrl(origin, slug)
+  const photo = FACTORY_PHOTOS.find((each) => each.slug === slug)
+  return photo && widestFactoryPhotoUrl(origin, photo)
+}
+
 /**
  * A page's `lastModified`: the time its words last changed, from its byline (2026-10-08) or, for a
  * page with none, `pageDates.ts` (2026-10-26), both kept true by their tests. A page that also
@@ -278,14 +288,33 @@ export function sitemapFor(
   const homeFactoryPictures = FACTORY_PHOTOS.filter((photo) => !OFF_HOME_PAGE.has(photo.slug)).map(
     (photo) => widestFactoryPhotoUrl(origin, photo),
   )
-  const allFactoryPictures = FACTORY_PHOTOS.map((photo) => widestFactoryPhotoUrl(origin, photo))
+  const factoryPagePictures = FACTORY_PHOTOS.filter((photo) => !GUIDES_ONLY.has(photo.slug)).map(
+    (photo) => widestFactoryPhotoUrl(origin, photo),
+  )
   const aboutPictures = [
-    `${origin}${aboutHeroSrc('heroWide', Math.max(...ABOUT_HERO_PHOTO.widths.heroWide))}`,
-    ...ABOUT_PORTRAITS.map((slug) => widestWholePhotoUrl(origin, slug)),
+    // The front of the works: wide in the hero, tall beside the third generation.
+    ...(['heroWide', 'heroTall'] as const).map(
+      (shape) => `${origin}${aboutHeroSrc(shape, Math.max(...ABOUT_HERO_PHOTO.widths[shape]))}`,
+    ),
+    ...[
+      ...ABOUT_PAGE.floor.figures.map(({ photo }) => photo),
+      ...ABOUT_PAGE.people.generations.map(({ photo }) => photo),
+      // Named in `AboutPage.tsx` itself; the test reads them there.
+      'whole-old-ball',
+      'whole-ball-stitching',
+      'whole-lab',
+    ].map((slug) => photoUrl(origin, slug)),
+    ...ABOUT_PAGE.whatWeMake.links.map(
+      ({ id }) => `${origin}/factory/make-${id}-${Math.max(...MAKE_PICTURE_WIDTHS)}.webp`,
+    ),
   ]
+  const guidePictures = (path: string) =>
+    GUIDES.find((guide) => guide.path === path)?.sections.map(
+      ({ photo }) => photo && photoUrl(origin, photo),
+    ) ?? []
   const contactHeroUrl = `${origin}${contactHeroSrc('heroWide', Math.max(...CONTACT_HERO_PHOTO.widths.heroWide))}`
   const companyPictures = (path: string) => {
-    if (path === '/inside-the-factory') return allFactoryPictures
+    if (path === '/inside-the-factory') return factoryPagePictures
     return path === '/about' ? aboutPictures : []
   }
   const dynamicItems = new Map<string, ReadonlyArray<string | null | undefined>>([
@@ -340,6 +369,7 @@ export function sitemapFor(
         changeFrequency: 'monthly' as const,
         priority: 0.6,
         ...wordsChanged(path),
+        ...withImages(guidePictures(path)),
       })),
       // The policies hub and the approved policies (2026-10-07), from the list that holds
       // their words, so an approved policy is offered to crawlers in the same change.

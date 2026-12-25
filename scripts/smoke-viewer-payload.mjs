@@ -137,8 +137,15 @@ const API_RETRY_MS = Number(process.env.SMOKE_API_RETRY_MS || 5000)
  * network call here goes through this, with the same pause and a visible `::warning::`.
  */
 async function askOnceMore(url, ask) {
+  let why
   try {
-    return await ask(AbortSignal.timeout(TIMEOUT_MS))
+    const answer = await ask(AbortSignal.timeout(TIMEOUT_MS))
+    // `ask` answers with the response, or with it as `res` beside what it read. A 5xx is asked again
+    // for the garment data, its 3D file and its pictures alike (25 Dec 2026: only the data was).
+    const { status, statusText } = answer.res ?? answer
+    if (status < 500) return answer
+    const who = url.startsWith(API_BASE) ? 'the viewer endpoint' : 'the media host'
+    why = `${who} answered HTTP ${status} ${statusText} for ${url}`
   } catch (err) {
     // A body cut happens after fetch has returned: Node reports `terminated`
     // with UND_ERR_SOCKET. Do not retry JSON/content-validation errors.
@@ -148,16 +155,15 @@ async function askOnceMore(url, ask) {
         ['UND_ERR_SOCKET', 'ECONNRESET', 'EPIPE', 'UND_ERR_BODY_TIMEOUT'].includes(err.cause?.code))
     const timedOut = err?.name === 'TimeoutError'
     if (!cut && !timedOut) throw err
-    console.log(
-      `::warning::${
-        cut
-          ? `the connection to ${url} dropped before the transfer completed`
-          : `the answer from ${url} did not finish within ${TIMEOUT_MS / 1000} s`
-      }; asking once more in ${API_RETRY_MS / 1000} s before calling it a failure.`,
-    )
-    await new Promise((resolve) => setTimeout(resolve, API_RETRY_MS))
-    return ask(AbortSignal.timeout(TIMEOUT_MS))
+    why = cut
+      ? `the connection to ${url} dropped before the transfer completed`
+      : `the answer from ${url} did not finish within ${TIMEOUT_MS / 1000} s`
   }
+  console.log(
+    `::warning::${why}; asking once more in ${API_RETRY_MS / 1000} s before calling it a failure.`,
+  )
+  await new Promise((resolve) => setTimeout(resolve, API_RETRY_MS))
+  return ask(AbortSignal.timeout(TIMEOUT_MS))
 }
 
 /** One ask whose body is not read here (a HEAD, or a GET cancelled once its status is in). */
@@ -165,34 +171,24 @@ const fetchOnceMore = (url, init = {}) =>
   askOnceMore(url, (signal) => fetch(url, { ...init, signal }))
 
 async function getJson(url) {
-  for (let attempt = 1; ; attempt++) {
-    // The JSON is read inside the ask, so a body that stops arriving is asked again (#289).
-    const { res, json } = await askOnceMore(url, async (signal) => {
-      const answer = await fetch(url, { signal })
-      if (!answer.ok || responseCategory(answer) === 'security-challenge') {
-        await answer.body?.cancel().catch(() => {})
-        return { res: answer }
-      }
-      return { res: answer, json: await answer.json() }
-    })
-    if (INCONCLUSIVE_STATUSES.has(res.status) || responseCategory(res) === 'security-challenge') {
-      const err = new Error(
-        `${responseCategory(res)}; HTTP ${res.status}; request ${res.headers.get('cf-ray') ?? 'unavailable'}`,
-      )
-      err.inconclusive = true
-      throw err
+  // The JSON is read inside the ask, so a body that stops arriving is asked again (#289).
+  const { res, json } = await askOnceMore(url, async (signal) => {
+    const answer = await fetch(url, { signal })
+    if (!answer.ok || responseCategory(answer) === 'security-challenge') {
+      await answer.body?.cancel().catch(() => {})
+      return { res: answer }
     }
-    if (res.status >= 500 && attempt === 1) {
-      console.log(
-        `::warning::the viewer endpoint answered HTTP ${res.status} ${res.statusText} for ` +
-          `${url}; asking once more in ${API_RETRY_MS / 1000} s before calling it a failure.`,
-      )
-      await new Promise((resolve) => setTimeout(resolve, API_RETRY_MS))
-      continue
-    }
-    if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`)
-    return json
+    return { res: answer, json: await answer.json() }
+  })
+  if (INCONCLUSIVE_STATUSES.has(res.status) || responseCategory(res) === 'security-challenge') {
+    const err = new Error(
+      `${responseCategory(res)}; HTTP ${res.status}; request ${res.headers.get('cf-ray') ?? 'unavailable'}`,
+    )
+    err.inconclusive = true
+    throw err
   }
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`)
+  return json
 }
 
 const endpoint = `${API_BASE}/api/public/viewer/${PRODUCT}/${COLOUR}`
@@ -311,7 +307,9 @@ if (expectComingSoon && !modelUrl) {
       headVerdict = 'ok'
       // Size, via model-size.mjs — which documents why a HEAD alone reads 0 here and
       // why the ranged fallback is what makes MIN_MODEL_BYTES below able to fire at all.
-      const bytes = await measureModelBytes(modelUrl, res, { timeoutMs: TIMEOUT_MS })
+      const bytes = await measureModelBytes(modelUrl, res, {
+        fetchFn: (url, { method, headers }) => fetchOnceMore(url, { method, headers }),
+      })
 
       if (!bytes) {
         console.log('  model     WARN: no content-length or content-range, size not verified')

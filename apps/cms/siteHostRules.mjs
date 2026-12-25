@@ -132,12 +132,13 @@ export function siteRedirects() {
      * forward it to a page instead of the file. Host-conditioned like every rule here, so the
      * other hostnames' own forwards are untouched.
      */
-    {
-      source: '/factory',
+    // Its Russian twin joined on 25 Dec 2026: /ru/factory answered 404.
+    ...['', '/ru'].map((section) => ({
+      source: `${section}/factory`,
       has: onHost(SITE_HOST),
-      destination: `https://${SITE_HOST}/inside-the-factory`,
+      destination: `https://${SITE_HOST}${section}/inside-the-factory`,
       permanent: true,
-    },
+    })),
     ...HANDED_BACK_TO_HELP.map((source) => ({
       source,
       has: onHost(SITE_HOST),

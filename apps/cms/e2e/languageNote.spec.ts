@@ -607,3 +607,34 @@ test.describe('a key pressed before the page listens (the control for touchThePa
     await expect(note(page)).toBeVisible()
   })
 })
+
+/**
+ * 25 Dec 2026: at 400% zoom (320x256 CSS px) the bar and the note, both fixed, covered 68% of the
+ * screen and left 82px to read in. There the note stands in the page's own flow, as the cookie card does.
+ */
+test.describe('at 400% zoom', () => {
+  test.use({ locale: 'ru-RU' })
+
+  test('at 320x256 the note stands clear of the bar and scrolls away with the page', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 256 })
+    await open(page, EN)
+    await touchThePage(page)
+    await expect(note(page)).toBeVisible()
+    const bar = await page.locator('.notch').first().boundingBox()
+    const card = await page.locator('.language-note__card').boundingBox()
+    expect(card?.y ?? 0, 'clear of the bar').toBeGreaterThanOrEqual(
+      Math.floor((bar?.y ?? 0) + (bar?.height ?? 0)),
+    )
+    await page.evaluate(() => window.scrollTo(0, 700))
+    await expect
+      .poll(() => note(page).evaluate((el) => Math.round(el.getBoundingClientRect().bottom)))
+      .toBeLessThanOrEqual(0)
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(1)
+  })
+})

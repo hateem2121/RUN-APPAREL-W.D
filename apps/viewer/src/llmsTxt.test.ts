@@ -116,3 +116,30 @@ describe('llms.txt names only the structured data the pages carry (D38)', () => 
     expect(namedTypes('see https://schema.org/ProductGroup')).toEqual(['ProductGroup'])
   })
 })
+
+/**
+ * 25 Dec 2026: it said robots.txt "allows all user agents, AI crawlers included" while the file beside it
+ * refused seven of them, and that the sitemap lists every page while it lists each garment once.
+ */
+describe('llms.txt says what robots.txt and the sitemap really do', () => {
+  const robots = readFileSync(join(import.meta.dirname, '..', 'public', 'robots.txt'), 'utf8')
+  const groups = robots.split(/\n\s*\n/)
+  const refused = groups
+    .filter((group) => /^Disallow: \/$/m.test(group))
+    .flatMap((group) => [...group.matchAll(/^User-agent: (.+)$/gm)].map((match) => match[1] ?? ''))
+    // The shared "no AI training" sign is not a crawler (D56).
+    .filter((name) => !name.startsWith('__'))
+
+  it('names exactly the crawlers robots.txt refuses, with their number', () => {
+    expect(refused.length).toBeGreaterThan(0)
+    const notes = text().slice(text().indexOf('## Notes for crawlers'))
+    for (const name of refused) expect(notes, name).toContain(name)
+    expect(notes).toMatch(new RegExp(`refuses the ${refused.length} crawlers`))
+    expect(notes).not.toMatch(/allows all user agents/)
+  })
+
+  it('says the sitemap lists a garment once, not every page', () => {
+    expect(text()).toMatch(/\[The sitemap\]\(\S+\) lists each garment once/)
+    expect(text()).not.toMatch(/Every page is listed/)
+  })
+})

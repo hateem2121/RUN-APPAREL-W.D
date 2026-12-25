@@ -84,6 +84,14 @@ export const PROFILES: readonly { label: string; url: string }[] = [
   },
 ]
 
+/** The profiles as Markdown links; the three video channels carry another name than the company's. */
+export const profileLines = (): string =>
+  PROFILES.map(({ label, url }) =>
+    url.includes('thecuttingmat')
+      ? `- [${label}, The Cutting Mat by RUN APPAREL](${url})`
+      : `- [${label}](${url})`,
+  ).join('\n')
+
 export type LlmsDynamicContent = {
   caseStudies?: readonly CaseStudyView[]
   posts?: readonly JournalPostView[]
@@ -159,7 +167,6 @@ export function buildRussianTwinLines(siteOrigin: string): string {
 export function buildLlmsTxt(siteOrigin: string, content: LlmsDynamicContent = {}): string {
   const publishedCaseStudies = content.caseStudies ?? []
   const publishedPosts = content.posts ?? []
-  const profiles = PROFILES.map((p) => `- [${p.label}](${p.url})`).join('\n')
   const facts = FACTS.map((fact) => `- ${fact.label}: ${fact.value}`).join('\n')
   const firstOrderMinimum =
     FACTS.find((fact) => fact.label.startsWith('Minimum order'))?.value ?? ''
@@ -296,7 +303,7 @@ ${ruPages}
 
 The company's own profiles, the same list every page's footer links:
 
-${profiles}
+${profileLines()}
 
 ## The 3D references
 

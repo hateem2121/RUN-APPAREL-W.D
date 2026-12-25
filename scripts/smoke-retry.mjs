@@ -13,9 +13,9 @@
  * connection that drops twice is reported, both attempts in the log.
  */
 
-/** Node's and undici's names for a connection that went away (not a site that answered badly). */
+/** Node's and undici's names for a connection that went away or an answer that never came. */
 const NETWORK_DROP =
-  /\b(ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|EPIPE|UND_ERR_[A-Z_]+)\b|fetch failed/
+  /\b(ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|EPIPE|UND_ERR_[A-Z_]+|TimeoutError)\b|fetch failed|aborted due to timeout/
 
 /**
  * @param {string} output a smoke run's whole output

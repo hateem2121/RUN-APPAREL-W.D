@@ -228,3 +228,33 @@ test('a captive-portal 200 text/html GLB response requests once, offers TRY 3D A
   expect(requests).toBe(2)
   await expect(retry).toHaveCount(0)
 })
+
+/**
+ * 25 Dec 2026, on the live site: with the 3D library loaded and the signal lost during the download,
+ * the page gave up, the signal came back and nothing was asked for again. Only a lost library was.
+ */
+test('a 3D download lost with the signal starts again by itself when the signal returns', async ({
+  page,
+}) => {
+  let offline = true
+  let requests = 0
+  await page.route('**/fixtures/*.glb', async (route) => {
+    requests++
+    return offline ? route.abort('internetdisconnected') : route.continue()
+  })
+  await page.goto('/n001/wine')
+  const retry = page.getByRole('button', { name: 'TRY 3D AGAIN' })
+  await expect(retry).toBeVisible({ timeout: 30_000 })
+  expect(await page.evaluate(() => customElements.get('model-viewer') !== undefined)).toBe(true)
+
+  offline = false
+  const before = requests
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await page.waitForFunction(
+    () => (document.querySelector('model-viewer') as { loaded?: boolean } | null)?.loaded === true,
+    null,
+    { timeout: 60_000 },
+  )
+  expect(requests, 'one new ask, not one per event').toBe(before + 1)
+  await expect(retry).toHaveCount(0)
+})

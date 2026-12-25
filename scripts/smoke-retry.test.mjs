@@ -32,6 +32,9 @@ test('names the other ways a connection drops', () => {
     'getaddrinfo EAI_AGAIN wear-run.com',
     "code: 'UND_ERR_SOCKET'",
     'Error: write EPIPE',
+    // Node's own words for `AbortSignal.timeout`, as a smoke prints them (25 Dec 2026).
+    'TimeoutError: The operation was aborted due to timeout',
+    'FAIL  the model URL could not be fetched: The operation was aborted due to timeout',
   ]) {
     assert.equal(droppedConnection(text), true, text)
   }

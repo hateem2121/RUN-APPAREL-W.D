@@ -45,6 +45,30 @@ test.describe('the Journal filter fits a phone', () => {
     }
   }
 
+  // 25 Dec 2026: with the system's high contrast on, the chosen topic looked exactly like the others.
+  test('the chosen topic is filled in forced colours, and its focus ring is another thing', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName === 'webkit', 'WebKit reports forced colours but replaces none (CO-09)')
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
+    await openHub(page, '/journal', 375)
+    const look = (index: number) =>
+      page
+        .locator('.journal-filter__chip')
+        .nth(index)
+        .evaluate((chip) => {
+          const { backgroundColor, outlineStyle } = getComputedStyle(chip)
+          return { backgroundColor, outlineStyle }
+        })
+    const [chosen, other] = [await look(0), await look(1)]
+    expect(chosen.backgroundColor).not.toBe(other.backgroundColor)
+    expect(chosen.outlineStyle).toBe('none')
+    await page.keyboard.press('Tab')
+    await page.locator('.journal-filter__input').first().focus()
+    expect((await look(0)).outlineStyle).toBe('solid')
+  })
+
   test('NEGATIVE CONTROL: the fieldset’s own width put back scrolls the page sideways', async ({
     page,
   }) => {

@@ -14,6 +14,7 @@ import {
 import { type DyeRun, playDye, readDyeTiming } from '@run-apparel/shared'
 import { proofImage } from '../../lib/cardImage'
 import type { CardColour, LiveModel } from '../../lib/projectPublic'
+import type { ProofDetails } from '../../lib/proofDetails'
 import { pillPaint } from '../../lib/proofShowcase'
 import { LiveGarment, type PickedFrom, pointIn } from './LiveGarment'
 import { ProductPoster } from './ProductPoster'
@@ -32,15 +33,6 @@ export type ProofProduct = {
   posterAlt: string
   colours: CardColour[]
   model: LiveModel | null
-}
-
-/** The garment's own details, read from its CMS record (D43): a heading and labelled rows. */
-export type ProofDetails = {
-  /** "Women's Crop Hoodie": the garment's plain type, `''` when none is typed. */
-  type: string
-  /** Set to `'en'` when `type` fell back to English on a Russian route. */
-  typeLang?: 'en'
-  rows: readonly (readonly [label: string, value: string])[]
 }
 
 /**
@@ -260,10 +252,10 @@ export function ProofShowcase({
             )}
           </p>
           <dl className="proof__specs">
-            {details.rows.map(([name, value]) => (
+            {details.rows.map(([name, value, english]) => (
               <div key={name}>
                 <dt>{name}</dt>
-                <dd {...englishLangAttr(ru)}>{value}</dd>
+                <dd {...englishLangAttr(english)}>{value}</dd>
               </div>
             ))}
           </dl>

@@ -608,16 +608,16 @@ export function Stage({
     dispatchPhase({ type: 'retry' })
   }, [contextLost, libReady, resetModelLoadState])
 
-  // Recover automatically when the browser regains connectivity after a chunk load failure
-  // (or an offline race where the GLB download failed with `connection-failed` before the
-  // `@google/model-viewer` import settled). `useLayoutEffect` matches App.tsx so an `online`
-  // event firing immediately after the fallback paints is never missed, and focus is left alone.
+  // Recover automatically when the signal returns, whatever was lost with it: the 3D library or, since
+  // 25 Dec 2026, the model's own download (failed or gone silent), which waited for a tap although the
+  // rest of the page had come back. `useLayoutEffect` matches App.tsx so an `online` event firing
+  // immediately after the fallback paints is never missed, and focus is left alone.
   useLayoutEffect(() => {
-    if (!(moduleFailed || (connectionFailed && !libReady))) return
+    if (!(moduleFailed || connectionFailed || stalled)) return
     const onOnline = () => retryThreeD()
     window.addEventListener('online', onOnline)
     return () => window.removeEventListener('online', onOnline)
-  }, [moduleFailed, connectionFailed, libReady, retryThreeD])
+  }, [moduleFailed, connectionFailed, stalled, retryThreeD])
 
   // Keep third-party trackers deferred while the initial 3D load completes (bounded by
   // TRACKERS_DEFER_MAX_MS in consent.ts) so script boot does not compete with GLB decode.

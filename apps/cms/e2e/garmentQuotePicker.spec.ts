@@ -235,6 +235,46 @@ test.describe('multi-garment quote picker', () => {
     )
   })
 
+  // 25 Dec 2026: on the English page "shorts", "leggings" and "t-shirt" found none of the 55 garments;
+  // the Russian page has searched types and categories since 23 Dec.
+  test('finds a garment by its type and its category in English too', async ({ page }) => {
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    const search = page.locator('.garment-picker__search')
+    await search.click()
+    for (const words of ['training tee', 'sportswear']) {
+      await search.fill(words)
+      await expect(
+        page.locator('.garment-picker__option').first(),
+        `"${words}" finds something`,
+      ).toBeVisible()
+    }
+    await search.fill('wetsuit')
+    await expect(page.locator('.garment-picker__option')).toHaveCount(0)
+  })
+
+  // 25 Dec 2026: the inquiry reached the team under the garment the buyer had taken out of the list.
+  test('a changed list takes the old garment out of the subject and the "Asking about" line', async ({
+    page,
+  }) => {
+    await page.goto('/contact?garment=n001&colour=wine')
+    await scriptsHaveRun(page)
+    const subject = page.locator('.inquiry-form input[type="hidden"][name="subject"]')
+    const about = page.locator('.inquiry-form__about')
+    await expect(subject).toHaveValue(/N001/)
+    await expect(about).toBeVisible()
+
+    // The quantity is not another garment: nothing else changes.
+    await page.locator('.garment-picker__row .garment-picker__qty').fill('400')
+    await expect(about).toBeVisible()
+
+    await page.locator('.garment-picker__remove').click()
+    await expect(page.locator('.garment-picker__row')).toHaveCount(0)
+    await expect(about).toBeHidden()
+    // Empty, so the server names the subject from the garments that are sent (`contact/submit`).
+    await expect(subject).toHaveValue('')
+  })
+
   test('works from the keyboard: arrows choose, colours change, focus survives a removal', async ({
     page,
   }) => {

@@ -70,8 +70,8 @@ describe('CMS components tag English parts on Russian routes', () => {
             type: 'Unmapped Garment Type',
             typeLang: 'en',
             rows: [
-              ['Ткань', '420 GSM French Terry'],
-              ['Посадка', 'Boxy oversized fit'],
+              ['Ткань', '420 GSM French Terry', true],
+              ['Посадка', 'Свободная посадка', false],
             ],
           },
           garmentPages: '/ru/products',
@@ -84,7 +84,8 @@ describe('CMS components tag English parts on Russian routes', () => {
 
     expect(html).toContain('<span lang="en">Unmapped Garment Type</span>')
     expect(html).toContain('<dd lang="en">420 GSM French Terry</dd>')
-    expect(html).toContain('<dd lang="en">Boxy oversized fit</dd>')
+    // A value with its Russian is Russian, and says so by saying nothing (25 Dec 2026).
+    expect(html).toContain('<dd>Свободная посадка</dd>')
     // Russian label must not inherit lang="en" from its container.
     expect(html).toContain('<p class="proof__label">Эта модель')
     expect(html).toContain('<dt>Ткань</dt>')
