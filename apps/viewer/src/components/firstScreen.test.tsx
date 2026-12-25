@@ -36,6 +36,8 @@ function payload(over: { glbUrl?: string | null; poster?: string | null } = {}):
       productCode: 'R-KZN',
       productName: 'Kaizen <Match> Ball & Co',
       category: 'Sports Accessories',
+      // As the live data says it: without it the page did not know it draws a ball (25 Dec 2026).
+      garmentType: 'Match Soccer Ball',
       shortDescription: 'A hand-stitched match ball. Sized for training.',
       shortDescriptionRu: 'Сшитый вручную мяч.',
       variantMode: 'single-glb-variants',

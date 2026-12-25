@@ -3260,11 +3260,14 @@ test.describe('the colourway rail survives the catalogue, not just the fixture',
         if (layout === 'dots') {
           // the dots carry no words; the line above them carries the chosen colour's name
           expect(report.shown).toEqual([names[0]])
-          // one line, but for ORBX's 33 Russian characters on a 320px phone: two, broken after the "/"
-          const lines = width === 320 && names[0].length > 30 ? 2 : 1
-          expect(report.lines, 'the name above the dots took more lines than it needs').toEqual([
-            lines,
-          ])
+          // one line; ORBX's 33 Russian characters may take two on a 320px phone (a Mac's letters
+          // are wider than the Linux ones CI draws), and break only after a "/", as checked above
+          const allowed = width === 320 && names[0].length > 30 ? 2 : 1
+          expect(report.lines, 'only the chosen name is written above the dots').toHaveLength(1)
+          expect(
+            report.lines[0],
+            'the name above the dots took more lines than it needs',
+          ).toBeLessThanOrEqual(allowed)
         } else {
           // under each dot its own name, on a line per "/" part at most: a name breaks only
           // after its "/" (D8), and one that fits stays on one line

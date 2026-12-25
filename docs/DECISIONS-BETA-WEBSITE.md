@@ -2403,12 +2403,12 @@ tool).** The four balls get new 3D files, pictures, films, colour names, dots an
   them, so `retiredMessageOf` (`apps/cms/src/collections/Products.ts`) shows the new words for the old.
 
 **The five 3D files are over the project's 256 MiB picture budget** (278 to 709 over all colours; one colour
-needs 56 to 165, where live garments need up to 247). The owner's rule was not to compress them again. So each
+needs 56 to 165, and the heaviest live garment, r-avn, 248 over all its colours). The owner's rule was not to compress them again. So each
 is allowed by exact size (`REVIEWED_OVER_BUDGET`, #1102), and the garment page lets go of the colours a visitor
 has left once a model is over the budget (`apps/viewer/src/lib/colourMemory.ts`). Measured in WebKit on the Mac
-after tapping every colour three times, the middle of three runs: KURA 1,103 MB, the old KURA file 1,078 MB, and
-2,189 MB with the new file but without this. The highest single reading was 1,234 MB (Kaizen), against 1,183 MB
-for the old KURA. On an iPhone simulator all five balls went through it without a reload. No garment is over the
+after tapping every colour three times, the middle of three runs: KURA 1,103 MB, the old KURA file 1,078 MB. One
+run with the new file but without this gave 2,189 MB. The highest single reading in these runs was 1,234 MB
+(Kaizen), against 1,183 MB for the old KURA. On an iPhone simulator all five balls went through it without a reload. No garment is over the
 budget, so none changes.
 
 **Kept by choice.** The films are larger than the November ones (AV1 up to 3.15 MB), and their likeness to the

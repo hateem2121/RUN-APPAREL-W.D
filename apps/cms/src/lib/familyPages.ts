@@ -896,7 +896,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     headingAccent: 'made in Pakistan.',
     // The family's first sentence opens the paragraph (owner's decision 3, 2026-12-04): it says why
     // a ball comes from this family, and the paragraph then says what to do here.
-    lede: `${BALL_LINEAGE} RUN APPAREL makes match and training soccer balls under your label in Sialkot, Pakistan, with orders from ${MINIMUM} pieces. Turn any of our five balls in 3D, check every panel, then tell us what to change: the logo, the colors, the full artwork, the materials or the size.`,
+    lede: `${BALL_LINEAGE} RUN APPAREL makes match and training soccer balls under your label in Sialkot, Pakistan, with orders from ${MINIMUM} pieces. Turn any of our five balls in\u00a03D, check every panel, then tell us what to change: the logo, the colors, the full artwork, the materials or the size.`,
     makesHeading: 'What you can change',
     makes: [
       { group: 'Your logo', garments: 'Your team, club or brand logo on the panels.', plain: true },
@@ -1354,9 +1354,9 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       ...ACCESSORY_SHARED_QUESTIONS,
     ],
     closingHeading: 'Planning your first production run?',
-    // The page shows balls among the clothes (owner, 24 Dec 2026).
+    // The page shows balls among the clothes (owner, 24 Dec 2026). The joined words keep a line under 75 characters.
     garmentsLede:
-      'Every product below has its own 3D page. Turn it, zoom in and check the print, the materials, the weight and the fit or size. Share the link with your team before anyone pays for a sample.',
+      'Every product below has its own 3D page. Turn it, zoom in and check the print, the materials, the weight and the fit or size. Share the link with\u00a0your team before anyone pays for a sample.',
     productLine: {
       // "soccer ball" since 24 Dec 2026: Kaizen is a "Match Soccer Ball" and was the one ball missing here.
       words:

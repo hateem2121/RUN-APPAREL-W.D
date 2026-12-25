@@ -156,7 +156,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     'f5cced48a075',
   ),
   '/custom-sports-accessories-manufacturer': page(BALLS, '0978206b236d', BALLS, '736b27ee43f9'),
-  '/custom-soccer-ball-manufacturer': page(BALLS, 'f36da77e4f28', BALLS, '55381fb5525e'),
+  '/custom-soccer-ball-manufacturer': page(BALLS, '56008d58320f', BALLS, '55381fb5525e'),
   '/custom-football-kit-manufacturer': page(
     GOOGLE_DETAILS,
     '913170494cb7',
@@ -187,7 +187,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     '2026-12-19T13:38:00+05:00',
     '8e8a13083b6f',
   ),
-  '/low-moq-sportswear-manufacturer': page(BALLS, 'dfa3fc4d2931', BALLS, 'ffea5cd6c782'),
+  '/low-moq-sportswear-manufacturer': page(BALLS, '951a5cac5512', BALLS, 'ffea5cd6c782'),
   // 2026-12-15: added 4-card Free templates shelf, `[ Free template ]` card tags, and SiteClosing
   // CTA on /guides and /ru/guides (GUIDES_TEMPLATE_SHELF). Before: TEMPLATE_PREVIEWS
   // (2026-12-15T11:29:43+05:00), HUB_JSONLD_AND_VIDEO_STILLS (2026-12-14T16:52:48+05:00),

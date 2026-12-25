@@ -9,8 +9,8 @@ export const MODEL_TEXTURE_REVIEW_BYTES = 256 * 1024 * 1024
  * Finished files allowed over the review budget, one by one: exact file size → exact estimate.
  *
  * The five soccer balls of 24 December 2026 (owner, 25 Dec 2026). Their covers are drawn sharper on
- * purpose and the files may not be compressed again. ONE colour needs 56-165 MiB, where live garments
- * already need up to 247; only all five together pass 256. The garment page lets go of the colours a
+ * purpose and the files may not be compressed again. ONE colour needs 56-165 MiB; a live garment, all its
+ * colours together, needs up to 248 (r-avn). Only all five colours of a ball pass 256. The garment page lets go of the colours a
  * visitor has left once a model is over the budget (apps/viewer/src/lib/colourMemory.ts), which is what
  * the budget protects. Tested that day in three browser engines and an iPhone simulator.
  *

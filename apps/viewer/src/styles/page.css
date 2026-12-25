@@ -2168,11 +2168,6 @@ model-viewer.stage__model {
   gap: 8px;
 }
 
-/* Two even lines: a three-colour name (25 Dec 2026, ORBX) left the closing bracket alone on a line. */
-.product-info__colour {
-  text-wrap: balance;
-}
-
 .product-info__statement {
   color: var(--muted);
   /* ⚠️ 50ch, NOT 60 (visual audit VA-18, 2026-10-02). `ch` is the width of the digit 0 (MDN) and
