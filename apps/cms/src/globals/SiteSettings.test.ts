@@ -75,6 +75,19 @@ describe('SiteSettings global', () => {
     expect(field?.admin?.hidden).toBe(true)
     expect(DEFAULT_SITE_SETTINGS).not.toHaveProperty('catalogueUrl')
   })
+
+  // 25 Dec 2026: no page reads it, so an edit did nothing. Its columns stay: a D1 rebuild is a hazard.
+  it('hides the retired inquiry template, and keeps its three fields for the stored row', () => {
+    const field = (
+      SiteSettings.fields as {
+        name?: string
+        admin?: { hidden?: boolean }
+        fields?: { name: string }[]
+      }[]
+    ).find((f) => f.name === 'inquiryTemplate')
+    expect(field?.admin?.hidden).toBe(true)
+    expect(field?.fields?.map((f) => f.name)).toEqual(['subject', 'bodyIntro', 'microcopy'])
+  })
 })
 
 describe('SiteSettings access control', () => {

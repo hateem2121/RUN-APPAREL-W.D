@@ -2144,7 +2144,7 @@ a.contact-block__value:active {
   gap: 8px;
   min-height: var(--target-min);
   padding-inline: 16px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   border-radius: var(--radius-chip);
   font-family: var(--font-mono);
   font-size: var(--text-mono-lg);

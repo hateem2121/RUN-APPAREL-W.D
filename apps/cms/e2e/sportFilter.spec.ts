@@ -180,19 +180,30 @@ test.describe('the sport buttons (polish S7)', () => {
     }
   })
 
-  // Windows High Contrast repaints every fill and border: the choice must show by shape (VA-08).
-  test('with the system’s colours forced, the chosen chip wears a ring and the others none', async ({
+  // Windows High Contrast repaints every author fill and border, so the choice shows in the system's
+  // own selection colours (VA-08). A ring until 25 Dec 2026, and the keyboard's focus is a ring too:
+  // on the chosen chip the two looked the same.
+  test('with the system’s colours forced, the chosen chip is filled and its focus ring stands apart', async ({
     page,
+    browserName,
   }) => {
+    test.skip(browserName === 'webkit', 'WebKit reports forced colours but replaces none (CO-09)')
     await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
     await openHarness(page)
-    const forced = await page.evaluate(() => matchMedia('(forced-colors: active)').matches)
-    test.skip(!forced, 'this engine cannot emulate forced colours')
     await chip(page, 'Training').click()
-    await expect(chip(page, 'Training')).toHaveCSS('outline-style', 'solid')
+    const fill = (label: string) =>
+      chip(page, label).evaluate((el) => getComputedStyle(el).backgroundColor)
+    const chosen = await fill('Training')
+    await expect(chip(page, 'Training')).toHaveCSS('outline-style', 'none')
     for (const label of ['All', 'Soccer', 'Water sports']) {
+      expect(await fill(label), label).not.toBe(chosen)
       await expect(chip(page, label), label).toHaveCSS('outline-style', 'none')
     }
+    // An arrow key chooses the next chip and shows where the keyboard is.
+    await page.keyboard.press('ArrowRight')
+    const focused = page.locator('.sport-filter__chip:has(.sport-filter__input:checked)')
+    await expect(focused).toHaveCSS('outline-style', 'solid')
+    await expect(focused).toHaveCSS('background-color', chosen)
   })
 
   // The filter is HTML and CSS. The page React drew, loaded with scripting off, filters the same.

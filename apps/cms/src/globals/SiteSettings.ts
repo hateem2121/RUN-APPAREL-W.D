@@ -311,9 +311,12 @@ export const SiteSettings: GlobalConfig = {
       ],
     },
     {
+      // Retired 25 Dec 2026: no page reads it (the words are fixed in packages/shared/src/contact.ts), so
+      // an edit here changed nothing. Hidden, not dropped, like the retired catalogue link above.
       name: 'inquiryTemplate',
       type: 'group',
       admin: {
+        hidden: true,
         description:
           'Reference copy of the enquiry template the viewer generates for email/WhatsApp. Tokens: [Product Name], [Product Code], [Colour].',
       },

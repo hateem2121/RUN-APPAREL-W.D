@@ -1720,6 +1720,7 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
         $process_person_profile: false,
         $host: 'wear-run.com',
         $lib: 'web',
+        $lib_version: 'beacon',
         $current_url: 'https://wear-run.com/contact',
         $pathname: '/contact',
         $session_id: '019b1234-session-id',

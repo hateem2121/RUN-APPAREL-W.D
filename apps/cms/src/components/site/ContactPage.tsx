@@ -193,7 +193,7 @@ export async function ContactPageView({
       // Not the catalogue's whole search text: that would add 18 KB zipped to this page (23 Dec 2026).
       searchWords: ru
         ? `${GARMENT_TYPE_RU[card.garmentType ?? ''] ?? ''} ${FAMILY_NAMES_RU[card.category ?? ''] ?? ''}`
-        : undefined,
+        : `${card.garmentType ?? ''} ${card.category ?? ''}`,
       colours: card.colours.map((colour) => ({
         slug: colour.slug,
         name: colour.name,

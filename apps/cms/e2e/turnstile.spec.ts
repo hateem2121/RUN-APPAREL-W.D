@@ -655,8 +655,9 @@ test.describe('Turnstile on the contact form', () => {
     await fillRequiredFields(page)
     await button.click()
     await page.fill('#inquiry-form [name="email"]', 'dana@')
-    // `aria-disabled`, so Playwright would wait for it; a buyer can press it.
-    await button.click({ force: true })
+    // By key: `aria-disabled` makes Playwright's click wait, and a forced one misses while the page
+    // still scrolls to the list of mistakes (CI, Firefox, 25 Dec 2026).
+    await button.press('Enter')
     await expect(page.locator('.inquiry-summary')).toBeVisible({ timeout: 1_000 })
     await page.fill('#inquiry-form [name="email"]', 'dana@northfield.example')
 
@@ -684,7 +685,7 @@ test.describe('Turnstile on the contact form', () => {
     await page.fill('#inquiry-form [name="email"]', 'dana@')
     await expect(page.locator('.inquiry-summary')).toBeVisible({ timeout: 10_000 })
     await page.fill('#inquiry-form [name="email"]', 'dana@northfield.example')
-    await page.locator('#inquiry-form button[type="submit"]').click({ force: true })
+    await page.locator('#inquiry-form button[type="submit"]').press('Enter')
     await expect.poll(() => submissions, { timeout: 8_000 }).toEqual([{ token: 'initial-token' }])
   })
 

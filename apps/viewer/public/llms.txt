@@ -32,8 +32,8 @@ exists for a garment a buyer is already holding.
 ## Structure
 
 - Product pages: https://wear-run.com/products/<product-code>/<colorway>
-- Every page is listed in [the sitemap](https://wear-run.com/sitemap.xml)
-  (275 pages, 55 garments x 5 colorways).
+- [The sitemap](https://wear-run.com/sitemap.xml) lists each garment once, at its default
+  colorway; every colorway has its own page (275 pages, 55 garments x 5 colorways).
 - Each page carries schema.org BreadcrumbList structured data as JSON-LD: Home,
   Products, the garment's category, then the garment.
 
@@ -55,6 +55,7 @@ main site has a [contact page](https://wear-run.com/contact).
 
 ## Notes for crawlers
 
-robots.txt allows all user agents, AI crawlers included. The 3D model files
-themselves (.glb) are a rendering input, not a document; they carry no prose worth
-indexing.
+robots.txt welcomes search engines and the AI assistants that answer people's questions. It
+refuses the 7 crawlers that only gather training data: GPTBot, Applebot-Extended, CCBot,
+Bytespider, ClaudeBot, meta-externalagent and Amazonbot. The 3D model files themselves (.glb)
+are a rendering input, not a document; they carry no prose worth indexing.

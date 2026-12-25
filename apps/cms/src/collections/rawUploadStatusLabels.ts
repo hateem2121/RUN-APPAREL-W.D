@@ -41,3 +41,10 @@ export const LABELS: Record<string, string> = {
   ready: 'Ready to review',
   failed: 'Failed',
 }
+
+/**
+ * True when an upload finished while this page was open. The page was drawn before that, so the
+ * product's file and colour boxes beside the label are still empty until a reload (25 Dec 2026).
+ */
+export const finishedSinceOpened = (drawnWith: unknown, now: string): boolean =>
+  now === 'ready' && (drawnWith === 'queued' || drawnWith === 'processing')

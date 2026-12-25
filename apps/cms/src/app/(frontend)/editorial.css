@@ -1562,6 +1562,14 @@
   outline-offset: 2px;
 }
 
+/* The chosen topic is told by its edge and ink, which forced colours take away (25 Dec 2026). */
+@media (forced-colors: active) {
+  .journal-filter__chip:has(.journal-filter__input:checked) {
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
 /* One post: its picture across the page, then the facts sheet beside the reading column. */
 .journal-hero__figure,
 .case-photos figure {

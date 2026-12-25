@@ -428,9 +428,10 @@ span.inquiry-form__label {
  * brand's colours over the user's (`tokens.test.ts` allows it on the garment page's swatch alone).
  */
 @media (forced-colors: active) {
+  /* The system's own selection pair, never a ring: the keyboard's focus is the ring. */
   .inquiry-form__answer:has(input:checked) {
-    outline: 2px solid Highlight;
-    outline-offset: 2px;
+    background: Highlight;
+    color: HighlightText;
   }
 }
 

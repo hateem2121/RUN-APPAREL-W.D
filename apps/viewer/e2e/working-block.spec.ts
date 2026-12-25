@@ -208,3 +208,50 @@ test.describe('the seam round the garment', () => {
     expect((await seamPixels(page)).drawn).toBe(0)
   })
 })
+
+/**
+ * 25 Dec 2026: at 320px "ОСТАЛОСЬ 3.4 МБ" ran 13px past the block's own edge and was cut. The longest
+ * words are the Russian ones with two figures before the point: r-avn's file is 10.6 MB.
+ */
+for (const [path, width] of [
+  ['/ru/products/n001/wine', 320],
+  ['/ru/products/n001/wine', 344],
+  ['/ru/products/n001/wine', 360],
+  ['/ru/products/n001/wine', 390],
+  ['/products/n001/wine', 320],
+] as const) {
+  test(`${path} at ${width}px: the longest numbers stay inside the block`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 })
+    await page.route('**/fixtures/n001.glb*', () => {})
+    await page.goto(path)
+    const block = page.locator('.stage__loading.working')
+    await expect(block).toBeVisible({ timeout: 30_000 })
+    await page.evaluate(() => document.fonts.ready)
+    const found = await block.evaluate((root, ru) => {
+      const [done, left] = root.querySelectorAll('.working__meta > span')
+      if (!done || !left) throw new Error('the numbers row is gone')
+      done.textContent = ru ? 'Загружено 10.6 МБ' : '10.6 MB done'
+      left.textContent = ru ? 'Осталось 10.6 МБ' : '10.6 MB left'
+      const text = (el: Element) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        return range.getBoundingClientRect()
+      }
+      const { right } = root.getBoundingClientRect()
+      const padding = Number.parseFloat(getComputedStyle(root).paddingRight)
+      return {
+        past: Math.round(text(left).right - (right - padding)),
+        // A narrow Russian phone draws one of the two (the percent above says the other).
+        gap: text(done).width === 0 ? null : Math.round(text(left).left - text(done).right),
+      }
+    }, path.startsWith('/ru'))
+    expect(found.past, 'px past the padding').toBeLessThanOrEqual(1)
+    if (found.gap === null) expect(path.startsWith('/ru') && width < 375).toBe(true)
+    else expect(found.gap, 'px between the two numbers').toBeGreaterThanOrEqual(4)
+    // Before the first number there is only the "preparing" word: it stays, whatever the width.
+    await block.evaluate((root) => {
+      root.querySelectorAll('.working__meta > span')[1]?.replaceChildren()
+    })
+    await expect(block.locator('.working__meta > span').first()).toBeVisible()
+  })
+}
