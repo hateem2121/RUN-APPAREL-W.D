@@ -954,6 +954,13 @@ describe('casual wear & sports accessories alignment + wave-1 product-line pages
     }
   })
 
+  // 25 Dec 2026: "soccer ball" was added to the English low-MOQ rule only, so the Russian page left out Kaizen.
+  it('picks the same products in both languages', () => {
+    const rules = (pages: readonly (typeof FAMILY_PAGES)[number][]) =>
+      Object.fromEntries(pages.map((page) => [page.path, String(page.productLine?.words)]))
+    expect(rules(FAMILY_PAGES_RU)).toEqual(rules(FAMILY_PAGES))
+  })
+
   it('never mentions monthly capacity or bulk lead time on any EN or RU commercial landing page', () => {
     for (const page of [...FAMILY_PAGES, ...FAMILY_PAGES_RU]) {
       const text = everyWord(page)

@@ -44,6 +44,7 @@ const HEADLINES: Readonly<Record<string, string>> = {
   kura: 'KURA',
   maxfly: 'MAXFLY',
   orbx: 'ORBX',
+  toro: 'TORO',
   rxps: 'X-MILO PRO SKIN-SUIT',
   'r-xmp': 'X-MILO PRO BIB',
   'r-afp': 'APEX FLEX PULLOVER',

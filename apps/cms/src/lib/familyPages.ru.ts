@@ -1129,7 +1129,8 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
     garmentsLede:
       'У каждого изделия ниже есть своя 3D-страница. Поверните его, приблизьте и проверьте принт, материалы, плотность или вес, а также посадку или размер. Отправьте ссылку команде до того, как кто-то оплатит образец.',
     productLine: {
-      words: /\b(?:training|running|tights|sports bra|hoodie|tracksuit|soccer jersey|softshell)\b/i,
+      words:
+        /\b(?:training|running|tights|sports bra|hoodie|tracksuit|soccer jersey|soccer ball|softshell)\b/i,
       crossFamily: true,
     },
   },

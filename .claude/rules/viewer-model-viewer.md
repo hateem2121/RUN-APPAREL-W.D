@@ -62,6 +62,8 @@ open the files they govern (`docs/CLAUDE-MD-MAINTENANCE.md` explains the mechani
   model[$switchVariant]()` resolves**, which is when the rest become reachable;
   `Stage.tsx` re-applies there. Verified in a browser: 11/11 biased on load, then
   16/16, 21/21, 26/26 as each colourway was visited.
+  🟡 It also keeps every colour it has built, so memory grows with each tap; over 256 MiB of pictures
+  `apps/viewer/src/lib/colourMemory.ts` lets go of all but the two newest (D68, 25 Dec 2026).
   🟡 **`isLoaded` is public and is what separates the two silences** — "this
   colourway is not open yet" (normal, quiet) from "the internal symbol is gone"
   (report it). The first version collapsed both into one counter that nothing read,
