@@ -141,7 +141,7 @@ export async function HomePageView({ locale = 'en' }: { locale?: Locale } = {}) 
   // shows the same English quotes, marked as English (owner's decision, 10 Dec 2026).
   const [settings, products, quotes] = await Promise.all([
     getSiteSettings(),
-    getProductCards(),
+    getProductCards(locale),
     getClientQuotes(),
   ])
   const proof = pickProofGarment(products)

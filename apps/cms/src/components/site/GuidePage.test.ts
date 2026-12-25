@@ -610,7 +610,8 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
     }
     expect(guideLegalDate(planted)).toBe(date)
     const lines = legalParagraphs(drawn(planted, 'en'))
-    expect(lines).toHaveLength(2)
+    // The guide's own line, the planted one, and the ball section's (checked again 25 Dec 2026).
+    expect(lines).toHaveLength(3)
     expect(lines[1]).toContain(`Checked on ${odd}.`)
     expect(repeatedLegalLines(drawn(planted, 'en'))).toEqual([])
   })

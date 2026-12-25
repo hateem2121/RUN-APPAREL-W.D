@@ -109,7 +109,7 @@ export async function ProductsPageView({
     permanentRedirect(ru ? ruPath(to) : to)
   }
 
-  const [all, settings] = await Promise.all([getProductCards(), getSiteSettings()])
+  const [all, settings] = await Promise.all([getProductCards(locale), getSiteSettings()])
   const whatsappHref = buildContextualWhatsAppUrl(settings.whatsappNumber, locale, {
     kind: 'page',
     path: ru ? '/ru/products' : '/products',

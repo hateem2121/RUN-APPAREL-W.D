@@ -21,7 +21,7 @@ import { expect, test } from '@playwright/test'
  * (the existing spec does the same, and says why `getByText` finds nothing inside `<noscript>`).
  */
 
-const MESSAGE = 'This 3D garment reference needs JavaScript.'
+const MESSAGE = 'This 3D product reference needs JavaScript.'
 
 test.describe('with JavaScript off, the page shows its message and nothing covers it (VA-56)', () => {
   test.use({ javaScriptEnabled: false })

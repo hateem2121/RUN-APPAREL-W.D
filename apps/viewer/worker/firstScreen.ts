@@ -7,8 +7,10 @@ import {
   CHROME_EN,
   CHROME_RU,
   FAMILY_RU,
+  isBall,
   type Locale,
   type ViewerApiSuccess,
+  viewerDataRu,
 } from '@run-apparel/shared'
 import { seamPictureUrl } from '../src/lib/garmentContour'
 import { placeholderAsset } from '../src/lib/placeholder'
@@ -39,7 +41,8 @@ import { WORDS_RU } from '../src/lib/words.ru'
  * ⚠️ ONLY WHERE THE STAGE WOULD SHOW THIS PICTURE: a garment with a 3D file and a poster, exactly
  * the case `posterPreload` preloads it for. Anything else keeps the opening screen.
  */
-export function firstScreenMarkup(payload: ViewerApiSuccess, lang: Locale): string {
+export function firstScreenMarkup(data: ViewerApiSuccess, lang: Locale): string {
+  const payload = lang === 'ru' ? viewerDataRu(data) : data
   const { product, selectedColourway: colour, colourways, siteSettings } = payload
   const separate = product.variantMode === 'separate-glb-per-colour'
   const has3D = Boolean(separate ? colour.glbUrl : product.glbUrl)
@@ -78,7 +81,7 @@ export function firstScreenMarkup(payload: ViewerApiSuccess, lang: Locale): stri
   const identity = (clamped: boolean) =>
     '<div class="product-info__labels">' +
     `<span class="label">[ ${text(category.toUpperCase())} / <span translate="no">${text(product.productCode)}</span> ]</span>` +
-    `<span class="label product-info__colour">[ ${text(w.colourwayCount)} ${String(index + 1).padStart(2, '0')} / ${text(colour.displayName.toUpperCase())} ]</span>` +
+    `<span class="label product-info__colour">[ ${text(w.colourwayCount)} ${String(index + 1).padStart(2, '0')} / ${text(colour.displayName.toUpperCase())}${isBall(product.garmentType) ? '\u00a0' : ' '}]</span>` +
     '</div>' +
     `<h1 class="display display--hero" translate="no">${accentFirst(product.productName)}</h1>` +
     `<p class="product-info__statement"${clamped ? ` id="first-screen-statement" data-clamped="" data-more="${attr(w.readMore)}"` : ''}${englishOnRussian ? ' lang="en"' : ''}>${text(description)}</p>` +

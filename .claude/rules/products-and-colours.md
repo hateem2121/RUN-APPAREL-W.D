@@ -57,3 +57,6 @@ Sports Accessories takes the sport words, as Teamwear does (the owner's sign-off
 `colour-name.test.ts` fails until you do; the container cannot import the shared table,
 so that test is the only tie between the two lists. A name is at most 12 characters (the
 garment page's name cell) and never a plain word like "Pink" (owner, 2026-09-04).
+🟡 **The soccer balls are the exception (D68, 24 Dec 2026):** plain names ("Pink"), typed by the owner,
+with a Russian name for each in `packages/shared/src/balls.ru.ts`. Rename one in the CMS → give the new
+name its Russian word there, or Russian visitors read English.

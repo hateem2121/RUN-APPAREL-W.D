@@ -43,6 +43,11 @@ interface GarmentTitleParts {
    * colour pages share one title, and drop the type instead when they must (15 Nov, evening).
    */
   isDefaultColour?: boolean
+  /**
+   * What a ball's title opens with: "KAIZEN Soccer Ball", «Футбольный мяч KAIZEN» (`balls.ts`). Its
+   * title is `<that>, <colour> | <brand>` (owner, 24 Dec 2026) and always keeps the colour.
+   */
+  ballName?: string | null
 }
 
 const words = (value: string) => value.toLowerCase().match(/[a-z0-9]+/g) ?? []
@@ -79,6 +84,11 @@ export function garmentPageTitle(parts: GarmentTitleParts): string {
   }
   const branded = (core: string) => (brand ? `${core} | ${brand}` : core)
   const fits = (title: string) => title.length <= PAGE_TITLE_MAX
+
+  if (parts.ballName) {
+    const ball = [parts.ballName, colour].filter(Boolean).join(', ')
+    return fits(branded(ball)) ? branded(ball) : ball
+  }
 
   const core = coreWith(colour)
   if (fits(branded(core))) return branded(core)

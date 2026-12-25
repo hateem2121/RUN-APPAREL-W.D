@@ -1,7 +1,9 @@
 import type { ViewerApiSuccess, ViewerColourway } from '@run-apparel/shared'
 import {
   DEFAULT_SITE_SETTINGS,
+  ballTitleName,
   garmentPageTitle,
+  isBall,
   isViewerApiError,
   PAGE_TITLE_BRAND,
   type TrackerWindow,
@@ -102,6 +104,10 @@ const noticeFor = (response: ViewerApiSuccess) =>
   (russian() ? '' : response.fallbackMessage || response.product.retiredMessage) ||
   words().retiredNotice
 
+/** A Russian page reads a ball's colours in Russian; every other page the data as it came. */
+const inPageLanguage = (response: ViewerApiSuccess): ViewerApiSuccess =>
+  russian()?.viewerData(response) ?? response
+
 /**
  * In `<StrictMode>` React invokes lazy `useState` initializers twice synchronously. Because
  * `takeEmbeddedPayload()` removes `#viewer-payload` on the first read, we briefly retain the
@@ -152,17 +158,18 @@ function readInitialHydration(): InitialHydration {
       retired: false,
     }
   }
-  const response = embedded.payload
-  if (isViewerApiError(response)) {
+  const answer = embedded.payload
+  if (isViewerApiError(answer)) {
     return {
       state: { kind: 'unavailable' },
       crawlerCopy: embedded.forRobot,
       hydrated: true,
       route,
-      apiError: response.error ?? 'unknown',
+      apiError: answer.error ?? 'unknown',
       retired: false,
     }
   }
+  const response = inPageLanguage(answer)
   const retired = Boolean(response.requestedColourwayUnavailable)
   return {
     state: {
@@ -323,22 +330,23 @@ export default function App() {
       // skips the 3D.
       const embedded = takeEmbeddedPayload(viewerApiPath(route.productSlug, route.colourSlug))
       if (embedded?.forRobot) setCrawlerCopy(true)
-      const response =
+      const answer =
         embedded?.payload ??
         (await fetchViewerData(route.productSlug, route.colourSlug, controller.signal))
       if (controller.signal.aborted || loadSeqRef.current !== seq) return
       if (loadControllerRef.current === controller) loadControllerRef.current = null
-      if (isViewerApiError(response)) {
+      if (isViewerApiError(answer)) {
         setState({ kind: 'unavailable' })
         // A real product that will not load and a URL nobody ever published look
         // identical on screen. They must not look identical in the diagnostics.
         diagnostic('viewer-api-error', {
           product: route.productSlug,
           variant: route.colourSlug ?? '',
-          reason: response.error ?? 'unknown',
+          reason: answer.error ?? 'unknown',
         })
         return
       }
+      const response = inPageLanguage(answer)
       const retired = response.requestedColourwayUnavailable
       // Two different reasons to rewrite the URL, and only one of them is a
       // retirement. `retired` is "you asked for a colour that is gone"; a null
@@ -510,12 +518,17 @@ export default function App() {
        * same shared function. Google reads the title after running the page, so until
        * 2026-09-30 the title it indexed was this file's old wording, not the Worker's.
        */
+      const { productName, garmentType } = state.data.product
+      const ru = russian()
+      const ball = isBall(garmentType)
+      const colour = state.selected.displayName
       document.title = garmentPageTitle({
-        productName: state.data.product.productName,
+        productName,
         productCode: state.data.product.productCode,
         // A Russian page's title names the type in Russian (GARMENT_TYPE_RU), as its website twin.
-        garmentType: garmentTypeName(state.data.product.garmentType ?? ''),
-        colour: state.selected.displayName,
+        garmentType: garmentTypeName(garmentType ?? ''),
+        colour: ball && ru ? ru.ballTitleColour(colour) : colour,
+        ballName: ball ? (ru?.ballTitleName ?? ballTitleName)(productName) : null,
         brand: PAGE_TITLE_BRAND,
         isDefaultColour: state.selected.isDefault,
       })
@@ -541,7 +554,7 @@ export default function App() {
     if (state.kind !== 'ready' || actionGlow) return
     const productCode = state.data.product.productCode
     const variantSlug = state.selected.slug
-    const colourName = state.selected.displayName
+    const colourName = state.selected.displayNameEn ?? state.selected.displayName
     const timer = window.setTimeout(() => {
       if (actionGlowRef.current) return
       actionGlowRef.current = true
@@ -721,7 +734,7 @@ export default function App() {
     })
     trackerEvent(window as unknown as TrackerWindow, 'garment_3d_engaged', {
       garment_code: readyData.product.productCode,
-      colour: readySelected.displayName,
+      colour: readySelected.displayNameEn ?? readySelected.displayName,
       trigger: 'camera_interaction',
     })
   }, [readyData, readySelected])
@@ -742,7 +755,7 @@ export default function App() {
         })
         trackerEvent(window as unknown as TrackerWindow, 'garment_3d_engaged', {
           garment_code: readyData.product.productCode,
-          colour: colourway.displayName,
+          colour: colourway.displayNameEn ?? colourway.displayName,
           trigger: 'colourway_selected',
         })
       }

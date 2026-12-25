@@ -63,7 +63,7 @@ test.describe('a film watch page', () => {
     await serveFilms(page)
     const refusals = await watchRefusals(page)
     const fetched = page.waitForRequest((request) =>
-      /^https:\/\/media\.wear-run\.com\/kaizen-360-(av1|h264)\.mp4$/.test(request.url()),
+      /^https:\/\/media\.wear-run\.com\/kaizen-2026-12-24-360-(av1|h264)\.mp4$/.test(request.url()),
     )
     const response = await page.goto('/videos/kaizen-360')
     expect(response?.status()).toBe(200)
@@ -73,9 +73,9 @@ test.describe('a film watch page', () => {
       await film(page)
         .locator('source')
         .evaluateAll((sources) => sources.map((s) => (s as HTMLSourceElement).src)),
-    ).toEqual([`${MEDIA}/kaizen-360-av1.mp4`, `${MEDIA}/kaizen-360-h264.mp4`])
+    ).toEqual([`${MEDIA}/kaizen-2026-12-24-360-av1.mp4`, `${MEDIA}/kaizen-2026-12-24-360-h264.mp4`])
     await expect(film(page)).toHaveAttribute('preload', 'metadata')
-    await expect(film(page)).toHaveAttribute('poster', `${MEDIA}/kaizen-360-still.webp`)
+    await expect(film(page)).toHaveAttribute('poster', `${MEDIA}/kaizen-2026-12-24-360-still.webp`)
     await expect(film(page)).toHaveAttribute('controls', '')
     await fetched
     await page.waitForLoadState('networkidle')
@@ -173,12 +173,14 @@ test.describe('a film watch page', () => {
     await page.goto('/ru/videos/orbx-360')
     await scriptsHaveRun(page)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('ORBX: обзор 360°')
-    await expect(page.locator('.film-watch__caption')).toContainText('расцветка Slam Purple')
+    await expect(page.locator('.film-watch__caption')).toContainText(
+      'расцветка «фиолетовый / голубой»',
+    )
     expect(
       await film(page)
         .locator('source')
         .evaluateAll((sources) => sources.map((s) => (s as HTMLSourceElement).src)),
-    ).toEqual([`${MEDIA}/orbx-360-av1.mp4`, `${MEDIA}/orbx-360-h264.mp4`])
+    ).toEqual([`${MEDIA}/orbx-2026-12-24-360-av1.mp4`, `${MEDIA}/orbx-2026-12-24-360-h264.mp4`])
   })
 
   test('there is no /videos page', async ({ page }) => {

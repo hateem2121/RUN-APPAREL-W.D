@@ -20,6 +20,7 @@ import {
 } from '../lib/zoomPan'
 import { russian } from '../lib/locale'
 import { useStatusAnnouncement } from '../lib/useStatusAnnouncement'
+import { pictured } from '../lib/pictured'
 import { words } from '../lib/words'
 import { StatusLiveRegion } from './StatusLiveRegion'
 // Loaded with this lazy chunk only — see the header of hd-image.css.
@@ -29,6 +30,7 @@ interface HdImageDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   productName: string
+  garmentType?: string
   colourways: ViewerColourway[]
   selected: ViewerColourway
   onSelectColourway?: (colourway: ViewerColourway) => void
@@ -68,6 +70,7 @@ export default function HdImageDialog({
   open,
   onOpenChange,
   productName,
+  garmentType,
   colourways,
   selected,
   onSelectColourway,
@@ -403,7 +406,7 @@ export default function HdImageDialog({
   const poster = selected.poster
   // From the word table since 29 Nov 2026: this line typed its own English, so a Russian page's
   // dialog said "Studio render: … in …" while words().dialogName already held the Russian.
-  const title = words().dialogName(productName, selected.displayName)
+  const title = words().dialogName(...pictured(productName, garmentType, selected.displayName))
   const previous = canStep
     ? withRenders[(index - 1 + withRenders.length) % withRenders.length]
     : null
@@ -549,7 +552,9 @@ export default function HdImageDialog({
                       // table instead (29 Nov 2026); an English page keeps the typed one.
                       alt={
                         (!russian() && render.alt) ||
-                        words().studioRenderAlt(productName, selected.displayName)
+                        words().studioRenderAlt(
+                          ...pictured(productName, garmentType, selected.displayName),
+                        )
                       }
                       width={render.width ?? undefined}
                       height={render.height ?? undefined}

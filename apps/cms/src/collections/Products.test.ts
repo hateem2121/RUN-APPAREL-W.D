@@ -1,7 +1,7 @@
 import { beforeValidateTraverseFields, type FieldAccess } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 import { isAdminFieldLevel } from '../access/roles'
-import { DEFAULT_RETIRED_MESSAGE, Products } from './Products'
+import { DEFAULT_RETIRED_MESSAGE, retiredMessageOf, Products } from './Products'
 import { findBritishSpellings } from '../../../../scripts/copy-rules.mjs'
 
 /** A field as this test needs to see it — name plus whatever hooks it carries. */
@@ -309,9 +309,17 @@ describe('Products beforeDuplicate hooks', () => {
 
 describe('the default message for a switched-off colorway', () => {
   it('is written in American spelling — owner decision 2026-09-04', () => {
-    // A visitor reads this when a QR tag points at a colorway that is no longer active.
+    // A visitor reads this at a color address the product does not offer, with or without a QR tag.
     expect(findBritishSpellings(DEFAULT_RETIRED_MESSAGE)).toEqual([])
-    expect(DEFAULT_RETIRED_MESSAGE).toContain('colorway')
+    expect(DEFAULT_RETIRED_MESSAGE).toContain('color ')
+  })
+
+  it('replaces the old default saved on every product, and leaves words the team typed (24 Dec 2026)', () => {
+    const old =
+      'The colorway linked by this QR is no longer active. You are viewing the current available reference.'
+    expect(retiredMessageOf(old)).toBe(DEFAULT_RETIRED_MESSAGE)
+    expect(retiredMessageOf('Ask us about this color.')).toBe('Ask us about this color.')
+    expect(retiredMessageOf(undefined)).toBe('')
   })
 })
 

@@ -38,14 +38,21 @@ export const PRODUCT_FILM_SIZE = 1080
 
 /**
  * Product slug → the colourway slug its film shows. A product not listed has no film.
- * Files are `<product>-360-av1.mp4`, `-h264.mp4` and `-still.webp` on PRODUCT_FILM_ORIGIN.
+ * Files are `<product>-<FILES_OF>-360-av1.mp4`, `-h264.mp4` and `-still.webp` on PRODUCT_FILM_ORIGIN.
  */
 export const PRODUCT_FILMS: Readonly<Record<string, string>> = {
   kaizen: 'orange',
   maxfly: 'red',
   kura: 'red-navy',
   orbx: 'purple-cyan',
+  toro: 'red-navy',
 }
+
+/**
+ * The day in the files' names (all five balls were filmed again on 24 December 2026). A browser keeps
+ * a film for 7 days or longer, so a new film always takes a new name; the old files stay on the host.
+ */
+const FILES_OF = '2026-12-24'
 
 /**
  * The film's own watch page on the website, `/videos/<product>-360` (owner, 11 Dec 2026: Search
@@ -59,7 +66,7 @@ export type ProductFilm = { colourSlug: string; av1: string; h264: string; still
 
 export function productFilmFor(productSlug: string): ProductFilm | undefined {
   if (!Object.hasOwn(PRODUCT_FILMS, productSlug)) return undefined
-  const base = `${PRODUCT_FILM_ORIGIN}/${productSlug}-360-`
+  const base = `${PRODUCT_FILM_ORIGIN}/${productSlug}-${FILES_OF}-360-`
   return {
     colourSlug: PRODUCT_FILMS[productSlug] as string,
     av1: `${base}av1.mp4`,

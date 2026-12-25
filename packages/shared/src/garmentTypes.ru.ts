@@ -10,6 +10,8 @@ export const GARMENT_TYPE_RU: Readonly<Record<string, string>> = {
   'High-Support Sports Bra': 'Спортивный бюстгальтер с высокой поддержкой',
   // The two ball types, added 28 Nov 2026: missing, they left three Russian ball pages titled in English.
   'Match and Training Soccer Ball': 'Матчевый и тренировочный футбольный мяч',
+  // "Pro" went on 24 Dec 2026 (owner): an official FIFA match needs a marked ball, and Kaizen has no mark.
+  'Match Soccer Ball': 'Матчевый футбольный мяч',
   "Men's American Football Jersey": 'Мужское джерси для американского футбола',
   "Men's American Football Uniform": 'Мужская форма для американского футбола',
   "Men's Cycling Bib Shorts": 'Мужские велотрусы с лямками',
@@ -31,6 +33,7 @@ export const GARMENT_TYPE_RU: Readonly<Record<string, string>> = {
   'Neoprene Wetsuit': 'Неопреновый гидрокостюм',
   'Oversized T-Shirt': 'Футболка свободного кроя',
   'Polo-Collar Soccer Jersey': 'Футбольное джерси с воротником-поло',
+  // Until the CMS says "Match Soccer Ball" (see above).
   'Pro Match Soccer Ball': 'Профессиональный матчевый футбольный мяч',
   'Quarter-Zip Running Shirt': 'Беговая футболка с короткой молнией',
   'Raglan Soccer Tee': 'Футбольная футболка реглан',

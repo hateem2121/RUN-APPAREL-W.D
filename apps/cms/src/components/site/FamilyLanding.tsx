@@ -52,7 +52,7 @@ import { HeadlineFonts } from './HeadlineFonts'
 const ORDER_GUIDE = guideAt('/guides/how-a-private-label-order-works')
 
 const BALL_PICTURE = {
-  url: '/families/kaizen-orange-1200.webp',
+  url: '/families/kaizen-2026-12-24-orange-1200.webp',
   alt: 'The orange Kaizen soccer ball with the RUN crest.',
 }
 const BALL_PICTURE_RU = { ...BALL_PICTURE, alt: 'Оранжевый футбольный мяч Kaizen с эмблемой RUN.' }

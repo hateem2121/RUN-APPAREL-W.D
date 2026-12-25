@@ -156,7 +156,7 @@ export const SiteSettings: GlobalConfig = {
       type: 'text',
       required: true,
       maxLength: 80,
-      defaultValue: 'Have a garment that needs making properly?',
+      defaultValue: 'Have a product that needs making properly?',
       admin: {
         description: 'The big question. The LAST word is set in italic green automatically.',
       },

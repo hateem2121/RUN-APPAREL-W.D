@@ -10,9 +10,9 @@ import {
 } from './productCustomisation.ru'
 
 describe('PRODUCT_CUSTOMISATION_RU', () => {
-  it('covers all 54 live products with non-empty Russian intro and 4 Russian steps', () => {
+  it('covers all 55 live products with non-empty Russian intro and 4 Russian steps', () => {
     const slugs = Object.keys(PRODUCT_CUSTOMISATION_RU)
-    expect(slugs).toHaveLength(54)
+    expect(slugs).toHaveLength(55)
     for (const slug of slugs) {
       const entry = PRODUCT_CUSTOMISATION_RU[slug]!
       expect(entry.intro.en.trim(), `${slug} intro.en`).not.toBe('')

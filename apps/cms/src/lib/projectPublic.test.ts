@@ -544,7 +544,7 @@ describe('projectFooter', () => {
       capacity: { moq: '  ' },
       worksCoordinates: ' ',
     })
-    expect(footer.ctaQuestion).toBe('Have a garment that needs making properly?')
+    expect(footer.ctaQuestion).toBe('Have a product that needs making properly?')
     expect(footer.capacity.moq).toBe('')
     expect(footer.worksCoordinates).toBe('')
   })

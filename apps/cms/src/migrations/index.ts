@@ -33,6 +33,7 @@ import * as migration_20261211_090000_template_requests from './20261211_090000_
 import * as migration_20261212_120000_add_model_load_metrics from './20261212_120000_add_model_load_metrics'
 import * as migration_20261218_120000_inquiry_attribution from './20261218_120000_inquiry_attribution'
 import * as migration_20261218_120000_case_study_specs from './20261218_120000_case_study_specs'
+import * as migration_20261225_090000_footer_question_product from './20261225_090000_footer_question_product';
 
 export const migrations = [
   {
@@ -209,5 +210,10 @@ export const migrations = [
     up: migration_20261218_120000_case_study_specs.up,
     down: migration_20261218_120000_case_study_specs.down,
     name: '20261218_120000_case_study_specs',
+  },
+  {
+    up: migration_20261225_090000_footer_question_product.up,
+    down: migration_20261225_090000_footer_question_product.down,
+    name: '20261225_090000_footer_question_product',
   },
 ];

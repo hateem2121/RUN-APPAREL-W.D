@@ -21,6 +21,8 @@ import { EXTERNAL_LINK_NEW_TAB_HINT } from './ExternalContactLink'
 export interface PickerCatalogColour {
   slug: string
   name: string
+  /** Where `name` is Russian: an English search still finds it. */
+  nameEn?: string
   swatch: string | null
 }
 

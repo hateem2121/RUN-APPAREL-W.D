@@ -1,4 +1,5 @@
 import 'server-only'
+import type { Locale } from './locale'
 import { reportCaught } from './reportCaught'
 import config from '@payload-config'
 import { getPayload } from 'payload'
@@ -17,6 +18,7 @@ import {
   readPublishedPosts,
 } from './journalPublic'
 import {
+  cardsRu,
   FALLBACK_SITE_SETTINGS,
   type ProductCard,
   type PublicSiteSettings,
@@ -152,7 +154,12 @@ export async function getSiteSettings(): Promise<PublicSiteSettings> {
 }
 
 /** Every product the viewer can actually serve, in the order the CMS orders them. */
-export async function getProductCards(): Promise<ProductCard[]> {
+export async function getProductCards(locale: Locale = 'en'): Promise<ProductCard[]> {
+  const cards = await readProductCards()
+  return locale === 'ru' ? cardsRu(cards) : cards
+}
+
+async function readProductCards(): Promise<ProductCard[]> {
   if (!drawingToKeep() && productsCache && productsCache.expires > Date.now()) {
     return productsCache.value
   }

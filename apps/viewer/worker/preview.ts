@@ -1,12 +1,23 @@
 import {
+  BALL_COLOURS_RU,
+  ballDescription,
+  ballDescriptionRu,
+  ballFacts,
+  ballTitleColourRu,
+  ballTitleName,
+  ballTitleNameRu,
   buildViewerPath,
   categoryPath,
   FAMILY_RU,
   GARMENT_PATH_PREFIX,
   garmentPageTitle,
   garmentTypeRuTitle,
+  isBall,
   type Locale,
   PAGE_TITLE_BRAND,
+  picturedColourRu,
+  picturedName,
+  picturedNameRu,
   PRODUCT_LINE_LABELS_RU,
   productFilmFor,
   productFilmWatchPath,
@@ -14,6 +25,8 @@ import {
   RU_GARMENT_PATH_PREFIX,
   ruPath,
   seeAllInCategoryLabel,
+  specGroupLabel,
+  specGroupLabelRu,
   translateCustomisationIntroRu,
   translateCustomisationStepRu,
   translateFabricCompositionRu,
@@ -21,12 +34,22 @@ import {
   translateGsmRu,
   translatePerformanceFeatureRu,
   type ViewerApiSuccess,
+  viewerDataRu,
 } from '@run-apparel/shared'
 import { SITE_ORIGIN } from '../src/lib/siteLinks'
-import { translateColourNameRu } from './colourNames.ru'
+import { translateColourNameRu as translateGarmentColourRu } from './colourNames.ru'
 import type { OgCard } from './og-cards'
 import { PREVIEW_RU } from './preview.ru'
 import { richTextParagraphs } from './richText'
+
+/**
+ * A garment's colour for a search robot's Russian copy. A ball's already is Russian by then
+ * (`viewerDataRu`, in `buildPreview`), so it passes through as a translated name.
+ */
+const translateColourNameRu = (name: string) =>
+  Object.values(BALL_COLOURS_RU).includes(name.trim())
+    ? { text: name.trim(), translated: true }
+    : translateGarmentColourRu(name)
 
 /**
  * What a shared link should say, for one garment in one colourway.
@@ -142,13 +165,17 @@ function truncate(text: string, limit = MAX_DESCRIPTION): string {
 /** The page's own `<title>`, the line a search result shows (`garmentPageTitle`). */
 function buildPageTitle(payload: ViewerApiSuccess, lang: Locale = 'en'): string {
   const type = payload.product.garmentType
+  const name = payload.product.productName
+  const ball = isBall(type)
+  const colour = payload.selectedColourway.displayName
   return garmentPageTitle({
     productName: payload.product.productName,
     productCode: payload.product.productCode,
     // A Russian page names the type in Russian, as the app's `document.title` does (App.tsx):
     // the short title form where there is one (`GARMENT_TYPE_RU_TITLE`, owner, 29 Nov 2026).
     garmentType: lang === 'ru' ? (garmentTypeRuTitle(type ?? '') ?? type) : type,
-    colour: payload.selectedColourway.displayName,
+    colour: ball && lang === 'ru' ? ballTitleColourRu(colour) : colour,
+    ballName: ball ? (lang === 'ru' ? ballTitleNameRu(name) : ballTitleName(name)) : null,
     brand: PAGE_TITLE_BRAND,
     isDefaultColour: payload.selectedColourway.isDefault,
   })
@@ -206,6 +233,10 @@ function buildDescription(payload: ViewerApiSuccess, lang: Locale = 'en'): strin
   const ru = lang === 'ru'
   const rawColour = payload.selectedColourway.displayName.trim()
   const colour = ru ? translateColourNameRu(rawColour).text : rawColour
+  // A ball's line is a whole sentence of its own (owner, 24 Dec 2026), never cut in the middle.
+  const ball = colour && !p.modelComingSoon ? ballFacts(p) : null
+  if (ball)
+    return (ru ? ballDescriptionRu : ballDescription)(ball, colour, payload.colourways.length)
   const fit = ru ? translateFitRu(p.garmentFit).text : p.garmentFit.trim()
   const composition = ru
     ? translateFabricCompositionRu(p.fabricComposition).text
@@ -293,14 +324,20 @@ function pickImage(
   lang: Locale,
 ): PreviewImage | null {
   const selected = payload.selectedColourway
+  const type = payload.product.garmentType
   const name = payload.product.productName
   // A Russian page describes its picture in Russian (29 Nov 2026). It used to say
   // "<name> in <colour>", or the CMS's own description, in English on every page; the CMS types
   // its picture descriptions in English, so they serve the English page only.
   const colour = selected.displayName.trim()
   const ruColour = translateColourNameRu(colour).text
-  const russianAlt = ruColour ? PREVIEW_RU.imageAlt(name, ruColour) : name
-  const englishAlt = selected.altText.trim() || `${name} in ${selected.displayName}`.trim() || name
+  const russianAlt = ruColour
+    ? PREVIEW_RU.imageAlt(picturedNameRu(name, type), picturedColourRu(ruColour, type))
+    : name
+  const englishAlt =
+    selected.altText.trim() ||
+    `${picturedName(name, type)} in ${selected.displayName}`.trim() ||
+    name
   const ru = lang === 'ru'
   const alt = ru ? russianAlt : englishAlt
 
@@ -346,8 +383,10 @@ export interface PreviewOptions {
   prefix?: '' | typeof GARMENT_PATH_PREFIX | typeof RU_GARMENT_PATH_PREFIX
 }
 
-export function buildPreview(payload: ViewerApiSuccess, options: PreviewOptions): Preview {
+export function buildPreview(data: ViewerApiSuccess, options: PreviewOptions): Preview {
   const { origin, cards, prefix = '' } = options
+  const lang: Locale = prefix === RU_GARMENT_PATH_PREFIX ? 'ru' : 'en'
+  const payload = lang === 'ru' ? viewerDataRu(data) : data
   // selectedColourway, NOT the slug the visitor asked for. A QR tag pointing at
   // a retired colour resolves to the default one, and the preview has to
   // describe the page that will actually load — otherwise og:url advertises a
@@ -362,7 +401,6 @@ export function buildPreview(payload: ViewerApiSuccess, options: PreviewOptions)
   const url = `${origin}${buildViewerPath(payload.product.slug, payload.selectedColourway.slug, prefix)}`
   const canonicalUrl = `${origin}${buildViewerPath(payload.product.slug, defaultColourway.slug, prefix)}`
   const isDefault = url === canonicalUrl
-  const lang: Locale = prefix === RU_GARMENT_PATH_PREFIX ? 'ru' : 'en'
   const image = pickImage(payload, origin, cards, lang)
   const pageTitle = buildPageTitle(payload, lang)
   const description = buildDescription(payload, lang)
@@ -484,6 +522,8 @@ function buildCrawlerBody(
   // #884: on /ru the specs are translated where a translation is known; anything left in
   // English keeps `lang="en"` so a screen reader and a crawler read it as English.
   const rows: string[] = []
+  // A ball's own headings, as its page shows them; a garment keeps the search copy's.
+  const accessory = p.category.trim() === 'Sports Accessories' ? p.category.trim() : null
   const addSpecRow = (name: string, value: string, translated = true) => {
     if (!value) return
     const attr = ru && !translated ? ' lang="en"' : ''
@@ -491,19 +531,32 @@ function buildCrawlerBody(
   }
   if (ru) {
     const comp = translateFabricCompositionRu(p.fabricComposition)
-    addSpecRow(PREVIEW_RU.fabricComposition, comp.text, comp.translated)
+    addSpecRow(
+      accessory ? specGroupLabelRu('fabric', accessory) : PREVIEW_RU.fabricComposition,
+      comp.text,
+      comp.translated,
+    )
     const weight = translateGsmRu(p.gsm)
-    addSpecRow(PREVIEW_RU.weight, weight.text, weight.translated)
+    addSpecRow(
+      accessory ? specGroupLabelRu('weight', accessory) : PREVIEW_RU.weight,
+      weight.text,
+      weight.translated,
+    )
     const fit = translateFitRu(p.garmentFit)
-    addSpecRow(PREVIEW_RU.fit, fit.text, fit.translated)
+    addSpecRow(
+      accessory ? specGroupLabelRu('fit', accessory) : PREVIEW_RU.fit,
+      fit.text,
+      fit.translated,
+    )
     const features = p.performanceFeatures
       .map((feature) => feature.trim())
       .filter(Boolean)
       .map((feature) => translatePerformanceFeatureRu(feature))
+    const heading = accessory ? specGroupLabelRu('performance', accessory) : PREVIEW_RU.performance
     if (features.length > 0) {
       if (features.every((feature) => !feature.translated)) {
         rows.push(
-          `<dt>${PREVIEW_RU.performance}</dt><dd lang="en">${esc(features.map((feature) => feature.text).join(', '))}</dd>`,
+          `<dt>${heading}</dt><dd lang="en">${esc(features.map((feature) => feature.text).join(', '))}</dd>`,
         )
       } else {
         const rendered = features
@@ -511,14 +564,20 @@ function buildCrawlerBody(
             feature.translated ? esc(feature.text) : `<span lang="en">${esc(feature.text)}</span>`,
           )
           .join(', ')
-        rows.push(`<dt>${PREVIEW_RU.performance}</dt><dd>${rendered}</dd>`)
+        rows.push(`<dt>${heading}</dt><dd>${rendered}</dd>`)
       }
     }
   } else {
-    addSpecRow('Fabric composition', p.fabricComposition.trim())
+    addSpecRow(
+      accessory ? specGroupLabel('fabric', accessory) : 'Fabric composition',
+      p.fabricComposition.trim(),
+    )
     addSpecRow('Weight', p.gsm.trim())
-    addSpecRow('Fit', p.garmentFit.trim())
-    addSpecRow('Performance features', p.performanceFeatures.join(', ').trim())
+    addSpecRow(accessory ? specGroupLabel('fit', accessory) : 'Fit', p.garmentFit.trim())
+    addSpecRow(
+      accessory ? specGroupLabel('performance', accessory) : 'Performance features',
+      p.performanceFeatures.join(', ').trim(),
+    )
   }
   if (rows.length > 0) parts.push(`<dl>${rows.join('')}</dl>`)
 

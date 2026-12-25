@@ -174,10 +174,15 @@ function renderProducts(products: ProductCard[], siteOrigin: string): string {
         `- **${product.model ? 'Interactive 3D URL' : 'Product page (3D view coming soon)'}:** ${siteOrigin}/products/${product.slug}/${product.defaultColourSlug}`,
       ]
       if (product.shortDescription) lines.push(`- **Description:** ${product.shortDescription}`)
+      // A ball has materials and a size, not a fabric and a fit (owner, 24 Dec 2026).
+      const accessory = product.category === SPORTS_ACCESSORIES_CATEGORY
       if (product.fabricComposition)
-        lines.push(`- **Fabric Composition:** ${product.fabricComposition}`)
-      if (product.gsm) lines.push(`- **Fabric Weight:** ${product.gsm}`)
-      if (product.garmentFit) lines.push(`- **Fit:** ${product.garmentFit}`)
+        lines.push(
+          `- **${accessory ? 'Materials' : 'Fabric Composition'}:** ${product.fabricComposition}`,
+        )
+      if (product.gsm) lines.push(`- **${accessory ? 'Weight' : 'Fabric Weight'}:** ${product.gsm}`)
+      if (product.garmentFit)
+        lines.push(`- **${accessory ? 'Size' : 'Fit'}:** ${product.garmentFit}`)
       if (product.colourNames.length > 0) {
         lines.push(`- **Colorways Available:** ${product.colourNames.join(', ')}`)
       }

@@ -109,7 +109,7 @@ describe('every website page shares a picture of its own type (X14, Q11)', () =>
     // pack guide with its template, C1. +3 on 2026-11-06: the held guides, C2, C3 and C7. +1 on
     // 2026-12-06: the football kit page, four soccer tops. +5 wave-1 product-line/capability pages.)
     // + 4 video watch pages (2026-12-20: dedicated JPEG share cards replacing WebP stills).)
-    expect(OWN_PICTURE).toHaveLength(72)
+    expect(OWN_PICTURE).toHaveLength(73)
     expect(new Set(files).size, 'two page types share a picture').toBe(OWN_PICTURE.length)
   })
 
@@ -119,7 +119,7 @@ describe('every website page shares a picture of its own type (X14, Q11)', () =>
   })
 
   it('the film watch pages each have their own dedicated JPEG share card', () => {
-    expect(VIDEO_PAGE_SOURCES).toHaveLength(4)
+    expect(VIDEO_PAGE_SOURCES).toHaveLength(5)
     for (const page of FILM_WATCH_PAGES) {
       const card = shareCardFor(page.path)
       expect(card.file).toBe(`videos-${page.slug}-360.jpg`)

@@ -30,7 +30,7 @@ export async function GuideCardsRoute({ path, locale = 'en' }: { path: string; l
   return (
     <GuidePage
       guide={guideAtForLocale(path, locale)}
-      cards={await getProductCards()}
+      cards={await getProductCards(locale)}
       locale={locale}
     />
   )

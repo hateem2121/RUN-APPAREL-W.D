@@ -171,7 +171,12 @@ export function familyGarments(
           open: {
             url: colour.image.url,
             alt: ru
-              ? productPictureAltRu(card.productName, colour.name, colour.image.kind)
+              ? productPictureAltRu(
+                  card.productName,
+                  colour.name,
+                  colour.image.kind,
+                  card.garmentType,
+                )
               : colour.image.alt,
             colourName: colour.name,
           },
@@ -218,7 +223,9 @@ export function familyPictures(
       return {
         url: image.url,
         alt:
-          ru && first ? productPictureAltRu(card.productName, first.name, image.kind) : image.alt,
+          ru && first
+            ? productPictureAltRu(card.productName, first.name, image.kind, card.garmentType)
+            : image.alt,
       }
     }
     if (card?.posterUrl) {
@@ -226,7 +233,7 @@ export function familyPictures(
         url: card.posterUrl,
         alt:
           ru && first
-            ? productPictureAltRu(card.productName, first.name, 'poster')
+            ? productPictureAltRu(card.productName, first.name, 'poster', card.garmentType)
             : card.posterAlt,
       }
     }

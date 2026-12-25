@@ -62,7 +62,7 @@ async function openBallPage(page: Page) {
     }
     await route.fulfill({ response, json })
   })
-  await page.route('https://media.wear-run.com/kura-360-*', async (route) => {
+  await page.route('https://media.wear-run.com/kura-2026-12-24-360-*', async (route) => {
     const url = route.request().url()
     asked.push(url.slice(url.lastIndexOf('/') + 1))
     if (url.endsWith('-av1.mp4')) return serveRange(route, FILE.av1)

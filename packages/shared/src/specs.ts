@@ -79,7 +79,8 @@ const ACCESSORY_HEADINGS: Record<SpecGroupKey, string> = {
   fabric: 'Materials',
   weight: 'Weight',
   fit: 'Size',
-  performance: 'According to FIFA Quality Pro',
+  // FIFA's own limits, not a grade the ball was given (owner, 24 Dec 2026).
+  performance: 'FIFA Quality Pro limits',
 }
 
 /**

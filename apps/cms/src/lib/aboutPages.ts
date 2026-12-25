@@ -196,13 +196,14 @@ export const ABOUT_PAGE = {
     run: {
       before: 'Members of the family',
       link: { name: 'start RUN APPAREL', href: '/journal/why-we-started-run-apparel' },
-      after: `for apparel, apart from sports equipment. ${RELATIONSHIP} RUN APPAREL is built for athletic brands, teams, corporate programs and fitness organizations. The fourth generation of the family leads the company today.`,
+      after: `for apparel. Today it also makes soccer balls and sports accessories. ${RELATIONSHIP} RUN APPAREL is built for athletic brands, teams, corporate programs and fitness organizations. The fourth generation of the family leads the company today.`,
     },
     /** The old ball beside the hall where balls are stitched now. */
     balls: {
       note: 'An old leather football. Its date is not known.',
-      // The soccer-ball guide's approved line, with IMAC's name in full: a buyer does not know it.
-      body: 'We still make soccer balls. Our balls are stitched in our own hall, which the Independent Monitoring Association for Child Labor (IMAC) monitors.',
+      // The soccer-ball guide's line. "Which IMAC monitors" left both on 25 Dec 2026 (owner): it can come
+      // back with a certificate that carries the company's name and a code.
+      body: 'We still make soccer balls. Our balls are stitched in our own hall.',
     },
   },
   whatWeMake: {

@@ -17,7 +17,7 @@ const text = block
 describe('the page with JavaScript off (RO-06)', () => {
   it('says what the page is and how to reach the company', () => {
     expect(text).toBe(
-      'This 3D garment reference needs JavaScript. Turn it on to see the garment, or contact RUN APPAREL at wear-run.com/contact.',
+      'This 3D product reference needs JavaScript. Turn it on to see the product, or contact RUN APPAREL at wear-run.com/contact.',
     )
   })
 

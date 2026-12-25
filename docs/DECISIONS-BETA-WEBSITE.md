@@ -2313,7 +2313,8 @@ removed on 28 November. The numbers came back as captions of photos, not as a ba
   them whole, one screen each; he chose this from the demo.
 - "With their father, they start DURUS INDUSTRIES", not "they found": beside "they", "found" reads as the
   past of "find".
-- IMAC is named in full. A buyer does not know the letters, and child labor is what it checks.
+- IMAC is named in full. A buyer does not know the letters, and child labor is what it checks. *(The claim
+  left this page and the ball guide on 25 December 2026: D68.)*
 - Of his two old balls, the one without a maker's name: the other is stamped "ARIEL".
 
 | | 24 Dec, live | Version A |
@@ -2381,3 +2382,45 @@ highest priority. The 3D files themselves are the rest of the wait, and none is 
 `apps/cms/e2e/firstArrival.spec.ts`, `apps/cms/src/lib/preloader.test.ts`,
 `apps/viewer/src/components/WorkingBlock.test.tsx` and
 `packages/shared/src/browser/fetchWithProgress.test.ts`. Seven of the new tests ran on the old code first, and each failed there.
+
+## 2026-12-25 — the soccer balls: new files, plain names, and TORO
+
+### D68 · Five balls, each with plain colour names that are Russian on Russian pages — amends the names of 5 October, 23 December and D66
+
+**Decision (owner, 24 Dec 2026, a package of files and approved texts; 25 Dec, picked with the question
+tool).** The four balls get new 3D files, pictures, films, colour names, dots and texts, and TORO (R-TRO,
+12 panels, five colours) becomes the fifth.
+
+- **Plain colour names for the balls** ("Red / Maroon"), not the sport words of `colourNames.ts`: "Varsity
+  Navy / Basketball" read like another sport. Addresses stay, so KURA's `/red-navy` is called Red / Plum.
+- **Russian colour names for the balls only.** Garments keep English names on Russian pages, as decided on
+  23 December. The names live in `packages/shared/src/balls.ru.ts`, keyed by the exact English.
+- **A ball's title, search text and picture text have their own form** (`packages/shared/src/balls.ts`), held
+  word for word to `packages/shared/src/balls.approved.json`, which a script copied from the owner's files.
+- **The IMAC claim leaves the ball guide and the About page.** It can come back with a certificate that carries
+  the company's name and a code. The history paragraph about the Atlanta Agreement stays.
+- **"This color is not on our website"** replaces the QR message on every product. It is saved on each of
+  them, so `retiredMessageOf` (`apps/cms/src/collections/Products.ts`) shows the new words for the old.
+
+**The five 3D files are over the project's 256 MiB picture budget** (278 to 709 over all colours; one colour
+needs 56 to 165, and the heaviest live garment, r-avn, 248 over all its colours). The owner's rule was not to compress them again. So each
+is allowed by exact size (`REVIEWED_OVER_BUDGET`, #1102), and the garment page lets go of the colours a visitor
+has left once a model is over the budget (`apps/viewer/src/lib/colourMemory.ts`). Measured in WebKit on the Mac
+after tapping every colour three times, the middle of three runs: KURA 1,103 MB, the old KURA file 1,078 MB. One
+run with the new file but without this gave 2,189 MB. The highest single reading in these runs was 1,234 MB
+(Kaizen), against 1,183 MB for the old KURA. On an iPhone simulator all five balls went through it without a reload. No garment is over the
+budget, so none changes.
+
+**Kept by choice.** The films are larger than the November ones (AV1 up to 3.15 MB), and their likeness to the
+masters is not measured: the masters are with the designer. The sports accessories description says "bags, caps
+and socks" without gloves, because the whole line passes 160 characters. The shipping guide's
+TARIC source line opens the tariff of 1 January 2027, read on 25 December 2026: that is the date the new sentence
+speaks of.
+
+**The way back.** `node scripts/update-balls.mjs restore <copy.json>` puts the four balls back from the copy the
+script wrote before it changed them; the old files are all still on the media host. TORO goes back to draft in
+the admin.
+
+**Guard:** `apps/cms/src/ballsStayCurrent.test.ts` fails if an old file, count or claim returns;
+`packages/shared/src/balls.test.ts` holds all 25 colours to the approved words;
+`apps/viewer/src/lib/colourMemory.test.ts`.

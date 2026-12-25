@@ -199,7 +199,7 @@ const EXPORT_DUTY_QUESTION: FamilyPageQuestion = {
     'Under EXW, FCA, FOB, CFR, CIF and DAP, you pay import duty when the goods arrive in your country. Under DDP, we pay it and include it in the price. See our guide Pakistan vs China vs Turkey for Sportswear (/guides/pakistan-vs-china-vs-turkey) for official duty rates in six markets.',
 }
 
-/** The same two questions for the accessory pages: a ball is no garment (owner, 2026-11-01). */
+/** The same two questions for pages that show balls: a ball is no garment (owner, 2026-11-01; low-MOQ 2026-12-24). */
 const ACCESSORY_SHARED_QUESTIONS: readonly FamilyPageQuestion[] = SHARED_QUESTIONS.map((entry) => ({
   ...entry,
   answer: entry.answer.replace('3D garments', '3D products'),
@@ -407,7 +407,7 @@ const BALL_QUESTIONS: readonly FamilyPageQuestion[] = [
   {
     question: 'What size are your balls?',
     answer:
-      'All four are size 5, with a 69 cm circumference. The Laws of the Game allow 68 to 70 cm.',
+      'All five are size 5, with a 69 cm circumference. The Laws of the Game allow 68 to 70 cm.',
   },
   {
     question: 'Are your balls FIFA licensed?',
@@ -417,7 +417,7 @@ const BALL_QUESTIONS: readonly FamilyPageQuestion[] = [
   {
     question: 'What is Trinity Technology?',
     answer:
-      'Our name for building one ball in four stages. Panels are thermobonded, then machine stitched. The last panel is closed by hand, and the seams are then sealed.',
+      'Our name for combining three ways of joining panels in one ball: thermobonding, machine stitching and hand stitching. The seams are sealed.',
   },
 ]
 
@@ -425,7 +425,7 @@ const ACCESSORIES_QUESTIONS: readonly FamilyPageQuestion[] = [
   {
     question: 'Which accessories can we see in 3D?',
     answer:
-      'Four soccer balls, the Kaizen, MaxFly, KURA and ORBX, each in five colors. For bags, caps, socks and gloves, tell us what you need and we will talk you through it.',
+      'Five soccer balls, the Kaizen, MaxFly, KURA, ORBX and TORO, each in five colors. For bags, caps, socks and gloves, tell us what you need and we will talk you through it.',
   },
   {
     question: 'How do minimums work for bags, caps, socks and gloves?',
@@ -840,18 +840,18 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     path: '/custom-sports-accessories-manufacturer',
     familySlug: 'sports-accessories',
     title: 'Custom Sports Gear Manufacturer Pakistan',
-    description: `Custom soccer balls and sports accessories made in Sialkot, Pakistan, from ${MINIMUM} pieces per style. Inspect four soccer balls in 3D, plus bags, caps and socks.`,
+    description: `Custom soccer balls and sports accessories made in Sialkot, Pakistan, from ${MINIMUM} pieces per style. Inspect five soccer balls in 3D, plus bags, caps and socks.`,
     eyebrow: `[ Sports Accessories · From ${MINIMUM} pieces per style ]`,
     heading: 'Custom soccer balls and sports accessories,',
     headingAccent: 'made in Pakistan.',
     headingWideWord: true,
-    lede: `RUN APPAREL makes custom sports accessories in Sialkot, Pakistan, from ${MINIMUM} pieces per style: the supporting pieces that finish a program, under your own label. We supply match and training soccer balls, team and training bags, caps and headwear, plus socks and gloves. Every order is made to order to your specification, and you can inspect our four size 5 soccer balls in 3D before sampling.`,
+    lede: `RUN APPAREL makes custom sports accessories in Sialkot, Pakistan, from ${MINIMUM} pieces per style: the supporting pieces that finish a program, under your own label. We supply match and training soccer balls, team and training bags, caps and headwear, plus socks and gloves. Every order is made to order to your specification, and you can inspect our five size 5 soccer balls in 3D before sampling.`,
     makesHeading: 'What we make',
     makes: [
       {
         group: 'Soccer balls',
         garments:
-          'Four balls in size 5: the Kaizen pro match ball, the MaxFly and KURA match and training balls, and the ORBX training ball.',
+          'Five balls in size 5: the Kaizen match ball, the MaxFly, KURA and TORO match and training balls, and the ORBX training ball.',
         href: '/custom-soccer-ball-manufacturer',
       },
       { group: 'Bags and backpacks', garments: 'Team and training bags.', plain: true },
@@ -865,10 +865,10 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
         ['Minimum order', `From ${MINIMUM} pieces per style`],
         [
           'Product range',
-          'Size 5 soccer balls (Kaizen, MaxFly, KURA, ORBX), team and training bags, caps and headwear, socks and gloves',
+          'Size 5 soccer balls (Kaizen, MaxFly, KURA, ORBX, TORO), team and training bags, caps and headwear, socks and gloves',
         ],
         ['Production basis', 'Made to order under your own label; no stock designs'],
-        ['3D preview', 'Four soccer balls available to inspect in 3D before sampling'],
+        ['3D preview', 'Five soccer balls available to inspect in 3D before sampling'],
         [
           'Shipping & terms',
           'Worldwide from Sialkot, Pakistan (EXW, FCA on request, FOB, CFR, CIF, DAP, DDP)',
@@ -890,13 +890,13 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     path: '/custom-soccer-ball-manufacturer',
     familySlug: 'sports-accessories',
     title: 'Custom Soccer Ball Manufacturer Pakistan',
-    description: `Custom soccer balls with your logo, made in Sialkot, Pakistan, from ${MINIMUM} pieces. Four size 5 balls of 12 to 32 panels, each built in four stages. See each in 3D.`,
+    description: `Custom soccer balls with your logo, made in Sialkot, Pakistan, from ${MINIMUM} pieces. Five size 5 balls of 12 to 32 panels. See each in 3D.`,
     eyebrow: `[ Soccer Balls · From ${MINIMUM} pieces per style ]`,
     heading: 'Custom soccer balls,',
     headingAccent: 'made in Pakistan.',
     // The family's first sentence opens the paragraph (owner's decision 3, 2026-12-04): it says why
     // a ball comes from this family, and the paragraph then says what to do here.
-    lede: `${BALL_LINEAGE} RUN APPAREL makes match and training soccer balls under your label in Sialkot, Pakistan, with orders from ${MINIMUM} pieces. Turn any of our four balls in 3D, check every panel, then tell us what to change: the logo, the colors, the full artwork, the materials or the size.`,
+    lede: `${BALL_LINEAGE} RUN APPAREL makes match and training soccer balls under your label in Sialkot, Pakistan, with orders from ${MINIMUM} pieces. Turn any of our five balls in\u00a03D, check every panel, then tell us what to change: the logo, the colors, the full artwork, the materials or the size.`,
     makesHeading: 'What you can change',
     makes: [
       { group: 'Your logo', garments: 'Your team, club or brand logo on the panels.', plain: true },
@@ -919,7 +919,10 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       columns: ['Specification', 'Details'],
       rows: [
         ['Minimum order', `From ${MINIMUM} pieces per style`],
-        ['Reference models', 'Four size 5 balls (Kaizen, MaxFly, KURA, ORBX), 12 to 32 panels'],
+        [
+          'Reference models',
+          'Five size 5 balls (Kaizen, MaxFly, KURA, ORBX, TORO), 12 to 32 panels',
+        ],
         [
           'Custom options',
           'Your logo, custom colors, full-panel artwork, and other covers, foam, bladders or sizes',
@@ -949,6 +952,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
         { label: 'MAXFLY 360°', path: '/videos/maxfly-360' },
         { label: 'KURA 360°', path: '/videos/kura-360' },
         { label: 'ORBX 360°', path: '/videos/orbx-360' },
+        { label: 'TORO 360°', path: '/videos/toro-360' },
       ],
     },
   },
@@ -1293,7 +1297,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     eyebrow: `[ Low-MOQ Sportswear · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
     heading: 'Custom sportswear at a low MOQ,',
     headingAccent: 'made in Pakistan.',
-    lede: `RUN APPAREL is a low-MOQ sportswear manufacturer in Sialkot, Pakistan. Our standard minimum is ${STANDARD_MINIMUM} pieces per style, and you can start with a\u00a0${MINIMUM}-piece test run for a\u00a0first order (or ${FOOTBALL_KIT_MINIMUM} kits for custom football kits). A\u00a0sample usually takes ${SAMPLE_DAYS} working days.`,
+    lede: `RUN APPAREL is a low-MOQ sportswear manufacturer in Sialkot, Pakistan. Our standard minimum is ${STANDARD_MINIMUM} pieces per style, and you can start with a\u00a0${MINIMUM}-piece test run for a\u00a0first order (or ${FOOTBALL_KIT_MINIMUM} kits for custom football kits). Soccer balls and accessories start at ${MINIMUM} pieces per style. A garment sample usually takes ${SAMPLE_DAYS} working days; for a ball, your quote states the time.`,
     makesHeading: 'What you can start with a test run of 50 pieces',
     makes: [
       {
@@ -1329,6 +1333,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
           'Club football kits',
           `From ${FOOTBALL_KIT_MINIMUM} kits (shirt and shorts), usually split across sizes`,
         ],
+        ['Soccer balls and accessories', `From ${MINIMUM} pieces per style`],
         ['Sample turnaround', `Typically ${SAMPLE_DAYS} working days`],
         [
           'Product range',
@@ -1346,11 +1351,16 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       ...CLOTHING_QUESTIONS,
       FILES_QUESTION,
       EXPORT_DUTY_QUESTION,
-      ...SHARED_QUESTIONS,
+      ...ACCESSORY_SHARED_QUESTIONS,
     ],
     closingHeading: 'Planning your first production run?',
+    // The page shows balls among the clothes (owner, 24 Dec 2026). The joined words keep a line under 75 characters.
+    garmentsLede:
+      'Every product below has its own 3D page. Turn it, zoom in and check the print, the materials, the weight and the fit or size. Share the link with\u00a0your team before anyone pays for a sample.',
     productLine: {
-      words: /\b(?:training|running|tights|sports bra|hoodie|tracksuit|soccer jersey|softshell)\b/i,
+      // "soccer ball" since 24 Dec 2026: Kaizen is a "Match Soccer Ball" and was the one ball missing here.
+      words:
+        /\b(?:training|running|tights|sports bra|hoodie|tracksuit|soccer jersey|soccer ball|softshell)\b/i,
       crossFamily: true,
     },
   },

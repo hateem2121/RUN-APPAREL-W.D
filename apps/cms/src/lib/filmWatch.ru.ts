@@ -1,12 +1,13 @@
+import { colourNameRu, picturedColourRu } from '@run-apparel/shared'
 import type { FilmWatch, FilmWatchWords } from './filmWatch'
 
 /**
  * The Russian words of the films' watch pages (`filmWatch.ts`), approved by the owner word for word on
- * 11 Dec 2026. The ball's name and the colour's name stay in Latin letters, as every Russian page
- * keeps a brand or a colour name.
+ * 11 Dec 2026; the colour in Russian since 24 Dec 2026 (owner). The ball's name stays in Latin letters.
  */
 export function filmWatchWordsRu(page: FilmWatch): FilmWatchWords {
-  const { ball, colour, kindRu } = page
+  const { ball, kindRu } = page
+  const colour = picturedColourRu(colourNameRu(page.colour, 'Soccer Ball'), 'Soccer Ball')
   return {
     title: `Мяч ${ball}: студийный рендер 360°`,
     heading: `${ball}: обзор 360°`,

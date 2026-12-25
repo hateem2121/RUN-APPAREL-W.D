@@ -23,7 +23,7 @@ describe('the Russian product descriptions (owner approved all 45, 2026-11-21)',
   it('never claims a FIFA approval on a ball, and says each holds no FIFA mark', () => {
     for (const [slug, { ru }] of entries) {
       expect(ru, slug).not.toMatch(/одобрен|сертифицирован/i)
-      if (/FIFA/.test(ru)) expect(ru, slug).toMatch(/не несёт знака FIFA/)
+      if (/FIFA/.test(ru)) expect(ru, slug).toMatch(/не имеет знака FIFA/)
     }
   })
 

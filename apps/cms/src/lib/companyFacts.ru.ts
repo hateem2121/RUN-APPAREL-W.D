@@ -62,8 +62,9 @@ export const WHAT_WE_MAKE_RU =
  */
 export const ORGANIZATION_DESCRIPTION_RU =
   `RUN APPAREL\u00a0— ${WHAT_WE_ARE_RU}. ` +
-  `${WHAT_WE_MAKE_RU.charAt(0).toUpperCase()}${WHAT_WE_MAKE_RU.slice(1)}\u00a0— под заказ, ` +
+  `Командная форма, одежда для фитнеса, повседневная и верхняя одежда\u00a0— под заказ, ` +
   `от ${STANDARD_MINIMUM} изделий на модель, пробный первый заказ\u00a0— от ${factValue('Minimum order')}; ` +
+  `футбольные мячи и спортивные аксессуары\u00a0— от ${factValue('Minimum order')} изделий на модель; ` +
   `мощности\u00a0— до ${factValue('Pieces per month').replaceAll(',', '\u00a0')} изделий в месяц. ` +
   '3D-модель, которую заказчик может вращать и осматривать до раскроя образца, предоставляется по запросу.'
 

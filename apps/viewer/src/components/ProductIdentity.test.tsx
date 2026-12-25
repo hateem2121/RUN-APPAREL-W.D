@@ -77,6 +77,26 @@ describe('the garment name and code are never machine-translated', () => {
   })
 })
 
+// 25 Dec 2026: ORBX's "NAVY / GREEN / MAGENTA" wrapped and left the closing bracket alone on a line.
+describe('the closing bracket of the colour label', () => {
+  const label = (garmentType: string) => {
+    act(() =>
+      root.render(
+        <ProductIdentity
+          product={{ ...PRODUCT, garmentType }}
+          selected={SELECTED}
+          selectedIndex={0}
+        />,
+      ),
+    )
+    return host.querySelector('.product-info__colour')?.textContent
+  }
+  it("stays with a ball's last word, and a garment's label is as it was", () => {
+    expect(label('Training Soccer Ball')).toBe('[ COLORWAY 01 / WINE\u00a0]')
+    expect(label('Soccer Jersey')).toBe('[ COLORWAY 01 / WINE ]')
+  })
+})
+
 describe('the product identity has exactly one home', () => {
   it('renders the chips, heading, description and colour note in the aside', () => {
     act(() =>

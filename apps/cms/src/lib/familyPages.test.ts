@@ -323,6 +323,23 @@ describe('the accessory pages speak of products, never garments', () => {
     expect(everyWord(page)).not.toMatch(/garment/i)
     expect(page.questions.map((entry) => entry.answer).join(' ')).toContain('3D products')
   })
+  // The low-minimum page shows balls among clothes (owner's text 41, 24 Dec 2026); a clothing page does not.
+  it.each([
+    ['English', FAMILY_PAGES, '3D products', '3D garments'],
+    ['Russian', FAMILY_PAGES_RU, '3D-модели изделий', '3D-модели одежды'],
+  ] as const)(
+    '%s: "products" on the pages that show balls, "garments" on every other page',
+    (_, pages, products, garments) => {
+      for (const page of pages) {
+        const balls =
+          page.familySlug === 'sports-accessories' ||
+          page.path === '/low-moq-sportswear-manufacturer'
+        const answers = page.questions.map((entry) => entry.answer).join(' ')
+        expect(answers, page.path).toContain(balls ? products : garments)
+        expect(answers, page.path).not.toContain(balls ? garments : products)
+      }
+    },
+  )
   // NEGATIVE CONTROL: a clothing page keeps its word, so the check can see it.
   it('sees the word on a clothing page', () => {
     expect(everyWord(CLOTHING_PAGES[0] as (typeof FAMILY_PAGES)[number])).toMatch(/garment/i)
@@ -901,9 +918,9 @@ describe('casual wear & sports accessories alignment + wave-1 product-line pages
     expect(en?.title).toBe('Custom Sports Gear Manufacturer Pakistan')
     expect(en?.heading).toMatch(/soccer balls and sports accessories/i)
     expect(en?.description).toMatch(/soccer balls/i)
-    expect(en?.lede).toMatch(/four size 5 soccer balls/i)
+    expect(en?.lede).toMatch(/five size 5 soccer balls/i)
     expect(ru?.heading).toMatch(/футбольные мячи и спортивные аксессуары/i)
-    expect(ru?.lede).toMatch(/четыре футбольных мяча/i)
+    expect(ru?.lede).toMatch(/пять футбольных мячей/i)
   })
 
   it('launches all 5 wave-1 product-line and capability pages in EN and RU with matching productLine filters', () => {
@@ -952,6 +969,13 @@ describe('casual wear & sports accessories alignment + wave-1 product-line pages
         ).toBe(true)
       }
     }
+  })
+
+  // 25 Dec 2026: "soccer ball" was added to the English low-MOQ rule only, so the Russian page left out Kaizen.
+  it('picks the same products in both languages', () => {
+    const rules = (pages: readonly (typeof FAMILY_PAGES)[number][]) =>
+      Object.fromEntries(pages.map((page) => [page.path, String(page.productLine?.words)]))
+    expect(rules(FAMILY_PAGES_RU)).toEqual(rules(FAMILY_PAGES))
   })
 
   it('never mentions monthly capacity or bulk lead time on any EN or RU commercial landing page', () => {

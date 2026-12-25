@@ -1,4 +1,4 @@
-import type { ViewerProduct, ViewerColourway } from '@run-apparel/shared'
+import { isBall, type ViewerProduct, type ViewerColourway } from '@run-apparel/shared'
 import { memo, useId, useLayoutEffect, useRef, useState } from 'react'
 import { longestFittingSentences } from '../lib/sentenceCut'
 import { categoryName, pageLocale } from '../lib/locale'
@@ -193,7 +193,9 @@ export function ProductIdentityFields({
         {/* Re-keyed so switching colourway cross-fades the label. */}
         <span className="label product-info__colour" key={selected.slug}>
           [ {words().colourwayCount} {String(selectedIndex + 1).padStart(2, '0')} /{' '}
-          {selected.displayName.toUpperCase()} ]
+          {/* A ball's three-colour name takes two lines; the space that never breaks keeps "]" with it. */}
+          {selected.displayName.toUpperCase()}
+          {isBall(product.garmentType) ? '\u00a0' : ' '}]
         </span>
       </div>
       <h1 id="product-heading" className="display display--hero" translate="no">

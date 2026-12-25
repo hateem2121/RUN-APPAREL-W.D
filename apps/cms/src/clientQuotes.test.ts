@@ -302,7 +302,7 @@ describe('the pages read the quotes', () => {
 
   it('the home page reads them in both languages and draws them between №04 and №05', () => {
     const home = source(CMS, 'src', 'components', 'site', 'HomePage.tsx')
-    expect(home).toMatch(/getProductCards\(\),\s*getClientQuotes\(\),?\s*\]\)/)
+    expect(home).toMatch(/getProductCards\(locale\),\s*getClientQuotes\(\),?\s*\]\)/)
     expect(home).not.toContain('ru ? [] : getClientQuotes()')
     expect(source(APP, '(ru)', 'ru', 'page.tsx')).toContain('<HomePageView locale="ru" />')
     const at = home.indexOf('<ClientQuotes quotes={quotes} locale={locale} />')

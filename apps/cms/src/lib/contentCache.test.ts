@@ -119,8 +119,8 @@ describe('content.ts implements that policy', () => {
 
   it('all three readers spoil a kept page when they fall back', () => {
     const code = source()
-    for (const name of ['getSiteSettings', 'getProductCards', 'getClientQuotes']) {
-      const body = new RegExp(`export async function ${name}[\\s\\S]*?\\n}`).exec(code)?.[0] ?? ''
+    for (const name of ['getSiteSettings', 'readProductCards', 'getClientQuotes']) {
+      const body = new RegExp(`async function ${name}[\\s\\S]*?\\n}`).exec(code)?.[0] ?? ''
       const fallback = body.slice(body.indexOf('} catch'))
       expect(fallback, `${name}: a fallback page could be kept for a day`).toContain(
         'spoilKeptRender()',
@@ -132,11 +132,11 @@ describe('content.ts implements that policy', () => {
     // If the assignment moved below the catch, a D1 outage would be cached for a minute.
     const code = source()
     const settings = /export async function getSiteSettings[\s\S]*?\n}/.exec(code)?.[0] ?? ''
-    const products = /export async function getProductCards[\s\S]*?\n}/.exec(code)?.[0] ?? ''
+    const products = /async function readProductCards[\s\S]*?\n}/.exec(code)?.[0] ?? ''
     const quotes = /export async function getClientQuotes[\s\S]*?\n}/.exec(code)?.[0] ?? ''
     for (const [name, body] of [
       ['getSiteSettings', settings],
-      ['getProductCards', products],
+      ['readProductCards', products],
       ['getClientQuotes', quotes],
     ] as const) {
       const assign = body.indexOf('Cache = { value')
@@ -150,7 +150,7 @@ describe('content.ts implements that policy', () => {
 
   it('restricts getProductCards and getClientQuotes queries to required fields', () => {
     const code = source()
-    const products = /export async function getProductCards[\s\S]*?\n}/.exec(code)?.[0] ?? ''
+    const products = /async function readProductCards[\s\S]*?\n}/.exec(code)?.[0] ?? ''
     expect(products).toContain('pagination: false')
     expect(products).toContain('joins: false')
     expect(products).toContain('select:')

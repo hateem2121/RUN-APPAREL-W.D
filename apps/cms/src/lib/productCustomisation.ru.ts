@@ -91,7 +91,7 @@ const ballCustomisation = (name: string, panels: number): ProductCustomisationTr
       titleEn: 'LOCK THE SPECIFICATION',
       titleRu: STEP_TITLE_RU.lock,
       bodyEn: `The ${name} is the starting point. Tell us if you want another cover, foam, bladder or size.`,
-      bodyRu: `${name} — отправная точка. Скажите, если нужны другое покрытие, пена, камера или размер.`,
+      bodyRu: `${name} — отправная точка. Скажите, если вам нужна другая покрышка, пена, камера или другой размер.`,
     },
     {
       titleEn: 'ADD YOUR BRAND',
@@ -103,9 +103,9 @@ const ballCustomisation = (name: string, panels: number): ProductCustomisationTr
       titleEn: 'TRINITY TECHNOLOGY',
       titleRu: STEP_TITLE_RU.trinity,
       bodyEn:
-        'Panels are thermobonded, then machine stitched. The last panel is closed by hand, and the seams are then sealed.',
+        'One ball combines three ways of joining panels: thermobonding, machine stitching and hand stitching. The seams are sealed.',
       bodyRu:
-        'Панели соединяются термосклейкой, затем прошиваются на машине. Последняя панель закрывается вручную, после чего швы герметизируются.',
+        'В одном мяче сочетаются три способа соединения панелей: термосклейка, машинная и ручная сшивка. Швы герметизируются.',
     },
   ],
 })
@@ -2113,9 +2113,10 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
     ],
   },
   kaizen: ballCustomisation('Kaizen', 16),
-  maxfly: ballCustomisation('MAXFLY', 20),
+  maxfly: ballCustomisation('MaxFly', 20),
   kura: ballCustomisation('KURA', 12),
   orbx: ballCustomisation('ORBX', 32),
+  toro: ballCustomisation('TORO', 12),
 }
 
 /**

@@ -104,6 +104,7 @@ describe('multi-garment quote resolution and POST parsing', () => {
         productName: 'Race X Pro Skinsuit',
         productCode: 'RXPS',
         colourName: 'Wine',
+        colourNameEn: 'Wine',
         href: '/products/rxps/wine',
       },
       {
@@ -112,6 +113,7 @@ describe('multi-garment quote resolution and POST parsing', () => {
         productName: 'Coach Jacket',
         productCode: 'R-CCH',
         colourName: 'Navy',
+        colourNameEn: 'Navy',
         href: '/products/r-cch/navy',
       },
     ])
@@ -119,6 +121,20 @@ describe('multi-garment quote resolution and POST parsing', () => {
     expect(kit?.message).toContain('I am interested in 2 garments:')
     expect(kit?.message).toContain('- Race X Pro Skinsuit (RXPS) — Wine')
     expect(kit?.message).toContain('- Coach Jacket (R-CCH) — Navy')
+  })
+
+  it('a ball: Russian colour for the buyer, the CMS name in the subject for the team (24 Dec 2026)', () => {
+    const card = {
+      ...CARDS[0],
+      slug: 'kura',
+      productName: 'KURA',
+      productCode: 'R-KRA',
+      colours: [{ slug: 'teal', name: 'Сине-зелёный', nameEn: 'Teal', swatch: null, image: null }],
+    } as unknown as (typeof CARDS)[number]
+    const asked = resolveAskedGarment({ garment: 'kura', colour: 'teal' }, [card], 'ru')
+    expect(asked?.message).toContain('Сине-зелёный')
+    expect(asked?.subject).toContain('Teal')
+    expect(asked?.subject).not.toMatch(/[а-яё]/i)
   })
 
   it('localizes multi-garment links and message in Russian while keeping subject canonical', () => {

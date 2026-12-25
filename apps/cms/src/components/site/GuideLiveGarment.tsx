@@ -73,8 +73,13 @@ export function GuideLiveGarment({
     locale === 'ru'
       ? colourName
         ? defaultColour?.image
-          ? productPictureAltRu(card.productName, colourName, defaultColour.image.kind)
-          : garmentColour(card.productName, colourName, true)
+          ? productPictureAltRu(
+              card.productName,
+              colourName,
+              defaultColour.image.kind,
+              card.garmentType,
+            )
+          : garmentColour(card.productName, colourName, true, card.garmentType)
         : card.productName
       : card.posterAlt
   return (

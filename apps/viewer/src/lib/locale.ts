@@ -7,6 +7,7 @@ import {
   type SpecGroup,
   type SpecGroupKey,
   type TranslatedFabricText,
+  type ViewerApiSuccess,
   type ViewerProduct,
   type WhatsAppContext,
 } from '@run-apparel/shared'
@@ -15,7 +16,7 @@ import type { ViewerWords } from './words'
 /**
  * WHICH LANGUAGE THIS GARMENT PAGE SPEAKS (owner, 2026-11-16): `/ru/products/<product>/<colour>` is
  * the Russian copy of `/products/<product>/<colour>`. The page's own words follow the address; the
- * garment's name and colours stay as the team types them. Its facts, summary and build steps are
+ * garment's name and colours stay as the team types them, except a ball's colours (owner, 24 Dec 2026). Its facts, summary and build steps are
  * Russian where an approved Russian text exists (owner, 23 Dec 2026). Read from the address on every call: the address is the only truth, and a test can
  * set it. A language change is always a full page load (the other language is another document).
  *
@@ -42,6 +43,14 @@ export type RussianPack = {
   readonly familyName: (english: string) => string
   /** A garment type's Russian name for the title, or the type itself (`garmentTypeRuTitle`). */
   readonly garmentType: (english: string) => string
+  /** The garment data with a ball's colours in Russian (`viewerDataRu`); a garment's as it came. */
+  readonly viewerData: (data: ViewerApiSuccess) => ViewerApiSuccess
+  /** What a ball's page title opens with, and its colour there (`balls.ru.ts`). */
+  readonly ballTitleName: (productName: string) => string
+  readonly ballTitleColour: (colour: string) => string
+  /** What a picture shows and its colour, in a sentence (`lib/pictured.ts`). */
+  readonly picturedName: (productName: string, garmentType?: string) => string
+  readonly picturedColour: (colour: string, garmentType?: string) => string
   /** A product line page's link label in Russian, or the English label (`PRODUCT_LINE_LABELS_RU`). */
   readonly productLineLabel: (path: string, english: string) => string
   /** The four spec groups with Russian headings and notes (`specNotes.ru.ts`). */

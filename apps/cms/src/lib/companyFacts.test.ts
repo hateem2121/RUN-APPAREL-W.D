@@ -216,7 +216,9 @@ describe('one definition of the company, wherever the site summarizes itself', (
   it('opens the Organization data, which still names every family', () => {
     const description = String(organizationJsonLd(settings).description)
     expect(description.startsWith(`${SITE_NAME} is a ${WHAT_WE_ARE}.`)).toBe(true)
-    expect(description.toLowerCase()).toContain(WHAT_WE_MAKE)
+    // Each family, said by its minimum since 24 Dec 2026 (owner): clothes from 250, balls and accessories from 50.
+    for (const family of WHAT_WE_MAKE.split(/, | and /))
+      expect(description.toLowerCase()).toContain(family)
   })
 
   // NEGATIVE CONTROL: the old summaries are caught, phrase by phrase.

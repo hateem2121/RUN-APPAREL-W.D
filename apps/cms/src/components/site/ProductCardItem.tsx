@@ -86,6 +86,7 @@ export function ProductCardItem({
       <CardGallery
         productSlug={product.slug}
         productName={product.productName}
+        garmentType={product.garmentType}
         garmentPages={garmentPagesFor(locale)}
         colours={product.colours}
         index={index}

@@ -151,7 +151,7 @@ export async function ContactPageView({
   const params = await searchParams
   const [settings, cards, quotes] = await Promise.all([
     getSiteSettings(),
-    getProductCards(),
+    getProductCards(locale),
     getClientQuotes(),
   ])
   const ru = locale === 'ru'
@@ -197,6 +197,7 @@ export async function ContactPageView({
       colours: card.colours.map((colour) => ({
         slug: colour.slug,
         name: colour.name,
+        ...(colour.nameEn ? { nameEn: colour.nameEn } : {}),
         swatch: colour.swatch,
       })),
     }))

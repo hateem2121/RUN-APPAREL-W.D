@@ -621,7 +621,7 @@ export const GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'Our reference garments cover teamwear and uniforms, sportswear, outerwear and casual wear. Sports accessories are made too, and the first with its own 3D page is the Kaizen soccer ball.',
+            text: 'Our reference garments cover teamwear and uniforms, sportswear, outerwear and casual wear. Sports accessories are made too: five soccer balls, the Kaizen, MaxFly, KURA, ORBX and TORO, have their own 3D pages.',
             links: [
               { phrase: 'teamwear and uniforms', href: '/custom-teamwear-manufacturer' },
               { phrase: 'sportswear', href: '/custom-activewear-manufacturer' },
@@ -1140,10 +1140,10 @@ export const GUIDES: readonly Guide[] = [
             kind: 'list',
             items: [
               'The cover. FIFA wrote in 2018 that almost every football then made used synthetic leather, because its thickness varies far less than real leather.',
-              'What goes on it. Whatever you ask for. We also offer to print its size, the words "Made in Pakistan", and how the ball was built.',
+              'What goes on it. Whatever you ask for, and the words "Made in Pakistan", which are on every ball. We also offer to print its size and how the ball was built.',
               'Colors and price. A ball’s price depends on four things: the build, the cover material, the bladder and the print colors.',
               'The rest of the ball. How soccer balls are made explains each build and what is inside, wound bladders included.',
-              'In 3D. Our Kaizen ball has its own 3D page, where you can turn it.',
+              'In 3D. Each of our five balls, the Kaizen, MaxFly, KURA, ORBX and TORO, has its own 3D page, where you can turn it.',
             ],
           },
         ],
@@ -2171,12 +2171,12 @@ export const GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'Stitched balls ship deflated, and so do hybrid balls such as our Kaizen. Thermobonded balls ship inflated. In all five tariffs below, soccer balls fall under the six-digit code 9506.62, inflatable balls. On 5 November 2026 their standard duty was free in the US, Canada and Australia, 2.7% in the EU and 2% in the UK.',
+            text: 'Stitched balls ship deflated, and so do hybrid balls such as our Kaizen, MaxFly, KURA, ORBX and TORO. Thermobonded balls ship inflated. In all the tariffs below, soccer balls fall under the six-digit code 9506.62, inflatable balls. On 5 November 2026 their standard duty was free in the US, Canada and Australia, 2.7% in the EU and 2% in the UK. On 23 December 2026 it was 5% in the shared tariff of the Gulf countries and 5% in Russia, Belarus, Kazakhstan, Armenia and Kyrgyzstan.',
             links: [{ phrase: 'soccer balls', href: '/custom-soccer-ball-manufacturer' }],
           },
           {
             kind: 'table',
-            caption: 'Soccer ball duty, read on 5 November 2026',
+            caption: 'Soccer ball duty, read on 5 November and 23 December 2026',
             columns: ['Market and code', 'Duty'],
             rows: [
               ['US, 9506.62.40', 'Free, plus 10% on goods from Pakistan, with listed exceptions'],
@@ -2187,11 +2187,16 @@ export const GUIDES: readonly Guide[] = [
               ],
               ['Canada, 9506.62.00', 'Free'],
               ['Australia, 9506.62.00', 'Free'],
+              [
+                'Gulf countries (Saudi Arabia, UAE, Kuwait, Qatar, Bahrain, Oman), 9506.62',
+                '5% in the shared Gulf tariff; a single country can differ, so ask your broker',
+              ],
+              ['Russia, Belarus, Kazakhstan, Armenia, Kyrgyzstan, 9506 62 000 0', '5%'],
             ],
           },
           {
             kind: 'text',
-            text: 'The US 10% is a Section 301 duty, in force from 24 July 2026, with listed exceptions; check with your broker whether soccer balls are among them. TARIC lists Pakistan’s EU 0% until 31 December 2026, when the current scheme ends. Our country guide explains both.',
+            text: 'The US 10% is a Section 301 duty, in force from 24 July 2026, with listed exceptions. On 23 December 2026 we found no soccer ball code among them, so expect to pay it and confirm with your broker. In the EU, soccer balls from Pakistan stay at 0%: TARIC lists this for the renewed scheme from 1 January 2027 as well. Our country guide explains both.',
             links: [
               {
                 phrase: 'Our country guide',
@@ -2204,7 +2209,7 @@ export const GUIDES: readonly Guide[] = [
             text: 'An order of kits and balls is declared under two codes: the kits under Chapter 61 or 62, the balls under Chapter 95. A needle or a valve-care note can go in the box on request. The four builds are explained in our ball guide.',
             links: [{ phrase: 'our ball guide', href: '/guides/how-soccer-balls-are-made' }],
           },
-          { kind: 'legal', checked: '5 November 2026' },
+          { kind: 'legal', checked: '25 December 2026' },
         ],
       },
       {
@@ -2224,7 +2229,7 @@ export const GUIDES: readonly Guide[] = [
               'Air freight. Freight forwarders publish about three to seven working days to most markets.',
               'Sea. Port to port from Karachi, route planners list one to two weeks to Jebel Ali, three to four weeks to Australia, and four to seven weeks to the UK, Europe and North America.',
               'What to add. These are typical published times, not our own records or a promise: loading, customs clearance and the trip from the port add days, and your quote confirms the time for your order.',
-              'Russia and its neighbours. Routes there change often, so we give the route and time in your quote.',
+              'Russia and its neighbors. Routes there change often, so we give the route and time in your quote.',
             ],
           },
         ],
@@ -2375,8 +2380,8 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         name: 'European Commission, TARIC: 9506620000 from Pakistan',
-        url: 'https://ec.europa.eu/taxation_customs/dds2/taric/measures.jsp?Lang=en&SimDate=20261105&Taric=9506620000&Area=PK&LangDescr=en',
-        date: '2026-11-05',
+        url: 'https://ec.europa.eu/taxation_customs/dds2/taric/measures.jsp?Lang=en&SimDate=20270101&Taric=9506620000&Area=PK&LangDescr=en',
+        date: '2026-12-25',
         kind: 'read',
       },
       {
@@ -2516,6 +2521,18 @@ export const GUIDES: readonly Guide[] = [
         name: 'Fluent Cargo, Karachi to Dubai by container ship',
         url: 'https://www.fluentcargo.com/routes/karachi-pk/dubai-ae',
         date: '2026-12-11',
+        kind: 'read',
+      },
+      {
+        name: 'Bahrain Official Gazette 3800, the shared Gulf tariff',
+        url: 'https://lloc.gov.bh/OG/3800A.pdf',
+        date: '2026-12-23',
+        kind: 'read',
+      },
+      {
+        name: 'Eurasian Economic Commission, customs tariff, group 95',
+        url: 'https://eec.eaeunion.org/upload/files/catr/ett/ru.95_2022.pdf',
+        date: '2026-12-23',
         kind: 'read',
       },
     ],
@@ -2844,7 +2861,7 @@ export const GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'Four choices set what a custom ball costs: its build, its cover material, its bladder and the number of print colors. The build can be hand-stitched, machine-stitched, thermobonded or a hybrid of these. The minimum order is the same as for garments. The soccer-ball guide explains each build, cover and bladder.',
+            text: 'Four choices set what a custom ball costs: its build, its cover material, its bladder and the number of print colors. The build can be hand-stitched, machine-stitched, thermobonded or a hybrid of these. Balls start at 50 pieces. The soccer-ball guide explains each build, cover and bladder.',
             links: [{ phrase: 'The soccer-ball guide', href: '/guides/how-soccer-balls-are-made' }],
           },
           {
@@ -3354,7 +3371,7 @@ export const GUIDES: readonly Guide[] = [
             kind: 'point',
             title: 'Hybrid',
             // The Kaizen page's own "Trinity Technology" answer (`familyPages.ts`), another page.
-            text: 'Two or more builds in one ball. Our Kaizen is one: its panels are thermobonded, then machine stitched; the last panel is closed by hand, and the seams are sealed.',
+            text: 'Two or more builds in one ball. Our five balls, the Kaizen, MaxFly, KURA, ORBX and TORO, are hybrids: they combine thermobonding, machine stitching and hand stitching, and the seams are sealed.',
           },
         ],
       },
@@ -3376,17 +3393,15 @@ export const GUIDES: readonly Guide[] = [
             howTo: true,
             items: [
               'The cover material is glued to its backing layers in flat sheets.',
-              'Panels are cut from the sheets with a die.',
-              'Logos and artwork are printed on the flat panels.',
+              'Logos and artwork are printed on the cover while the sheets are still flat.',
+              'Panels are cut from the printed sheets with a die.',
               'The panels are stitched inside out, by hand or by machine.',
               'The bladder goes in before the ball is closed.',
               'The last seam is closed by hand.',
               'Each ball is inflated and checked for shape, weight and air loss.',
               'The balls are cleaned and packed for shipping.',
             ],
-            links: [
-              { phrase: 'printed on the flat panels', href: '/guides/garment-printing-methods' },
-            ],
+            links: [{ phrase: 'printed on the cover', href: '/guides/garment-printing-methods' }],
           },
           {
             kind: 'text',
@@ -3494,7 +3509,7 @@ export const GUIDES: readonly Guide[] = [
             kind: 'text',
             // The Kaizen page's answer (`familyPages.ts`), "It" made "Our Kaizen" (owner approved). The
             // manual's page 5: Basic needs only a passed test; Quality and Quality Pro need an agreement.
-            text: 'Our Kaizen is lab tested according to FIFA Quality Pro limits, and it does not carry a FIFA mark. Competitions that require a mark need a ball that carries one. The FIFA Quality and Quality Pro marks also need an agreement with FIFA.',
+            text: 'Our five balls, the Kaizen, MaxFly, KURA, ORBX and TORO, are lab tested according to FIFA Quality Pro limits, and none carries a FIFA mark. Competitions that require a mark need a ball that carries one. The FIFA Quality and Quality Pro marks also need an agreement with FIFA.',
           },
         ],
       },
@@ -3521,8 +3536,9 @@ export const GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            // The owner's words, 2026-11-05: all ball stitching is in RUN's own hall, monitored by IMAC.
-            text: 'We make hand-stitched, machine-stitched, thermobonded and hybrid balls. Our balls are stitched in our own hall, which IMAC monitors.',
+            // The owner's words, 2026-11-05. "Which IMAC monitors" left on 24 Dec 2026 (owner): it can come
+            // back with a certificate that carries the company's name and a code.
+            text: 'We make hand-stitched, machine-stitched, thermobonded and hybrid balls. Our balls are stitched in our own hall.',
           },
         ],
       },
@@ -3542,22 +3558,29 @@ export const GUIDES: readonly Guide[] = [
           },
           {
             kind: 'text',
-            text: 'Watch the 360° studio render of each ball on its own page: KAIZEN 360°, MAXFLY 360°, KURA 360°, and ORBX 360°.',
+            text: 'Watch the 360° studio render of each ball on its own page: KAIZEN 360°, MAXFLY 360°, KURA 360°, ORBX 360°, and TORO 360°.',
             links: [
               { phrase: 'KAIZEN 360°', href: '/videos/kaizen-360' },
               { phrase: 'MAXFLY 360°', href: '/videos/maxfly-360' },
               { phrase: 'KURA 360°', href: '/videos/kura-360' },
               { phrase: 'ORBX 360°', href: '/videos/orbx-360' },
+              { phrase: 'TORO 360°', href: '/videos/toro-360' },
             ],
           },
         ],
       },
     ],
-    // All four balls with a 3D page (owner, 2026-11-21: "Turn our balls in 3D", shows all four).
+    // All the balls with a 3D page (owner, 2026-11-21: "Turn our balls in 3D"; five since 24 Dec 2026).
     garments: {
       heading: 'Turn our balls in 3D',
       after: 'On our floor',
-      picks: [{ slug: 'kaizen' }, { slug: 'maxfly' }, { slug: 'kura' }, { slug: 'orbx' }],
+      picks: [
+        { slug: 'kaizen' },
+        { slug: 'maxfly' },
+        { slug: 'kura' },
+        { slug: 'orbx' },
+        { slug: 'toro' },
+      ],
     },
     sources: [
       {

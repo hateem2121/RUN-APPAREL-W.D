@@ -12,7 +12,7 @@ import type { Locale } from './locale'
 import { buildMetadata } from './seo'
 
 /**
- * The watch pages of the four soccer balls' 360° films, `/videos/<ball>-360` and their Russian twins
+ * The watch pages of the five soccer balls' 360° films, `/videos/<ball>-360` and their Russian twins
  * (owner, 11 Dec 2026).
  *
  * WHY THEY EXIST. Search Console listed the 24 ball pages as "Video isn't on a watch page". Google's
@@ -35,10 +35,10 @@ import { buildMetadata } from './seo'
  * missing or unpublished (CI's seeded database has no balls). Never a 404 or a 500 for that.
  */
 
-/** When the films went live (PR #435 merged, 20 Nov 2026). The VideoObject's `uploadDate`. */
-export const FILM_UPLOAD_DATE = '2026-11-20T20:52:38+05:00'
+/** When these films' files went online (`date`, after the last upload of 25 Dec 2026). The VideoObject's `uploadDate`. */
+export const FILM_UPLOAD_DATE = '2026-12-25T08:58:20+05:00'
 
-/** Every film is exactly 10.000 s (ffprobe, 11 Dec 2026), with no audio track. */
+/** Every film is exactly 10.000 s (ffprobe, 25 Dec 2026), with no audio track. */
 export const FILM_SECONDS = 10
 
 /** The same length as ISO 8601, for the VideoObject's `duration`. */
@@ -49,7 +49,7 @@ export type FilmWatch = {
   readonly slug: string
   /** The ball's name as the CMS writes it. */
   readonly ball: string
-  /** The display name of the one colour the film shows. Stays English on the Russian page. */
+  /** The display name of the one colour the film shows; `filmWatch.ru.ts` says it in Russian. */
   readonly colour: string
   /** What the ball is, inside the description sentence. */
   readonly kind: string
@@ -79,35 +79,42 @@ function watch(slug: string, ball: string, colour: string, kind: string, kindRu:
   } satisfies FilmWatch
 }
 
-/** The four pages, in the order the soccer-ball family lists its balls. */
+/** The five pages, in the order the soccer-ball family lists its balls. */
 export const FILM_WATCH_PAGES: readonly FilmWatch[] = [
   watch(
     'kaizen',
     'KAIZEN',
-    'Blaze Orange',
-    'a 16-panel pro match soccer ball in size 5',
-    'профессиональный матчевый мяч из 16 панелей, размер 5',
+    'Orange',
+    'a 16-panel match soccer ball in size 5',
+    'матчевый мяч из 16 панелей, размер 5',
   ),
   watch(
     'maxfly',
     'MAXFLY',
-    'Boxing Glove / Home Maroon',
+    'Red / Maroon',
     'a 20-panel match and training soccer ball in size 5',
     'матчевый и тренировочный мяч из 20 панелей, размер 5',
   ),
   watch(
     'kura',
     'KURA',
-    'Cricket Ball / Derby Red',
+    'Red / Plum',
     'a 12-panel match and training soccer ball in size 5',
     'матчевый и тренировочный мяч из 12 панелей, размер 5',
   ),
   watch(
     'orbx',
     'ORBX',
-    'Slam Purple',
+    'Purple / Light Blue',
     'a 32-panel training soccer ball in size 5',
     'тренировочный мяч из 32 панелей, размер 5',
+  ),
+  watch(
+    'toro',
+    'TORO',
+    'Red / Navy',
+    'a 12-panel match and training soccer ball in size 5',
+    'матчевый и тренировочный мяч из 12 панелей, размер 5',
   ),
 ]
 

@@ -13,6 +13,7 @@ import { track } from '../lib/analytics'
 import { savesData } from '../lib/capabilities'
 import { diagnostic } from '../lib/diagnostic'
 import { OfflineReloadNote, ReloadPageButton, useOnline } from './ReloadPageButton'
+import { pictured } from '../lib/pictured'
 import { words } from '../lib/words'
 
 /*
@@ -86,6 +87,7 @@ function DialogFailedNote({ onClose }: { onClose: () => void }) {
 
 interface HdImageButtonProps {
   productName: string
+  garmentType?: string
   colourways: ViewerColourway[]
   selected: ViewerColourway
   /** Switches the PAGE's colour, so closing the dialog lands where the visitor was looking. */
@@ -133,6 +135,7 @@ interface HdImageButtonProps {
  */
 export function HdImageButton({
   productName,
+  garmentType,
   colourways,
   selected,
   onSelectColourway,
@@ -212,7 +215,7 @@ export function HdImageButton({
     track('hd_image_opened', { variant: selected.slug })
   }
 
-  const fullName = words().hdImageName(productName, selected.displayName)
+  const fullName = words().hdImageName(...pictured(productName, garmentType, selected.displayName))
 
   return (
     <>
@@ -222,7 +225,9 @@ export function HdImageButton({
           type="button"
           className="camera-btn hd-image-btn"
           aria-haspopup="dialog"
-          aria-label={words().fullScreenName(productName, selected.displayName)}
+          aria-label={words().fullScreenName(
+            ...pictured(productName, garmentType, selected.displayName),
+          )}
           onPointerDown={warmFull}
           onPointerEnter={warmFull}
           onFocus={warmFull}
@@ -299,6 +304,7 @@ export function HdImageButton({
               open={open}
               onOpenChange={setOpen}
               productName={productName}
+              garmentType={garmentType}
               colourways={colourways}
               selected={selected}
               onSelectColourway={onSelectColourway}

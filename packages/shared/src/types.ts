@@ -45,6 +45,8 @@ export interface ViewerColourway {
   variantId: string
   /** e.g. "Navy" */
   displayName: string
+  /** The CMS's own name, on a Russian page that shows a ball's colour in Russian (`balls.ru.ts`). */
+  displayNameEn?: string
   /** URL segment, e.g. "navy" */
   slug: string
   sequence: number

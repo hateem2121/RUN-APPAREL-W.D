@@ -60,10 +60,10 @@ describe('the film watch pages’ media-src, as built', () => {
   })
 
   it.skipIf(!HAS_BUILD && !REQUIRE_BUILD)(
-    'all eight watch pages receive it, as the public pages’ own rule (isolation included)',
+    'all ten watch pages receive it, as the public pages’ own rule (isolation included)',
     () => {
       const rules = builtRules()
-      expect(WATCH_PAGES).toHaveLength(8)
+      expect(WATCH_PAGES).toHaveLength(10)
       for (const path of WATCH_PAGES) {
         const policy = received(rules, path, 'content-security-policy')
         expect(policy, `${path} would not be nonce-guarded`).toBe(PUBLIC_PAGE_CSP)

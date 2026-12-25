@@ -46,6 +46,7 @@ describe('live products', () => {
         'r-wzu',
         'r-xmp',
         'rxps',
+        'toro',
         'r-srs',
         'r-snp',
         'r-pps',

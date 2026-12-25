@@ -477,7 +477,7 @@ describe('crawler garment fetch handler', () => {
     const noscriptContent = doc.querySelector('noscript')?.textContent ?? ''
     expect(noscriptContent).toContain('Для просмотра этой 3D-модели изделия нужен JavaScript')
     expect(noscriptContent).toContain('https://wear-run.com/ru/contact')
-    expect(noscriptContent).not.toContain('This 3D garment reference needs JavaScript')
+    expect(noscriptContent).not.toContain('This 3D product reference needs JavaScript')
     expect(noscriptContent).not.toContain('https://wear-run.com/contact"')
   })
 

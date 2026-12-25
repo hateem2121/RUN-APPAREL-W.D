@@ -13,7 +13,7 @@ const PATH = '/videos/kura-360'
 export const metadata: Metadata = filmWatchMetadata(filmWatchAt(PATH), 'ru')
 
 export default async function RussianKuraFilmPage() {
-  const [cards, settings] = await Promise.all([getProductCards(), getSiteSettings()])
+  const [cards, settings] = await Promise.all([getProductCards('ru'), getSiteSettings()])
   const whatsappHref = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
   return (
     <FilmWatchPage page={filmWatchAt(PATH)} cards={cards} locale="ru" whatsappHref={whatsappHref} />

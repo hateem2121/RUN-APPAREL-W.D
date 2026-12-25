@@ -1,3 +1,4 @@
+import { retiredMessageOf } from '../collections/Products'
 import {
   DEFAULT_SITE_SETTINGS,
   specGroups,
@@ -286,12 +287,14 @@ export function buildViewerResponse(
       // The column and the hidden admin field stay (dropping a column rebuilds the table on D1);
       // nothing has read it since the "Catalogue" button went on 2026-09-04, and its default
       // address answers 410.
-      retiredMessage: String(product.retiredMessage ?? ''),
+      retiredMessage: retiredMessageOf(product.retiredMessage),
     },
     colourways,
     selectedColourway,
     requestedColourwayUnavailable,
-    fallbackMessage: requestedColourwayUnavailable ? String(product.retiredMessage ?? '') : null,
+    fallbackMessage: requestedColourwayUnavailable
+      ? retiredMessageOf(product.retiredMessage)
+      : null,
     siteSettings: {
       companyName: String(settings.companyName ?? DEFAULT_SITE_SETTINGS.companyName),
       email: String(settings.email ?? DEFAULT_SITE_SETTINGS.email),

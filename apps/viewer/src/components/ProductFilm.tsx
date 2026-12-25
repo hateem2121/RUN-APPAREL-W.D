@@ -8,6 +8,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { sitePath } from '../lib/locale'
 import { SITE_ORIGIN } from '../lib/siteLinks'
+import { pictured } from '../lib/pictured'
 import { words } from '../lib/words'
 
 /**
@@ -108,7 +109,10 @@ export function ProductFilm({ data }: { data: ViewerApiSuccess }) {
     else video.pause()
   }
 
-  const caption = words().filmCaption(data.product.productName, shown.displayName)
+  const caption = words().filmCaption(
+    data.product.productName,
+    pictured(data.product.productName, data.product.garmentType, shown.displayName)[1],
+  )
 
   return (
     <figure className="product-film" ref={figureRef}>

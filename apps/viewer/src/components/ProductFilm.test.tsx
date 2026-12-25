@@ -97,8 +97,14 @@ describe('ProductFilm', () => {
     ])
     // AV1 first: a browser plays the first type it can decode.
     expect(sources).toEqual([
-      ['https://media.wear-run.com/kura-360-av1.mp4', 'video/mp4; codecs="av01.0.08M.08"'],
-      ['https://media.wear-run.com/kura-360-h264.mp4', 'video/mp4; codecs="avc1.64002A"'],
+      [
+        'https://media.wear-run.com/kura-2026-12-24-360-av1.mp4',
+        'video/mp4; codecs="av01.0.08M.08"',
+      ],
+      [
+        'https://media.wear-run.com/kura-2026-12-24-360-h264.mp4',
+        'video/mp4; codecs="avc1.64002A"',
+      ],
     ])
     expect(HTMLMediaElement.prototype.load).toHaveBeenCalledTimes(1)
   })

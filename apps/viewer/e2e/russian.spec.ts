@@ -239,7 +239,7 @@ test('the specification is Russian: headings, notes and values, and a value stil
 // The CMS holds the notice in English only, and a Russian tag scan read it (live, 23 Dec 2026).
 test('a colour that is not shown any more is said in Russian', async ({ page }) => {
   await page.goto('/ru/products/n001/navy')
-  await expect(page.locator('.notice')).toContainText('сейчас не показывается')
+  await expect(page.locator('.notice')).toContainText('Этой расцветки нет на нашем сайте')
   await expect(page.locator('.notice')).not.toContainText('no longer active')
 })
 
