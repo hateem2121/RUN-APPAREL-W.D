@@ -312,17 +312,14 @@ async function balls() {
     plans.push({ ball, doc, sent: wanted(ball, doc.colourways, await mediaIds(ball)) })
   }
   if (save) {
-    if (existsSync(save)) stop(`${save} exists already: a copy is never overwritten`)
-    writeFileSync(
-      save,
-      JSON.stringify(
-        {
-          products: Object.fromEntries(plans.map((p) => [p.ball, p.doc])),
-        },
-        null,
-        1,
-      ),
-    )
+    const copy = { products: Object.fromEntries(plans.map((p) => [p.ball, p.doc])) }
+    try {
+      // `wx` creates the file or fails: checking first would leave a moment in between.
+      writeFileSync(save, JSON.stringify(copy, null, 1), { flag: 'wx' })
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error
+      stop(`${save} exists already: a copy is never overwritten`)
+    }
     console.log(`  way back written: ${save}`)
   }
   for (const { ball, doc, sent } of plans) {
