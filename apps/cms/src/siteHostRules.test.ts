@@ -55,6 +55,17 @@ describe('host patterns are anchored and escaped', () => {
 })
 
 describe('routeFor — what each hostname does with a path', () => {
+  it('forwards /factory and its Russian twin to the factory page of the same language', () => {
+    expect(routeFor(SITE_HOST, '/factory')).toEqual({
+      kind: 'redirect',
+      to: 'https://wear-run.com/inside-the-factory',
+    })
+    expect(routeFor(SITE_HOST, '/ru/factory')).toEqual({
+      kind: 'redirect',
+      to: 'https://wear-run.com/ru/inside-the-factory',
+    })
+  })
+
   it('www sends everything to the main address, same path', () => {
     expect(routeFor(WWW_HOST, '/products')).toEqual({
       kind: 'redirect',

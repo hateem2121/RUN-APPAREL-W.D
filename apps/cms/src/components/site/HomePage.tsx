@@ -13,7 +13,7 @@ import { FamilyDye } from './FamilyDye'
 import { HomeHero } from './HomeHero'
 import { JsonLd } from './JsonLd'
 import { OrderTimeline } from './OrderTimeline'
-import { type ProofDetails, type ProofProduct, ProofShowcase } from './ProofShowcase'
+import { type ProofProduct, ProofShowcase } from './ProofShowcase'
 import { TicketDismiss } from './TicketDismiss'
 import { ViewerCue } from './ViewerCue'
 import { getClientQuotes, getProductCards, type ProductCard } from '../../lib/content'
@@ -21,11 +21,10 @@ import { getSiteSettings } from '../../lib/content'
 import { FAMILIES, familyGarments, familyPictures } from '../../lib/families'
 import { familyColours } from '../../lib/familyColours'
 import { familyIsSoon } from '../../lib/familyPages'
+import { proofDetails } from '../../lib/proofDetails'
 import { garmentCount, garmentCountRu, pickProofGarment } from '../../lib/proofShowcase'
 import { garmentPagesFor } from '../../lib/seo'
 import { websiteJsonLd } from '../../lib/structuredData'
-import { GARMENT_TYPE_RU } from '../../lib/garmentTypes.ru'
-import { resolveLocalizedText } from '../../lib/i18n/langAttr'
 import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
 
@@ -80,33 +79,6 @@ function proofProduct(product: ProductCard | null): ProofProduct | null {
     posterAlt: product.posterAlt,
     colours: product.colours,
     model: product.model,
-  }
-}
-
-/**
- * The garment's details under its colours (D43, the owner's "hoodie details", approved 2026-10-15),
- * each read from its CMS record and left out when the record has none. The labels are the options
- * page's, word for word; the features are joined as they were shown there.
- */
-function proofDetails(product: ProductCard | null, locale: Locale = 'en'): ProofDetails | null {
-  if (!product) return null
-  // Russian section (2026-11-15): the row names and the type in Russian; the values are the CMS's.
-  const ru = locale === 'ru'
-  const rows: [string, string][] = [
-    [ru ? 'Ткань' : 'Fabric', product.fabricComposition ?? ''],
-    [ru ? 'Плотность' : 'Weight', product.gsm ?? ''],
-    [ru ? 'Посадка' : 'Fit', product.garmentFit ?? ''],
-    [ru ? 'Особенности' : 'Built with', (product.performanceFeatures ?? []).join(' · ')],
-  ]
-  const type = resolveLocalizedText(
-    ru,
-    product.garmentType,
-    product.garmentType ? GARMENT_TYPE_RU[product.garmentType] : undefined,
-  )
-  return {
-    type: type.text,
-    ...(type.lang ? { typeLang: type.lang } : {}),
-    rows: rows.filter(([, value]) => value),
   }
 }
 

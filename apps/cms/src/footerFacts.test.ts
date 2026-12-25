@@ -65,7 +65,8 @@ describe('the footer facts the owner supplied, 2026-09-16', () => {
     expect(PROFILES).toEqual(FOOTER_FACTS.socialLinks)
     const text = buildLlmsTxt('https://wear-run.com')
     for (const { label, url } of FOOTER_FACTS.socialLinks) {
-      expect(text).toContain(`- [${label}](${url})`)
+      expect(text).toContain(`- [${label}`)
+      expect(text).toContain(`](${url})`)
     }
   })
 

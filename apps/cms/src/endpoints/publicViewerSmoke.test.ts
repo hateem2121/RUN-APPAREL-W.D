@@ -72,8 +72,11 @@ async function startOrigin({
   drop,
   stall,
   completeModel,
+  mediaFailures,
 }: {
   getStatus: number
+  /** How many requests for these media paths, HEAD and GET alike, are answered 503 first. */
+  mediaFailures?: { paths: string[]; left: number }
   completeModel?: { body: Buffer; cut?: 'first' | 'every'; gets: number }
   /**
    * Paths (by prefix) that send their 200 headers and then stop partway through the body, on the
@@ -156,6 +159,11 @@ async function startOrigin({
           selectedColourway: { slug: 'sage' },
         }),
       )
+    }
+
+    if (mediaFailures?.paths.includes(path) && mediaFailures.left-- > 0) {
+      res.writeHead(503, { 'content-type': 'text/html' })
+      return res.end()
     }
 
     if (path === '/poster.webp') {
@@ -454,6 +462,28 @@ describe('post-deploy smoke test — one more ask after a time-out (#289)', () =
     expect(output).toContain('did not finish within')
     expect(output).toContain('every colourway serves its picture')
   }, 30_000)
+
+  // 25 Dec 2026: a 5xx for the garment data was asked once more, one for its picture or 3D file was not.
+  for (const paths of [['/poster.webp'], ['/model.glb']]) {
+    it(`passes when ${paths[0]} answers 503 once, and still fails when it always does`, async () => {
+      const comingSoon = paths[0] === '/poster.webp' ? { flag: true, pictures: 2 } : undefined
+      const run = async (left: number) => {
+        const port = await startOrigin({
+          getStatus: 200,
+          comingSoon,
+          mediaFailures: { paths, left },
+        })
+        return runSmoke(port, { browserGet: true, listSaysComingSoon: comingSoon !== undefined })
+      }
+      const once503 = await run(1)
+      expect(once503.code, once503.output).toBe(0)
+      expect(once503.output).toMatch(/::warning::.*HTTP 503/)
+      server?.close()
+      const always = await run(99)
+      expect(always.code).not.toBe(0)
+      expect(always.output).toContain('returned HTTP 503')
+    }, 30_000)
+  }
 
   it('still fails when a poster stalls every time', async () => {
     const stall = { paths: ['/poster.webp'], every: true, seen: new Map<string, number>() }

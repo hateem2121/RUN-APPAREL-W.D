@@ -1,5 +1,9 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { ABOUT_PAGE } from './aboutPages'
 import { BYLINES } from './bylines'
 import { FAMILY_PAGES } from './familyPages'
+import { GUIDES } from './guides'
 import { PAGE_DATES } from './pageDates'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -561,7 +565,7 @@ describe('CMS page images in the sitemap', () => {
       }
     }
 
-    // /inside-the-factory carries factory photos; /about carries hero + archive portraits.
+    // /inside-the-factory carries factory photos; /about carries every photo it shows.
     expect(at(`${origin}/inside-the-factory`)?.images).toEqual(
       expect.arrayContaining([
         `${origin}/factory/exterior-1600.webp`,
@@ -574,6 +578,31 @@ describe('CMS page images in the sitemap', () => {
         `${origin}/factory/portrait-ghafuree-1156.webp`,
       ]),
     )
+
+    // 25 Dec 2026: /about listed 3 of the 19 pictures it shows, the factory page three it does not
+    // show, and the guides that do show them none. Each page's own source says what it draws.
+    const aboutSource = readFileSync(
+      join(import.meta.dirname, '../components/site/AboutPage.tsx'),
+      'utf8',
+    )
+    const slugsOf = (url: string) =>
+      (at(url)?.images ?? []).map((image) => /\/factory\/(.+)-\d+\.webp$/.exec(image)?.[1])
+    for (const url of [`${origin}/about`, `${origin}/ru/about`]) {
+      const listed = slugsOf(url)
+      for (const [, slug] of aboutSource.matchAll(/picture=\{pictureOf\('([a-z-]+)'/g))
+        expect(listed, `${url}: ${slug}`).toContain(slug)
+      for (const { photo } of [...ABOUT_PAGE.floor.figures, ...ABOUT_PAGE.people.generations])
+        expect(listed, `${url}: ${photo}`).toContain(photo)
+      for (const { id } of ABOUT_PAGE.whatWeMake.links)
+        expect(listed, `${url}: make-${id}`).toContain(`make-${id}`)
+      expect(new Set(listed).size, url).toBe(listed.length)
+    }
+    for (const slug of ['pattern-screen', 'design-class', 'lab-samples-ai'])
+      expect(slugsOf(`${origin}/inside-the-factory`), slug).not.toContain(slug)
+    for (const guide of GUIDES) {
+      const shown = guide.sections.flatMap(({ photo }) => (photo ? [photo] : []))
+      expect(slugsOf(`${origin}${guide.path}`), guide.path).toEqual([...new Set(shown)])
+    }
 
     // A product-line page carries its garments.
     expect(at(`${origin}/custom-teamwear-manufacturer`)?.images).toEqual(

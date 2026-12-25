@@ -69,6 +69,13 @@ export type FactoryPhoto = {
   aiLabel?: string
 }
 
+/** Drawn only by guides, never by the factory page: the three guide pictures of 2026-12-10. */
+export const GUIDES_ONLY: ReadonlySet<string> = new Set([
+  'pattern-screen',
+  'design-class',
+  'lab-samples-ai',
+])
+
 /**
  * The photos of `FACTORY_PHOTOS` the home page does not draw: the factory page's and the guides'
  * rooms of 2026-12-09. The home page keeps its nine; its tests read every other photo off it.
@@ -80,10 +87,7 @@ export const OFF_HOME_PAGE: ReadonlySet<string> = new Set([
   'gsm-cutter',
   'specimen-rack',
   'embroidery',
-  // The three guide pictures of 2026-12-10.
-  'pattern-screen',
-  'design-class',
-  'lab-samples-ai',
+  ...GUIDES_ONLY,
 ])
 
 /**
