@@ -113,6 +113,44 @@ test.describe('X22 — every guide’s table fits a phone', () => {
       })
     }
 
+  /*
+   * 25 Dec 2026: the Russian compliance guide's five columns need 785px, and on a tablet the page
+   * scrolled 79, 55 and 7px sideways at these widths, which nothing measured: the widths above are a
+   * phone's and a computer's, and English only. At 1280px the same table ran 60px past its column,
+   * into the page's margin. One load for each page, then the widths, so it stays quick.
+   */
+  for (const path of TABLES.flatMap((guide) => [guide.path, `/ru${guide.path}`]))
+    test(`${path} on a tablet and a small laptop: inside the column, no sideways scroll`, async ({
+      page,
+    }) => {
+      await open(page, path, 744)
+      for (const width of [744, 768, 820, 1280]) {
+        await page.setViewportSize({ width, height: 900 })
+        const fit = await tableFit(page)
+        expect(fit.tables.length, 'a table is missing').toBeGreaterThan(0)
+        expect.soft(fit.pageScrollsSideways, `scrolls sideways at ${width}px`).toBe(false)
+        for (const [index, table] of fit.tables.entries())
+          expect
+            .soft(table.pastTheColumn, `table ${index + 1} runs past the column at ${width}px`)
+            .toBeLessThanOrEqual(0.5)
+      }
+    })
+
+  /* Stacked on a tablet is not stacked everywhere: a wide screen still shows five columns side by side. */
+  for (const [width, display] of [
+    [390, 'block'],
+    [768, 'block'],
+    [1440, 'table'],
+  ] as const)
+    test(`the Russian five-column table at ${width}px is drawn as a ${display}`, async ({
+      page,
+    }) => {
+      await open(page, '/ru/guides/sportswear-compliance-by-market', width)
+      const table = page.locator('main table.guide-table').first()
+      await expect(table).toHaveCSS('display', display)
+      await expect(table.getByRole('columnheader')).toHaveCount(5)
+    })
+
   test('NEGATIVE CONTROL: a table wider than the phone is caught', async ({ page }) => {
     await open(page, PRINTING, 320, '.guide-table { min-width: 600px; max-width: none; }')
     expect((await tableFit(page)).tables[0]?.pastTheColumn ?? 0).toBeGreaterThan(100)

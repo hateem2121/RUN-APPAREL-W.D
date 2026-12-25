@@ -112,6 +112,21 @@
   max-width: none;
 }
 
+/*
+ * FIVE COLUMNS OF RUSSIAN STACK UNDER 800px, NOT 600px (25 Dec 2026). A column is never narrower than
+ * its longest word, and the compliance guide's («Воспламеняемость», «рассматривается») add up to 785px
+ * (English: 508px), so on a tablet the page scrolled up to 121px sideways. The query below measures
+ * this box, so the box is three quarters of the column (600 / 0.75 = 800) and the table keeps the
+ * whole of it. Hyphenating instead cut 23 to 42 words, in other places in each browser.
+ */
+.guide-table-wrap:lang(ru):has(th:nth-child(5)) {
+  width: 75%;
+}
+
+.guide-table-wrap:lang(ru):has(th:nth-child(5)) > .guide-table {
+  width: calc(100% / 0.75);
+}
+
 /* In em since 2026-11-24 (35.29em is 600px at the 17px body size): with the reader's text size
    doubled the column holds half as many letters, and nine Russian guides' tables ran up to 818px
    past a 1440px screen while the query still read 600px as wide enough. */
