@@ -9,6 +9,19 @@ describe('splitLastWord', () => {
       tail: '?',
     })
   })
+  // 25 Dec 2026: the Russian footer set only the «с» of «совесть» in the accent.
+  it('takes a whole word in Russian, and in any alphabet', () => {
+    expect(splitLastWord('Есть изделие, которое нужно сшить на совесть?')).toEqual({
+      head: 'Есть изделие, которое нужно сшить на ',
+      last: 'совесть',
+      tail: '?',
+    })
+    expect(splitLastWord('Un vêtement bien fini né…')).toEqual({
+      head: 'Un vêtement bien fini ',
+      last: 'né',
+      tail: '…',
+    })
+  })
   it('handles a single word and no punctuation', () => {
     expect(splitLastWord('Hello')).toEqual({ head: '', last: 'Hello', tail: '' })
   })
