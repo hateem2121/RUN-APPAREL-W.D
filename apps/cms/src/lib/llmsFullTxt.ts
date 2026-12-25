@@ -150,6 +150,8 @@ URL: ${siteOrigin}${guide.path}${writtenBy}
 
 ${legalNote}> ${guide.lede}
 
+**In short:** ${guide.answer}
+
 ${sections}${sources}`
 }
 

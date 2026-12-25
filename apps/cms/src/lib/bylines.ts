@@ -41,16 +41,12 @@ export type Author =
     }
   | { readonly kind: 'role'; readonly role: string }
 
-/**
- * Structured comparison and reference tables added to five tabular guides (EN & RU) alongside
- * shared GuideTable extraction (2026-12-19). Measured `Asia/Karachi` time from `date`.
- * Replaced the last uses of MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00) and RU_MINIMUM_SITEWIDE
- * (2026-12-12T07:01:56+00:00), kept here in history.
- */
-const SHARED_SPEC_TABLES = '2026-12-19T08:38:09+05:00'
-
 /** The five soccer balls: new files, colour names and texts, and TORO (owner, 24 and 25 Dec 2026). */
 const BALLS = '2026-12-25T08:59:51+05:00'
+
+/** The short answer under every guide's opening lines (owner, 25 Dec 2026), and its Russian twin. */
+const GUIDE_ANSWERS = '2026-12-25T14:10:09+05:00'
+const RU_GUIDE_ANSWERS = '2026-12-25T14:10:10+05:00'
 
 export const AUTHORS = {
   // One name and one title everywhere, About included (owner, 2026-10-26, site check S-04: the
@@ -149,31 +145,6 @@ const TECH_PACK_AND_TOOLS = '2026-11-06T20:34:06+05:00'
  * email and form only). First live AND last changed then; the time the facts were committed.
  */
 const HELD_GUIDES_LIVE = '2026-11-08T19:05:18+05:00'
-/**
- * Inline buyer-page links added across the 29 guides that had none (2026-12-12): existing approved
- * phrases linked to the 7 commercial buyer pages, with visible prose unchanged. The time from `date`.
- * Replaced the last uses of 15 earlier guide dates, kept here in history: PRICE_TERMS
- * (2026-11-06T17:20:46+05:00), GUIDE_PHOTOS (2026-11-19T19:44:55+05:00), PHOTOS_PLACED
- * (2026-11-24T10:38:07+05:00), GUIDE_PHOTOS_SIX (2026-12-10T13:24:58+05:00), GUIDE_PHOTOS_THREE
- * (2026-12-10T14:38:23+05:00), NO_PROGRAM_NAME (2026-12-10T14:49:42+05:00), SEARCH_TITLES
- * (2026-12-10T15:16:02+05:00), FILES_LINK_AND_TITLE (2026-12-10T17:30:29+05:00), GUIDE_LIVE_3D
- * (2026-12-10T19:53:38+05:00), FREE_TEMPLATES (2026-12-10T20:17:28+05:00), GUIDE_DIAGRAMS
- * (2026-12-10T22:10:49+05:00), TEMPLATE_REQUESTS (2026-12-11T09:13:41+05:00), MINIMUM_STANDARD
- * (2026-12-11T09:54:48+05:00), AQL_DIAGRAM (2026-12-11T14:49:45+05:00) and SHIPPING_TRANSIT
- * (2026-12-11T14:56:06+05:00).
- */
-const GUIDE_BUYER_LINKS = '2026-12-12T16:03:08+05:00'
-/**
- * Top four guides content, comparison tables, buyer/cross-guide links, ASTM/ISO stitch search
- * title, and HowTo structured data upgrade (2026-12-15). Measured `Asia/Karachi` time from `date`.
- */
-const TOP_GUIDES_CONTENT_UPGRADE = '2026-12-15T19:04:07+05:00'
-/**
- * Hero calculator jump links, TOC tool anchors, yarn guide converter promotion + comparison
- * section (EN & RU), and GSM/CBM calculator metadata updates (2026-12-15). Measured `Asia/Karachi`
- * time from `date`.
- */
-const HERO_CALCULATOR_AND_YARN_GUIDE = '2026-12-15T18:49:38+05:00'
 /** The AI-made inspector gave way to a real photo, and two AI items got their label (owner, 24 Dec 2026). */
 const REAL_INSPECTION_PHOTO = '2026-12-24T15:07:20+05:00'
 /*
@@ -194,90 +165,80 @@ const ABOUT_FACTORY_FINGERPRINTS = {
 const RU_LAUNCH = '2026-11-15T20:54:09+05:00'
 /** Russian wording refinements on quality policy and careers (#402, commit cf445ea5). */
 const RU_WORDING_FIX = '2026-11-15T18:09:26+00:00'
-/** Inline buyer-page links added across Russian guides (#725, commit af90b0fb). */
-const RU_GUIDE_BUYER_LINKS = '2026-12-12T16:58:57+00:00'
 /** Russian B2B search titles across guides and environmental policy (#727, commit 73be17b2). */
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
-/** Russian twin upgrade for top four guides: activewear tests, tables, stitch title, links, HowTo (2026-12-15). */
-const RU_TOP_GUIDES_CONTENT_UPGRADE = '2026-12-15T19:04:08+05:00'
-
-/** The cutting and 3D guides' tables, and three guides' links to Journal posts (24 Dec 2026). */
-const TABLES_AND_JOURNAL_LINKS = '2026-12-24T10:31:25+05:00'
-/** Their Russian twins. */
-const RU_TABLES_AND_JOURNAL_LINKS = '2026-12-24T10:32:11+05:00'
-
 export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-a-private-label-order-works': byline(
     AUTHORS.merchandiser,
     GUIDES_1,
-    REAL_INSPECTION_PHOTO,
-    '96d485d05132',
-    REAL_INSPECTION_PHOTO,
-    '149033d751f5',
+    GUIDE_ANSWERS,
+    '70f82030385e',
+    RU_GUIDE_ANSWERS,
+    'f31b73a53852',
   ),
   '/guides/3d-garment-reference': byline(
     AUTHORS.hateem,
     GUIDES_1,
-    BALLS,
-    '34a40d4edacf',
-    BALLS,
-    'befaa483229f',
+    GUIDE_ANSWERS,
+    'eb9131509f47',
+    RU_GUIDE_ANSWERS,
+    '3e51c70740b2',
   ),
   '/guides/minimum-order-and-samples': byline(
     AUTHORS.merchandiser,
     GUIDES_1,
-    SHARED_SPEC_TABLES,
-    '81f47653353f',
-    SHARED_SPEC_TABLES,
-    '8007ddd22aa4',
+    GUIDE_ANSWERS,
+    '7e59f1557a78',
+    RU_GUIDE_ANSWERS,
+    '20cd94f00298',
   ),
   '/guides/garment-printing-methods': byline(
     AUTHORS.production,
     GUIDES_2,
-    BALLS,
-    'c8f0e43fce8f',
-    BALLS,
-    '91b03382fbc6',
+    GUIDE_ANSWERS,
+    '9abe2b1ca526',
+    RU_GUIDE_ANSWERS,
+    '55645dde5b87',
   ),
   '/guides/sportswear-fabrics-and-weights': byline(
     AUTHORS.production,
     GUIDES_2,
-    HERO_CALCULATOR_AND_YARN_GUIDE,
-    '84cc51966881',
-    HERO_CALCULATOR_AND_YARN_GUIDE,
-    '05e9f7c61f5d',
+    GUIDE_ANSWERS,
+    '13a6da1647dd',
+    RU_GUIDE_ANSWERS,
+    '32c38d1574eb',
   ),
   '/guides/private-label-packaging': byline(
     AUTHORS.merchandiser,
     GUIDES_2,
-    GUIDE_BUYER_LINKS,
-    '075d4e100e96',
-    RU_GUIDE_BUYER_LINKS,
-    'a9d88e5d5f14',
+    GUIDE_ANSWERS,
+    'e2c13479d12f',
+    RU_GUIDE_ANSWERS,
+    'a13fb47c5546',
   ),
   '/guides/shipping-and-import-duties': byline(
     AUTHORS.merchandiser,
     GUIDES_3,
-    BALLS,
-    '9bc780664971',
-    BALLS,
-    '0bbeb6e2c685',
+    GUIDE_ANSWERS,
+    '9e029bd9af5a',
+    RU_GUIDE_ANSWERS,
+    '5b541364c58b',
   ),
   '/guides/cost-to-start-an-activewear-brand': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
-    BALLS,
-    '9697418b9b3b',
-    BALLS,
-    'ee356ff3f926',
+    GUIDE_ANSWERS,
+    '353d7126bd22',
+    RU_GUIDE_ANSWERS,
+    '2d44ecccd11d',
   ),
   '/guides/pakistan-vs-china-vs-turkey': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
-    SHARED_SPEC_TABLES,
-    '40944becffed',
-    SHARED_SPEC_TABLES,
-    'c233cc983e07',
+    GUIDE_ANSWERS,
+    '891c624e304c',
+    RU_GUIDE_ANSWERS,
+    'ef8cdc40dedb',
   ),
   // Writers chosen by the owner, 2026-11-05: the ball guide by production, the page on how the
   // guides are written by the Content Team.
@@ -285,174 +246,174 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-soccer-balls-are-made': byline(
     AUTHORS.production,
     WAVE_ONE,
-    BALLS,
-    'd13bd630c28d',
-    BALLS,
-    'e5b252fc1bde',
+    GUIDE_ANSWERS,
+    'aa6bc150818c',
+    RU_GUIDE_ANSWERS,
+    '86b33d45a5d4',
   ),
   '/guides/how-we-write-our-guides': byline(
     AUTHORS.contentTeam,
     WAVE_ONE,
-    GUIDE_BUYER_LINKS,
-    '76d21609862d',
-    RU_GUIDE_BUYER_LINKS,
-    '53931a9c214f',
+    GUIDE_ANSWERS,
+    'a5bde58a9dca',
+    RU_GUIDE_ANSWERS,
+    'a7d28e7f0c23',
   ),
   // The buyer library's new guides, each signed as the owner chose (2026-11-06; drafts' section 1).
   '/guides/how-to-vet-a-clothing-manufacturer': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    BALLS,
-    'a19cc3dbd703',
-    BALLS,
-    '6853eb596fa7',
+    GUIDE_ANSWERS,
+    '65dc894d8ad5',
+    RU_GUIDE_ANSWERS,
+    'd63a01f4b18c',
   ),
   '/guides/clothing-labels': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    BALLS,
-    '28de53be155d',
-    BALLS,
-    '322123230be3',
+    GUIDE_ANSWERS,
+    '67c1f0785c0f',
+    RU_GUIDE_ANSWERS,
+    'e5f4df177043',
   ),
   '/guides/apparel-trims': byline(
     AUTHORS.production,
     LIBRARY,
-    TOP_GUIDES_CONTENT_UPGRADE,
-    '44b2bf79a7ed',
-    RU_TOP_GUIDES_CONTENT_UPGRADE,
-    '1a9c883a68be',
+    GUIDE_ANSWERS,
+    'afbd455d26c5',
+    RU_GUIDE_ANSWERS,
+    'ed0ff3639890',
   ),
   '/guides/sportswear-fibers': byline(
     AUTHORS.production,
     LIBRARY,
-    BALLS,
-    '946b3473e008',
-    BALLS,
-    '9e94e5040833',
+    GUIDE_ANSWERS,
+    '96cf3ac60f40',
+    RU_GUIDE_ANSWERS,
+    'c57f492b3488',
   ),
   '/guides/yarn-count-and-denier': byline(
     AUTHORS.production,
     LIBRARY,
-    HERO_CALCULATOR_AND_YARN_GUIDE,
-    'aeb941ed9b6d',
-    HERO_CALCULATOR_AND_YARN_GUIDE,
-    '5ce2660eb32e',
+    GUIDE_ANSWERS,
+    'e24c353df6fd',
+    RU_GUIDE_ANSWERS,
+    '320a9e2b597c',
   ),
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
     LIBRARY,
-    BALLS,
-    'b5e60b5dd0aa',
-    BALLS,
-    '78f8c9c88cce',
+    GUIDE_ANSWERS,
+    'eabaa836d464',
+    RU_GUIDE_ANSWERS,
+    '6b9e1ec16b2d',
   ),
   '/guides/stitch-and-seam-types': byline(
     AUTHORS.production,
     LIBRARY,
-    TOP_GUIDES_CONTENT_UPGRADE,
-    'a7a4d8194acf',
-    RU_TOP_GUIDES_CONTENT_UPGRADE,
-    'd2e511fcae5c',
+    GUIDE_ANSWERS,
+    'cf2723a0a2f5',
+    RU_GUIDE_ANSWERS,
+    '8181d17b096a',
   ),
   '/guides/outerwear-and-waterproof-fabrics': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_BUYER_LINKS,
-    '15c875ff1006',
-    RU_SEO_TITLES,
-    'cae1cf62161d',
+    GUIDE_ANSWERS,
+    '6906ce968a30',
+    RU_GUIDE_ANSWERS,
+    '157971158caa',
   ),
   '/guides/dyeing-and-color-matching': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_BUYER_LINKS,
-    '6dd958f0144c',
-    RU_GUIDE_BUYER_LINKS,
-    '721a665aca22',
+    GUIDE_ANSWERS,
+    'b479029e1be4',
+    RU_GUIDE_ANSWERS,
+    '95deb8b04c77',
   ),
   '/guides/garment-cutting': byline(
     AUTHORS.production,
     LIBRARY,
-    TABLES_AND_JOURNAL_LINKS,
-    '3fc52599e357',
-    RU_TABLES_AND_JOURNAL_LINKS,
-    'd88eacc0680a',
+    GUIDE_ANSWERS,
+    '2e9e2fc9e856',
+    RU_GUIDE_ANSWERS,
+    '5f58f962d87b',
   ),
   '/guides/sportswear-compliance-by-market': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    BALLS,
-    '5d31d19914a2',
-    BALLS,
-    '6ff7d092779f',
+    GUIDE_ANSWERS,
+    'eff8fd92308f',
+    RU_GUIDE_ANSWERS,
+    'f58b71aefd03',
   ),
   '/guides/apparel-manufacturing-machinery': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_BUYER_LINKS,
-    'f5b614ff0c94',
-    RU_GUIDE_BUYER_LINKS,
-    '13c99c96a6b7',
+    GUIDE_ANSWERS,
+    '17fbf76dce5d',
+    RU_GUIDE_ANSWERS,
+    '36a616adfae0',
   ),
   '/guides/apparel-design-software': byline(
     AUTHORS.contentTeam,
     LIBRARY,
-    BALLS,
-    'e145497271b4',
-    BALLS,
-    'd9b53694b35f',
+    GUIDE_ANSWERS,
+    '62797b1717c6',
+    RU_GUIDE_ANSWERS,
+    'accf89e2a0fe',
   ),
   '/guides/how-to-order-team-kits': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    BALLS,
-    'e4e22a405d94',
-    BALLS,
-    'cea31cb80e68',
+    GUIDE_ANSWERS,
+    '9251af7eb6e8',
+    RU_GUIDE_ANSWERS,
+    '3ea7e88d33dd',
   ),
   '/guides/apparel-manufacturing-technology': byline(
     AUTHORS.contentTeam,
     LIBRARY,
-    GUIDE_BUYER_LINKS,
-    'd4a6378a95f2',
-    RU_GUIDE_BUYER_LINKS,
-    '4c539a7b5ba8',
+    GUIDE_ANSWERS,
+    '853406f2d78b',
+    RU_GUIDE_ANSWERS,
+    'c49d3ab1f037',
   ),
   // C1, signed by the merchandiser (owner, 2026-11-06).
   '/guides/tech-pack-template': byline(
     AUTHORS.merchandiser,
     TECH_PACK_AND_TOOLS,
-    BALLS,
-    '59cf5b65362c',
-    BALLS,
-    'c6f3a8318ebe',
+    GUIDE_ANSWERS,
+    'a407a24b2304',
+    RU_GUIDE_ANSWERS,
+    'c5ff09f905b1',
   ),
   // C2, C3 and C7 (held 6-8 Nov 2026 for the team's facts): signed by the merchandiser, the
   // production in-charge and the Content Team.
   '/guides/aql-inspection': byline(
     AUTHORS.merchandiser,
     HELD_GUIDES_LIVE,
-    SHARED_SPEC_TABLES,
-    '9b50075f4b77',
-    SHARED_SPEC_TABLES,
-    'fb613c4d1d9d',
+    GUIDE_ANSWERS,
+    '9b79366c6b10',
+    RU_GUIDE_ANSWERS,
+    'c81cb18dd895',
   ),
   '/guides/fabric-and-garment-testing': byline(
     AUTHORS.production,
     HELD_GUIDES_LIVE,
-    REAL_INSPECTION_PHOTO,
-    'ea96af8c0567',
-    REAL_INSPECTION_PHOTO,
-    '2a23e0a804b8',
+    GUIDE_ANSWERS,
+    'e022606656ed',
+    RU_GUIDE_ANSWERS,
+    '3fa524144b66',
   ),
   '/guides/what-sportswear-buyers-ask': byline(
     AUTHORS.contentTeam,
     HELD_GUIDES_LIVE,
-    GUIDE_BUYER_LINKS,
-    '9059a98fc7e6',
-    RU_GUIDE_BUYER_LINKS,
-    'a5937bd6b795',
+    GUIDE_ANSWERS,
+    '26c05607f246',
+    RU_GUIDE_ANSWERS,
+    'b5eccd028cde',
   ),
   '/policies/workplace-conduct': byline(
     AUTHORS.hr,
