@@ -184,7 +184,7 @@ const SHARED_QUESTIONS: readonly FamilyPageQuestion[] = [
   {
     question: 'Do you keep stock designs we can pick from?',
     answer:
-      'No. Every order is made to order. The 3D products on this page are references that show what we can make.',
+      'No. Every order is made to order. The 3D garments on this page are references that show what we can make.',
   },
   {
     question: 'Where do you ship?',
@@ -199,7 +199,7 @@ const EXPORT_DUTY_QUESTION: FamilyPageQuestion = {
     'Under EXW, FCA, FOB, CFR, CIF and DAP, you pay import duty when the goods arrive in your country. Under DDP, we pay it and include it in the price. See our guide Pakistan vs China vs Turkey for Sportswear (/guides/pakistan-vs-china-vs-turkey) for official duty rates in six markets.',
 }
 
-/** The same two questions for the accessory pages: a ball is no garment (owner, 2026-11-01). */
+/** The same two questions for pages that show balls: a ball is no garment (owner, 2026-11-01; low-MOQ 2026-12-24). */
 const ACCESSORY_SHARED_QUESTIONS: readonly FamilyPageQuestion[] = SHARED_QUESTIONS.map((entry) => ({
   ...entry,
   answer: entry.answer.replace('3D garments', '3D products'),
@@ -1351,7 +1351,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       ...CLOTHING_QUESTIONS,
       FILES_QUESTION,
       EXPORT_DUTY_QUESTION,
-      ...SHARED_QUESTIONS,
+      ...ACCESSORY_SHARED_QUESTIONS,
     ],
     closingHeading: 'Planning your first production run?',
     // The page shows balls among the clothes (owner, 24 Dec 2026).

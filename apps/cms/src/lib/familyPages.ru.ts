@@ -22,7 +22,7 @@ const SHARED_QUESTIONS: readonly FamilyPageQuestion[] = [
   {
     question: 'У вас есть готовые модели, из которых можно выбрать?',
     answer:
-      'Нет. Каждый заказ шьётся под заказчика. 3D-модели изделий на этой странице — образцы того, что мы можем сделать.',
+      'Нет. Каждый заказ шьётся под заказчика. 3D-модели одежды на этой странице — образцы того, что мы можем сделать.',
   },
   {
     question: 'Куда вы доставляете?',
@@ -37,7 +37,7 @@ const EXPORT_DUTY_QUESTION: FamilyPageQuestion = {
     'При EXW, FCA, FOB, CFR, CIF и DAP пошлину платите вы, когда товар прибывает в вашу страну. При DDP — мы, и она входит в цену. Официальные ставки пошлин на шести рынках приведены в нашем руководстве «Пакистан, Китай или Турция: где шить спортивную одежду» (/ru/guides/pakistan-vs-china-vs-turkey).',
 }
 
-/** The same two questions for the accessory pages: a ball is no garment (owner, 2026-11-01). */
+/** The same two questions for pages that show balls: a ball is no garment (owner, 2026-11-01; low-MOQ 2026-12-24). */
 const ACCESSORY_SHARED_QUESTIONS: readonly FamilyPageQuestion[] = SHARED_QUESTIONS.map((entry) => ({
   ...entry,
   answer: entry.answer.replace('3D-модели одежды', '3D-модели изделий'),
@@ -1123,7 +1123,7 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
       ...CLOTHING_QUESTIONS,
       FILES_QUESTION,
       EXPORT_DUTY_QUESTION,
-      ...SHARED_QUESTIONS,
+      ...ACCESSORY_SHARED_QUESTIONS,
     ],
     closingHeading: 'Планируете первую пробную партию?',
     garmentsLede:
