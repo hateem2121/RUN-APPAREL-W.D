@@ -58,6 +58,7 @@
         "scripts/publish-case-study.mjs",
         "scripts/publish-journal-post.mjs",
         "scripts/swap-live-model.mjs",
+        "scripts/update-balls.mjs",
         "scripts/upload-posters.mjs",
         // Hand-run site tools: the /products film, the docs screenshots, the SEO crawl.
         "scripts/build-products-film.mjs",

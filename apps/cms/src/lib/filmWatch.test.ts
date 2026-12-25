@@ -430,7 +430,7 @@ describe('the sitemap and llms.txt', () => {
   const ORIGIN = 'https://wear-run.com'
   const entries = sitemapFor('visible', ORIGIN)
 
-  it('lists all eight pages, each with its video entry in its own language', () => {
+  it('lists all ten pages, each with its video entry in its own language', () => {
     for (const page of FILM_WATCH_PAGES) {
       for (const locale of ['en', 'ru'] as const) {
         const url = `${ORIGIN}${locale === 'ru' ? '/ru' : ''}${page.path}`
