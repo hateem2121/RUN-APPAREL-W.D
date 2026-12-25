@@ -5,6 +5,31 @@ export const MODEL_TEXTURE_MAX_EDGE = 4096
 /** Existing project review budget; this is not an iPhone memory guarantee. */
 export const MODEL_TEXTURE_REVIEW_BYTES = 256 * 1024 * 1024
 
+/**
+ * Finished files allowed over the review budget, one by one: exact file size → exact estimate.
+ *
+ * The five soccer balls of 24 December 2026 (owner, 25 Dec 2026). Their covers are drawn sharper on
+ * purpose and the files may not be compressed again. ONE colour needs 56-165 MiB, where live garments
+ * already need up to 247; only all five together pass 256. The garment page lets go of the colours a
+ * visitor has left once a model is over the budget (apps/viewer/src/lib/colourMemory.ts), which is what
+ * the budget protects. Tested that day in three browser engines and an iPhone simulator.
+ *
+ * ⚠️ A FILE, NOT A PRODUCT. Any other export of the same ball has another size and is refused as before,
+ * and every other rule here (4096 px, measurable pictures) still holds for these five.
+ */
+const REVIEWED_OVER_BUDGET: ReadonlyMap<number, number> = new Map([
+  [8_727_156, 683_824_252], // kaizen-2026-12-24-optimized.glb
+  [6_920_496, 651_142_711], // maxfly-2026-12-24-optimized.glb
+  [8_584_416, 743_832_405], // kura-2026-12-24-optimized.glb
+  [6_079_856, 291_655_563], // orbx-2026-12-24-optimized.glb
+  [7_983_740, 627_546_890], // toro-2026-12-24-optimized.glb
+])
+
+/** Within the budget, or exactly one of the files reviewed above. */
+export const withinTextureBudget = (fileBytes: number, estimatedTextureBytes: number): boolean =>
+  estimatedTextureBytes <= MODEL_TEXTURE_REVIEW_BYTES ||
+  REVIEWED_OVER_BUDGET.get(fileBytes) === estimatedTextureBytes
+
 export interface ModelTextureCheck {
   version: 1
   ok: boolean
@@ -289,7 +314,7 @@ export function checkModelTextures(bytes: Uint8Array): ModelTextureCheck {
         )
     }
     result.estimatedTextureBytes = textureAllocationBytes(gltf, result.images)
-    if (result.estimatedTextureBytes > MODEL_TEXTURE_REVIEW_BYTES)
+    if (!withinTextureBudget(bytes.length, result.estimatedTextureBytes))
       result.problems.push(
         'Combined raster texture estimate exceeds the project’s 256 MiB review budget. Rebuild from the original export, review artwork and test the target phone before replacement.',
       )

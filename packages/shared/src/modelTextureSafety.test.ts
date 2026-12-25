@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { checkModelTextures, MODEL_TEXTURE_MAX_EDGE, rasterDimensions } from './modelTextureSafety'
+import {
+  checkModelTextures,
+  MODEL_TEXTURE_MAX_EDGE,
+  MODEL_TEXTURE_REVIEW_BYTES,
+  rasterDimensions,
+  withinTextureBudget,
+} from './modelTextureSafety'
 
 declare const TextEncoder: { new (): { encode(text: string): Uint8Array } }
 function png(width: number, height: number): Uint8Array {
@@ -69,6 +75,24 @@ function allocationGlb(definition: Record<string, unknown>): Uint8Array {
   bytes.set(image, 28 + json.length)
   return bytes
 }
+
+describe('files reviewed over the budget', () => {
+  const kura = [8_584_416, 743_832_405] as const
+
+  it('allows a reviewed file, by its exact size and its exact estimate', () => {
+    expect(withinTextureBudget(...kura)).toBe(true)
+  })
+
+  it('refuses the same ball one byte longer, or with one picture byte more', () => {
+    expect(withinTextureBudget(kura[0] + 1, kura[1])).toBe(false)
+    expect(withinTextureBudget(kura[0], kura[1] + 1)).toBe(false)
+  })
+
+  it('leaves the budget itself where it was for everything else', () => {
+    expect(withinTextureBudget(5_000_000, MODEL_TEXTURE_REVIEW_BYTES)).toBe(true)
+    expect(withinTextureBudget(5_000_000, MODEL_TEXTURE_REVIEW_BYTES + 1)).toBe(false)
+  })
+})
 
 describe('renderer allocation identities', () => {
   const allocation = Math.round((4096 * 4096 * 4 * 4) / 3)
