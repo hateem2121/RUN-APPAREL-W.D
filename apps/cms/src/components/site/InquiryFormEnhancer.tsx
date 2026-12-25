@@ -425,6 +425,9 @@ export function InquiryFormEnhancer({
       // One list per attempt: every `invalid` of one Send fires before this timer runs.
       if (batch === null) {
         setRefusal(null)
+        // The robot check had the button on "Sending…" and a field was broken meanwhile: nothing went.
+        // Never during a real send (`sending`), or a second copy could go.
+        if (!sending && button?.hasAttribute('aria-disabled')) onReset()
         shake()
         batch = window.setTimeout(() => {
           batch = null

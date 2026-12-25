@@ -601,6 +601,93 @@ test.describe('Turnstile on the contact form', () => {
     expect(submissions).toHaveLength(1)
   })
 
+  /**
+   * 25 Dec 2026: Send pressed while the check runs keeps the form open to typing for up to 8 s. A field
+   * emptied or broken meanwhile stopped the send with only `invalid` fired, and nothing took back
+   * "Sending…" and the check's line: the list of mistakes stood above a button that looked busy for good.
+   */
+  for (const { path, sending } of [
+    { path: '/contact', sending: 'Sending…' },
+    { path: '/ru/contact', sending: 'Отправляем…' },
+  ]) {
+    test(`a field broken during the check gives the button back, and the corrected form sends once with its token (${path})`, async ({
+      page,
+    }) => {
+      await liftAutomationGate(page)
+      await stubTurnstile(page, 'slow', 1500)
+      const submissions = await interceptContactSubmit(page)
+
+      await page.goto(path)
+      await scriptsHaveRun(page)
+      await afterCurtain(page)
+      const button = page.locator('#inquiry-form button[type="submit"]')
+      const label = (await button.textContent()) ?? ''
+      await fillRequiredFields(page)
+      await button.click()
+      await expect(button).toHaveText(sending)
+      await page.fill('#inquiry-form [name="email"]', 'dana@')
+
+      await expect(page.locator('.inquiry-summary')).toBeVisible({ timeout: 5_000 })
+      await expect(button).toHaveText(label)
+      await expect(button).not.toHaveAttribute('aria-disabled', 'true')
+      await expect(page.locator('#inquiry-form .form-progress')).toBeHidden()
+      expect(submissions).toHaveLength(0)
+
+      await page.fill('#inquiry-form [name="email"]', 'dana@northfield.example')
+      await button.click()
+      await expect.poll(() => submissions, { timeout: 5_000 }).toEqual([{ token: 'initial-token' }])
+      await page.waitForTimeout(300)
+      expect(submissions).toHaveLength(1)
+    })
+  }
+
+  test('a second Send that finds a mistake ends the wait: nothing goes by itself while the buyer corrects it', async ({
+    page,
+  }) => {
+    await liftAutomationGate(page)
+    await stubTurnstile(page, 'slow', 2500)
+    const submissions = await interceptContactSubmit(page)
+
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    await afterCurtain(page)
+    const button = page.locator('#inquiry-form button[type="submit"]')
+    await fillRequiredFields(page)
+    await button.click()
+    await page.fill('#inquiry-form [name="email"]', 'dana@')
+    // `aria-disabled`, so Playwright would wait for it; a buyer can press it.
+    await button.click({ force: true })
+    await expect(page.locator('.inquiry-summary')).toBeVisible({ timeout: 1_000 })
+    await page.fill('#inquiry-form [name="email"]', 'dana@northfield.example')
+
+    await expect
+      .poll(() => stubState(page), { timeout: 5_000 })
+      .toMatchObject({ currentInputValue: 'initial-token' })
+    await page.waitForTimeout(300)
+    expect(submissions).toHaveLength(0)
+    await button.click()
+    await expect.poll(() => submissions).toEqual([{ token: 'initial-token' }])
+  })
+
+  test('a mistake found when the 8 s wait runs out does not cost the next Send its robot check', async ({
+    page,
+  }) => {
+    await liftAutomationGate(page)
+    await stubTurnstile(page, 'slow', 11_000)
+    const submissions = await interceptContactSubmit(page)
+
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    await afterCurtain(page)
+    await fillRequiredFields(page)
+    await page.locator('#inquiry-form button[type="submit"]').click()
+    await page.fill('#inquiry-form [name="email"]', 'dana@')
+    await expect(page.locator('.inquiry-summary')).toBeVisible({ timeout: 10_000 })
+    await page.fill('#inquiry-form [name="email"]', 'dana@northfield.example')
+    await page.locator('#inquiry-form button[type="submit"]').click({ force: true })
+    await expect.poll(() => submissions, { timeout: 8_000 }).toEqual([{ token: 'initial-token' }])
+  })
+
   test('resets Turnstile wait and release state when clicking Send another inquiry', async ({
     page,
   }) => {

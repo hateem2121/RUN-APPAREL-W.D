@@ -145,6 +145,14 @@ export function TurnstileOnInteract() {
         })
     }
 
+    const stopWaiting = () => {
+      waiting = null
+      if (waitTimer !== null) {
+        window.clearTimeout(waitTimer)
+        waitTimer = null
+      }
+    }
+
     // Once one wait has ended, the next submit goes straight through: never wait twice (no loop).
     let released = false
     const onSubmit = (event: SubmitEvent) => {
@@ -158,12 +166,8 @@ export function TurnstileOnInteract() {
       // `aria-disabled="true"` and announces the check instead of looking frozen during the wait.
       form.dispatchEvent(new CustomEvent('inquiry-turnstile-wait'))
       const send = () => {
-        waiting = null
+        stopWaiting()
         released = true
-        if (waitTimer !== null) {
-          window.clearTimeout(waitTimer)
-          waitTimer = null
-        }
         form.requestSubmit(event.submitter as HTMLElement | null)
       }
       waitTimer = window.setTimeout(send, WAIT_MS)
@@ -175,11 +179,7 @@ export function TurnstileOnInteract() {
     // refusal (`InquiryFormEnhancer.tsx`), or "Send another inquiry" (`InquiryOutcome.tsx`) so a
     // retry or second inquiry never submits a spent token or skips the wait.
     const resetForRetry = () => {
-      if (waitTimer !== null) {
-        window.clearTimeout(waitTimer)
-        waitTimer = null
-      }
-      waiting = null
+      stopWaiting()
       released = false
       token = ''
       checking = false
@@ -189,23 +189,27 @@ export function TurnstileOnInteract() {
       if (!event.persisted) return
       resetForRetry()
     }
+    // A mistake ends the wait and nothing was sent (25 Dec 2026): never send by itself while the
+    // buyer corrects it, and let the next Send wait for its check again. The check keeps running.
+    const onInvalid = () => {
+      stopWaiting()
+      released = false
+    }
 
     form.addEventListener('pointerdown', start)
     form.addEventListener('focusin', start)
     form.addEventListener('submit', onSubmit, true)
+    form.addEventListener('invalid', onInvalid, true)
     form.addEventListener('inquiry-refused', resetForRetry)
     form.addEventListener('inquiry-reset', resetForRetry)
     window.addEventListener('pageshow', onShow)
     return () => {
       cancelled = true
-      if (waitTimer !== null) {
-        window.clearTimeout(waitTimer)
-        waitTimer = null
-      }
-      waiting = null
+      stopWaiting()
       form.removeEventListener('pointerdown', start)
       form.removeEventListener('focusin', start)
       form.removeEventListener('submit', onSubmit, true)
+      form.removeEventListener('invalid', onInvalid, true)
       form.removeEventListener('inquiry-refused', resetForRetry)
       form.removeEventListener('inquiry-reset', resetForRetry)
       window.removeEventListener('pageshow', onShow)
