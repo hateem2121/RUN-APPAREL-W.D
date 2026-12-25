@@ -71,6 +71,25 @@
 }
 
 /*
+ * THE SAME TWO RULES WHERE FEW LETTERS FIT, ON ANY SCREEN (25 Dec 2026). The query above asks for the
+ * screen, so with the reader's text at twice the size, tables in a guide's half-width column pushed 28
+ * pages up to 243px sideways at 600 to 1279px. In em, so it follows the text: at the normal size the
+ * narrowest table from 600px up has 21.9em and is not touched; at twice the size the widest that still
+ * ran out had 18.5em. Two-column tables only: a stacked one fits already. `:where` adds no weight, so
+ * the short-token rule below still wins.
+ */
+@container (width < 20em) {
+  .guide-table:where(:not(.guide-table--stack)) :is(th, td) {
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+
+  .guide-table:not(.guide-table--stack, :has(tbody .guide-table__token)) th:first-child {
+    width: 40%;
+  }
+}
+
+/*
  * A row heading of one short token ("600", "301"; `isShortToken` in GuideTable.tsx) is never broken:
  * the rule above let the stitch guide's class column shrink until "600" read "60" over "0" on a 320px
  * phone (10 Dec 2026). Two classes outweigh `.guide-table :is(th, td)`, so this wins at every width.
@@ -110,6 +129,15 @@
 
 .guide-table-wrap .guide-table--stack {
   max-width: none;
+}
+
+/* A two-column table that opens its section starts level with the heading beside it, as every first
+   part does (`.spread` in site.css, from the same width). That rule reaches this box, not the table in
+   it, and four pages stood 16px taller (25 Dec 2026). */
+@media (min-width: 900px) {
+  .guide-table-wrap:first-child > .guide-table:not(.guide-table--stack) {
+    margin-block-start: 0;
+  }
 }
 
 /*

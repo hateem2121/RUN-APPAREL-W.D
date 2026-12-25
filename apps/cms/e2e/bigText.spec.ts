@@ -1,3 +1,4 @@
+import { GUIDES } from '../src/lib/guides'
 import { expect, test } from './offlineMedia'
 
 /**
@@ -33,6 +34,12 @@ const ENGLISH = [
  */
 const PAGES = [...ENGLISH, ...ENGLISH.map((path) => (path === '/' ? '/ru' : `/ru${path}`))]
 
+const sideways = (page: import('@playwright/test').Page) =>
+  page.evaluate(async () => {
+    await document.fonts.ready
+    return document.documentElement.scrollWidth - document.documentElement.clientWidth
+  })
+
 async function sidewaysAtDoubleText(
   page: import('@playwright/test').Page,
   path: string,
@@ -41,9 +48,7 @@ async function sidewaysAtDoubleText(
   await page.setViewportSize({ width: 320, height: 640 })
   await page.goto(path)
   await page.addStyleTag({ content: `html { font-size: 200% !important } ${plant ?? ''}` })
-  return page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  )
+  return sideways(page)
 }
 
 test.describe('twice-size text on a 320px phone', () => {
@@ -64,4 +69,43 @@ test.describe('twice-size text on a 320px phone', () => {
     )
     expect(spill, 'the check cannot see a label running off the screen').toBeGreaterThan(1)
   })
+})
+
+/**
+ * Every guide, on a phone, a tablet and a small laptop (25 Dec 2026): 39 of the 60 scrolled sideways at
+ * twice the size, 13 of them English, while the pages above were held at a phone's width only. The free
+ * template's button ran up to 62px off at 768px, a two-column table in a half-width column up to 243px
+ * at 900px, and a long name in the list of sources 21px at 320px. One load for each page, then the widths.
+ */
+test.describe('twice-size text: every guide, phone to small laptop', () => {
+  for (const path of GUIDES.flatMap((guide) => [guide.path, `/ru${guide.path}`]))
+    test(`${path} does not scroll sideways`, async ({ page }) => {
+      expect
+        .soft(await sidewaysAtDoubleText(page, path), 'px of sideways scroll at 320px')
+        .toBeLessThanOrEqual(1)
+      for (const width of [768, 900, 1024]) {
+        await page.setViewportSize({ width, height: 900 })
+        expect
+          .soft(await sideways(page), `px of sideways scroll at ${width}px`)
+          .toBeLessThanOrEqual(1)
+      }
+    })
+
+  for (const [what, width, plant] of [
+    [
+      'the template button held beside its words',
+      768,
+      '.guide-template-callout__panel { flex-wrap: nowrap !important } .guide-template-callout__action { flex-shrink: 0 }',
+    ],
+    [
+      'a table that cannot see its own width',
+      1024,
+      '.guide-table-wrap { container-type: normal !important }',
+    ],
+  ] as const)
+    test(`NEGATIVE CONTROL: ${what} scrolls the page sideways`, async ({ page }) => {
+      await sidewaysAtDoubleText(page, '/ru/guides/fabric-and-garment-testing', plant)
+      await page.setViewportSize({ width, height: 900 })
+      expect(await sideways(page), 'the check cannot see it').toBeGreaterThan(1)
+    })
 })

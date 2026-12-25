@@ -2355,11 +2355,13 @@ a.contact-block__value:active {
  * A word longer than its line breaks instead of widening the page. Measured 24 Nov 2026 at twice
  * the text size on a 390px phone: three Russian guides scrolled 8, 31 and 28px sideways, each from
  * one long word in a paragraph or a list («воздухопроницаемость» is twenty letters), and 0px with
- * this rule (Chromium, all three). `break-word` acts only on a word that cannot fit a whole line,
- * so nothing moves at the default size.
+ * this rule (Chromium, all three). It acts only on a word that cannot fit a whole line, so nothing
+ * moves at the default size. `anywhere`, not `break-word`, since 25 Dec 2026: the list of sources is
+ * a grid, which still kept room for the whole of "KHR_materials_variants" and ran 21px off a 320px
+ * phone.
  */
 .prose--guide .spread__body :is(p, li) {
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 /*
