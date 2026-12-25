@@ -370,22 +370,35 @@
   max-width: var(--site-measure);
 }
 
+/*
+ * SIDE BY SIDE ONLY WHERE THE WORDS FIT TOO (25 Dec 2026). With the reader's text at twice the size these
+ * words had 194px of a 900px screen, and the order steps further down ran up to 124px off /ru/about at
+ * 900 to 1024px; breaking the words instead cut «утверждаете» in three. So both keep their phone layout
+ * until the row has 30em: at the normal size it has 47em or more from 900px, and at twice the size 27em
+ * at 1024px and 34em at 1280px.
+ */
+.site-container:has(> :is(.about-balls, .about-order)) {
+  container-type: inline-size;
+}
+
 @media (width >= 900px) {
-  .about-balls {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 6fr) minmax(0, 3fr);
-    gap: 16px;
-  }
+  @container (width >= 30em) {
+    .about-balls {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 6fr) minmax(0, 3fr);
+      gap: 16px;
+    }
 
-  .about-balls .about-photo {
-    aspect-ratio: auto;
-    height: clamp(250px, 24vw, 360px);
-  }
+    .about-balls .about-photo {
+      aspect-ratio: auto;
+      height: clamp(250px, 24vw, 360px);
+    }
 
-  /* Beside the hall, at the lead size: the body size left most of its column blank. */
-  .about-balls__words {
-    grid-column: auto;
-    font-size: var(--text-lead);
-    line-height: 1.35;
+    /* Beside the hall, at the lead size: the body size left most of its column blank. */
+    .about-balls__words {
+      grid-column: auto;
+      font-size: var(--text-lead);
+      line-height: 1.35;
+    }
   }
 }
 
@@ -618,36 +631,39 @@
   max-width: var(--site-measure);
 }
 
+/* Across only where the words fit too: why, and the 30em, are at `.about-balls` above. */
 @media (width >= 900px) {
-  .about-order {
-    grid-template-columns: 13fr 11fr 22fr 12fr;
-    margin-block-start: 64px;
-  }
+  @container (width >= 30em) {
+    .about-order {
+      grid-template-columns: 13fr 11fr 22fr 12fr;
+      margin-block-start: 64px;
+    }
 
-  .about-order__step {
-    --about-run-to: right;
-    padding: 24px 18px 0 0;
-  }
+    .about-order__step {
+      --about-run-to: right;
+      padding: 24px 18px 0 0;
+    }
 
-  .about-order__step::before,
-  .about-order__step::after {
-    inset-block-start: 0;
-  }
+    .about-order__step::before,
+    .about-order__step::after {
+      inset-block-start: 0;
+    }
 
-  .about-order__step::before {
-    inset-block-end: auto;
-    inset-inline-end: 0;
-    width: auto;
-    height: 3px;
-  }
+    .about-order__step::before {
+      inset-block-end: auto;
+      inset-inline-end: 0;
+      width: auto;
+      height: 3px;
+    }
 
-  .about-order__step::after {
-    width: 3px;
-    height: 12px;
-  }
+    .about-order__step::after {
+      width: 3px;
+      height: 12px;
+    }
 
-  .about-order__step p {
-    max-width: 30ch;
+    .about-order__step p {
+      max-width: 30ch;
+    }
   }
 }
 
@@ -678,6 +694,8 @@
 /* The factory page. The hero is the split hero's own classes; these are its stages, gallery
    and the "How we run it" band. */
 .factory-stages {
+  /* Why: faq-most.css. In Russian this page ran 27px off a 320px phone. */
+  overflow-wrap: anywhere;
   list-style: none;
   margin: 24px 0 0;
   padding: 0;
@@ -970,6 +988,8 @@
 .factory-verify__aql-heading,
 .factory-verify__aql-note {
   margin: 0;
+  /* Not on the whole section: its table would share out its columns differently. */
+  overflow-wrap: anywhere;
 }
 
 /* The reader's measure (audit FA-C-52): the CUIN step ran 79 characters a line at 768px (#982). */

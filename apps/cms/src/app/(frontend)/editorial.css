@@ -811,6 +811,8 @@
 .faq-layout {
   display: grid;
   gap: clamp(24px, 4vw, 48px);
+  /* Why: faq-most.css. Three Russian FAQ pages ran up to 46px off a 320px phone. */
+  overflow-wrap: anywhere;
 }
 
 .faq-layout__label {

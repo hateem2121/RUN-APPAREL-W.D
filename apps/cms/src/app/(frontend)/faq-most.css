@@ -12,6 +12,10 @@
   margin: clamp(24px, 4vw, 48px) 0 0;
   padding: 0;
   list-style: none;
+  /* A grid is never narrower than its longest word: at twice the text on a 320px phone the 12 Russian
+     manufacturer pages ran up to 38px off the side (25 Dec 2026). A word breaks only when it cannot
+     fit a whole line. The same rule is on `.faq-layout` and `.factory-stages`. */
+  overflow-wrap: anywhere;
 }
 
 .faq-most__row {

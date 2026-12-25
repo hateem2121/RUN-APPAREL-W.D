@@ -1,3 +1,5 @@
+import { FAMILY_PAGES } from '../src/lib/familyPages'
+import { FAQ_PATHS } from '../src/lib/faqs'
 import { GUIDES } from '../src/lib/guides'
 import { expect, test } from './offlineMedia'
 
@@ -76,9 +78,20 @@ test.describe('twice-size text on a 320px phone', () => {
  * twice the size, 13 of them English, while the pages above were held at a phone's width only. The free
  * template's button ran up to 62px off at 768px, a two-column table in a half-width column up to 243px
  * at 900px, and a long name in the list of sources 21px at 320px. One load for each page, then the widths.
+ *
+ * The same day all 149 pages of the website were measured. The other 17 that scrolled were Russian: the
+ * 12 manufacturer pages, three FAQ topics and /inside-the-factory up to 46px at 320px, each from one
+ * long word in a grid, and /about up to 124px at 900px. Those pages are held here too.
  */
-test.describe('twice-size text: every guide, phone to small laptop', () => {
-  for (const path of GUIDES.flatMap((guide) => [guide.path, `/ru${guide.path}`]))
+const HELD = [
+  ...GUIDES.map((guide) => guide.path),
+  ...FAMILY_PAGES.map((page) => page.path),
+  ...FAQ_PATHS,
+  '/about',
+  '/inside-the-factory',
+]
+test.describe('twice-size text: every long page, phone to small laptop', () => {
+  for (const path of HELD.flatMap((page) => [page, `/ru${page}`]))
     test(`${path} does not scroll sideways`, async ({ page }) => {
       expect
         .soft(await sidewaysAtDoubleText(page, path), 'px of sideways scroll at 320px')
@@ -90,6 +103,20 @@ test.describe('twice-size text: every guide, phone to small laptop', () => {
           .toBeLessThanOrEqual(1)
       }
     })
+
+  test('the About page’s order steps run across at the normal size, and down at twice it', async ({
+    page,
+  }) => {
+    const columns = () =>
+      page
+        .locator('.about-order')
+        .evaluate((steps) => getComputedStyle(steps).gridTemplateColumns.split(' ').length)
+    await page.setViewportSize({ width: 900, height: 900 })
+    await page.goto('/ru/about')
+    expect(await columns()).toBe(4)
+    await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    expect(await columns()).toBe(1)
+  })
 
   for (const [what, width, plant] of [
     [
