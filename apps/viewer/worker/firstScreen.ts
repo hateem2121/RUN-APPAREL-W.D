@@ -9,6 +9,7 @@ import {
   FAMILY_RU,
   type Locale,
   type ViewerApiSuccess,
+  viewerDataRu,
 } from '@run-apparel/shared'
 import { seamPictureUrl } from '../src/lib/garmentContour'
 import { placeholderAsset } from '../src/lib/placeholder'
@@ -39,7 +40,8 @@ import { WORDS_RU } from '../src/lib/words.ru'
  * ⚠️ ONLY WHERE THE STAGE WOULD SHOW THIS PICTURE: a garment with a 3D file and a poster, exactly
  * the case `posterPreload` preloads it for. Anything else keeps the opening screen.
  */
-export function firstScreenMarkup(payload: ViewerApiSuccess, lang: Locale): string {
+export function firstScreenMarkup(data: ViewerApiSuccess, lang: Locale): string {
+  const payload = lang === 'ru' ? viewerDataRu(data) : data
   const { product, selectedColourway: colour, colourways, siteSettings } = payload
   const separate = product.variantMode === 'separate-glb-per-colour'
   const has3D = Boolean(separate ? colour.glbUrl : product.glbUrl)

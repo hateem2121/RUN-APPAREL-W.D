@@ -767,7 +767,7 @@ describe('the shipping guide (owner, 2026-09-30)', () => {
 describe('garments and read-next links (2026-10-08)', () => {
   // The soccer-ball guide links every ball with a 3D page: one from 2026-11-05 (wave 1), all four
   // since MaxFly, KURA and ORBX were published (owner, 2026-11-21: "shows all four").
-  const PICKS: Readonly<Record<string, number>> = { '/guides/how-soccer-balls-are-made': 4 }
+  const PICKS: Readonly<Record<string, number>> = { '/guides/how-soccer-balls-are-made': 5 }
 
   it('links garments from the 3D, printing, fabrics, ball and outerwear guides only, each after a real section', () => {
     const withGarments = GUIDES.filter((guide) => guide.garments).map((guide) => guide.path)
@@ -920,6 +920,9 @@ describe('a guide’s sources (2026-10-08)', () => {
       // line says whose figure it is. Transit times only, this guide only.
       'dhl.com',
       'fluentcargo.com',
+      // The Gulf's and the Eurasian union's own tariffs, for the ball duty table (owner, 24 Dec 2026).
+      'lloc.gov.bh',
+      'eec.eaeunion.org',
       'icontainers.com',
       'ec.europa.eu',
       'gov.uk',
@@ -1033,6 +1036,8 @@ describe('a guide’s sources (2026-10-08)', () => {
       'sis.se',
       'store.astm.org',
       'support.clo3d.com',
+      // FIFA's own page for "down to four" panels (owner, 24 Dec 2026).
+      'inside.fifa.com',
     ),
     '/guides/stitch-and-seam-types': hosts(
       // Two journals' own homes, where their DOIs failed (2026-11-15): DergiPark and BazTech.
@@ -1094,6 +1099,9 @@ describe('a guide’s sources (2026-10-08)', () => {
       'revisor.mn.gov',
       'transition-pathways.europa.eu',
       'ustr.gov',
+      // The ball rules for the Gulf, Russia and its neighbors (owner, 24 Dec 2026).
+      'legalacts.ru',
+      'trade.gov',
     ),
     '/guides/apparel-manufacturing-machinery': hosts(
       'catalog.ncsu.edu',
@@ -1482,6 +1490,10 @@ describe('the guides’ additions of 2026-10-26 (owner, site check)', () => {
     // The costing sheet's sentence (owner approved every word, 10 Dec 2026) names what its first page
     // holds in the words of the cost guide's own heading, "What changes the price of one piece".
     'what moves the price of one piece',
+    // The ball guide's hybrids and laboratory sentences each name the five balls, and the rules guide
+    // gives the 20 kg line for the EU and for Russia (owner approved every word, 24 Dec 2026).
+    'our five balls the kaizen maxfly kura orbx and toro are',
+    'sports equipment for children over 20 kg',
   ]
 
   it('no guide says a run of five words twice, apart from the older words', () => {

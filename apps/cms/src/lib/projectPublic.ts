@@ -1,4 +1,6 @@
 import {
+  colourNameRu,
+  isBall,
   DEFAULT_SITE_SETTINGS,
   EMPTY_FOOTER,
   type FooterHours,
@@ -195,7 +197,10 @@ export interface LiveModel {
  */
 export interface CardColour {
   slug: string
+  /** As the page shows it: a ball's colour is Russian on a Russian page (`cardsRu`). */
   name: string
+  /** The CMS's own name, where `name` is Russian: for the team's inbox and an English search. */
+  nameEn?: string
   /**
    * The colour's swatch, `#rrggbb`, painted into its dot on the card (visual audit VA-30,
    * owner-approved 2026-10-01) — the same `hexSwatch` the garment page paints its swatches
@@ -239,6 +244,22 @@ export function mergeSiteSettings(
     familyLists: projectFamilyLists(doc),
   }
 }
+
+/** The cards as a Russian page shows them: the balls' colours in Russian, garments' as they are. */
+export const cardsRu = (cards: readonly ProductCard[]): ProductCard[] =>
+  cards.map((card) =>
+    isBall(card.garmentType)
+      ? {
+          ...card,
+          colourNames: card.colourNames.map((name) => colourNameRu(name, card.garmentType)),
+          colours: card.colours.map((colour) => ({
+            ...colour,
+            name: colourNameRu(colour.name, card.garmentType),
+            nameEn: colour.name,
+          })),
+        }
+      : card,
+  )
 
 /**
  * Project one product document into a gallery card, or `null` if the viewer could not

@@ -54,7 +54,11 @@
     "CHANGED 2026-12-24: r-tt is a new design in five new colours (D63), so the r-tt lines above describe the",
     "garment it replaced. Names and addresses approved by the owner that day. `hex` is the median colour of his own",
     "picture of each colour, which is also what the 3D shows: the file holds a lighter cloth, because its colour was",
-    "matched to those pictures (raw/CANONICAL.json), and `robotName` is the robot's word for that lighter cloth."
+    "matched to those pictures (raw/CANONICAL.json), and `robotName` is the robot's word for that lighter cloth.",
+    "",
+    "CHANGED 2026-12-24 (owner): the five soccer balls take plain colour names (\"Red / Maroon\") instead of the",
+    "sport words, and TORO joins them. `hex` is the first dot of the owner's list, from the balls' own artwork.",
+    "Addresses stay: KURA's /red-navy is called Red / Plum."
   ],
   "products": {
     "r-afp": {
@@ -2057,37 +2061,37 @@
       "colours": [
         {
           "variantId": "Orange",
-          "displayName": "Blaze Orange",
+          "displayName": "Orange",
           "slug": "orange",
-          "hex": "#C85509",
+          "hex": "#FF6D00",
           "needsOwnerEye": false
         },
         {
           "variantId": "Pink",
-          "displayName": "Rosette Pink",
+          "displayName": "Pink",
           "slug": "pink",
-          "hex": "#C55C7D",
+          "hex": "#FF81A6",
           "needsOwnerEye": false
         },
         {
           "variantId": "Aqua",
-          "displayName": "Pool Aqua",
+          "displayName": "Aqua",
           "slug": "aqua",
-          "hex": "#64ABA6",
+          "hex": "#8BDED8",
           "needsOwnerEye": false
         },
         {
           "variantId": "Lavender",
-          "displayName": "Podium Lilac",
+          "displayName": "Lavender",
           "slug": "lavender",
-          "hex": "#A094BB",
+          "hex": "#D3C3F2",
           "needsOwnerEye": false
         },
         {
           "variantId": "Blue-grey",
-          "displayName": "Pit Petrol",
+          "displayName": "Blue-grey",
           "slug": "blue-grey",
-          "hex": "#295467",
+          "hex": "#4B768C",
           "needsOwnerEye": false
         }
       ]
@@ -2097,37 +2101,37 @@
       "colours": [
         {
           "variantId": "Red",
-          "displayName": "Boxing Glove / Home Maroon",
+          "displayName": "Red / Maroon",
           "slug": "red",
-          "hex": "#CD331E",
+          "hex": "#99000E",
           "needsOwnerEye": false
         },
         {
           "variantId": "Blue / Orange",
-          "displayName": "Varsity Navy / Basketball",
+          "displayName": "Blue / Orange",
           "slug": "blue-orange",
-          "hex": "#062B6D",
+          "hex": "#143680",
           "needsOwnerEye": false
         },
         {
           "variantId": "Green",
-          "displayName": "Baize Green / Tennis Ball",
+          "displayName": "Green / Lime",
           "slug": "green",
-          "hex": "#114006",
+          "hex": "#174D01",
           "needsOwnerEye": false
         },
         {
           "variantId": "Blue / Grey",
-          "displayName": "Pit Petrol",
+          "displayName": "Dark Blue-grey",
           "slug": "blue-grey",
-          "hex": "#174252",
+          "hex": "#184759",
           "needsOwnerEye": false
         },
         {
           "variantId": "Purple",
-          "displayName": "Slam Purple / Varsity Navy",
+          "displayName": "Purple",
           "slug": "purple",
-          "hex": "#492D8E",
+          "hex": "#513999",
           "needsOwnerEye": false
         }
       ]
@@ -2137,37 +2141,37 @@
       "colours": [
         {
           "variantId": "Red / navy",
-          "displayName": "Cricket Ball / Derby Red",
+          "displayName": "Red / Plum",
           "slug": "red-navy",
-          "hex": "#B10C16",
+          "hex": "#EE2123",
           "needsOwnerEye": false
         },
         {
           "variantId": "Teal",
-          "displayName": "Deep End",
+          "displayName": "Teal",
           "slug": "teal",
-          "hex": "#3D8388",
+          "hex": "#428080",
           "needsOwnerEye": false
         },
         {
           "variantId": "Lime / olive",
-          "displayName": "Fairway Sage / Scrum Olive",
+          "displayName": "Lime / Olive",
           "slug": "lime-olive",
-          "hex": "#97A144",
+          "hex": "#D3E06B",
           "needsOwnerEye": false
         },
         {
           "variantId": "Pink / purple",
-          "displayName": "Away Plum / Night Indigo",
+          "displayName": "Pink / Purple",
           "slug": "pink-purple",
-          "hex": "#A0467E",
+          "hex": "#D669A8",
           "needsOwnerEye": false
         },
         {
           "variantId": "Blue / yellow",
-          "displayName": "Blue Line / Yellow Card",
+          "displayName": "Blue / Yellow",
           "slug": "blue-yellow",
-          "hex": "#0D5681",
+          "hex": "#10679A",
           "needsOwnerEye": false
         }
       ]
@@ -2177,37 +2181,77 @@
       "colours": [
         {
           "variantId": "Purple / cyan",
-          "displayName": "Slam Purple",
+          "displayName": "Purple / Light Blue",
           "slug": "purple-cyan",
-          "hex": "#5C3067",
+          "hex": "#511A59",
           "needsOwnerEye": false
         },
         {
           "variantId": "Green / magenta",
-          "displayName": "Varsity Navy / Tennis Ball",
+          "displayName": "Navy / Green / Magenta",
           "slug": "green-magenta",
-          "hex": "#233068",
+          "hex": "#201F5F",
           "needsOwnerEye": false
         },
         {
           "variantId": "Blue / yellow",
-          "displayName": "Deep End",
+          "displayName": "Teal / Yellow",
           "slug": "blue-yellow",
-          "hex": "#21666F",
+          "hex": "#145359",
           "needsOwnerEye": false
         },
         {
           "variantId": "Orange / pink",
-          "displayName": "Infield Rust",
+          "displayName": "Brown / Orange / Pink",
           "slug": "orange-pink",
-          "hex": "#A2572C",
+          "hex": "#63250C",
           "needsOwnerEye": false
         },
         {
           "variantId": "Violet / orange / green",
-          "displayName": "Slam Purple / Croquet Mint",
+          "displayName": "Purple / Orange / Green",
           "slug": "violet-orange-green",
-          "hex": "#5D377F",
+          "hex": "#592773",
+          "needsOwnerEye": false
+        }
+      ]
+    },
+    "toro": {
+      "productName": "TORO",
+      "colours": [
+        {
+          "variantId": "Red / Navy",
+          "displayName": "Red / Navy",
+          "slug": "red-navy",
+          "hex": "#FF404F",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Salmon / Maroon",
+          "displayName": "Salmon / Maroon",
+          "slug": "salmon-maroon",
+          "hex": "#F29890",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Lilac / Purple",
+          "displayName": "Lilac / Purple",
+          "slug": "lilac-purple",
+          "hex": "#C3A6FF",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Yellow / Blue",
+          "displayName": "Yellow / Blue",
+          "slug": "yellow-blue",
+          "hex": "#FFD400",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Lime / Green",
+          "displayName": "Lime / Green",
+          "slug": "lime-green",
+          "hex": "#B6D965",
           "needsOwnerEye": false
         }
       ]

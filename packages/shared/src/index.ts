@@ -172,7 +172,7 @@ export {
   marksFor,
   CLIMATE_COMMITMENT,
 } from './standardsLogos.ts'
-export { specGroups } from './specs.ts'
+export { specGroupLabel, specGroups } from './specs.ts'
 export type { SpecItem, SpecGroup, SpecGroupKey } from './specs.ts'
 export {
   FIBRE_NOTES,
@@ -182,7 +182,7 @@ export {
   weightNote,
   specNote,
 } from './specNotes.ts'
-export { specGroupsRu } from './specNotes.ru.ts'
+export { specGroupLabelRu, specGroupsRu } from './specNotes.ru.ts'
 export {
   hasEnglishWords,
   translateCustomisationIntroRu,
@@ -228,6 +228,17 @@ export {
   startLanguageNote,
 } from './languageNote.ts'
 export { GARMENT_TYPE_RU, garmentTypeRuTitle } from './garmentTypes.ru.ts'
+export { ballDescription, ballFacts, ballTitleName, isBall, picturedName } from './balls.ts'
+export {
+  BALL_COLOURS_RU,
+  ballDescriptionRu,
+  ballTitleColourRu,
+  ballTitleNameRu,
+  colourNameRu,
+  picturedColourRu,
+  picturedNameRu,
+  viewerDataRu,
+} from './balls.ru.ts'
 export {
   RU_NAV_LINKS,
   RU_MENU_LINKS,

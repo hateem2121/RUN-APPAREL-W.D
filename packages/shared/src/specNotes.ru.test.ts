@@ -140,7 +140,7 @@ describe('the Russian lookup', () => {
   it('heads the groups in Russian, the ball with its own words', () => {
     expect(specGroupLabelRu('weight')).toBe('Плотность')
     expect(specGroupLabelRu('weight', 'Sports Accessories')).toBe('Вес')
-    expect(specGroupLabelRu('performance', 'Sports Accessories')).toBe('По нормам FIFA Quality Pro')
+    expect(specGroupLabelRu('performance', 'Sports Accessories')).toBe('Нормы FIFA Quality Pro')
   })
 })
 
@@ -172,7 +172,7 @@ describe('the English path is unchanged', () => {
       'Materials',
       'Weight',
       'Size',
-      'According to FIFA Quality Pro',
+      'FIFA Quality Pro limits',
     ])
   })
   it('builds Russian groups only when asked', () => {

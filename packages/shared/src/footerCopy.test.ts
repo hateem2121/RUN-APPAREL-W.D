@@ -3,8 +3,8 @@ import { splitLastWord } from './footerCopy'
 
 describe('splitLastWord', () => {
   it('separates the last word from its trailing punctuation', () => {
-    expect(splitLastWord('Have a garment that needs making properly?')).toEqual({
-      head: 'Have a garment that needs making ',
+    expect(splitLastWord('Have a product that needs making properly?')).toEqual({
+      head: 'Have a product that needs making ',
       last: 'properly',
       tail: '?',
     })

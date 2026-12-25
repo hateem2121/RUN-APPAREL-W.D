@@ -164,6 +164,7 @@ describe('what the switch does', () => {
       'https://wear-run.com/videos/maxfly-360',
       'https://wear-run.com/videos/kura-360',
       'https://wear-run.com/videos/orbx-360',
+      'https://wear-run.com/videos/toro-360',
       'https://wear-run.com/contact',
       'https://wear-run.com/privacy',
       'https://wear-run.com/terms',
@@ -592,10 +593,10 @@ describe('CMS page images in the sitemap', () => {
 
     // A film's page lists its still, in both languages.
     expect(at(`${origin}/videos/kaizen-360`)?.images).toEqual([
-      'https://media.wear-run.com/kaizen-360-still.webp',
+      'https://media.wear-run.com/kaizen-2026-12-24-360-still.webp',
     ])
     expect(at(`${origin}/ru/videos/kaizen-360`)?.images).toEqual([
-      'https://media.wear-run.com/kaizen-360-still.webp',
+      'https://media.wear-run.com/kaizen-2026-12-24-360-still.webp',
     ])
   })
 })

@@ -17,8 +17,18 @@ import {
   toGateColourways,
 } from './publishGating'
 
+/** Said on a colour address the product does not offer, with or without a QR code (owner, 24 Dec 2026). */
 export const DEFAULT_RETIRED_MESSAGE =
+  'This color is not on our website. You are viewing another color of the same product.'
+
+/** The default until 24 Dec 2026, saved on every product made before then; shown as the new one. */
+const FORMER_RETIRED_MESSAGE =
   'The colorway linked by this QR is no longer active. You are viewing the current available reference.'
+
+export const retiredMessageOf = (saved: unknown): string => {
+  const message = String(saved ?? '')
+  return message === FORMER_RETIRED_MESSAGE ? DEFAULT_RETIRED_MESSAGE : message
+}
 
 /**
  * Read the artwork verdict off the attached model.

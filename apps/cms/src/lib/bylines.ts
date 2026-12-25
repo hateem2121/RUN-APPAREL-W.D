@@ -49,6 +49,9 @@ export type Author =
  */
 const SHARED_SPEC_TABLES = '2026-12-19T08:38:09+05:00'
 
+/** The five soccer balls: new files, colour names and texts, and TORO (owner, 24 and 25 Dec 2026). */
+const BALLS = '2026-12-25T08:59:51+05:00'
+
 export const AUTHORS = {
   // One name and one title everywhere, About included (owner, 2026-10-26, site check S-04: the
   // guides said "M. Hateem Jamshaid" with no title and About "M. Hateem Jamshaid Iqbal").
@@ -161,14 +164,6 @@ const HELD_GUIDES_LIVE = '2026-11-08T19:05:18+05:00'
  */
 const GUIDE_BUYER_LINKS = '2026-12-12T16:03:08+05:00'
 /**
- * Guide H1 alignment and apparel-trims search title/description update (2026-12-12): updated H1s
- * on clothing-labels, apparel-trims, yarn-count-and-denier, apparel-design-software, and
- * fabric-and-garment-testing, plus apparel-trims metaTitle and description (re-measured after
- * merging GUIDE_BUYER_LINKS; prior timestamp 2026-12-12T15:57:21+05:00). Measured `Asia/Karachi`
- * time from `date`.
- */
-const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T22:20:05+05:00'
-/**
  * Top four guides content, comparison tables, buyer/cross-guide links, ASTM/ISO stitch search
  * title, and HowTo structured data upgrade (2026-12-15). Measured `Asia/Karachi` time from `date`.
  */
@@ -181,19 +176,13 @@ const TOP_GUIDES_CONTENT_UPGRADE = '2026-12-15T19:04:07+05:00'
 const HERO_CALCULATOR_AND_YARN_GUIDE = '2026-12-15T18:49:38+05:00'
 /** The AI-made inspector gave way to a real photo, and two AI items got their label (owner, 24 Dec 2026). */
 const REAL_INSPECTION_PHOTO = '2026-12-24T15:07:20+05:00'
-/**
- * /about, version A (owner, 24 Dec 2026): today's works and numbers, the family's story told once, a
- * first order. Measured `Asia/Karachi` time from `date`; the Russian words were finished after the English.
- */
-const ABOUT_VERSION_A = '2026-12-24T15:05:12+05:00'
-const RU_ABOUT_VERSION_A = '2026-12-24T15:06:40+05:00'
 /*
  * The words' fingerprints, as `bylines.test.ts` computes them. Filled from that test's failure
  * output the first time (the same way every date here is measured, never guessed); the test then
  * fails again if the words move without this moving.
  */
 const ABOUT_FACTORY_FINGERPRINTS = {
-  '/about': 'fccc9aa83322',
+  '/about': '8323ce51354b',
   '/inside-the-factory': '29282bdc9e17',
 } as const
 
@@ -209,8 +198,6 @@ const RU_WORDING_FIX = '2026-11-15T18:09:26+00:00'
 const RU_GUIDE_BUYER_LINKS = '2026-12-12T16:58:57+00:00'
 /** Russian B2B search titles across guides and environmental policy (#727, commit 73be17b2). */
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
-/** Russian guide H1 alignment and apparel-trims description (#720, commit c2b4a8ed). */
-const RU_GUIDE_HEADLINES = '2026-12-12T20:45:35+00:00'
 /** Russian twin upgrade for top four guides: activewear tests, tables, stitch title, links, HowTo (2026-12-15). */
 const RU_TOP_GUIDES_CONTENT_UPGRADE = '2026-12-15T19:04:08+05:00'
 
@@ -231,10 +218,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/3d-garment-reference': byline(
     AUTHORS.hateem,
     GUIDES_1,
-    TABLES_AND_JOURNAL_LINKS,
-    '5ab4b4559d1f',
-    RU_TABLES_AND_JOURNAL_LINKS,
-    '7805d3217feb',
+    BALLS,
+    '34a40d4edacf',
+    BALLS,
+    'befaa483229f',
   ),
   '/guides/minimum-order-and-samples': byline(
     AUTHORS.merchandiser,
@@ -247,10 +234,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/garment-printing-methods': byline(
     AUTHORS.production,
     GUIDES_2,
-    GUIDE_BUYER_LINKS,
-    'eecd70bc6067',
-    RU_GUIDE_BUYER_LINKS,
-    '39249c231cc6',
+    BALLS,
+    'c8f0e43fce8f',
+    BALLS,
+    '91b03382fbc6',
   ),
   '/guides/sportswear-fabrics-and-weights': byline(
     AUTHORS.production,
@@ -271,18 +258,18 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/shipping-and-import-duties': byline(
     AUTHORS.merchandiser,
     GUIDES_3,
-    HERO_CALCULATOR_AND_YARN_GUIDE,
-    '6bcc3a53db7a',
-    HERO_CALCULATOR_AND_YARN_GUIDE,
-    '07e9ac18620c',
+    BALLS,
+    '9bc780664971',
+    BALLS,
+    '0bbeb6e2c685',
   ),
   '/guides/cost-to-start-an-activewear-brand': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
-    TABLES_AND_JOURNAL_LINKS,
-    '685b1715b70d',
-    RU_TABLES_AND_JOURNAL_LINKS,
-    '85d95a2c3179',
+    BALLS,
+    '9697418b9b3b',
+    BALLS,
+    'ee356ff3f926',
   ),
   '/guides/pakistan-vs-china-vs-turkey': byline(
     AUTHORS.hateem,
@@ -298,10 +285,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-soccer-balls-are-made': byline(
     AUTHORS.production,
     WAVE_ONE,
-    '2026-12-16T10:27:16+05:00',
-    'c80158ba6a4f',
-    '2026-12-16T10:27:17+05:00',
-    '8057574798ab',
+    BALLS,
+    'd13bd630c28d',
+    BALLS,
+    'e5b252fc1bde',
   ),
   '/guides/how-we-write-our-guides': byline(
     AUTHORS.contentTeam,
@@ -315,18 +302,18 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-to-vet-a-clothing-manufacturer': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    TABLES_AND_JOURNAL_LINKS,
-    'bed600c089d6',
-    RU_TABLES_AND_JOURNAL_LINKS,
-    '4ca26097a824',
+    BALLS,
+    'a19cc3dbd703',
+    BALLS,
+    '6853eb596fa7',
   ),
   '/guides/clothing-labels': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    GUIDE_HEADLINES_AND_JSONLD,
-    '9aece0d489eb',
-    RU_GUIDE_HEADLINES,
-    '5db4d4070681',
+    BALLS,
+    '28de53be155d',
+    BALLS,
+    '322123230be3',
   ),
   '/guides/apparel-trims': byline(
     AUTHORS.production,
@@ -339,10 +326,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-fibers': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_BUYER_LINKS,
-    '8e8b36265f0b',
-    RU_SEO_TITLES,
-    'aa9dbd133e90',
+    BALLS,
+    '946b3473e008',
+    BALLS,
+    '9e94e5040833',
   ),
   '/guides/yarn-count-and-denier': byline(
     AUTHORS.production,
@@ -355,10 +342,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
     LIBRARY,
-    '2026-12-16T15:07:39+05:00',
-    '24e5d329d23f',
-    '2026-12-16T15:07:40+05:00',
-    '4b5d9f5d4dc4',
+    BALLS,
+    'b5e60b5dd0aa',
+    BALLS,
+    '78f8c9c88cce',
   ),
   '/guides/stitch-and-seam-types': byline(
     AUTHORS.production,
@@ -395,10 +382,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-compliance-by-market': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    GUIDE_BUYER_LINKS,
-    '1b4814889513',
-    RU_GUIDE_BUYER_LINKS,
-    'c6cba0e4a27e',
+    BALLS,
+    '5d31d19914a2',
+    BALLS,
+    '6ff7d092779f',
   ),
   '/guides/apparel-manufacturing-machinery': byline(
     AUTHORS.production,
@@ -411,18 +398,18 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/apparel-design-software': byline(
     AUTHORS.contentTeam,
     LIBRARY,
-    '2026-12-16T15:07:39+05:00',
-    '74e1e038853b',
-    '2026-12-16T15:07:40+05:00',
-    '57b56faa4b01',
+    BALLS,
+    'e145497271b4',
+    BALLS,
+    'd9b53694b35f',
   ),
   '/guides/how-to-order-team-kits': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    SHARED_SPEC_TABLES,
-    '1824591016ed',
-    SHARED_SPEC_TABLES,
-    '4a8edd171855',
+    BALLS,
+    'e4e22a405d94',
+    BALLS,
+    'cea31cb80e68',
   ),
   '/guides/apparel-manufacturing-technology': byline(
     AUTHORS.contentTeam,
@@ -436,10 +423,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/tech-pack-template': byline(
     AUTHORS.merchandiser,
     TECH_PACK_AND_TOOLS,
-    '2026-12-16T15:07:39+05:00',
-    'b15153e88ed0',
-    '2026-12-16T15:07:40+05:00',
-    '868899cc8807',
+    BALLS,
+    '59cf5b65362c',
+    BALLS,
+    'c6f3a8318ebe',
   ),
   // C2, C3 and C7 (held 6-8 Nov 2026 for the team's facts): signed by the merchandiser, the
   // production in-charge and the Content Team.
@@ -536,10 +523,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/about': byline(
     AUTHORS.contentTeam,
     ABOUT_FACTORY_WORDS,
-    ABOUT_VERSION_A,
+    BALLS,
     ABOUT_FACTORY_FINGERPRINTS['/about'],
-    RU_ABOUT_VERSION_A,
-    'fab4c3706750',
+    BALLS,
+    '2c1d56e4f617',
   ),
   '/inside-the-factory': byline(
     AUTHORS.contentTeam,

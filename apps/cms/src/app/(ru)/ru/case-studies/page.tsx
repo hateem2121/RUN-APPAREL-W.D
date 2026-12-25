@@ -19,6 +19,8 @@ export const metadata: Metadata = buildMetadata({
 export default async function RussianCaseStudyIndexPage() {
   const studies = await getCaseStudiesWithGarments()
   // The garment cards, for each study's first studio render (17 Dec 2026), as the study's own page.
-  const cards = studies.some((study) => study.garments.length > 0) ? await getProductCards() : []
+  const cards = studies.some((study) => study.garments.length > 0)
+    ? await getProductCards('ru')
+    : []
   return <CaseStudyIndex studies={studies} cards={cards} locale="ru" />
 }

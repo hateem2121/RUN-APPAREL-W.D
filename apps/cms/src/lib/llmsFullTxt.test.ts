@@ -242,7 +242,8 @@ describe('buildLlmsFullTxt', () => {
     it.each(['colourway', 'customis', 'organis', 'enquir', 'catalogue'])(
       'uses American spelling, so %s does not appear in generated text',
       (british) => {
-        expect(textWithProducts.toLowerCase()).not.toContain(british)
+        // Our words, not the addresses we quote (FIFA's own pages stand under /organisation/).
+        expect(textWithProducts.toLowerCase().replace(/https?:\/\/\S+/g, '')).not.toContain(british)
       },
     )
   })

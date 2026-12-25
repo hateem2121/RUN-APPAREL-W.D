@@ -196,7 +196,7 @@ export const JOURNAL_PAGE_SOURCES = ['/journal', '/journal/:slug']
 export const CASE_STUDY_PAGE_SOURCES = ['/case-studies', '/case-studies/:slug']
 
 /**
- * The soccer balls' 360° films, each on its own watch page (owner, 11 Dec 2026). Four exact paths,
+ * The soccer balls' 360° films, each on its own watch page (owner, 11 Dec 2026). Five exact paths,
  * not `/videos/:film`: there is no `/videos` page and no other film, so nothing else under it should
  * look like a page. Held to `src/lib/filmWatch.ts` (`FILM_WATCH_PATHS`) by `filmWatch.test.ts`.
  */
@@ -205,6 +205,7 @@ export const VIDEO_PAGE_SOURCES = [
   '/videos/maxfly-360',
   '/videos/kura-360',
   '/videos/orbx-360',
+  '/videos/toro-360',
 ]
 
 /**

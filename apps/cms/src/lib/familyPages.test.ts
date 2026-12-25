@@ -901,9 +901,9 @@ describe('casual wear & sports accessories alignment + wave-1 product-line pages
     expect(en?.title).toBe('Custom Sports Gear Manufacturer Pakistan')
     expect(en?.heading).toMatch(/soccer balls and sports accessories/i)
     expect(en?.description).toMatch(/soccer balls/i)
-    expect(en?.lede).toMatch(/four size 5 soccer balls/i)
+    expect(en?.lede).toMatch(/five size 5 soccer balls/i)
     expect(ru?.heading).toMatch(/футбольные мячи и спортивные аксессуары/i)
-    expect(ru?.lede).toMatch(/четыре футбольных мяча/i)
+    expect(ru?.lede).toMatch(/пять футбольных мячей/i)
   })
 
   it('launches all 5 wave-1 product-line and capability pages in EN and RU with matching productLine filters', () => {

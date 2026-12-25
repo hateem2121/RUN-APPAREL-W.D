@@ -1,41 +1,22 @@
 /**
- * What the encode of each product film measured (2026-11-20). TEST-ONLY: nothing in an app imports
- * this, so none of it ships to a visitor (productFilms.ts says why it was split out).
+ * The exact size of each product film's files. TEST-ONLY: nothing in an app imports this, so none of it
+ * ships to a visitor (productFilms.ts says why it was split out).
  *
- * ⚠️ ENCODED FROM THE DESIGNER'S MASTERS, NEVER FROM THE "SHARING" COPIES. The Sharing MP4s are
- * H.264 High 4:4:4 Predictive at level 5.2 and 84-163 Mbit/s (ffprobe, 2026-11-20): 100-194 MB
- * for ten seconds, in a profile Chromium rated only "maybe". Each film is 1080x1080, 60 fps,
- * 4:2:0, BT.709-tagged, `+faststart`, in two encodings (the recipe of scripts/build-products-film.mjs):
- * AV1 (SVT-AV1 preset 4, CRF 48) for browsers that decode it, H.264 (x264 veryslow, CRF 29, High
- * profile level 4.2) for the rest — except KURA and ORBX, re-encoded at CRF 27 because at 29 they
- * measured 0.964 and 0.966, under the 0.97 bar. CRF 29 was the owner's choice (2026-11-20) over a
- * 1.7 MB CRF 32 that measured 0.958.
+ * The films of 24 December 2026, made by the owner's designer beside the new 3D files and handed over
+ * finished: "use the files as they are", some of them larger than the old ones on purpose. Each is
+ * 1080x1080, 60 fps, 10.000 s, no sound; AV1 Main level 4.0 and H.264 High level 4.2 (ffprobe,
+ * 25 Dec 2026), as `PRODUCT_FILM_TYPES` declares.
  *
- * SSIM is against a lossless 1080x1080 decode of the Master, frames paired by index
- * (`setpts=N/60/TB` on both inputs: the two files' time bases differ, and paired by timestamp the
- * same film read 0.916 instead of 0.992). Bytes are the uploaded files', verified the same day by a
- * full GET whose SHA-256 matched the local file.
+ * ⚠️ NO SSIM HERE ANY MORE. The films of 20 November were encoded on this Mac and measured against their
+ * masters (0.97 or better; git history). The masters of these stayed with the designer, so their
+ * likeness to a master is NOT measured. Do not copy the old numbers back.
  */
-export const PRODUCT_FILM_MEASUREMENTS: Readonly<
-  Record<
-    string,
-    { bytes: { av1: number; h264: number; still: number }; ssim: { av1: number; h264: number } }
-  >
+export const PRODUCT_FILM_BYTES: Readonly<
+  Record<string, { av1: number; h264: number; still: number }>
 > = {
-  kaizen: {
-    bytes: { av1: 1_930_398, h264: 2_327_811, still: 114_190 },
-    ssim: { av1: 0.9895, h264: 0.9704 },
-  },
-  maxfly: {
-    bytes: { av1: 1_078_089, h264: 1_482_272, still: 64_260 },
-    ssim: { av1: 0.9873, h264: 0.9749 },
-  },
-  kura: {
-    bytes: { av1: 1_788_111, h264: 2_607_738, still: 94_804 },
-    ssim: { av1: 0.9814, h264: 0.9711 },
-  },
-  orbx: {
-    bytes: { av1: 1_809_321, h264: 2_489_277, still: 79_264 },
-    ssim: { av1: 0.9847, h264: 0.9717 },
-  },
+  kaizen: { av1: 2_222_209, h264: 3_816_336, still: 141_908 },
+  maxfly: { av1: 1_453_710, h264: 2_299_329, still: 80_344 },
+  kura: { av1: 2_842_405, h264: 4_180_209, still: 127_594 },
+  orbx: { av1: 2_672_513, h264: 3_550_293, still: 120_154 },
+  toro: { av1: 3_145_905, h264: 4_371_478, still: 134_944 },
 }

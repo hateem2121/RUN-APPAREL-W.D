@@ -137,7 +137,7 @@ async function pictureMarkup(card, sharp) {
     return `<div class="tiles">${tiles.join('')}</div>`
   }
   if (card.picture.kind === 'ball') {
-    const file = join(CMS, 'public', 'families', 'kaizen-orange-1200.webp')
+    const file = join(CMS, 'public', 'families', 'kaizen-2026-12-24-orange-1200.webp')
     return `<img class="ball" src="${dataUri(file, 'image/webp')}" alt="">`
   }
   if (card.picture.kind === 'photo') {

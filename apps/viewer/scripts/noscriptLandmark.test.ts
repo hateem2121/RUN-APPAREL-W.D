@@ -21,7 +21,7 @@ describe('the page with JavaScript off, as a landmark (VA-56)', () => {
       /^\s*<main>[\s\S]*<\/main>\s*$/.test(noscript),
       'the no-JavaScript message is not wrapped in a <main>: a scan finds it outside any landmark',
     ).toBe(true)
-    expect(noscript).toContain('This 3D garment reference needs JavaScript.')
+    expect(noscript).toContain('This 3D product reference needs JavaScript.')
   })
 
   it('has exactly one <main> in the file, so a visitor with scripts on never gets two', () => {

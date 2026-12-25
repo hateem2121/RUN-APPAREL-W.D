@@ -237,7 +237,7 @@ describe('Russian B2B search titles and brand-suffix preservation', () => {
   ]
 
   it('keeps every templated /ru raw title within 46 characters so " | RUN APPAREL" fits in 60', () => {
-    expect(TEMPLATED_RU_TITLES).toHaveLength(73)
+    expect(TEMPLATED_RU_TITLES).toHaveLength(74)
     for (const [path, title] of TEMPLATED_RU_TITLES) {
       expect(
         title.length,

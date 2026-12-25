@@ -298,9 +298,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           },
           {
             kind: 'list',
-            items: [
-              'Our soccer-ball guide explains the three FIFA marks and what each one tests, and says who monitors our ball stitching.',
-            ],
+            items: ['Our soccer-ball guide explains the three FIFA marks and what each one tests.'],
             links: [{ phrase: 'Our soccer-ball guide', href: '/guides/how-soccer-balls-are-made' }],
           },
         ],
@@ -837,7 +835,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'We print what you ask for on your balls, and can add the size, "Made in Pakistan" and words for how each ball is built. In official competitions under FIFA, a confederation or a national association, no advertising may appear on the ball beyond the emblems of the competition and its organizer and the maker’s trademark.',
+            text: 'We print what you ask for on your balls. "Made in Pakistan" is printed on every ball, and we can add the size and words for how each ball is built. In official competitions under FIFA, a confederation or a national association, no advertising may appear on the ball beyond the emblems of the competition and its organizer and the maker’s trademark.',
           },
           {
             kind: 'list',
@@ -1823,8 +1821,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           },
           {
             kind: 'text',
-            text: 'Turn the Kaizen in 3D.',
-            links: [{ phrase: 'the Kaizen in 3D', href: '/products/kaizen' }],
+            text: 'Turn the Kaizen, MaxFly, KURA, ORBX or TORO in 3D.',
+            links: [{ phrase: 'Kaizen', href: '/products/kaizen' }],
           },
         ],
       },
@@ -2516,12 +2514,12 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'A ball’s pattern is its set of panels. The conventional ball has 32, in pentagons and hexagons. When every panel is a pentagon or a hexagon, meeting three at each corner, there are always exactly 12 pentagons, so a 32-panel ball has 20 hexagons. Some newer tournament balls have fewer panels, down to six.',
+            text: 'A ball’s pattern is its set of panels. The conventional ball has 32, in pentagons and hexagons. When every panel is a pentagon or a hexagon, meeting three at each corner, there are always exactly 12 pentagons, so a 32-panel ball has 20 hexagons. Some newer tournament balls have fewer panels, down to four.',
           },
           {
             kind: 'list',
             items: [
-              'What we make. Balls of 32, 18 or 12 panels, and balls with fewer panels, for example 8 or 6. Many new panel designs are in development.',
+              'What we make. Balls of 32, 20, 18, 16 or 12 panels, and balls with fewer panels, for example 8 or 6. Many new panel designs are in development.',
               'Joins and flight. After a 2013 wind-tunnel study of four tournament balls, its authors considered that, within the scope of their test, the speed at which a ball’s drag drops sharply depends more on the total length of its panel joins than on small designs on the panels.',
               'Related pages. How the joins are stitched or bonded is in our stitch and seam guide, and how panel shape changes a ball’s flight is in our ball guide.',
             ],
@@ -2704,6 +2702,12 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         name: 'Asai and Seo, Aerodynamic drag of modern soccer balls, SpringerPlus 2:171',
         url: 'https://doi.org/10.1186/2193-1801-2-171',
         date: '2013-04-19',
+        kind: 'published',
+      },
+      {
+        name: 'FIFA, launch of the World Cup 26 match ball',
+        url: 'https://inside.fifa.com/organisation/media-releases/fifa-celebrates-launch-official-match-ball-world-cup-26-trionda',
+        date: '2025-10-02',
         kind: 'published',
       },
     ],
@@ -4305,11 +4309,13 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               'A lower PAH limit for toys. For toys and childcare articles, the PAH limit is 0.5 mg/kg.',
               'United States. A ball meant mainly for children aged 12 and younger counts as a children’s product, so the lead limit and the certificate above apply. Whether such a ball is also a children’s toy under the phthalate rule is not settled on any CPSC page we read, and its phthalates page names beach balls for children. Ask your lab.',
               'Canada. The vinyl in toys for children under 14, and in child care articles, is capped at 1,000 mg/kg of DEHP, DBP or BBP.',
-              'Sialkot. The history of child labor in Sialkot’s ball making, and who monitors our stitching hall, are in our ball guide.',
+              'Gulf countries. Saudi Arabia and Kuwait require a mark of origin that cannot be removed. In Saudi Arabia the importer registers each product in the SABER system, and warnings and instructions must be in Arabic, or in Arabic and English. We found no clear rule for sports balls in the UAE, Qatar, Bahrain and Oman; ask your importer.',
+              'Russia and its neighbors. The toy rule shared by Russia, Belarus, Kazakhstan, Armenia and Kyrgyzstan leaves out sports equipment for children over 20 kg. In Russia, shoppers must be told in Russian the maker’s name and address, the importer and how to use the ball safely; the importer usually adds a sticker. Belarus may ask for more, and we have not checked the national rules of Kazakhstan, Armenia and Kyrgyzstan; ask your importer.',
+              'Sialkot. The history of child labor in Sialkot’s ball making is in our ball guide.',
             ],
             links: [{ phrase: 'our ball guide', href: '/guides/how-soccer-balls-are-made' }],
           },
-          { kind: 'legal', checked: '6 November 2026' },
+          { kind: 'legal', checked: '25 December 2026' },
         ],
       },
       {
@@ -4811,6 +4817,42 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         url: 'https://ustr.gov/about/policy-offices/press-office/press-releases/2026/july/ustr-takes-action-forced-labor-section-301-investigations',
         date: '2026-07-23',
         kind: 'published',
+      },
+      {
+        name: 'US International Trade Administration, Saudi Arabia: labeling and marking requirements',
+        url: 'https://www.trade.gov/country-commercial-guides/saudi-arabia-labelingmarking-requirements',
+        date: '2026-12-23',
+        kind: 'read',
+      },
+      {
+        name: 'US International Trade Administration, Saudi Arabia: standards for trade (SABER)',
+        url: 'https://www.trade.gov/country-commercial-guides/saudi-arabia-standards-trade',
+        date: '2026-12-23',
+        kind: 'read',
+      },
+      {
+        name: 'US International Trade Administration, Kuwait: labeling and marking requirements',
+        url: 'https://www.trade.gov/country-commercial-guides/kuwait-labelingmarking-requirements',
+        date: '2026-12-23',
+        kind: 'read',
+      },
+      {
+        name: 'Eurasian toy rule TR TS 008/2011, Annex 1',
+        url: 'https://legalacts.ru/doc/reshenie-komissii-tamozhennogo-soiuza-ot-23092011-n-798-o/',
+        date: '2026-12-23',
+        kind: 'read',
+      },
+      {
+        name: 'Russian consumer law, Article 8',
+        url: 'https://legalacts.ru/doc/ZZPP/glava-i/statja-8/',
+        date: '2026-12-23',
+        kind: 'read',
+      },
+      {
+        name: 'Russian consumer law, Article 10',
+        url: 'https://legalacts.ru/doc/ZZPP/glava-i/statja-10/',
+        date: '2026-12-23',
+        kind: 'read',
       },
     ],
   },
@@ -5344,14 +5386,14 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             items: [
               'Our pattern tools. We draft production patterns in a 2D pattern CAD system and fit them in 3D software, as our pattern-making guide explains.',
               'Your garment in 3D. On request, we build a 3D page of your garment, from your own 3D garment file or from our pattern for it.',
-              'Our soccer ball. The Kaizen ball’s 3D page was made in Rhino, Blender and other tools rather than in our garment software.',
+              'Our soccer balls. The 3D pages of our five balls were made in Blender and other tools rather than in our garment software.',
               'Marker making. Marker software lays out our pattern pieces for cutting. We use no AI tool in our pattern work, from drafting to marker making.',
               'Using a 3D page. What you can check on one of our 3D pages, and how, is in our 3D guide.',
             ],
             links: [
               { phrase: 'our pattern-making guide', href: '/guides/sportswear-pattern-making' },
               { phrase: 'our 3D guide', href: '/guides/3d-garment-reference' },
-              { phrase: 'Our soccer ball', href: '/custom-soccer-ball-manufacturer' },
+              { phrase: 'Our soccer balls', href: '/custom-soccer-ball-manufacturer' },
             ],
           },
         ],
@@ -5685,10 +5727,10 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             items: [
               'How balls travel. Which balls ship inflated and which deflated is in our shipping guide.',
               'Builds and quality marks. Each way of building a ball, and the tests behind FIFA’s marks, are covered by the ball guide too.',
-              'See one in 3D. Our Kaizen ball turns in 3D on its own page.',
+              'See them in 3D. Our five balls, the Kaizen, MaxFly, KURA, ORBX and TORO, turn in 3D on their own pages.',
             ],
             links: [
-              { phrase: 'Kaizen ball', href: '/products/kaizen' },
+              { phrase: 'Kaizen', href: '/products/kaizen' },
               { phrase: 'our shipping guide', href: '/guides/shipping-and-import-duties' },
               { phrase: 'the ball guide', href: '/guides/how-soccer-balls-are-made' },
             ],
@@ -6450,7 +6492,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'Our template is for garments. For a soccer ball, list its build, cover material, bladder, valve, size and print colors; you choose the valve for each order. For the panels, give the count: we make 32, 18 and 12 panels, and fewer, such as 8 or 6. How soccer balls are made describes each build.',
+            text: 'Our template is for garments. For a soccer ball, list its build, cover material, bladder, valve, size and print colors; you choose the valve for each order. For the panels, give the count: we make 32, 20, 18, 16 and 12 panels, and fewer, such as 8 or 6. How soccer balls are made describes each build.',
             links: [
               { phrase: 'How soccer balls are made', href: '/guides/how-soccer-balls-are-made' },
               { phrase: 'a soccer ball', href: '/custom-soccer-ball-manufacturer' },

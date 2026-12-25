@@ -6,9 +6,7 @@ import type { ViewerWords } from './words'
  * are in `words.ts`.
  */
 export const WORDS_RU: ViewerWords = {
-  retiredNotice:
-    'Расцветка, на которую ведёт этот QR-код, сейчас не показывается. Вы видите основную ' +
-    'расцветку этого изделия.',
+  retiredNotice: 'Этой расцветки нет на нашем сайте. Вы видите другую расцветку этого же изделия.',
   moreBelow: 'Ниже ещё',
   contactNumber: '\u211604 · Начнём разговор',
   contactBarLabel: 'Контакты',

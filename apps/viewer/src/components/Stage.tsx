@@ -58,6 +58,7 @@ import { describeLoad, type LoadPhase, smoothRate } from '../lib/loadProgress'
 import { CAMERA_DECAY_MS } from '../lib/motion'
 import type { PictureRequest } from '../lib/firstPicture'
 import { posterPicture } from '../lib/garmentContour'
+import { pictured } from '../lib/pictured'
 import { pictureHeadStart } from '../lib/pictureFirst'
 import { reloadForStaleChunk } from '../lib/staleChunkReload'
 import { getEnvironmentPromise, getModelViewerPromise } from '../lib/bootstrap3d'
@@ -320,6 +321,7 @@ export function Stage({
   forCrawler = false,
 }: StageProps) {
   const { product } = data
+  const picture = pictured(product.productName, product.garmentType, selected.displayName)
   const separateMode = product.variantMode === 'separate-glb-per-colour'
   const glbUrl = separateMode ? selected.glbUrl : product.glbUrl
   // The model's size, for the download's percentage (polish F12). `?? null`: an API answer cached
@@ -2161,10 +2163,7 @@ export function Stage({
               className="stage__model"
               style={!modelLoaded ? INACTIVE_MODEL_STYLE : undefined}
               src={resolvedSrc ?? undefined}
-              alt={
-                (!russian() && selected.altText) ||
-                words().garmentInColour(product.productName, selected.displayName)
-              }
+              alt={(!russian() && selected.altText) || words().garmentInColour(...picture)}
               camera-controls=""
               camera-orbit={product.camera.frontCameraOrbit}
               camera-target={product.camera.cameraTarget}
@@ -2269,10 +2268,7 @@ export function Stage({
               onLoad={keepHdCopy}
               onError={handleHdPictureError}
               src={hdPicture.url}
-              alt={
-                (!russian() && hdPicture.alt) ||
-                words().studioRenderAlt(product.productName, selected.displayName)
-              }
+              alt={(!russian() && hdPicture.alt) || words().studioRenderAlt(...picture)}
               decoding="async"
               draggable={false}
               {...(hdPicture.width && hdPicture.height
@@ -2348,10 +2344,7 @@ export function Stage({
               loading={printing || printHeld ? 'eager' : 'lazy'}
               {...posterPicture(printPicture.url)}
               // A Russian page names the picture from the word table, not the CMS's English (29 Nov 2026).
-              alt={
-                (!russian() && printPicture.alt) ||
-                words().garmentInColour(product.productName, selected.displayName)
-              }
+              alt={(!russian() && printPicture.alt) || words().garmentInColour(...picture)}
               draggable={false}
               {...(printPicture.width && printPicture.height
                 ? { width: printPicture.width, height: printPicture.height }
@@ -2482,7 +2475,7 @@ export function Stage({
               <RecoverablePicture
                 key={selected.slug}
                 pictures={[fallbackPicture, selected.poster]}
-                description={words().garmentInColour(product.productName, selected.displayName)}
+                description={words().garmentInColour(...picture)}
                 className="stage__picture"
               />
             )}
@@ -2562,6 +2555,7 @@ export function Stage({
               selected.render ? (
                 <HdImageButton
                   productName={product.productName}
+                  garmentType={product.garmentType}
                   colourways={data.colourways}
                   selected={selected}
                   onSelectColourway={onSelectColourway}
@@ -2589,8 +2583,8 @@ export function Stage({
           loading={loading}
           modelLoaded={modelLoaded}
           swapping={swapping}
-          productName={product.productName}
-          colourDisplayName={selected.displayName}
+          productName={picture[0]}
+          colourDisplayName={picture[1]}
         />
         {/* Always mounted and never `hidden`, so iOS VoiceOver and desktop screen readers reliably
             announce 3D fallback and download failures without F103 `hidden`-toggle loss. */}

@@ -1106,15 +1106,19 @@ describe('structured data on Russian pages names its language', () => {
  * the English sentence changing while the Russian one was added.
  */
 describe('the Organization node on a Russian page', () => {
-  it('describes the company in Russian, and keeps the English sentence as it was', () => {
+  it('describes the company in both languages in the owner’s words of 24 Dec 2026', () => {
     const english = organizationJsonLd(settings())
     const russian = organizationJsonLd(settings(), 'ru')
     expect(russian.description).toContain('производитель спортивной одежды под брендами заказчиков')
     expect(russian.description).not.toMatch(/private label|sportswear/i)
+    expect(russian.description.replaceAll('\u00a0', ' ')).toContain(
+      'Командная форма, одежда для фитнеса, повседневная и верхняя одежда — под заказ, от 250 изделий на модель, пробный первый заказ — от 50; футбольные мячи и спортивные аксессуары — от 50 изделий на модель; мощности — до 100 000 изделий в месяц.',
+    )
     expect(english.description).toBe(
       'RUN APPAREL is a private label sportswear manufacturer in Sialkot, Pakistan. Teamwear, ' +
-        'activewear, casual wear, outerwear and sports accessories, made to order from 250 pieces ' +
-        'per style (50-piece first-order test run), with capacity for 100,000 pieces a month. A 3D ' +
+        'activewear, casual wear and outerwear, made to order from 250 pieces per style (50-piece ' +
+        'first-order test run), and soccer balls and sports accessories from 50 pieces per style, ' +
+        'with capacity for 100,000 pieces a month. A 3D ' +
         'reference a customer can turn and inspect before a sample is cut is available on request.',
     )
     // Both EN and RU Organization descriptions state STANDARD_MINIMUM and the first-order test run.

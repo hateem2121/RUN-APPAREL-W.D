@@ -45,6 +45,8 @@ export interface SubmittedGarmentPair {
 export interface ResolvedQuoteGarment extends QuoteGarmentContext {
   productSlug: string
   colourSlug: string
+  /** The CMS's own colour name, for the team's inbox (a ball's `colourName` is Russian on /ru). */
+  colourNameEn: string
   href: string
 }
 
@@ -100,6 +102,7 @@ export function resolveGarmentPairs(
       productName: card.productName,
       productCode: card.productCode,
       colourName: colour.name,
+      colourNameEn: colour.nameEn ?? colour.name,
       ...(quantity !== undefined ? { quantity } : {}),
       href: buildViewerPath(
         card.slug,
@@ -132,7 +135,7 @@ export function resolveAskedGarment(
     href: item.href,
     message: locale === 'ru' ? askAboutGarmentMessageRu(context) : askAboutGarmentMessage(context),
     // Keep the hidden subject in canonical format for the Sialkot sales inbox.
-    subject: askAboutGarmentSubject(context),
+    subject: askAboutGarmentSubject({ ...context, colourName: item.colourNameEn }),
   }
 }
 
@@ -153,7 +156,9 @@ export function resolveAskedGarments(
     items,
     message: locale === 'ru' ? askAboutGarmentsMessageRu(items) : askAboutGarmentsMessage(items),
     // Keep the hidden subject in canonical English format for the Sialkot sales inbox.
-    subject: askAboutGarmentsSubject(items),
+    subject: askAboutGarmentsSubject(
+      items.map((item) => ({ ...item, colourName: item.colourNameEn })),
+    ),
   }
 }
 

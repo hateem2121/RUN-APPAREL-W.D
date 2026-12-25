@@ -98,6 +98,9 @@ const REAL_INSPECTION_PHOTO = '2026-12-24T15:07:20+05:00'
 /** Their Russian twins. */
 const RU_STITCH_TEN = '2026-12-24T10:32:11+05:00'
 
+/** The five soccer balls: new files, colour names and texts, and TORO (owner, 24 and 25 Dec 2026). */
+const BALLS = '2026-12-25T08:59:51+05:00'
+
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 15 Dec 2026: added AREA_SERVED_RU in companyFacts.ru.ts for Russian Organization JSON-LD;
   // merged FactsBento booking CTA ExternalContactLink migration (`works-ask`, new tab,
@@ -109,7 +112,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 18 Dec 2026, later: the hero lists every width and №03 asks for resized copies (theme F, markup).
   // 24 Dec 2026: Pinterest's tag in the <head>, and three more profiles for Google; no visible copy.
   // 24 Dec 2026, later: a real photo on the "Approval" step in place of an AI-made one.
-  '/': page(REAL_INSPECTION_PHOTO, 'f3204bde8c5a', REAL_INSPECTION_PHOTO, '7cfe464e1523'),
+  '/': page(REAL_INSPECTION_PHOTO, 'ce5ce9aac99d', REAL_INSPECTION_PHOTO, '5fb64a5a679e'),
   // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
   // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
   // (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769, 2026-12-14T18:07:04+05:00), after in-page
@@ -118,7 +121,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // `ProductsFilm` removed from the /products fingerprint without moving either date.
   // 23 Dec 2026: the cards' "Add to quote" and the "Request a quote" button (owner), then the words
   // on a full list.
-  '/products': page(STITCH_TEN, '153facd67095', RU_STITCH_TEN, 'f3feac2fc8f2'),
+  '/products': page(STITCH_TEN, '45e502c21ef4', RU_STITCH_TEN, 'f3feac2fc8f2'),
   // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
   // 2026-12-14T22:16:41+05:00, #769) with updated EN/RU titles, headings, shared shipping and
   // import-duty FAQs, and accessories FAQs across buyer pages (`NON_ACTIVEWEAR_SEO_FAQS`,
@@ -130,76 +133,61 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (EN & RU) using GuideTable (#977) with wave-1 product-line launch and SiteClosing context (#973).
   '/custom-teamwear-manufacturer': page(
     GOOGLE_DETAILS,
-    'ce49eb51d0bd',
+    'e8464387b894',
     '2026-12-19T13:38:00+05:00',
-    '83d1d356fa9b',
+    '797560646799',
   ),
   '/custom-activewear-manufacturer': page(
     GOOGLE_DETAILS,
-    '0493b285905b',
+    '83575e1544d8',
     '2026-12-19T13:38:00+05:00',
-    '045954183059',
+    '9131e4358199',
   ),
   '/custom-outerwear-manufacturer': page(
     GOOGLE_DETAILS,
-    'c3268b570818',
+    '71e102bb05c0',
     '2026-12-19T08:38:09+05:00',
-    '425ed76ba3cb',
+    '737bda7aa7dd',
   ),
   '/private-label-casual-wear-manufacturer': page(
     GOOGLE_DETAILS,
-    '6123099da109',
+    '3100fde9ae89',
     '2026-12-19T13:38:00+05:00',
-    'f5cced48a075',
+    'f057a2dc66e6',
   ),
-  '/custom-sports-accessories-manufacturer': page(
-    GOOGLE_DETAILS,
-    '14313bdca4ee',
-    '2026-12-19T13:38:00+05:00',
-    'd3874318c033',
-  ),
-  '/custom-soccer-ball-manufacturer': page(
-    GOOGLE_DETAILS,
-    '00d09085ec9e',
-    '2026-12-19T08:38:09+05:00',
-    'f0bdb2ae3bab',
-  ),
+  '/custom-sports-accessories-manufacturer': page(BALLS, '0978206b236d', BALLS, '736b27ee43f9'),
+  '/custom-soccer-ball-manufacturer': page(BALLS, 'f36da77e4f28', BALLS, '55381fb5525e'),
   '/custom-football-kit-manufacturer': page(
     GOOGLE_DETAILS,
-    'cf2b68acd240',
+    'aa7076cfbf10',
     '2026-12-19T08:38:09+05:00',
-    '17dfcbe0d45f',
+    '05c8e975c028',
   ),
   '/custom-american-football-uniform-manufacturer': page(
     GOOGLE_DETAILS,
-    '9101d7690056',
+    'f72664a22ab6',
     '2026-12-19T14:03:00+05:00',
-    'aae8e270a5fd',
+    '5e3460d3fb82',
   ),
   '/custom-leggings-and-sports-bra-manufacturer': page(
     GOOGLE_DETAILS,
-    '124bdc21bedd',
+    '5e46097520ae',
     '2026-12-19T13:38:00+05:00',
-    'c992a3d7bb06',
+    'f2c96cd5c02a',
   ),
   '/custom-hoodie-and-tracksuit-manufacturer': page(
     GOOGLE_DETAILS,
-    'ee5ab73daba0',
+    'a9590b3cd574',
     '2026-12-19T13:38:00+05:00',
-    '90e7c52b4916',
+    '5b16ca36b0dc',
   ),
   '/custom-sublimation-sportswear-manufacturer': page(
     GOOGLE_DETAILS,
-    '643fc71598a2',
+    '8640e59d73ee',
     '2026-12-19T13:38:00+05:00',
-    '8e8a13083b6f',
+    '805f6089a35f',
   ),
-  '/low-moq-sportswear-manufacturer': page(
-    GOOGLE_DETAILS,
-    '4c622414a784',
-    '2026-12-19T13:38:00+05:00',
-    '348125d5f5d8',
-  ),
+  '/low-moq-sportswear-manufacturer': page(BALLS, 'dfa3fc4d2931', BALLS, 'ffea5cd6c782'),
   // 2026-12-15: added 4-card Free templates shelf, `[ Free template ]` card tags, and SiteClosing
   // CTA on /guides and /ru/guides (GUIDES_TEMPLATE_SHELF). Before: TEMPLATE_PREVIEWS
   // (2026-12-15T11:29:43+05:00), HUB_JSONLD_AND_VIDEO_STILLS (2026-12-14T16:52:48+05:00),
@@ -267,7 +255,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 19 Dec 2026: added optional CASE_STUDY_SPECS labels for production specification tables.
   // 20 Dec 2026: added Russian summary teasers and localized render note on /ru/case-studies.
   // 23 Dec 2026: the cards' pictures say their words are English on the Russian hub (markup only).
-  '/case-studies': page(STITCH_TEN, '3fd14a0e5bc2', RU_STITCH_TEN, '436a68ad5dfe'),
+  '/case-studies': page(STITCH_TEN, '3fd14a0e5bc2', RU_STITCH_TEN, '028aa0bc32dd'),
   // 14 Dec 2026: merged BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, 2026-12-14T16:52:48+05:00)
   // with Russian /contact garment banner colour framing and FilePicker "Файлы" label
   // (2026-12-14T21:15:00-08:00), `pageDescriptions.ts` aligned with STANDARD_MINIMUM (#741,
@@ -299,7 +287,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // sent none (owner, D67); the times `date` printed after each edit.
   '/contact': page(
     '2026-12-25T00:50:17+05:00',
-    'f2f5715b4809',
+    '94b36e7c4376',
     '2026-12-25T00:50:53+05:00',
     'dad625076b8c',
   ),
@@ -316,30 +304,11 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // fingerprint moved again that day for a non-breaking space, the same words, so the date stayed),
   // the Meta Pixel named (#603, 2026-12-09T09:03:27+05:00), Sentry and the IP address (#530,
   // 2026-11-30T15:44:59+05:00), Ahrefs (#491), the language note (#413) and Turnstile (#376).
-  '/videos/kaizen-360': page(
-    '2026-12-16T10:27:16+05:00',
-    '9cdb8b7001ce',
-    '2026-12-16T10:27:17+05:00',
-    '3f01b9d26520',
-  ),
-  '/videos/maxfly-360': page(
-    '2026-12-16T10:27:16+05:00',
-    '57ec98216c46',
-    '2026-12-16T10:27:17+05:00',
-    '0ce0fbe4c5a9',
-  ),
-  '/videos/kura-360': page(
-    '2026-12-16T10:27:16+05:00',
-    '8b0016b82fcb',
-    '2026-12-16T10:27:17+05:00',
-    '61a0481dab26',
-  ),
-  '/videos/orbx-360': page(
-    '2026-12-16T10:27:16+05:00',
-    'aeef1de86a02',
-    '2026-12-16T10:27:17+05:00',
-    '74dd60af09c1',
-  ),
+  '/videos/kaizen-360': page(BALLS, '90d2f2575fb5', BALLS, '38e2af962534'),
+  '/videos/maxfly-360': page(BALLS, '2ba3653b2db8', BALLS, 'aafd7c845451'),
+  '/videos/kura-360': page(BALLS, '638da88b585a', BALLS, 'b37322e5c9b1'),
+  '/videos/orbx-360': page(BALLS, '60f6442ecfc5', BALLS, '3e9bb12d2fd8'),
+  '/videos/toro-360': page(BALLS, '237f59cf28a2', BALLS, '257752aa5d31'),
   // 14 Dec 2026: added "or video-call booking link" ("или запись на видеозвонок") to the Google
   // Analytics and Meta Pixel contact_click sentences on /privacy and /ru/privacy (replaces
   // RU_PRIVACY_STITCH, 2026-12-12T13:29:49+05:00). 22 Dec 2026: the Google Analytics sentence names the

@@ -951,6 +951,26 @@
     <changefreq>monthly</changefreq>
   </url>
   <url>
+    <loc>https://viewer.wear-run.help/toro/red-navy</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://viewer.wear-run.help/toro/salmon-maroon</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://viewer.wear-run.help/toro/lilac-purple</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://viewer.wear-run.help/toro/yellow-blue</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://viewer.wear-run.help/toro/lime-green</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
     <loc>https://viewer.wear-run.help/r-xmc/lilac</loc>
     <changefreq>monthly</changefreq>
   </url>

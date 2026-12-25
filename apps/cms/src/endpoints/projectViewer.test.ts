@@ -724,7 +724,7 @@ describe('what the projection works out or fills in', () => {
       'Materials',
       'Weight',
       'Size',
-      'According to FIFA Quality Pro',
+      'FIFA Quality Pro limits',
     ])
     // NEGATIVE CONTROL: a garment keeps the garment headings.
     expect(headings({})).toEqual(['Fabric', 'Weight', 'Fit', 'Performance'])

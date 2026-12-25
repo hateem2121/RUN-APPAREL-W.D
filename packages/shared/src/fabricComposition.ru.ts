@@ -113,7 +113,9 @@ function translateBallMaterialPartRu(trimmed: string): TranslatedFabricText | nu
   }
 
   const coverMatch =
-    /^(\d+(?:\.\d+)?)\s*mm\s+(?:(vimini|prisma|golf)-textured\s+)?pu\s+cover$/i.exec(trimmed)
+    /^(\d+(?:\.\d+)?)\s*mm\s+(?:(vimini|prisma|golf|crocodile)-textured\s+|(textured)\s+)?pu\s+cover$/i.exec(
+      trimmed,
+    )
   if (coverMatch) {
     const thickness = formatRuNumber(coverMatch[1]!)
     const texture = coverMatch[2]?.toLowerCase()
@@ -124,8 +126,21 @@ function translateBallMaterialPartRu(trimmed: string): TranslatedFabricText | nu
           ? ' с фактурой Prisma'
           : texture === 'golf'
             ? ' с фактурой «гольф»'
-            : ''
-    return { text: `Покрышка из PU ${thickness}\u00a0мм${textureRu}`, translated: true }
+            : texture === 'crocodile'
+              ? ' с фактурой «крокодил»'
+              : ''
+    const cover = coverMatch[3] ? 'Фактурная покрышка' : 'Покрышка'
+    return { text: `${cover} из PU ${thickness}\u00a0мм${textureRu}`, translated: true }
+  }
+
+  const padMatch =
+    /^extra\s+(\d+(?:\.\d+)?)\s*mm\s+(epdm\s+)?foam\s+pad\s+behind\s+each\s+panel$/i.exec(trimmed)
+  if (padMatch) {
+    const epdm = padMatch[2] ? ' EPDM' : ''
+    return {
+      text: `Дополнительная подложка из пены${epdm} ${formatRuNumber(padMatch[1]!)}\u00a0мм под каждой панелью`,
+      translated: true,
+    }
   }
 
   const foamMatch =

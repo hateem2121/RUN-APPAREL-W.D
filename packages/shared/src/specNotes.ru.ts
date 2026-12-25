@@ -366,14 +366,14 @@ export const SPEC_HEADINGS_RU: Record<SpecGroupKey, string> = {
 }
 
 /**
- * The ball's headings in Russian. A ball's weight is its weight («Вес»), and the FIFA line uses
- * «по нормам», as the site's Russian ball FAQ does («в соответствии с нормами FIFA Quality Pro»).
+ * The ball's headings in Russian. A ball's weight is its weight («Вес»), and the last group is
+ * FIFA's limits («Нормы»), not a grade the ball was given (owner, 24 Dec 2026).
  */
 export const ACCESSORY_HEADINGS_RU: Record<SpecGroupKey, string> = {
   fabric: 'Материалы',
   weight: 'Вес',
   fit: 'Размер',
-  performance: 'По нормам FIFA Quality Pro',
+  performance: 'Нормы FIFA Quality Pro',
 }
 
 /*

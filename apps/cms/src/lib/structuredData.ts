@@ -1,12 +1,5 @@
 import { formatPhoneForDisplay, normalizeWhatsAppNumber, POSTAL_ADDRESS } from '@run-apparel/shared'
-import {
-  FACTS,
-  LEGAL_NAME,
-  RELATIONSHIP,
-  STANDARD_MINIMUM,
-  WHAT_WE_ARE,
-  WHAT_WE_MAKE,
-} from './companyFacts'
+import { FACTS, LEGAL_NAME, RELATIONSHIP, STANDARD_MINIMUM, WHAT_WE_ARE } from './companyFacts'
 import { AREA_SERVED_RU, ORGANIZATION_DESCRIPTION_RU, RELATIONSHIP_RU } from './companyFacts.ru'
 import type { ProductCard, PublicSiteSettings } from './projectPublic'
 import { AUTHORS, authorProfilePath, bylineFor } from './bylines'
@@ -241,7 +234,8 @@ export function organizationJsonLd(settings: PublicSiteSettings, locale: Locale 
      * anywhere". `structuredData.test.ts` pins both.
      *
      * REWORDED 2026-10-11 (owner): it opens with `WHAT_WE_ARE`, the phrase every profile opens
-     * with, and names the families as `WHAT_WE_MAKE` does (`companyFacts.test.ts`).
+     * with. Since 24 Dec 2026 (owner) it splits the families of `WHAT_WE_MAKE` by their minimum: balls
+     * and accessories start at 50.
      */
     /*
      * A Russian page says it in Russian (owner, 2026-11-16: the node carried the English sentence,
@@ -251,9 +245,9 @@ export function organizationJsonLd(settings: PublicSiteSettings, locale: Locale 
     description:
       locale === 'ru'
         ? ORGANIZATION_DESCRIPTION_RU
-        : `${SITE_NAME} is a ${WHAT_WE_ARE}. ${capitalized(WHAT_WE_MAKE)}, made to order from ` +
-          `${STANDARD_MINIMUM} pieces per style (${FIRST_ORDER_MINIMUM}-piece first-order test run), ` +
-          `with capacity for ${MONTHLY_CAPACITY} pieces a month. A 3D reference a customer ` +
+        : `${SITE_NAME} is a ${WHAT_WE_ARE}. Teamwear, activewear, casual wear and outerwear, made to order ` +
+          `from ${STANDARD_MINIMUM} pieces per style (${FIRST_ORDER_MINIMUM}-piece first-order test run), and ` +
+          `soccer balls and sports accessories from ${FIRST_ORDER_MINIMUM} pieces per style, with capacity for ${MONTHLY_CAPACITY} pieces a month. A 3D reference a customer ` +
           'can turn and inspect before a sample is cut is available on request.',
     /*
      * How RUN APPAREL and DURUS INDUSTRIES relate, in the sentence the pages say (`RELATIONSHIP`;

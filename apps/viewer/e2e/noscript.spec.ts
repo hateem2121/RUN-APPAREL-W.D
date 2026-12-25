@@ -22,7 +22,7 @@ test.use({ javaScriptEnabled: false })
 test('with JavaScript off, the page names itself and links the contact page', async ({ page }) => {
   await page.goto('/n001/wine')
   await expect(
-    page.locator('p', { hasText: 'This 3D garment reference needs JavaScript.' }),
+    page.locator('p', { hasText: 'This 3D product reference needs JavaScript.' }),
   ).toBeVisible()
   await expect(page.getByRole('link', { name: 'wear-run.com/contact' })).toHaveAttribute(
     'href',

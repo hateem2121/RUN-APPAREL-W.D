@@ -93,6 +93,7 @@ describe('the four watch pages and the films they show', () => {
       '/videos/maxfly-360',
       '/videos/kura-360',
       '/videos/orbx-360',
+      '/videos/toro-360',
     ])
     for (const page of FILM_WATCH_PAGES) {
       expect(page.film).toEqual(productFilmFor(page.slug))
@@ -110,7 +111,7 @@ describe('the four watch pages and the films they show', () => {
         true,
       )
     }
-    // No hub in this change (owner): no /videos page, and the four are the only folders under it.
+    // No hub in this change (owner): no /videos page, and the five are the only folders under it.
     expect(existsSync(join(CMS_SRC, 'app', '(frontend)', 'videos', 'page.tsx'))).toBe(false)
     expect(readdirSync(join(CMS_SRC, 'app', '(frontend)', 'videos')).sort()).toEqual(
       FILM_WATCH_PATHS.map((path) => path.slice('/videos/'.length)).sort(),
@@ -122,9 +123,9 @@ describe('the four watch pages and the films they show', () => {
       title: 'KAIZEN Soccer Ball, 360° Studio Render',
       heading: 'KAIZEN, turning 360°',
       caption:
-        'KAIZEN in Blaze Orange. A 360° studio render, made by our designer from the ball’s 3D model. 10 seconds, no sound.',
+        'KAIZEN in Orange. A 360° studio render, made by our designer from the ball’s 3D model. 10 seconds, no sound.',
       description:
-        'Watch the KAIZEN, a 16-panel pro match soccer ball in size 5, turn 360° in Blaze Orange. A 10-second studio render from its 3D model.',
+        'Watch the KAIZEN, a 16-panel match soccer ball in size 5, turn 360° in Orange. A 10-second studio render from its 3D model.',
       crumbProducts: 'Products',
       crumbFilm: '360° film',
       ballHeading: 'The ball',
@@ -138,9 +139,9 @@ describe('the four watch pages and the films they show', () => {
       title: 'Мяч KAIZEN: студийный рендер 360°',
       heading: 'KAIZEN: обзор 360°',
       caption:
-        'KAIZEN, расцветка Blaze Orange. Студийный рендер 360°, сделанный нашим дизайнером по 3D-модели мяча. 10 секунд, без звука.',
+        'KAIZEN, расцветка «оранжевый». Студийный рендер 360°, сделанный нашим дизайнером по 3D-модели мяча. 10 секунд, без звука.',
       description:
-        'KAIZEN — профессиональный матчевый мяч из 16 панелей, размер 5 — расцветка Blaze Orange. Студийный рендер 360° по 3D-модели, 10 секунд.',
+        'KAIZEN — матчевый мяч из 16 панелей, размер 5 — расцветка «оранжевый». Студийный рендер 360° по 3D-модели, 10 секунд.',
       crumbProducts: 'Продукция',
       crumbFilm: 'Видео 360°',
       ballHeading: 'О мяче',
@@ -182,9 +183,12 @@ describe('the film: a real <video> whose files are in the server’s HTML', () =
     for (const page of FILM_WATCH_PAGES) {
       for (const locale of ['en', 'ru'] as const) {
         expect(videoSources(draw(page, locale)), `${page.path} ${locale}`).toEqual([
-          { src: `${PRODUCT_FILM_ORIGIN}/${page.slug}-360-av1.mp4`, type: PRODUCT_FILM_TYPES.av1 },
           {
-            src: `${PRODUCT_FILM_ORIGIN}/${page.slug}-360-h264.mp4`,
+            src: `${PRODUCT_FILM_ORIGIN}/${page.slug}-2026-12-24-360-av1.mp4`,
+            type: PRODUCT_FILM_TYPES.av1,
+          },
+          {
+            src: `${PRODUCT_FILM_ORIGIN}/${page.slug}-2026-12-24-360-h264.mp4`,
             type: PRODUCT_FILM_TYPES.h264,
           },
         ])
@@ -214,7 +218,7 @@ describe('the film: a real <video> whose files are in the server’s HTML', () =
 
   it('captions the film with the approved sentence, beside it', () => {
     expect(draw(KAIZEN)).toContain(
-      '<figcaption class="film-watch__caption">KAIZEN in Blaze Orange. A 360° studio render, made by our designer from the ball’s 3D model. 10 seconds, no sound.</figcaption>',
+      '<figcaption class="film-watch__caption">KAIZEN in Orange. A 360° studio render, made by our designer from the ball’s 3D model. 10 seconds, no sound.</figcaption>',
     )
   })
 })
@@ -231,17 +235,17 @@ describe('the VideoObject', () => {
           '@id': `${address}#video`,
           name: words.title,
           description: words.description,
-          thumbnailUrl: [`https://media.wear-run.com/${page.slug}-360-still.webp`],
-          uploadDate: '2026-11-20T20:52:38+05:00',
+          thumbnailUrl: [`https://media.wear-run.com/${page.slug}-2026-12-24-360-still.webp`],
+          uploadDate: '2026-12-25T08:58:20+05:00',
           duration: 'PT10S',
-          contentUrl: `https://media.wear-run.com/${page.slug}-360-h264.mp4`,
+          contentUrl: `https://media.wear-run.com/${page.slug}-2026-12-24-360-h264.mp4`,
           url: address,
           inLanguage: locale,
           publisher: { '@id': 'https://wear-run.com/#organization' },
         })
       }
     }
-    expect(FILM_UPLOAD_DATE).toBe('2026-11-20T20:52:38+05:00')
+    expect(FILM_UPLOAD_DATE).toBe('2026-12-25T08:58:20+05:00')
     expect(FILM_DURATION).toBe('PT10S')
   })
 

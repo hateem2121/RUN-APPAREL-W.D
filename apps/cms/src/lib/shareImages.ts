@@ -172,6 +172,12 @@ const LINE_GARMENTS: Record<string, readonly ShareGarment[]> = {
 const fileFor = (path: string) => `${path === '/' ? 'home' : path.slice(1).replace(/\//g, '-')}.jpg`
 
 /**
+ * The two pages that show the Kaizen ball: a new picture takes a new name, because link previewers and
+ * browsers keep the old one (owner, 24 Dec 2026; the day is in the name of every ball file).
+ */
+const ballFileFor = (path: string) => fileFor(path).replace('.jpg', '-2026-12-24.jpg')
+
+/**
  * The home page keeps the words of the picture it replaces (approved 2026-09-05), so the owner's
  * answer, "fix the address", changes the address and nothing else on it.
  */
@@ -216,7 +222,7 @@ const CARDS: ReadonlyMap<string, ShareCard> = new Map([
         page.path,
         page.familySlug === 'sports-accessories'
           ? {
-              file: fileFor(page.path),
+              file: ballFileFor(page.path),
               label: page.eyebrow,
               heading: page.heading,
               accent: page.headingAccent,
@@ -353,7 +359,7 @@ const CARDS: ReadonlyMap<string, ShareCard> = new Map([
       CASE_STUDIES_HUB.headingAccent,
     ),
   ],
-  // The four soccer balls' 360° film watch pages: dedicated 1200×630 JPEG share cards
+  // The five soccer balls' 360° film watch pages: dedicated 1200×630 JPEG share cards
   // so social link previewers never receive `.webp` video stills (`filmWatch.ts`).
   ...(
     [
@@ -361,6 +367,7 @@ const CARDS: ReadonlyMap<string, ShareCard> = new Map([
       ['/videos/maxfly-360', 'MAXFLY'],
       ['/videos/kura-360', 'KURA'],
       ['/videos/orbx-360', 'ORBX'],
+      ['/videos/toro-360', 'TORO'],
     ] as const
   ).map(
     ([path, ball]) =>
@@ -738,6 +745,7 @@ const WORDS_CARDS_RU: readonly (readonly [
   ['/videos/maxfly-360', '[ Видео 360° ]', 'MAXFLY:', 'обзор 360°'],
   ['/videos/kura-360', '[ Видео 360° ]', 'KURA:', 'обзор 360°'],
   ['/videos/orbx-360', '[ Видео 360° ]', 'ORBX:', 'обзор 360°'],
+  ['/videos/toro-360', '[ Видео 360° ]', 'TORO:', 'обзор 360°'],
 ]
 
 const CARDS_RU: ReadonlyMap<string, ShareCard> = new Map([
@@ -750,7 +758,7 @@ const CARDS_RU: ReadonlyMap<string, ShareCard> = new Map([
         path,
         familySlug === 'sports-accessories'
           ? {
-              file: ruFileFor(path),
+              file: `ru/${ballFileFor(path)}`,
               label: eyebrow,
               heading,
               accent,

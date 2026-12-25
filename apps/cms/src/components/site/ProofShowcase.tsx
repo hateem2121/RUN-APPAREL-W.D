@@ -26,6 +26,7 @@ import { useLocale } from '../../lib/i18n/uiClient'
 export type ProofProduct = {
   slug: string
   productName: string
+  garmentType?: string
   productCode: string
   posterUrl: string
   posterAlt: string
@@ -101,7 +102,7 @@ export function ProofShowcase({
           src: product?.posterUrl ?? null,
           alt:
             product && colour
-              ? garmentColour(product.productName, colour.name, ru)
+              ? garmentColour(product.productName, colour.name, ru, product.garmentType)
               : (product?.posterAlt ?? ''),
         }
       : {
@@ -110,7 +111,12 @@ export function ProofShowcase({
           // As CardGallery: the CMS's English alt becomes Russian on a Russian page (29 Nov 2026).
           alt:
             ru && product && colour.image
-              ? productPictureAltRu(product.productName, colour.name, colour.image.kind)
+              ? productPictureAltRu(
+                  product.productName,
+                  colour.name,
+                  colour.image.kind,
+                  product.garmentType,
+                )
               : (colour.image?.alt ?? ''),
         }
   const variant = colour && product?.model ? (product.model.variants[colour.slug] ?? null) : null

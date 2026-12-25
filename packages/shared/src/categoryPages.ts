@@ -83,7 +83,8 @@ export const PRODUCT_LINE_PAGES: readonly ProductLinePage[] = [
   },
   {
     category: 'Sportswear',
-    words: /\b(?:training|running|tights|sports bra|hoodie|tracksuit|soccer jersey|softshell)\b/i,
+    words:
+      /\b(?:training|running|tights|sports bra|hoodie|tracksuit|soccer jersey|soccer ball|softshell)\b/i,
     path: '/low-moq-sportswear-manufacturer',
     label: 'Custom sportswear at a low MOQ',
   },

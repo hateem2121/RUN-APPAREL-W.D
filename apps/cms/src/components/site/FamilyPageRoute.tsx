@@ -12,7 +12,7 @@ import { FamilyLanding } from './FamilyLanding'
 export async function FamilyPageRoute({ path, locale = 'en' }: { path: string; locale?: Locale }) {
   const [settings, products, quotes] = await Promise.all([
     getSiteSettings(),
-    getProductCards(),
+    getProductCards(locale),
     getClientQuotes(),
   ])
   return (

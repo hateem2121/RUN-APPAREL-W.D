@@ -8,16 +8,15 @@ export function normalizeCatalogText(input: string): string {
  * not match. Every word must be in the garment's names or in THAT colour's name, so "velocity lime"
  * offers the lime one. Until 22 Dec 2026 any garment that HAD a lime offered its first free colour.
  */
-export function colourForSearch<Colour extends { name: string }>(
+export function colourForSearch<Colour extends { name: string; nameEn?: string }>(
   names: string,
   freeColours: readonly Colour[],
   query: string,
 ): Colour | undefined {
   const garment = normalizeCatalogText(names)
   const words = normalizeCatalogText(query).split(' ').filter(Boolean)
-  return freeColours.find((colour) =>
-    words.every(
-      (word) => garment.includes(word) || normalizeCatalogText(colour.name).includes(word),
-    ),
-  )
+  return freeColours.find((colour) => {
+    const named = normalizeCatalogText(`${colour.name} ${colour.nameEn ?? ''}`)
+    return words.every((word) => garment.includes(word) || named.includes(word))
+  })
 }

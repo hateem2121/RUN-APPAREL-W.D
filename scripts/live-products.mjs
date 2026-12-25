@@ -355,6 +355,12 @@ export const LIVE_PRODUCTS = [
     ],
     productCode: 'R-ORB',
   },
+  {
+    slug: 'toro',
+    colourway: 'red-navy',
+    colourways: ['red-navy', 'salmon-maroon', 'lilac-purple', 'yellow-blue', 'lime-green'],
+    productCode: 'R-TRO',
+  },
   // The two oversize tees and the Core Align Tracksuit, added 2026-11-26 (owner). Names and order chosen by the owner that day;
   // Core Slogan's default is its pink, not the file's first colour.
   {

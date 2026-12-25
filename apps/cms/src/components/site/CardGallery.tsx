@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  isBall,
   askAboutGarmentPath,
   containedBox,
   type DyeRun,
@@ -370,6 +371,7 @@ function arrived(slide: HTMLElement): Promise<void> {
 export function CardGallery({
   productSlug,
   productName,
+  garmentType,
   garmentPages,
   colours,
   index,
@@ -379,6 +381,7 @@ export function CardGallery({
 }: {
   productSlug: string
   productName: string
+  garmentType?: string
   garmentPages: string
   colours: CardColour[]
   /** The card's position in the gallery, for `startsFar` and (above the fold) loading priority. */
@@ -660,7 +663,7 @@ export function CardGallery({
               {!loaded.has(slide) ? (
                 // Its name, until its picture (whose alt says the same) is allowed to load.
                 <span className="visually-hidden">
-                  {garmentColour(productName, colour.name, ru)}
+                  {garmentColour(productName, colour.name, ru, garmentType)}
                 </span>
               ) : colour.image ? (
                 <ProductPoster
@@ -669,7 +672,12 @@ export function CardGallery({
                   // (29 Nov 2026: 109 Russian cards read "Studio render: … in …").
                   alt={
                     ru
-                      ? productPictureAltRu(productName, colour.name, colour.image.kind)
+                      ? productPictureAltRu(
+                          productName,
+                          colour.name,
+                          colour.image.kind,
+                          garmentType,
+                        )
                       : colour.image.alt
                   }
                   // Only the first picture competes for the first screen (unless the gallery sits
@@ -801,7 +809,7 @@ export function CardGallery({
                   ? RU_CARD_WORDS.pick
                   : 'Add to quote'}
             <span className="visually-hidden">
-              : {garmentColour(productName, showing.name, ru)}
+              : {garmentColour(productName, showing.name, ru, garmentType)}
             </span>
           </span>
           <span aria-hidden="true">{picked ? '✓' : full ? '' : '+'}</span>
@@ -809,7 +817,13 @@ export function CardGallery({
       ) : (
         // Also what /products shows until its scripts run, and without them.
         <a className="product-card__ask" href={askHref}>
-          <span>{ru ? RU_CARD_WORDS.ask : 'Ask about this garment'}</span>
+          <span>
+            {ru
+              ? RU_CARD_WORDS.ask
+              : isBall(garmentType)
+                ? 'Ask about this product'
+                : 'Ask about this garment'}
+          </span>
           <span aria-hidden="true">&rarr;</span>
         </a>
       )}
