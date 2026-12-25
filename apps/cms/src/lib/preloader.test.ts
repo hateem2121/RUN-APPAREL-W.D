@@ -33,6 +33,8 @@ type Visit = {
   host?: string
   /** Bytes the stylesheet took from the network: 0 is the browser's own copy, from an earlier visit. */
   stylesheetBytes?: number
+  /** Its size unpacked: Safari says 0 for a kept file, Chromium and Firefox the real one. */
+  stylesheetBody?: number
 }
 
 function run(visit: Visit): {
@@ -77,7 +79,7 @@ function run(visit: Visit): {
             {
               name: 'https://wear-run.com/_next/static/chunks/site.css',
               transferSize: visit.stylesheetBytes ?? 21_000,
-              decodedBodySize: 120_000,
+              decodedBodySize: visit.stylesheetBody ?? 113_742,
             },
           ]
         return visit.navigation === null ? [] : [{ type: visit.navigation ?? 'navigate' }]
@@ -103,6 +105,12 @@ describe('the /about preloader decides before the first paint', () => {
   it('stays hidden for somebody whose browser already holds the site from an earlier visit', () => {
     expect(run({ stylesheetBytes: 0 }).shown).toBe(false)
     expect(run({ stylesheetBytes: 21_000 }).shown).toBe(true)
+  })
+
+  // Measured on the live site, 25 Dec 2026, WebKit with a kept profile: first visit 22232 / 113742,
+  // second visit 0 / 0. Asking for a body too kept the curtain for every returning Safari visitor.
+  it('stays hidden for a returning Safari, which gives a kept file no size at all', () => {
+    expect(run({ stylesheetBytes: 0, stylesheetBody: 0 }).shown).toBe(false)
   })
 
   it('stays hidden when coming from another page of the site', () => {

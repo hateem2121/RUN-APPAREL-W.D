@@ -25,7 +25,8 @@
  * WHICH MATERIALS — TWO ANSWERS, BECAUSE THERE ARE TWO DEFECTS.
  *
  * 1. CUT-OUTS, detected here. After `solidifyMaterials` a printed decal is alphaMode
- *    MASK, which three.js represents as `alphaTest > 0`.
+ *    MASK, which three.js represents as `alphaTest > 0`. It gets -8/-8 unless the file carries
+ *    a record; since 2026-12-25 the robot writes one that takes the factor off almost all of them.
  * 2. OPAQUE PRINTED LAYERS stacked on cloth, flagged by the PIPELINE in the asset's
  *    material `extras` and merely obeyed here.
  *
@@ -145,6 +146,11 @@ export interface DepthBiasResult {
  * On the garments -8 does change, the change SATURATES at -8 and does not grow
  * through -4096 - that is damage being repaired, not a decal bleeding through.
  *
+ * ⚠️ THE FACTOR DOES BLEED PRINTS THROUGH, AND ONE CAMERA HID IT. Over 40 views of all 54 live garments
+ * (2026-12-25) it showed the skull on The Aggressor Jersey Men's back inside its neck and drew light lines
+ * on the Geovent dress. The robot now writes factor 0 wherever that is safe (overlay-annotate.ts). This
+ * default stays -8 for files with no record: only the robot can see whether cloth crosses a print.
+ *
  * That n001 measures 0.000% is also the safety argument for the live product: this
  * value cannot alter the garment already published.
  */
@@ -241,7 +247,7 @@ export function applyDecalDepthBias<M extends { name?: string; isLoaded?: boolea
     // TWO MECHANISMS, ONE LEVER, AND THEY ARE DIFFERENT DEFECTS.
     //
     // 1. alphaTest > 0 IS alphaMode MASK — a printed CUT-OUT. Detected here because
-    //    three.js exposes it directly and it needs nothing from the file.
+    //    three.js exposes it directly. A record in the file, when there is one, decides its values.
     // 2. A pipeline `depthBias` record — a printed OPAQUE layer stacked on cloth.
     //    Invisible from here: it is a property of the GEOMETRY, not of the material,
     //    so only the pipeline can see it. tools/asset-pipeline/src/overlay-depth.ts

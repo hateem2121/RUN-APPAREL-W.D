@@ -252,6 +252,24 @@ describe('measureOverlays — geometry, not names', () => {
     expect(by(measureOverlays(stacked), 'print')?.supportAhead).toBe(0)
   })
 
+  it('⚠️ names EVERY surface right behind a print, not only the most common one', () => {
+    // The robot's stack rule reads this list and nothing else (overlay-annotate.ts). Without it a number
+    // lying partly on a pattern would be drawn under that pattern, and nothing else would notice.
+    const partly = scene(
+      { y: 0, name: 'cloth' },
+      { y: 0.0001, name: 'pattern' },
+      { y: 0.0002, name: 'number' },
+    )
+    // The pattern covers the half of the number where x is above 0.5: one of its two triangles.
+    partly.getRoot().listNodes()[1]?.setTranslation([0.5, 0, 0])
+    const readings = measureOverlays(partly)
+    const index = (name: string) => by(readings, name)?.index
+    const under = (name: string) => by(readings, name)?.supports?.slice().sort()
+    expect(under('number')).toEqual([index('cloth'), index('pattern')])
+    expect(under('pattern')).toEqual([index('cloth')])
+    expect(under('cloth')).toEqual([])
+  })
+
   it('leaves a surface with nothing behind it alone', () => {
     const readings = measureOverlays(scene({ y: 0, name: 'cloth' }))
     expect(by(readings, 'cloth')?.verdict.overlay).toBe(false)
