@@ -25,6 +25,16 @@ describe('Byline', () => {
     expect(careers?.changed.on.slice(0, 10)).not.toBe(careers?.changedRu.on.slice(0, 10))
   })
 
+  it('calls the day the words last changed "Last updated", never a check (owner, 25 Dec 2026)', () => {
+    for (const path of ['/guides/clothing-labels', '/careers', '/about', '/inside-the-factory']) {
+      const en = renderToStaticMarkup(createElement(Byline, { path, locale: 'en' }))
+      const ru = renderToStaticMarkup(createElement(Byline, { path, locale: 'ru' }))
+      expect(en, path).toContain('<dt>Last updated</dt>')
+      expect(ru, path).toContain('<dt>Обновлено</dt>')
+      expect(en + ru, path).not.toMatch(/Last checked|Последняя проверка/)
+    }
+  })
+
   it('keeps Russian policy pages aligned with the owner-approved English lastReviewed date', () => {
     for (const policy of POLICIES_RU) {
       const entry = BYLINES[policy.path]

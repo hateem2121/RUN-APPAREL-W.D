@@ -67,10 +67,12 @@ export const GLOSSARY_TITLE_RU = GLOSSARY_INDEX_RU.title
  * The legal line under a guide's rules, in Russian. `checked` is the English date the guide
  * carries ("5 November 2026"), read as a date and written the Russian way.
  */
-export function legalLineRu(checked: string): string {
+export function legalLineRu(checked: string, inSection = false): string {
   const day = new Date(`${checked} UTC`)
   const when = Number.isNaN(day.getTime())
     ? checked
     : formatPostDate(day.toISOString().slice(0, 10), 'ru')
-  return `Проверено ${when}. Не является юридической или налоговой консультацией: уточните у своего таможенного брокера или консультанта.`
+  // A Russian date already ends in "г.": a second full stop stood on 12 live guides (25 Dec 2026).
+  const date = when.endsWith('.') ? when : `${when}.`
+  return `Законы и правила ${inSection ? 'в этом разделе ' : ''}проверены ${date} Это не юридическая и не налоговая консультация: уточните у своего таможенного брокера или консультанта.`
 }

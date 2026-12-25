@@ -529,7 +529,7 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
     const html = render(guideAt('/guides/sportswear-compliance-by-market'))
     expect(html).toContain('class="guide-legal guide-legal--title"')
     expect(text(html)).toContain(
-      'Checked on 6 November 2026. Not legal or tax advice; confirm with your customs broker or adviser.',
+      'Laws and rules checked on 6 November 2026. Not legal or tax advice; confirm with your customs broker or adviser.',
     )
     // Directly under the title: after the h1, before the lede (owner, 29 Nov 2026).
     expect(html.indexOf('</h1>')).toBeLessThan(html.indexOf('guide-legal--title'))
@@ -578,6 +578,59 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
     expect(withTheLine).toEqual({ en: 12, ru: 12 })
   }, 20_000) // renders every EN + RU guide via renderToStaticMarkup: 586 ms alone, > 5 s under parallel `pnpm -r test:coverage`
 
+  /*
+   * Seen live on 25 Dec 2026: 12 Russian guides read "Проверено 5 ноября 2026 г.. Не является…",
+   * because a Russian date already ends in a full stop.
+   */
+  it('never ends a Russian date with two full stops', () => {
+    const twice = RU_GUIDES.filter((guide) => /г\.\s*\./.test(text(drawn(guide, 'ru'))))
+    expect(twice.map((guide) => guide.path)).toEqual([])
+    expect(legalLineRu('5 November 2026')).toBe(
+      'Законы и правила проверены 5 ноября 2026 г. Это не юридическая и не налоговая консультация: уточните у своего таможенного брокера или консультанта.',
+    )
+  }, 20_000)
+
+  /*
+   * The same day 24 guide pages said "Checked on 5 November" over "Last checked December 25", and
+   * the second is the day the words last changed. Every date now says what it stands for, in the
+   * words the owner approved that day.
+   */
+  it('says what each date on a guide stands for', () => {
+    const DATE_WORDS = {
+      en: {
+        guide: 'Laws and rules checked on ',
+        section: 'Laws and rules in this section checked on ',
+        label: 'Last updated',
+      },
+      ru: {
+        guide: 'Законы и правила проверены ',
+        section: 'Законы и правила в этом разделе проверены ',
+        label: 'Обновлено',
+      },
+    } as const
+    const inSections = { en: 0, ru: 0 }
+    for (const [locale, guides] of [
+      ['en', GUIDES],
+      ['ru', RU_GUIDES],
+    ] as const) {
+      const words = DATE_WORDS[locale]
+      for (const guide of guides) {
+        const html = drawn(guide, locale)
+        const at = `${locale} ${guide.path}`
+        expect(html, at).toContain(`<dt>${words.label}</dt>`)
+        expect(text(html), at).not.toMatch(/Last checked|Последняя проверка/)
+        const [first, ...sections] = legalParagraphs(html)
+        if (first) expect(first.startsWith(words.guide), `${at}: ${first}`).toBe(true)
+        for (const line of sections) {
+          inSections[locale] += 1
+          expect(line.startsWith(words.section), `${at}: ${line}`).toBe(true)
+        }
+      }
+    }
+    // Not vacuous: the soccer ball sections of the shipping and compliance guides carry their own day.
+    expect(inSections).toEqual({ en: 2, ru: 2 })
+  }, 20_000)
+
   it('draws the labels guide’s line once where its sections held it many times', () => {
     const guide = guideAt('/guides/clothing-labels')
     const before = guide.sections
@@ -612,7 +665,7 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
     const lines = legalParagraphs(drawn(planted, 'en'))
     // The guide's own line, the planted one, and the ball section's (checked again 25 Dec 2026).
     expect(lines).toHaveLength(3)
-    expect(lines[1]).toContain(`Checked on ${odd}.`)
+    expect(lines[1]).toContain(`Laws and rules in this section checked on ${odd}.`)
     expect(repeatedLegalLines(drawn(planted, 'en'))).toEqual([])
   })
 

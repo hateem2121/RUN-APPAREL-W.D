@@ -6,7 +6,7 @@
 export const UI_RU: Readonly<Record<string, string>> = {
   // Byline
   'Written by': 'Автор',
-  'Last checked': 'Последняя проверка',
+  'Last updated': 'Обновлено',
   'Last reviewed': 'Последний пересмотр',
   // The closing block on guides and articles (ArticleParts.tsx)
   'Tell us what you’re making.': 'Расскажите, что вам нужно сшить.',

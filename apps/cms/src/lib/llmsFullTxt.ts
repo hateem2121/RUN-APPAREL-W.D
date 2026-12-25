@@ -76,7 +76,7 @@ function renderBlock(block: GuideBlock): string {
     case 'text':
       return `${block.text}\n`
     case 'legal':
-      return `*${legalLine(block.checked)}*\n`
+      return `*${legalLine(block.checked, true)}*\n`
     case 'label':
       return `\n*${block.text}*\n`
     case 'point':
@@ -136,7 +136,7 @@ function renderGuide(guide: Guide, siteOrigin: string): string {
   // and the official pages it quotes, as links an answer engine can cite.
   const byline = bylineFor(guide.path)
   const writtenBy = byline
-    ? `\nWritten by: ${authorName(byline.author)} · last checked ${byline.changed.on.slice(0, 10)}`
+    ? `\nWritten by: ${authorName(byline.author)} · last updated ${byline.changed.on.slice(0, 10)}`
     : ''
   const legalNote = legalDate ? `*${legalLine(legalDate)}*\n\n` : ''
   const sources = guide.sources?.length
