@@ -130,7 +130,7 @@ describe('multi-garment quote resolution and POST parsing', () => {
       productName: 'KURA',
       productCode: 'R-KRA',
       colours: [{ slug: 'teal', name: 'Сине-зелёный', nameEn: 'Teal', swatch: null, image: null }],
-    } as (typeof CARDS)[number]
+    } as unknown as (typeof CARDS)[number]
     const asked = resolveAskedGarment({ garment: 'kura', colour: 'teal' }, [card], 'ru')
     expect(asked?.message).toContain('Сине-зелёный')
     expect(asked?.subject).toContain('Teal')
