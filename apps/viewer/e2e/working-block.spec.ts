@@ -220,7 +220,11 @@ for (const [path, width] of [
   ['/ru/products/n001/wine', 390],
   ['/products/n001/wine', 320],
 ] as const) {
-  test(`${path} at ${width}px: the longest numbers stay inside the block`, async ({ page }) => {
+  test(`${path} at ${width}px: the longest numbers stay inside the block`, async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'layout rule; the other engines run the live check')
     await page.setViewportSize({ width, height: 640 })
     await page.route('**/fixtures/n001.glb*', () => {})
     await page.goto(path)
