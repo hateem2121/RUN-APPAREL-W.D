@@ -56,6 +56,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     heading: 'How to vet a clothing manufacturer,',
     headingAccent: 'before you pay.',
     lede: 'Before you pay a deposit, check the factory’s papers where they were issued: its company record, its bank account and each certificate it shows. This guide says where to look, using the regulators’ and the schemes’ own pages, and ends with what we can give you.',
+    answer:
+      'Ask the factory for its company registration, tax status, bank details, export registration and certificates. Then check each one where it was issued. In Pakistan, the SECP’s online record for the company’s CUIN shows its registered name. The bank account should be in that same name.',
     sections: [
       {
         heading: 'What to ask a factory for before you order',
@@ -575,6 +577,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     heading: 'Clothing labeling requirements,',
     headingAccent: 'market by market.',
     lede: 'A clothing label tells your customer what a garment is made of and how to look after it, and it has to meet the law of the country where it is sold. This guide sets out what five markets ask for, the labels we supply, and what a QR code can add.',
+    answer:
+      'What a label must say depends on where the garment is sold. The US, the EU, the UK and Canada all ask for the fiber content. Care instructions are compulsory in the US and Australia, and voluntary in Canada. The US also asks for the country of origin and a business name or RN.',
     sections: [
       {
         heading: 'What a clothing label must say',
@@ -1107,6 +1111,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     heading: 'Apparel trims: zippers and cords,',
     headingAccent: 'part by part.',
     lede: 'Trims are the zips, snaps, cords, elastics and tapes added to a garment’s main fabric, and its labels too. This guide says what each one is, which tests to ask for, the safety rules some of them carry, and what we fit.',
+    answer:
+      'Trims are the zippers, snaps, cords, elastics, tapes and labels added to a garment’s main fabric. Name each one in your spec with its type, size and finish, and the tests you need. Say if the garment is for children, because US rules treat drawstrings at the hood and neck as a hazard.',
     sections: [
       {
         heading: 'What counts as a trim',
@@ -1570,6 +1576,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     heading: 'Sportswear fibers,',
     headingAccent: 'named and compared.',
     lede: 'Every sportswear fabric starts as a fiber. This guide covers the fibers we use, what each does in a garment, what US and EU rules call them, and how to describe recycled fiber.',
+    answer:
+      'Polyester absorbs little water and keeps its size and shape. Nylon resists wear and abrasion very well, but it takes up moisture. Spandex, called elastane in the EU, adds stretch. Recycled polyester meets the same legal definition as polyester. Only what it was made from is different.',
     sections: [
       {
         heading: 'The fibers we use',
@@ -1961,6 +1969,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     heading: 'Yarn count, tex and denier',
     headingAccent: 'converter and guide.',
     lede: 'Yarn is what a fabric is knitted or woven from, and its thickness, spinning and texture change how the fabric feels and wears. This guide explains each unit, how to convert between them, and what each yarn choice changes.',
+    answer:
+      'Tex is the grams in 1,000 meters of yarn, and denier the grams in 9,000 meters. In both, a bigger number means a coarser yarn. Cotton count, written Ne, works the other way: a higher number is finer. Denier is tex times nine. Tex is about 590.5 divided by Ne.',
     sections: [
       {
         heading: 'What yarn count, tex and denier mean',
@@ -2329,6 +2339,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     heading: 'How a sportswear pattern is made,',
     headingAccent: 'size by size.',
     lede: 'A sportswear pattern starts from body measurements and is graded to every size you order. This guide explains each step, the body-size standards used in the US and Europe, how fit is checked, and what to send us.',
+    answer:
+      'A sportswear pattern starts from a block, a base pattern for one family of garments. It is then graded to every size. Ease is the difference between the body and the garment. A loose top is cut bigger than the body, and a compression garment smaller, so the fabric stretches onto it.',
     sections: [
       {
         heading: 'Where does a sportswear pattern start?',
@@ -2723,6 +2735,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     heading: 'Stitch and seam types,',
     headingAccent: 'by the numbers.',
     lede: 'A seam comes down to two choices: the stitch, formed from one or more threads, and the seam type, which is how the fabric layers sit. Standards give both a number. This guide explains the numbers, the seams sportswear uses, and how to write them in your spec.',
+    answer:
+      'Each stitch number names one stitch. 301 is a lockstitch, 401 a chainstitch, 514 an overlock and 607 a flatlock. Flatlock makes most of the flat, elastic seams in activewear. In your spec, give each seam its stitch number and its seam class as well as its name.',
     sections: [
       {
         heading: 'What do stitch numbers such as 301 and 401 mean?',
@@ -3119,6 +3133,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     heading: 'Outerwear and waterproof fabrics,',
     headingAccent: 'test by test.',
     lede: 'A jacket keeps rain out through its fabric, its finish and its seams. This guide covers the outerwear fabrics we use, what the ratings on a fabric sheet mean, and which tests to name in your spec.',
+    answer:
+      'A waterproof breathable fabric can be high-density, coated, or laminated with a membrane. Stitching leaves holes that rain can get through, so the seams are taped or bonded. In your spec, name the test and not only the word “waterproof”: a spray test, a rain test and a water column each answer a different question.',
     sections: [
       {
         heading: 'The outerwear fabrics we make',
@@ -3474,6 +3490,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     heading: 'Dyeing and color matching,',
     headingAccent: 'from lab dip to bulk.',
     lede: 'This guide follows your color from the lab dip to the bulk fabric. It explains how each fiber takes dye, how a color is judged, which tests show whether it lasts, and which finishes you can ask for.',
+    answer:
+      'The dye follows the fiber: disperse dyes for polyester, acid dyes for nylon and reactive dyes for cotton. Before bulk, you approve a lab dip, which is fabric dyed to match your color. Two samples can match in one light and differ in another, so tell us which lights your color will be seen under.',
     sections: [
       {
         heading: 'From your color to the bulk fabric',
@@ -3850,6 +3868,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     heading: 'How a garment is cut,',
     headingAccent: 'layer by layer.',
     lede: 'Cutting turns rolls of fabric into the pieces a garment is sewn from, and it decides how much fabric an order needs. This guide explains the marker, spreading, the knives, the die press and the automatic cutter, and how soccer ball panels are cut.',
+    answer:
+      'Fabric is spread on a table in layers. A marker, the plan of every pattern piece, goes on top, and the stack is cut along it. A straight knife cuts tall stacks and sharp curves. A band knife is more accurate. An automatic cutter follows the marker by computer. The better the marker, the less fabric is wasted.',
     sections: [
       {
         heading: 'What happens in a garment cutting room?',
@@ -4142,6 +4162,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     // the top (Search Console, 18 Aug–14 Nov). The title stays: "apparel regulatory compliance"
     // already ranked 13 against it.
     lede: 'Clothing regulations depend on where your garments are sold: that market’s law decides what they may contain, what they must prove and what your brand may claim about them. This guide sets out those rules for the US, EU, UK and Canada, each dated by the day we read it.',
+    answer:
+      'The market where you sell sets the rules. The EU limits azo dyes and other chemicals in clothing. New York bars new apparel with intentionally added PFAS. In the US, clothing fabric must meet the flammability rule 16 CFR 1610. Tell us every country where you will sell and the youngest age you sell to.',
     sections: [
       {
         heading: 'Which rules reach a sportswear order in each market?',
@@ -4865,6 +4887,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     heading: 'The machines that make sportswear,',
     headingAccent: 'area by area.',
     lede: 'A garment passes through a cutting room, a sewing line, and pressing and packing, and each area has its own machines. This guide walks the line in order and names the machines on our floor, with a link to the guide that covers each one’s work.',
+    answer: `Sportswear passes through three areas. Knives and computer-controlled cutters work in the cutting room, overlock and other sewing machines on the line, and presses toward the end. Our works in Sialkot has ${PRECISION_MACHINES.value} precision machines and ${CUTTING_LINES.value} cutting lines, and cuts, prints, stitches, checks and packs on one site.`,
     sections: [
       {
         heading: 'What machines does it take to make sportswear, from fabric to carton?',
@@ -5202,6 +5225,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     heading: 'Apparel CAD, 3D and PLM software,',
     headingAccent: 'file by file.',
     lede: 'Several kinds of software carry a garment from a sketch to the factory floor. This guide explains what each one does and which files move between them, then covers who can open each file and which files to send us.',
+    answer:
+      'Pattern CAD draws and corrects the flat pieces. 3D software turns them into a garment on screen. A tech pack gathers the specification, and PLM shares the product’s data. We take 3D garment projects, DXF patterns with their grade rules, and flat drawings as PDF or Illustrator files.',
     sections: [
       {
         heading: 'What software is used to develop a garment, from sketch to factory?',
@@ -5567,6 +5592,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     heading: 'How to order team kits,',
     headingAccent: 'from team list to reorder.',
     lede: 'A team order is one design made in many sizes, with a number and often a name on every shirt. This guide covers what the game’s rules say about kit, how to gather a squad’s sizes and names, how we check them with you, and how a reorder stays the same.',
+    answer: `Settle four things first: the kit’s colors, checked against your league’s rules; one list with every player’s name, number and size; the pieces each player needs; and the spare shirts to hold. Before production, we send the full list back for you to check. A football kit starts at ${FOOTBALL_KIT_MINIMUM} kits.`,
     sections: [
       {
         heading: 'What does a soccer kit include?',
@@ -5825,6 +5851,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     heading: 'What’s changing in apparel manufacturing,',
     headingAccent: 'and what it means for you.',
     lede: 'Changes in how clothing is made, labeled and sold, from the EU’s product passport to new ways to dye and recycle fiber. For each one: what it changes for your order, when, and whether we use it today.',
+    answer:
+      'The European Commission aims to adopt the clothing rules for the EU’s Digital Product Passport in the last quarter of 2027. A QR code is its own example of the link on the garment. Today you can ask us for QR codes, RFID or NFC tags, a 3D check before the sample, and recycled or dope-dyed fabric.',
     sections: [
       {
         heading: 'The changes at a glance',
@@ -6298,6 +6326,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     heading: 'Your tech pack, page by page,',
     headingAccent: 'with a free Excel template.',
     lede: 'A tech pack tells a factory how to make your garment, but you can start without one: we complete it for you, free with your order, from your sketch or reference garment. Here is what goes into one, with a free template to fill in.',
+    answer:
+      'A tech pack holds flat drawings, detail callouts, measurements, a bill of materials, seams, stitches and tests. For each measurement, write where it is and how to take it. Name seams and stitches by number as well as by name. If shrinkage or color matters, write the test into it with the result you need.',
     sections: [
       {
         heading: 'What a tech pack is',
@@ -6633,6 +6663,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     heading: 'How AQL inspection works,',
     headingAccent: 'sample by sample.',
     lede: 'AQL inspection checks a random sample of your order and accepts or rejects the lot on what that sample shows. This guide explains the terms, the standards behind them, how defects are classed, and how inspection works on an order with us.',
+    answer:
+      'AQL stands for acceptance quality limit. An inspector picks a random sample from the lot and counts the defective pieces. More than the allowed number rejects the lot. That number or fewer accepts it. In your order, name the standard, the AQL level and the inspection level.',
     sections: [
       {
         heading: 'What does AQL mean?',
@@ -6977,6 +7009,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     heading: 'Fabric, textile and garment testing,',
     headingAccent: 'test by test.',
     lede: 'A test method tells a lab exactly how to measure one property of a fabric or garment, such as shrinkage or pilling. This guide names the methods buyers ask for, says what each one covers, and sets out the tests we run on your order.',
+    answer:
+      'Ask for the tests your customers will notice: shrinkage (ISO 5077 or AATCC TM135), pilling (ISO 12945), bursting strength for knits (ISO 13938-1) and seam strength (ISO 13935-1). A method says how to measure. The result you need belongs in your spec.',
     sections: [
       {
         heading: 'Which tests should I ask for?',
@@ -7607,6 +7641,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     heading: 'What sportswear buyers',
     headingAccent: 'asked us in 2026.',
     lede: 'We count the topics of the inquiries buyers send us, so you can see what other brands and clubs ask a factory before they order. The counts describe our inquiries, not the whole market.',
+    answer:
+      'Between 1 January and 8 November 2026 we counted 20 inquiries. All 20 asked about the minimum order and about samples. 19 asked about the price per piece and 19 about fabrics and fibers. 18 asked about lead time and 18 about shipping and import duty.',
     sections: [
       {
         heading: 'What did buyers ask us about most in 2026?',

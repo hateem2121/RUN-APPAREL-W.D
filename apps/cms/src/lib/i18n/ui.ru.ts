@@ -39,6 +39,8 @@ export const UI_RU: Readonly<Record<string, string>> = {
   Updated: 'Обновлено',
   'More to read': 'Что ещё почитать',
   'Read next': 'Читать дальше',
+  // Over a guide's short answer (owner, 25 Dec 2026).
+  'In short': 'Коротко',
   'What we make': 'Что мы производим',
   Answers: 'Ответы',
   'All questions': 'Все вопросы',

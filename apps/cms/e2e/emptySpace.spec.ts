@@ -61,7 +61,9 @@ const tallestGap = (page: Page) =>
       for (const rect of range.getClientRects()) add(rect)
     }
     for (const el of main.querySelectorAll(
-      'img, svg, canvas, video, input, textarea, select, button',
+      // `.btn`: a link drawn as a button is a control too, and its edge is what a reader sees
+      // (25 Dec 2026: only its words were counted, 24px inside the edge).
+      'img, svg, canvas, video, input, textarea, select, button, .btn',
     )) {
       if (el.closest('[aria-hidden="true"]') && el.tagName !== 'IMG') continue
       if ((el as HTMLElement).checkVisibility?.() === false) continue

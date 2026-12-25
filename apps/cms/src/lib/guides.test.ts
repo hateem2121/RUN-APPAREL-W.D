@@ -51,6 +51,7 @@ const everyWord = (guide: (typeof GUIDES)[number]): string =>
     guide.heading,
     guide.headingAccent,
     guide.lede,
+    guide.answer,
     ...guide.sections.flatMap((section) => [
       section.heading,
       ...section.blocks.flatMap((block) =>

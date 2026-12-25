@@ -44,6 +44,7 @@ const guideWords = (guide: Guide) =>
     heading: guide.heading,
     headingAccent: guide.headingAccent,
     lede: guide.lede,
+    answer: guide.answer,
     sections: guide.sections,
     orderSteps: JSON.stringify(guide.sections).includes('"orderSteps"') ? ORDER_PHASES : undefined,
     // The reference garments a guide links, and the sources it quotes, are part of what it
@@ -96,6 +97,7 @@ const guideWordsRu = (guide: Guide) =>
     heading: guide.heading,
     headingAccent: guide.headingAccent,
     lede: guide.lede,
+    answer: guide.answer,
     sections: guide.sections,
     orderSteps: JSON.stringify(guide.sections).includes('"orderSteps"')
       ? ORDER_PHASES_RU

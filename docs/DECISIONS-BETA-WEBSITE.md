@@ -2437,8 +2437,10 @@ the admin.
 2. **The first GSM, tech pack, grading, MOQ and Incoterms in each guide links to the glossary**, English and Russian
    (`apps/cms/src/lib/glossaryLinks.ts`). Not where the word means something else: the dyeing and testing guides grade
    a color change. MOQ stands in no guide's paragraphs today, so it links nothing yet.
-3. **Every guide gets a short answer block**, 30 English and 30 Russian, each shown to him before it is built: a job
-   of its own. Google's page (updated 2 Dec 2026) says its AI answers need no special text; he chose them anyway.
+3. **Every guide gets a short answer**, headed "In short" / «Коротко», in a box under its opening lines: 30 English and
+   30 Russian, all read and approved by him the same day beside a picture of the box. Google's page (updated 2 Dec
+   2026) says its AI answers need no special text; he chose them anyway. He was told that on a phone the box puts
+   "Start a conversation" about 270px further down. `apps/cms/src/lib/guideAnswers.test.ts` holds each to its guide.
 4. **No download button in the full-screen picture.** The garment page has "Share link" and "Print or save PDF".
 
 **Decided from the evidence, not asked:**

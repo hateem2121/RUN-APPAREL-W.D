@@ -267,6 +267,11 @@ export type Guide = {
   readonly heading: string
   readonly headingAccent: string
   readonly lede: string
+  /**
+   * "In short", under the lede (owner, 25 Dec 2026: all 60 read and approved): what the guide answers, in
+   * facts its own sections state further down, never the lede again. `guides.test.ts` holds both.
+   */
+  readonly answer: string
   readonly sections: readonly GuideSection[]
   readonly garments?: GuideGarments
   readonly sources?: readonly GuideSource[]
@@ -387,6 +392,8 @@ export const GUIDES: readonly Guide[] = [
     heading: 'How a private label order works,',
     headingAccent: 'step by step.',
     lede: 'A private label order at RUN APPAREL has four stages and eight steps. At every step you know whose move it is: yours or ours. Nothing goes into bulk production until you sign off a sample.',
+    answer:
+      'Send us a sketch, a reference garment or a tech pack. We reply within 24 hours, and the quote is free. You then approve a sample, and nothing goes into bulk production before that. Production starts on a 50% deposit. The balance is due before shipment.',
     sections: [
       {
         heading: 'The eight steps',
@@ -526,6 +533,8 @@ export const GUIDES: readonly Guide[] = [
     heading: 'The 3D garment reference,',
     headingAccent: 'explained.',
     lede: 'A 3D reference is a garment you can turn and zoom on your screen. It lets you and your team check the construction, the fit and where the artwork sits before a sample is cut. We can build one of your garment on request.',
+    answer:
+      'A garment page shows the garment from every side, where each print and logo sits, its fabric, weight and fit, and every colorway. Share the link with your team and tell us what to change before the sample is made. It cannot settle color: color, fabric weight and finish are confirmed on a physical sample.',
     sections: [
       {
         heading: 'What it shows',
@@ -661,6 +670,7 @@ export const GUIDES: readonly Guide[] = [
     heading: 'Minimum order and samples,',
     headingAccent: 'in plain numbers.',
     lede: `Our standard minimum is ${STANDARD_MINIMUM} pieces per style. For a first order, you can start with a test run of ${MINIMUM} pieces per style. A sample usually takes ${SAMPLE_DAYS} working days, and the sample fee is credited back against your bulk order. Nothing goes into bulk until you sign off the sample.`,
+    answer: `The minimum counts per style, not per order: two styles at the standard minimum are ${2 * Number(STANDARD_MINIMUM)} pieces. A ${MINIMUM}-piece test run can be split across sizes, for example 10 S, 20 M, 15 L and 5 XL. You can also order fewer than ${MINIMUM} pieces of a style, at a higher price per piece. A football kit starts at ${FOOTBALL_KIT_MINIMUM} kits.`,
     sections: [
       {
         heading: 'What is the minimum order for private label clothing?',
@@ -913,6 +923,8 @@ export const GUIDES: readonly Guide[] = [
     heading: 'Garment printing methods,',
     headingAccent: 'explained.',
     lede: 'There are seven common ways to put a design on a garment. We do all seven on the same site. This guide says what each one is and what it suits.',
+    answer:
+      'Screen printing suits bold designs in a few colors and larger runs. Sublimation suits polyester and all-over designs. DTF works on most fabrics. DTG suits cotton and designs with many colors. Heat transfer vinyl suits names and numbers, and embroidery suits logos and badges. Special inks give a raised or reflective finish.',
     sections: [
       {
         heading: 'The seven methods',
@@ -1291,6 +1303,8 @@ export const GUIDES: readonly Guide[] = [
     heading: 'Sportswear fabrics and weights,',
     headingAccent: 'side by side.',
     lede: 'GSM means grams per square meter: how heavy a fabric is. Below are ten knit fabrics used in sportswear, with their usual weights, blends and uses. We are not limited to these. We make fabric to your own structure, weight and properties.',
+    answer:
+      'Single jersey for T-shirts is usually 120 to 200 GSM, and interlock 155 to 220. Under 120 GSM is very light and thin, 120 to 170 is light, and 170 to 230 is mid-weight. To turn GSM into ounces per square yard, divide by 33.906. Color, weight and finish are confirmed on a physical sample.',
     sections: [
       {
         heading: 'Ten common fabrics',
@@ -1792,6 +1806,8 @@ export const GUIDES: readonly Guide[] = [
     heading: 'Private label packaging,',
     headingAccent: 'the way you want it.',
     lede: 'Private label means the garment leaves under your brand, not ours. The packaging does too. We pack your order exactly the way you want it, and there is no set minimum for custom packaging.',
+    answer:
+      'Buyers usually ask for neck labels, care labels, hang tags, bags and cartons with their brand. Send your packaging artwork, or a sample of what you want, with your inquiry, and it is quoted with your order. Barcodes and carton markings are agreed with you. Packing happens on the same site as the rest of your order.',
     sections: [
       {
         heading: 'What can carry your brand',
@@ -1911,6 +1927,8 @@ export const GUIDES: readonly Guide[] = [
     heading: 'Shipping and import duties,',
     headingAccent: 'made clear.',
     lede: 'We ship worldwide from Sialkot, Pakistan. You choose how your order travels and which price terms suit you. The shipping method, terms and cost are stated in your quote.',
+    answer:
+      'Your order travels by air courier, air freight or sea freight, or your own forwarder collects it. Under EXW, FCA, FOB, CFR, CIF and DAP, you pay the import duty when the goods arrive in your country. Under DDP, we pay it, and it is part of the price.',
     sections: [
       {
         heading: 'Four ways to ship',
@@ -2551,6 +2569,8 @@ export const GUIDES: readonly Guide[] = [
     heading: 'What it costs to start',
     headingAccent: 'an activewear brand.',
     lede: 'A first order costs the sum of a few parts: the pieces, the sample, the printing, the packaging and the shipping. Each one is quoted in writing for your inquiry, and the quote is free. This guide says what each part depends on.',
+    answer:
+      'Five things move the price of a piece: the fabric and its weight, the trims and labels, the decoration, the sewing time and the quantity. The sample fee is credited back against your bulk order. Production starts on a 50% deposit. You pay the import duty under every price term except DDP.',
     sections: [
       {
         heading: 'The smallest first order',
@@ -2965,6 +2985,8 @@ export const GUIDES: readonly Guide[] = [
     heading: 'Pakistan, China or Türkiye,',
     headingAccent: 'side by side.',
     lede: "We make sportswear in Sialkot, Pakistan, so read this knowing that. What it says about each country's trade terms comes from official sources, named with the date we read them. What it says about us is what our own pages say. Each rate is for the sportswear tariff codes we checked.",
+    answer:
+      'On the sportswear codes we checked, garments from Pakistan and Türkiye enter the EU and the UK at 0% duty, and garments from China pay 12%. In the US, all three pay the general rate of about 7% to 32%. An added duty of 10% applies to Pakistan and 12.5% to Türkiye and China.',
     sections: [
       {
         heading: 'Bringing it into the European Union',
@@ -3348,6 +3370,7 @@ export const GUIDES: readonly Guide[] = [
     // The first sentence answers "how is a soccer ball made" outright, with the parts named in
     // "What soccer balls are made of" below (owner, 2026-11-15); no fact here that section lacks.
     lede: 'A soccer ball is a cover, backing layers and an air-filled bladder, joined in one of four ways: stitched by hand, stitched by machine, thermobonded, or a hybrid of these. We make all four in Sialkot. This guide explains each build, the materials inside a ball, the size for each age, and what FIFA’s quality marks test.',
+    answer: `The cover is PU, PVC or TPU. The backing layers under it give the ball its shape and feel, and the bladder holds the air. The artwork is printed while the cover is still flat, and then the panels are cut. Our orders start at ${MINIMUM} balls, and your logo, colors, covers, bladders and sizes can change.`,
     sections: [
       {
         heading: 'Four ways to build a ball',
@@ -3668,6 +3691,8 @@ export const GUIDES: readonly Guide[] = [
     heading: 'How we write our guides,',
     headingAccent: 'and check them.',
     lede: 'Each guide answers one question buyers ask us. Here is who writes it, who checks it, and where its facts come from.',
+    answer:
+      'Each guide names who wrote it, and M. Hateem Jamshaid approves every word before it is published. Laws come from the body that wrote them, standards from the standards body and research from the published paper. Guides on laws are reviewed every three months, the others at least once a year.',
     sections: [
       {
         heading: 'Who writes them',

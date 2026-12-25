@@ -39,6 +39,12 @@ describe('catalogFilter normalization and matching', () => {
     expect(matchesCatalogQuery('легкая ветрозащитная куртка', 'велошорты')).toBe(false)
   })
 
+  it('finds tights by the word leggings, and nothing else by it (25 Dec 2026: it found 0 of 55 live)', () => {
+    const tights = buildCatalogSearchText(makeProduct({ garmentType: "Women's Yoga Tights" }))
+    expect(matchesCatalogQuery(tights, 'yoga leggings')).toBe(true)
+    expect(matchesCatalogQuery(buildCatalogSearchText(makeProduct({})), 'leggings')).toBe(false)
+  })
+
   it('derives audience from garmentType first, then shortDescription, defaulting to unisex', () => {
     expect(audienceOf("Men's Cycling Bib Shorts", '')).toBe('mens')
     expect(audienceOf("Women's Tennis Dress", '')).toBe('womens')

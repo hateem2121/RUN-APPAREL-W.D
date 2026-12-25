@@ -19,7 +19,8 @@
  * 75 (`legibility.spec.ts`, PR #331). Only the guide hero's lede: the other pages' keep theirs. One
  * class, so it outranks `.site-lede` by coming later and no later rule's selector "descends" from it.
  */
-.site-lede--guide {
+.site-lede--guide,
+.guide-answer {
   max-width: 28.635em;
 }
 
@@ -33,6 +34,23 @@
  */
 .guide-intro {
   display: contents;
+}
+
+/* The guide's short answer, under its opening lines (owner, 25 Dec 2026, from a picture of it). */
+.guide-answer {
+  margin-block-start: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.guide-answer p {
+  margin: 0;
+}
+
+.guide-answer .subhead {
+  margin-block-end: 6px;
 }
 
 .guide-intro__action {

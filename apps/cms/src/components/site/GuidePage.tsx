@@ -1011,7 +1011,14 @@ export function GuidePage({
           {/* The lede and byline, with "On this page" in the half beside them from 900px, which was
               empty; under the byline on a phone (`.guide-intro`, site.css). */}
           <div className="guide-intro">
-            <p className="site-lede site-lede--guide">{guide.lede}</p>
+            {/* One box for both, so "On this page" keeps its three rows beside them. */}
+            <div>
+              <p className="site-lede site-lede--guide">{guide.lede}</p>
+              <div className="guide-answer">
+                <p className="subhead">{t(locale, 'In short')}</p>
+                <p>{guide.answer}</p>
+              </div>
+            </div>
             <Byline path={guide.path} reviewed={guide.reviewed} locale={locale} />
             <div className="guide-intro__action">
               <Link className="btn btn--primary" href={inquiryHref}>
