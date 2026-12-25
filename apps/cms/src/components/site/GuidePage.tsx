@@ -419,13 +419,18 @@ function linksByItem(items: readonly string[], links: readonly GuideLink[] = [])
 function LegalLine({
   checked,
   locale,
-  className,
+  inSection = false,
 }: {
   checked: string
   locale: Locale
-  className: string
+  /** A section checked on another day than its guide, not the line under the title. */
+  inSection?: boolean
 }) {
-  return <p className={className}>{locale === 'ru' ? legalLineRu(checked) : legalLine(checked)}</p>
+  return (
+    <p className={inSection ? 'guide-legal' : 'guide-legal guide-legal--title'}>
+      {locale === 'ru' ? legalLineRu(checked, inSection) : legalLine(checked, inSection)}
+    </p>
+  )
 }
 
 /**
@@ -492,7 +497,7 @@ export function Block({
     )
   }
   if (block.kind === 'legal') {
-    return <LegalLine checked={block.checked} locale={locale} className="guide-legal" />
+    return <LegalLine checked={block.checked} locale={locale} inSection />
   }
   if (block.kind === 'label') return <p className="subhead">{block.text}</p>
   if (block.kind === 'point') {
@@ -1001,13 +1006,7 @@ export function GuidePage({
           </h1>
           {/* The guide's one legal line, directly under its title (owner, 29 Nov 2026; `LEGAL_ADVICE`
               in guides.ts): a section checked on another day keeps its own line below. */}
-          {legalDate ? (
-            <LegalLine
-              checked={legalDate}
-              locale={locale}
-              className="guide-legal guide-legal--title"
-            />
-          ) : null}
+          {legalDate ? <LegalLine checked={legalDate} locale={locale} /> : null}
           {/* The lede and byline, with "On this page" in the half beside them from 900px, which was
               empty; under the byline on a phone (`.guide-intro`, site.css). */}
           <div className="guide-intro">

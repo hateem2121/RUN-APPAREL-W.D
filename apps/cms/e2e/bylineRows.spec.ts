@@ -1,7 +1,7 @@
 import { expect, test } from './offlineMedia'
 
 /**
- * The byline under a guide's lede ("Written by …", "Last checked …") is one item per row on a
+ * The byline under a guide's lede ("Written by …", "Last updated …") is one item per row on a
  * phone and one row from 560px (site.css `.page-byline`, owner 2026-10-14).
  *
  * ⚠️ IT MUST NOT BE THE FONT THAT DECIDES. Wrapping by fit made the row count depend on which font

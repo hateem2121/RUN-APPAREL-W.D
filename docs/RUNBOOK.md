@@ -3172,7 +3172,7 @@ currently not indexed". Every colour page still answers, names itself as canonic
 from `/products` and from its garment's other colours, so none is orphaned. A website page's
 `lastmod` is its byline date (next paragraph), never the build time.
 
-**Bylines and "Last checked" dates.** Guides, policies and careers say who wrote them and when
+**Bylines and "Last updated" dates.** Guides, policies and careers say who wrote them and when
 their words last changed: `apps/cms/src/lib/bylines.ts`, drawn by
 `apps/cms/src/components/site/Byline.tsx`. The dates were measured, not remembered.
 `apps/cms/src/lib/bylines.test.ts` keeps a fingerprint of each page's words, so after any change

@@ -8,6 +8,9 @@ import type { Locale } from '../../lib/locale'
  * lede of a guide, a policy and the careers page. The Journal's labels and its date style
  * ("October 5, 2026", G9), in one row. `bylines.ts` holds the facts and why they stay true.
  *
+ * That date is labelled "Last updated" (owner, 25 Dec 2026). It said "Last checked" until then, on
+ * days when only the words had changed; a check has its own line and date (`legalLine`, guides.ts).
+ *
  * `dateLabel` is "Last reviewed" on a policy: there the date is the day the owner approved the
  * words, as the page already said before this line existed.
  *
@@ -16,7 +19,7 @@ import type { Locale } from '../../lib/locale'
  */
 export function Byline({
   path,
-  dateLabel = 'Last checked',
+  dateLabel = 'Last updated',
   reviewed,
   locale = 'en',
 }: {
@@ -51,8 +54,8 @@ export function Byline({
       </div>
       <div>
         <dt>
-          {dateLabel === 'Last checked'
-            ? t(locale, 'Last checked')
+          {dateLabel === 'Last updated'
+            ? t(locale, 'Last updated')
             : dateLabel === 'Last reviewed'
               ? t(locale, 'Last reviewed')
               : dateLabel}

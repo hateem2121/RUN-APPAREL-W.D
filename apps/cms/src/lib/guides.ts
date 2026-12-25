@@ -68,7 +68,12 @@ export type GuideLink = { readonly phrase: string; readonly href: string }
  * (`legalBlocksShown`). The `legal` blocks stay in the data as the record of each section's date.
  */
 const LEGAL_ADVICE = 'Not legal or tax advice; confirm with your customs broker or adviser.'
-export const legalLine = (checked: string): string => `Checked on ${checked}. ${LEGAL_ADVICE}`
+/**
+ * It names what was checked (owner, 25 Dec 2026): a bare "Checked on 5 November" stood over the
+ * author block's own, later date. `inSection` is the line a section keeps for its own day.
+ */
+export const legalLine = (checked: string, inSection = false): string =>
+  `Laws and rules ${inSection ? 'in this section ' : ''}checked on ${checked}. ${LEGAL_ADVICE}`
 
 /**
  * The date a guide's one line carries: the date most of its `legal` blocks share, the latest on a

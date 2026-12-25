@@ -278,7 +278,7 @@ describe('guide bylines and sources in llms-full.txt', () => {
       const byline = BYLINES[guide.path]
       expect(byline, guide.path).toBeDefined()
       expect(full).toContain(
-        `URL: https://wear-run.com${guide.path}\nWritten by: ${authorName(byline!.author)} · last checked ${byline!.changed.on.slice(0, 10)}`,
+        `URL: https://wear-run.com${guide.path}\nWritten by: ${authorName(byline!.author)} · last updated ${byline!.changed.on.slice(0, 10)}`,
       )
     }
   })

@@ -2463,3 +2463,24 @@ the keyboard's focus. On a 320px phone the Russian loading numbers ran up to 41p
 `apps/viewer/e2e/forced-colors-camera.spec.ts`, `apps/viewer/src/llmsTxt.test.ts`,
 `apps/cms/src/lib/searchVisibility.test.ts`, `apps/cms/src/lib/proofDetails.test.ts` and
 `apps/cms/src/lib/glossaryLinks.test.ts`. Each new test ran on the old code first and failed there.
+
+## 2026-12-25 — what each date on a guide stands for
+
+### D70 · "Last updated" for the words, "Laws and rules checked on" for the law
+
+**Decision (owner, 25 Dec 2026, asked with the question tool, with the exact English and Russian words):**
+
+1. **The author block says "Last updated" / «Обновлено»**, not "Last checked" / «Последняя проверка», on the 30 guides,
+   About, Factory and Careers. Its date was always the day the words last changed (`changed.on`,
+   `apps/cms/src/lib/bylines.ts`), as the guide on how the guides are written says. Google's page on dates (updated
+   10 Dec 2025) suggests "Last updated". Policies keep "Last reviewed": theirs is the day he approved the words.
+2. **The line under the title says what was checked**: "Laws and rules checked on 5 November 2026." / «Законы и правила
+   проверены 5 ноября 2026 г.» A section checked on another day adds "in this section" / «в этом разделе» (today the
+   soccer ball sections of the shipping and compliance guides).
+
+**No date moved.** A law date moves only when the laws are read again (`legal` blocks, `apps/cms/src/lib/guides.ts`).
+
+**Not checked:** no native Russian reader has read the Russian words.
+
+**Guard:** `apps/cms/src/components/site/GuidePage.test.ts` draws all 60 guide pages: every date must say what it stands
+for, and none may end «г..», which 12 Russian guides did. Both tests ran on the old code first and failed there.
