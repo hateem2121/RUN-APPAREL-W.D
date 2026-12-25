@@ -118,6 +118,33 @@ test.describe('X22 — every guide’s table fits a phone', () => {
     expect((await tableFit(page)).tables[0]?.pastTheColumn ?? 0).toBeGreaterThan(100)
   })
 
+  /*
+   * 25 Dec 2026: on phones the left column was one syllable wide («Ми-ни-маль-ная»), because a cell that
+   * may break anywhere needs no more than a letter. Its share is measured, not the line breaks: those
+   * depend on each system's own hyphenation dictionary.
+   */
+  const leftShare = (page: Page) =>
+    page.evaluate(() => {
+      const table = document.querySelector<HTMLTableElement>('main table.guide-table')
+      const left = table?.tBodies[0]?.rows[0]?.cells[0]
+      return table && left ? left.offsetWidth / table.offsetWidth : 0
+    })
+  for (const path of ['/custom-soccer-ball-manufacturer', '/ru/custom-soccer-ball-manufacturer'])
+    for (const width of [320, 390])
+      test(`${path} at ${width}px: the left column keeps its share`, async ({ page }) => {
+        await open(page, path, width)
+        expect(await leftShare(page)).toBeGreaterThan(0.38)
+        const fit = await tableFit(page)
+        expect(fit.pageScrollsSideways, 'the page scrolls sideways').toBe(false)
+        expect(fit.tables[0]?.clipped).toEqual([])
+      })
+
+  test('NEGATIVE CONTROL: without the rule the left column is squeezed', async ({ page }) => {
+    const off = '.guide-table.guide-table.guide-table th:first-child { width: auto !important; }'
+    await open(page, '/ru/custom-soccer-ball-manufacturer', 390, off)
+    expect(await leftShare(page)).toBeLessThan(0.25)
+  })
+
   test('NEGATIVE CONTROL: a guide’s second table is measured too', async ({ page }) => {
     await open(page, BALLS, 320, '.guide-table { min-width: 600px; max-width: none; }')
     const { tables } = await tableFit(page)

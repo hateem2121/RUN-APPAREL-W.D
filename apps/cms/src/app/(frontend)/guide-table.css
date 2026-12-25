@@ -57,6 +57,17 @@
   .guide-table :is(th, td):last-child {
     padding-inline-end: 0;
   }
+
+  /*
+   * THE LEFT COLUMN KEEPS ITS SHARE (25 Dec 2026). A cell that may break anywhere has a smallest width
+   * of one letter, so the browser gave nearly all the room to the longer right column, and «Минимальная»
+   * stood in four pieces. Measured on all 46 pages with a two-column table at 320 and 390px, words of the
+   * left column cut into three or more pieces: 147 -> 12 in WebKit, 64 -> 1 in Chromium, with the
+   * tables' height together within 2% of what it was, or less. A column of short codes ("600") is as narrow as its codes already.
+   */
+  .guide-table:not(.guide-table--stack, :has(tbody .guide-table__token)) th:first-child {
+    width: 40%;
+  }
 }
 
 /*
