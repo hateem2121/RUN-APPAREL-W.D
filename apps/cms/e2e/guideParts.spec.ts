@@ -41,7 +41,8 @@ test.describe('"On this page" on a guide', () => {
         navTop: nav?.top ?? Number.NaN,
         navLeft: nav?.left ?? Number.NaN,
         ledeTop: lede?.top ?? Number.NaN,
-        ledeBottom: lede?.bottom ?? Number.NaN,
+        answerBottom:
+          document.querySelector('.guide-answer')?.getBoundingClientRect().bottom ?? Number.NaN,
         bylineTop: byline?.top ?? Number.NaN,
         bylineBottom: byline?.bottom ?? Number.NaN,
         wordsLeft: words?.left ?? Number.NaN,
@@ -79,10 +80,12 @@ test.describe('"On this page" on a guide', () => {
       // The list's own left edge is the words column's (`.spread`), where the sections start.
       expect(Math.abs(m.navLeft - m.wordsLeft), 'px off the words’ column').toBeLessThanOrEqual(1)
       expect(Math.abs(m.navTop - m.ledeTop), 'px below the lede’s top').toBeLessThanOrEqual(1)
-      // A tall list gives its extra height to the row under the byline, never above it.
-      expect(m.bylineTop - m.ledeBottom, 'px between the lede and the byline').toBeLessThanOrEqual(
-        24.5,
-      )
+      // A tall list gives its extra height to the row under the byline, never above it. The short
+      // answer stands between the lede and the byline since 25 Dec 2026, so it is measured from there.
+      expect(
+        m.bylineTop - m.answerBottom,
+        'px between the answer and the byline',
+      ).toBeLessThanOrEqual(24.5)
     })
   }
 
@@ -608,7 +611,9 @@ test.describe('template guide hero jump link and calculator quote CTA', () => {
               bylineTop: byline?.top ?? Number.NaN,
               bylineBottom: byline?.bottom ?? Number.NaN,
               ledeTop: lede?.top ?? Number.NaN,
-              ledeBottom: lede?.bottom ?? Number.NaN,
+              answerBottom:
+                document.querySelector('.guide-answer')?.getBoundingClientRect().bottom ??
+                Number.NaN,
               navTop: nav?.top ?? Number.NaN,
               sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
             }
@@ -621,8 +626,8 @@ test.describe('template guide hero jump link and calculator quote CTA', () => {
           expect(metrics.sideways, `${path} at ${width}px overflow`).toBeLessThanOrEqual(0)
           if (width === 1440) {
             expect(
-              metrics.bylineTop - metrics.ledeBottom,
-              `${path} gap between lede and byline`,
+              metrics.bylineTop - metrics.answerBottom,
+              `${path} gap between answer and byline`,
             ).toBeLessThanOrEqual(24.5)
             expect(
               Math.abs(metrics.navTop - metrics.ledeTop),

@@ -19,7 +19,8 @@
  * 75 (`legibility.spec.ts`, PR #331). Only the guide hero's lede: the other pages' keep theirs. One
  * class, so it outranks `.site-lede` by coming later and no later rule's selector "descends" from it.
  */
-.site-lede--guide {
+.site-lede--guide,
+.guide-answer {
   max-width: 28.635em;
 }
 
