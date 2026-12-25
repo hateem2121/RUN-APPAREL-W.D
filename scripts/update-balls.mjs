@@ -312,7 +312,7 @@ async function balls() {
     plans.push({ ball, doc, sent: wanted(ball, doc.colourways, await mediaIds(ball)) })
   }
   if (save) {
-    const copy = { products: Object.fromEntries(plans.map((p) => [p.ball, p.doc])) }
+    const copy = { base, products: Object.fromEntries(plans.map((p) => [p.ball, p.doc])) }
     try {
       // `wx` creates the file or fails: checking first would leave a moment in between.
       writeFileSync(save, JSON.stringify(copy, null, 1), { flag: 'wx' })
@@ -323,6 +323,10 @@ async function balls() {
     console.log(`  way back written: ${save}`)
   }
   for (const { ball, doc, sent } of plans) {
+    if (readBack(sent)(doc).length === 0) {
+      console.log(`  as it should be  ${ball}`)
+      continue
+    }
     must(await client.patchDoc('products', doc.id, sent, { verify: readBack(sent) }), ball)
     console.log(
       `  ${APPLY ? 'saved' : 'would save'}  ${ball}: 3D file ${doc.glbAsset} -> ${sent.glbAsset}, ${sent.colourways.map((r) => r.displayName).join(', ')}`,
@@ -390,8 +394,20 @@ async function toro() {
   console.log(`  ${APPLY ? 'live' : 'would publish'}: /products/toro/red-navy`)
 }
 
+/** What a colour row must keep: its id, its address, its name inside the 3D file, and its place. */
+const rowKeys = (doc) =>
+  JSON.stringify([doc.id, doc.colourways.map((r) => [r.id, r.slug, r.variantId])])
+
 async function restore() {
   const copy = JSON.parse(readFileSync(args[1], 'utf8'))
+  if (copy.base !== base) stop(`${args[1]} was taken from ${copy.base}, not from ${base}`)
+  // All four are compared before the first is written: a row added, moved or renamed since the copy
+  // was taken would be undone without a word, because a PATCH replaces the whole list.
+  for (const [ball, was] of Object.entries(copy.products)) {
+    const { doc } = await client.productBySlug(ball)
+    if (!doc || rowKeys(doc) !== rowKeys(was))
+      stop(`${ball}: its colour rows changed since the copy was taken; nothing was put back`)
+  }
   for (const [ball, was] of Object.entries(copy.products)) {
     const fields = [
       'garmentType',

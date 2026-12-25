@@ -323,22 +323,23 @@ describe('the accessory pages speak of products, never garments', () => {
     expect(everyWord(page)).not.toMatch(/garment/i)
     expect(page.questions.map((entry) => entry.answer).join(' ')).toContain('3D products')
   })
-  // The low-minimum page shows balls among clothes (owner's text 41, 24 Dec 2026); clothing pages do not.
-  it('says "3D products" on the low-minimum page too, in both languages, and not on a clothing page', () => {
-    const answers = (pages: readonly (typeof FAMILY_PAGES)[number][], path: string) =>
-      pages
-        .find((page) => page.path === path)
-        ?.questions.map((entry) => entry.answer)
-        .join(' ')
-    expect(answers(FAMILY_PAGES, '/low-moq-sportswear-manufacturer')).toContain('3D products')
-    expect(answers(FAMILY_PAGES_RU, '/low-moq-sportswear-manufacturer')).toContain(
-      '3D-модели изделий',
-    )
-    expect(answers(FAMILY_PAGES, '/custom-activewear-manufacturer')).toContain('3D garments')
-    expect(answers(FAMILY_PAGES_RU, '/custom-activewear-manufacturer')).toContain(
-      '3D-модели одежды',
-    )
-  })
+  // The low-minimum page shows balls among clothes (owner's text 41, 24 Dec 2026); a clothing page does not.
+  it.each([
+    ['English', FAMILY_PAGES, '3D products', '3D garments'],
+    ['Russian', FAMILY_PAGES_RU, '3D-модели изделий', '3D-модели одежды'],
+  ] as const)(
+    '%s: "products" on the pages that show balls, "garments" on every other page',
+    (_, pages, products, garments) => {
+      for (const page of pages) {
+        const balls =
+          page.familySlug === 'sports-accessories' ||
+          page.path === '/low-moq-sportswear-manufacturer'
+        const answers = page.questions.map((entry) => entry.answer).join(' ')
+        expect(answers, page.path).toContain(balls ? products : garments)
+        expect(answers, page.path).not.toContain(balls ? garments : products)
+      }
+    },
+  )
   // NEGATIVE CONTROL: a clothing page keeps its word, so the check can see it.
   it('sees the word on a clothing page', () => {
     expect(everyWord(CLOTHING_PAGES[0] as (typeof FAMILY_PAGES)[number])).toMatch(/garment/i)

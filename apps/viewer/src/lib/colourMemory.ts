@@ -5,15 +5,14 @@
  * first time it is shown and keeps them for ever, so memory grows with every colour tapped. The upload
  * check (`MODEL_TEXTURE_REVIEW_BYTES`, 256 MiB over ALL colours) kept that harmless; the new balls hold
  * 278-709 MiB because their covers are drawn sharper. Measured that day in WebKit on the Mac, all browser
- * processes, after tapping every colour: the KURA 2,189 MB (its graphics process alone 2,016 MB) against
- * 1,049 MB for the file it replaced. WebKit's engineers name about 1.5 GB as the limit of one process on
+ * processes, after tapping every colour: the KURA 2,189 MB against 1,049 MB for the file it replaced. WebKit's engineers name about 1.5 GB as the limit of one process on
  * most iPhones (bugs.webkit.org 277848), and past it the 3D is taken away.
  *
  * WHAT IT DOES. Above the budget only the two newest colours stay decoded: the one on screen and the one
  * before it (a hover looks at one colour and goes back). An older colour's pictures leave the graphics card
  * and their decoded copy is closed; the compressed picture stays in the downloaded file, already in memory,
  * and `bringBack` decodes it again before that colour is shown. Under the budget nothing here runs, so a
- * garment (253 MiB at most on 25 Dec 2026) behaves exactly as before.
+ * garment (248 MiB at most on 25 Dec 2026) behaves exactly as before.
  *
  * ⚠️ IT READS model-viewer's INTERNALS (`scene`, `correlatedObjects`), as decal-depth-bias.ts and
  * camera-near-plane.ts do. `colourMemory.test.ts` fails if the installed package loses one. If a name is
