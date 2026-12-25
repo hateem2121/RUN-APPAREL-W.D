@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { colourForSearch } from './garmentSearch'
+import { matchesCatalogQuery } from './catalogFilter'
+import { colourForSearch, garmentSearchText } from './garmentSearch'
 
 const names = 'VELOCITY PERFORMANCE N001 n001'
 const colours = [{ name: 'Wine' }, { name: 'Heather Grey' }, { name: 'Lime' }]
@@ -28,5 +29,19 @@ describe('the colour a search offers', () => {
     for (const query of ['куртка', 'Стеганая', 'стёганая lime', 'верхняя одежда'])
       expect(colourForSearch(russian, colours, query), query).toBeDefined()
     expect(colourForSearch(russian, colours, 'платье')).toBeUndefined()
+  })
+})
+
+// 25 Dec 2026, live: "leggings" found none of the 55 garments, on /contact and /products alike. The
+// catalogue calls them tights; our own page for them says "leggings and sports bras".
+describe('a buyer who types leggings finds the tights', () => {
+  const free = [{ name: 'Black' }]
+  it('in the quote picker, from the first letters', () => {
+    for (const query of ['legg', 'Legging', 'yoga leggings', 'tights'])
+      expect(colourForSearch("ZENMOVE TIGHTS R-ZT Women's Yoga Tights", free, query)).toBe(free[0])
+    expect(colourForSearch('CAPSULE CORE HOODIE R-CCH', free, 'leggings')).toBeUndefined()
+  })
+  it('on the products page', () => {
+    expect(matchesCatalogQuery(garmentSearchText("Women's Yoga Tights"), 'leggings')).toBe(true)
   })
 })

@@ -3163,5 +3163,25 @@
     "tool": "speller",
     "word": "зелёный",
     "reason": "A ball colour name the owner approved (24 Dec 2026). The spelling with «ё» is correct; Speller offers the same word without it."
+  },
+  {
+    "tool": "speller",
+    "word": "CUIN",
+    "reason": "The company registration number of Pakistan's SECP, written in Latin letters as the SECP writes it (guide answer the owner approved 25 Dec 2026)."
+  },
+  {
+    "tool": "grammar",
+    "word": "Флэтлоком",
+    "reason": "The instrumental of «флэтлок», already on this list; correct in its sentence, «Флэтлоком выполняют … швов» (read 2026-12-25)."
+  },
+  {
+    "tool": "grammar",
+    "word": "оверлоки",
+    "reason": "The plural of «оверлок», the usual word for overlock machines; correct in its sentence (read 2026-12-25)."
+  },
+  {
+    "tool": "grammar",
+    "word": "авиакурьером",
+    "reason": "The lower-case form of «Авиакурьером», already on this list; correct in its sentence, «Заказ едет авиакурьером» (read 2026-12-25)."
   }
 ]

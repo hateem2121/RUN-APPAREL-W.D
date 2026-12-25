@@ -1,5 +1,5 @@
 import { FAMILY_NAMES_RU } from './families.ru'
-import { normalizeCatalogText } from './garmentSearch'
+import { garmentSearchText, normalizeCatalogText } from './garmentSearch'
 import { RU_CATALOG_FILTER } from './i18n/islandWords'
 import { russianDescription } from './productDescriptions.ru'
 import type { ProductCard } from './projectPublic'
@@ -107,7 +107,7 @@ export function buildCatalogSearchText(product: ProductCard): string {
   const audienceEn = CATALOG_AUDIENCES.find((a) => a.key === audienceKey)?.label ?? ''
   const audienceRu = RU_CATALOG_FILTER.audiences[audienceKey]
 
-  return normalizeCatalogText(
+  return garmentSearchText(
     [
       product.productName,
       product.productCode,
