@@ -106,6 +106,7 @@ export function GuideTable({
       </tbody>
     </table>
   )
-  // The stacked layout answers to the table's own width (a container query), not the screen's.
-  return stack ? <div className="guide-table-wrap">{content}</div> : content
+  // The stacked layout, and how a narrow table breaks its words, answer to the table's own width (a
+  // container query), not the screen's.
+  return <div className="guide-table-wrap">{content}</div>
 }
