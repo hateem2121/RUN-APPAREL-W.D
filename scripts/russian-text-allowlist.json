@@ -3148,5 +3148,20 @@
     "tool": "grammar",
     "word": "варсити",
     "reason": "Varsity jackets, «куртка варсити». Yandex and Google both offer it as buyers type it (their suggestion lists, read 24 Dec 2026); a word of the home page's cards, approved by the owner that day."
+  },
+  {
+    "tool": "speller",
+    "word": "TARIC",
+    "reason": "The EU's own name for its customs tariff database, written in Latin letters on its site (ec.europa.eu, read 25 Dec 2026)."
+  },
+  {
+    "tool": "speller",
+    "word": "Зелёный",
+    "reason": "A ball colour name the owner approved (24 Dec 2026). The spelling with «ё» is correct; Speller offers the same word without it."
+  },
+  {
+    "tool": "speller",
+    "word": "зелёный",
+    "reason": "A ball colour name the owner approved (24 Dec 2026). The spelling with «ё» is correct; Speller offers the same word without it."
   }
 ]
