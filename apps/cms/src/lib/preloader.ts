@@ -16,8 +16,9 @@
  *
  * ⚠️ NOR FOR SOMEBODY WHO HAS BEEN HERE BEFORE (24 Dec 2026). Their browser still holds the site's
  * stylesheet, so the page is ready at once: live, on a computer, 0.1 s in, and the curtain covered it
- * until 0.9 s. The browser says so itself (`transferSize` 0 with a body: from its own cache), and the
- * stylesheet has always arrived by the time this inline script may run. Still nothing stored by us.
+ * until 0.9 s. The browser says so itself: `transferSize` 0 is a file from its own cache. Do not ask
+ * for a body size too: Safari gives a kept file none, so its returning visitors still got
+ * the curtain at first. The stylesheet has always arrived by the time this inline script may run. Still nothing stored by us.
  *
  * ⚠️ THE CLOCK STARTS WHEN THE CURTAIN FIRST PAINTS, NOT AT THE CLICK (12 Nov 2026, A1). It used
  * `performance.now()`, which counts from the request: live, the curtain painted 0.15–0.5 s in on a
@@ -208,7 +209,7 @@ const FILLED_DRIVER = fillDriver(DRIVER.join(''), {
 })
 
 export const PRELOADER_BOOT_SCRIPT =
-  "(()=>{try{if(navigator.webdriver)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;if(matchMedia('(pointer: coarse)').matches)return;if(document.visibilityState==='hidden')return;var n=performance.getEntriesByType('navigation')[0];if(n&&n.type!=='navigate')return;if(performance.getEntriesByType('resource').some(function(e){return /\\.css/.test(e.name)&&e.transferSize===0&&e.decodedBodySize>0}))return;var r=document.referrer;if(r){try{if(new URL(r).host===location.host)return}catch(e){}}document.documentElement.setAttribute('data-preload','on');" +
+  "(()=>{try{if(navigator.webdriver)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;if(matchMedia('(pointer: coarse)').matches)return;if(document.visibilityState==='hidden')return;var n=performance.getEntriesByType('navigation')[0];if(n&&n.type!=='navigate')return;if(performance.getEntriesByType('resource').some(function(e){return /\\.css/.test(e.name)&&e.transferSize===0}))return;var r=document.referrer;if(r){try{if(new URL(r).host===location.host)return}catch(e){}}document.documentElement.setAttribute('data-preload','on');" +
   FILLED_DRIVER +
   '}catch(e){}})()'
 
