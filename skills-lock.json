@@ -11,13 +11,13 @@
       "source": "emilkowalski/skill",
       "sourceType": "github",
       "skillPath": "skills/animation-vocabulary/SKILL.md",
-      "computedHash": "6c2de7f4126c87c69e270a9a1dfa48764ee6a60e092b156a0925ec35104ea74f"
+      "computedHash": "da8b5b74890f2f65fc330251f6223e45d5468dfeff4ac432105cd6c65b76a3d0"
     },
     "apple-design": {
       "source": "emilkowalski/skill",
       "sourceType": "github",
       "skillPath": "skills/apple-design/SKILL.md",
-      "computedHash": "e44c120897bbdfb75f1625b93a59a439472c3b71afbd06a57dac1233a6e30b4d"
+      "computedHash": "bb6e41b769c7b7357dfdcb46e03fdb7d3ca38cd2038db848b862acb1e6634ede"
     },
     "find-animation-opportunities": {
       "source": "emilkowalski/skill",
@@ -41,7 +41,7 @@
       "source": "emilkowalski/skill",
       "sourceType": "github",
       "skillPath": "skills/prototype/SKILL.md",
-      "computedHash": "0fe419ccbefb86aeafb7425cdb874662c197f1b65d17e1dae2a05c0c93475c5f"
+      "computedHash": "fc31803bc5b429a9cccc292ff49272dd85b08a6d54e61dcac8e860924e05aa65"
     },
     "vercel-composition-patterns": {
       "source": "vercel-labs/agent-skills",

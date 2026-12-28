@@ -73,9 +73,9 @@ the keystroke point 4 is about.
 
 | Skill | Source | Licence |
 |---|---|---|
-| `performance-optimization` | `addyosmani/agent-skills` @ `57d90c8b288b` | MIT |
+| `performance-optimization` | `addyosmani/agent-skills` @ `702dac3bb228` | MIT |
 | `observability-and-instrumentation` | `addyosmani/agent-skills` @ `e997ac5b9a74` | MIT |
-| `emil-design-eng` | `emilkowalski/skills` @ `8660acef2380` | MIT |
+| `emil-design-eng` | `emilkowalski/skills` @ `3ee2f065beba` | MIT |
 | `review-animations` | `emilkowalski/skills` @ `8660acef2380` | MIT |
 | `vercel-react-best-practices` | `vercel-labs/agent-skills` @ `b8caa260a420` | MIT |
 | `vercel-composition-patterns` | `vercel-labs/agent-skills` @ `18e8440f8e9e` | MIT |
