@@ -94,7 +94,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@v6.1.1
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
           # THE PNPM STORE CACHE (GitHub's cache service): worth it here, where every job
@@ -394,7 +394,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@v6.1.1
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
           # The pnpm store cache; the reason is beside `verify-tests`'s setup-node.
@@ -528,7 +528,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@v6.1.1
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
           # Reads the pnpm store cache populated by the write-mode jobs.
@@ -758,7 +758,7 @@ jobs:
       # image ships Node 24 (Microsoft's `ARG NODE_VERSION=24`), and the repo runs Node 26
       # since 2026-10-23 (owner decision; 26 is Active LTS from 2026-10-28). `cache: ''`
       # keeps out the pnpm store cache, which cost more to save than it saved.
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
           cache: ''
@@ -888,7 +888,7 @@ jobs:
       - if: ${{ !cancelled() && needs.e2e-shard.result != 'skipped' }}
         uses: pnpm/action-setup@v6.1.1
       - if: ${{ !cancelled() && needs.e2e-shard.result != 'skipped' }}
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
           # The pnpm store cache; the reason is beside `verify-tests`'s setup-node.
@@ -896,7 +896,7 @@ jobs:
       - if: ${{ !cancelled() && needs.e2e-shard.result != 'skipped' }}
         run: pnpm install --frozen-lockfile
       - if: ${{ !cancelled() && needs.e2e-shard.result == 'skipped' }}
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
           # Skipped runs execute only `scripts/ci-already-tested.mjs --verdict` (Node built-ins only).
@@ -1015,7 +1015,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@v6.1.1
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
           # The pnpm store cache; the reason is beside `verify-tests`'s setup-node.
@@ -1164,7 +1164,7 @@ jobs:
           fetch-depth: 0 # full history — a secret is usually in an older commit
       # For scripts/check-secret-scan-count.mjs at the end of the next step (2026-11-27): one
       # script, node built-ins only, nothing installed. The same block as the `changes` job.
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
           cache: ''
@@ -1315,7 +1315,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@v6.1.1
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
           # The pnpm store cache; the reason is beside `verify-tests`'s setup-node.
@@ -1478,7 +1478,7 @@ jobs:
       # (Microsoft's Dockerfile.noble: `ARG NODE_VERSION=24`); the repo moved to Node 26
       # that day (owner decision), so the job must install it. Everything below is why
       # `cache: ''` stays: the cost measured here was the store cache, not the action.
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
           cache: ''
@@ -1701,7 +1701,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@v6.1.1
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
           # ⚠️ NO CACHE IN THIS JOB — IT HOLDS THE PRODUCTION CLOUDFLARE TOKEN.
@@ -2641,7 +2641,7 @@ jobs:
           persist-credentials: false
           # The diff needs the base commit, which a shallow checkout does not have.
           fetch-depth: 0
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
           # Nothing is installed here: one script, node built-ins only.
@@ -2859,7 +2859,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@v6.1.1
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
           # ⚠️ NO CACHE: this job deploys with the production Cloudflare token — the same
@@ -3150,7 +3150,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
           # Nothing is installed here: one script, node built-ins only.
