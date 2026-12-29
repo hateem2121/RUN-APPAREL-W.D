@@ -339,9 +339,9 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     ],
     sources: [
       {
-        name: 'European Commission, Transition Pathways: Forced labour regulation',
-        url: 'https://transition-pathways.europa.eu/retail/legislation/forced-labour-regulation-0',
-        date: '2025-11-24',
+        name: 'European Commission, Internal Market, Industry, Entrepreneurship and SMEs: Forced Labour Regulation',
+        url: 'https://single-market-economy.ec.europa.eu/single-market/goods/forced-labour-regulation_en',
+        date: '2026-12-29',
         kind: 'read',
       },
       {
@@ -2356,6 +2356,12 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'From a block: a base pattern for one family of garments, then shaped to your style. We keep house blocks for each garment family, and a new style can start from one of ours. A 2026 study traced eight pairs of compression leggings sold in Australia: all came from a one-piece block, with little dart or seam shaping.',
+            links: [
+              {
+                phrase: 'compression leggings',
+                href: '/custom-leggings-and-sports-bra-manufacturer',
+              },
+            ],
           },
           {
             kind: 'list',
@@ -2875,6 +2881,12 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'They are different stitch classes that make different seams. Overlock stitches are class 500, and one study joined layers laid on top of each other, a superimposed seam, with overlock 514. Flatlock machines form cover stitch 607, from class 600, and make most of the flat, elastic seams in activewear. Each has trade-offs.',
+            links: [
+              {
+                phrase: 'flat, elastic seams in activewear',
+                href: '/custom-leggings-and-sports-bra-manufacturer',
+              },
+            ],
           },
           {
             kind: 'table',
@@ -4811,10 +4823,10 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         kind: 'read',
       },
       {
-        name: 'European Commission, Transition Pathways, Forced Labour Regulation',
-        url: 'https://transition-pathways.europa.eu/retail/legislation/forced-labour-regulation-0',
-        date: '2025-11-24',
-        kind: 'updated',
+        name: 'European Commission, Internal Market, Industry, Entrepreneurship and SMEs, Forced Labour Regulation',
+        url: 'https://single-market-economy.ec.europa.eu/single-market/goods/forced-labour-regulation_en',
+        date: '2026-12-29',
+        kind: 'read',
       },
       {
         name: 'European Parliament, Legislative Observatory, summary of Regulation (EU) 2024/3015',
@@ -5783,6 +5795,12 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'We make kit for clubs, academies and schools. Their shirts and shorts are cut, printed and sewn on our one site in Sialkot. Each club’s order has one merchandiser as its point of contact, from the tech pack to the shipment.',
+            links: [
+              {
+                phrase: 'kit for clubs, academies and schools',
+                href: '/custom-football-kit-manufacturer',
+              },
+            ],
           },
         ],
       },
@@ -6220,10 +6238,10 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         kind: 'updated',
       },
       {
-        name: 'EU Transition Pathways, EU calls textile stakeholders to shape future sustainable products',
-        url: 'https://transition-pathways.europa.eu/textiles/news/eu-calls-textile-stakeholders-shape-future-sustainable-products',
-        date: '2026-03-20',
-        kind: 'published',
+        name: 'European Commission, Textiles, clothing, leather and footwear industries (EU Textiles Transition Pathway)',
+        url: 'https://single-market-economy.ec.europa.eu/sectors/textiles-ecosystem_en',
+        date: '2026-12-29',
+        kind: 'read',
       },
       {
         name: 'European Commission, Joint Research Centre, Preparatory Study on Textile Products',

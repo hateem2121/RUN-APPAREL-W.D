@@ -972,10 +972,10 @@ describe('a guide’s sources (2026-10-08)', () => {
       'sa-intl.org',
       'secp.gov.pk',
       'sedex.com',
+      'single-market-economy.ec.europa.eu',
       'taxation-customs.ec.europa.eu',
       'textileexchange.org',
       'trade.ec.europa.eu',
-      'transition-pathways.europa.eu',
       'ustr.gov',
       'wrapcompliance.org',
     ),
@@ -1098,7 +1098,7 @@ describe('a guide’s sources (2026-10-08)', () => {
       'legislature.vermont.gov',
       'oeil.europarl.europa.eu',
       'revisor.mn.gov',
-      'transition-pathways.europa.eu',
+      'single-market-economy.ec.europa.eu',
       'ustr.gov',
       // The ball rules for the Gulf, Russia and its neighbors (owner, 24 Dec 2026).
       'legalacts.ru',
@@ -1151,7 +1151,6 @@ describe('a guide’s sources (2026-10-08)', () => {
       'single-market-economy.ec.europa.eu',
       'supplychain.gs1us.org',
       'susproc.jrc.ec.europa.eu',
-      'transition-pathways.europa.eu',
     ),
     // C1: a peer-reviewed study, three college course pages and two standards bodies (no seller).
     // The Coast course page is read from its Internet Archive copy since 2026-12-01 (issue #452).

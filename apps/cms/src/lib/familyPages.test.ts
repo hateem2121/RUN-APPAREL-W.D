@@ -602,9 +602,22 @@ describe('the football kit page', () => {
   })
 
   it('links a case study that is published from this repository', () => {
-    const slug = football?.caseStudy?.path.replace(/^\/case-studies\//, '') ?? 'missing'
     const file = join(import.meta.dirname, '..', '..', '..', '..', 'scripts', 'case-studies')
-    expect(existsSync(join(file, `${slug}.json`)), slug).toBe(true)
+    const expected = [
+      ['/custom-teamwear-manufacturer', 'dutch-sports-club-team-kits-and-windbreakers'],
+      ['/custom-activewear-manufacturer', 'us-activewear-brand-hoodies-and-t-shirts'],
+      ['/custom-outerwear-manufacturer', 'dutch-sports-club-team-kits-and-windbreakers'],
+      ['/private-label-casual-wear-manufacturer', 'us-activewear-brand-hoodies-and-t-shirts'],
+      ['/custom-football-kit-manufacturer', 'dutch-sports-club-team-kits-and-windbreakers'],
+      ['/custom-hoodie-and-tracksuit-manufacturer', 'us-activewear-brand-hoodies-and-t-shirts'],
+    ] as const
+    for (const [path, slug] of expected) {
+      const en = FAMILY_PAGES.find((page) => page.path === path)
+      const ru = FAMILY_PAGES_RU.find((page) => page.path === path)
+      expect(en?.caseStudy?.path, `en ${path}`).toBe(`/case-studies/${slug}`)
+      expect(ru?.caseStudy?.path, `ru ${path}`).toBe(`/case-studies/${slug}`)
+      expect(existsSync(join(file, `${slug}.json`)), slug).toBe(true)
+    }
     // NEGATIVE CONTROL: a slug with no file is seen.
     expect(existsSync(join(file, 'no-such-case-study.json'))).toBe(false)
   })

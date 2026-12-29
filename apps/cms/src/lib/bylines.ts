@@ -149,6 +149,8 @@ const HELD_GUIDES_LIVE = '2026-11-08T19:05:18+05:00'
 const REAL_INSPECTION_PHOTO = '2026-12-24T15:07:20+05:00'
 /** Missing internal links to Activewear, Teamwear and Soccer Balls plus two tightened search descriptions (owner, 29 Dec 2026). */
 const GUIDE_SEO_LINKS = '2026-12-29T11:06:52+05:00'
+/** Inline links to the six specialty buyer pages and two replaced EU source URLs (owner, 29 Dec 2026). */
+const BUYER_LINKS_AND_EU_SOURCES = '2026-12-29T12:46:10+05:00'
 /*
  * The words' fingerprints, as `bylines.test.ts` computes them. Filled from that test's failure
  * output the first time (the same way every date here is measured, never guessed); the test then
@@ -189,26 +191,26 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/minimum-order-and-samples': byline(
     AUTHORS.merchandiser,
     GUIDES_1,
-    GUIDE_ANSWERS,
-    '7e59f1557a78',
-    RU_GUIDE_ANSWERS,
-    '20cd94f00298',
+    BUYER_LINKS_AND_EU_SOURCES,
+    'b980dd9781d4',
+    BUYER_LINKS_AND_EU_SOURCES,
+    'a44fb69fbb9d',
   ),
   '/guides/garment-printing-methods': byline(
     AUTHORS.production,
     GUIDES_2,
-    GUIDE_ANSWERS,
-    '9abe2b1ca526',
-    RU_GUIDE_ANSWERS,
-    '55645dde5b87',
+    BUYER_LINKS_AND_EU_SOURCES,
+    'ca35044930fd',
+    BUYER_LINKS_AND_EU_SOURCES,
+    '20e0f429f473',
   ),
   '/guides/sportswear-fabrics-and-weights': byline(
     AUTHORS.production,
     GUIDES_2,
-    GUIDE_SEO_LINKS,
-    'd4fd95fa87fc',
-    GUIDE_SEO_LINKS,
-    '6498e2a05df7',
+    BUYER_LINKS_AND_EU_SOURCES,
+    '12f5750d1e81',
+    BUYER_LINKS_AND_EU_SOURCES,
+    '9c36b9b55d48',
   ),
   '/guides/private-label-packaging': byline(
     AUTHORS.merchandiser,
@@ -229,10 +231,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/cost-to-start-an-activewear-brand': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
-    GUIDE_ANSWERS,
-    '353d7126bd22',
-    RU_GUIDE_ANSWERS,
-    '2d44ecccd11d',
+    BUYER_LINKS_AND_EU_SOURCES,
+    '699e6f496224',
+    BUYER_LINKS_AND_EU_SOURCES,
+    '79a7341ba8a4',
   ),
   '/guides/pakistan-vs-china-vs-turkey': byline(
     AUTHORS.hateem,
@@ -265,10 +267,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-to-vet-a-clothing-manufacturer': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    GUIDE_ANSWERS,
-    '65dc894d8ad5',
-    RU_GUIDE_ANSWERS,
-    'd63a01f4b18c',
+    BUYER_LINKS_AND_EU_SOURCES,
+    'cc1ebfa0f685',
+    BUYER_LINKS_AND_EU_SOURCES,
+    '4070b65f8cb8',
   ),
   '/guides/clothing-labels': byline(
     AUTHORS.merchandiser,
@@ -305,18 +307,18 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_ANSWERS,
-    'eabaa836d464',
-    RU_GUIDE_ANSWERS,
-    '6b9e1ec16b2d',
+    BUYER_LINKS_AND_EU_SOURCES,
+    '33f2f3fa8498',
+    BUYER_LINKS_AND_EU_SOURCES,
+    '0df0eb23fe51',
   ),
   '/guides/stitch-and-seam-types': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_ANSWERS,
-    'cf2723a0a2f5',
-    RU_GUIDE_ANSWERS,
-    '8181d17b096a',
+    BUYER_LINKS_AND_EU_SOURCES,
+    'ed00f3dd0edf',
+    BUYER_LINKS_AND_EU_SOURCES,
+    '61faf1acb3dd',
   ),
   '/guides/outerwear-and-waterproof-fabrics': byline(
     AUTHORS.production,
@@ -345,10 +347,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-compliance-by-market': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    GUIDE_ANSWERS,
-    'eff8fd92308f',
-    RU_GUIDE_ANSWERS,
-    'f58b71aefd03',
+    BUYER_LINKS_AND_EU_SOURCES,
+    'bac04d51d7b5',
+    BUYER_LINKS_AND_EU_SOURCES,
+    '63546221b3c5',
   ),
   '/guides/apparel-manufacturing-machinery': byline(
     AUTHORS.production,
@@ -369,18 +371,18 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-to-order-team-kits': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    GUIDE_ANSWERS,
-    '9251af7eb6e8',
-    RU_GUIDE_ANSWERS,
-    '3ea7e88d33dd',
+    BUYER_LINKS_AND_EU_SOURCES,
+    '696424d3473b',
+    BUYER_LINKS_AND_EU_SOURCES,
+    'de5c363e1563',
   ),
   '/guides/apparel-manufacturing-technology': byline(
     AUTHORS.contentTeam,
     LIBRARY,
-    GUIDE_ANSWERS,
-    '853406f2d78b',
-    RU_GUIDE_ANSWERS,
-    'c49d3ab1f037',
+    BUYER_LINKS_AND_EU_SOURCES,
+    '4ddb6bd04ef0',
+    BUYER_LINKS_AND_EU_SOURCES,
+    'ffeb6880e1fa',
   ),
   // C1, signed by the merchandiser (owner, 2026-11-06).
   '/guides/tech-pack-template': byline(

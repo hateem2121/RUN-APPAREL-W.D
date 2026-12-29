@@ -1163,10 +1163,10 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
         kind: 'read',
       },
       {
-        name: 'European Commission, Transition Pathways, Forced Labour Regulation',
-        url: 'https://transition-pathways.europa.eu/retail/legislation/forced-labour-regulation-0',
-        date: '2025-11-24',
-        kind: 'updated',
+        name: 'European Commission, Internal Market, Industry, Entrepreneurship and SMEs, Forced Labour Regulation',
+        url: 'https://single-market-economy.ec.europa.eu/single-market/goods/forced-labour-regulation_en',
+        date: '2026-12-29',
+        kind: 'read',
       },
       {
         name: 'European Parliament, Legislative Observatory, summary of Regulation (EU) 2024/3015',
@@ -2183,6 +2183,12 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
           {
             kind: 'text',
             text: 'Мы шьём форму для клубов, академий и школ. Их футболки и трусы кроят, печатают и шьют на нашей единственной площадке в Сиалкоте. У заказа каждого клуба один мерчандайзер — контактное лицо от техпакета до отгрузки.',
+            links: [
+              {
+                phrase: 'форму для клубов, академий и школ',
+                href: '/custom-football-kit-manufacturer',
+              },
+            ],
           },
         ],
       },
@@ -2640,10 +2646,10 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
         kind: 'updated',
       },
       {
-        name: 'EU Transition Pathways, EU calls textile stakeholders to shape future sustainable products',
-        url: 'https://transition-pathways.europa.eu/textiles/news/eu-calls-textile-stakeholders-shape-future-sustainable-products',
-        date: '2026-03-20',
-        kind: 'published',
+        name: 'European Commission, Textiles, clothing, leather and footwear industries (EU Textiles Transition Pathway)',
+        url: 'https://single-market-economy.ec.europa.eu/sectors/textiles-ecosystem_en',
+        date: '2026-12-29',
+        kind: 'read',
       },
       {
         name: 'European Commission, Joint Research Centre, Preparatory Study on Textile Products',

@@ -333,9 +333,9 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
     ],
     sources: [
       {
-        name: 'European Commission, Transition Pathways: Forced labour regulation',
-        url: 'https://transition-pathways.europa.eu/retail/legislation/forced-labour-regulation-0',
-        date: '2025-11-24',
+        name: 'European Commission, Internal Market, Industry, Entrepreneurship and SMEs: Forced Labour Regulation',
+        url: 'https://single-market-economy.ec.europa.eu/single-market/goods/forced-labour-regulation_en',
+        date: '2026-12-29',
         kind: 'read',
       },
       {
@@ -2357,6 +2357,12 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
           {
             kind: 'text',
             text: 'С базовой конструкции: базового лекала для одного семейства изделий, которое затем доводят под вашу модель. У нас есть собственные базовые конструкции для каждого семейства изделий, и новую модель можно начать с одной из них. В исследовании 2026 года изучили лекала восьми пар компрессионных леггинсов, продающихся в Австралии: все были построены на цельнокроеной базовой конструкции почти без вытачек и формообразующих швов.',
+            links: [
+              {
+                phrase: 'компрессионных леггинсов',
+                href: '/custom-leggings-and-sports-bra-manufacturer',
+              },
+            ],
           },
           {
             kind: 'list',
@@ -2898,6 +2904,12 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
           {
             kind: 'text',
             text: 'Это разные классы стежков, которые дают разные швы. Оверлочные стежки — класс 500, и в одном исследовании слои, сложенные друг на друга (стачной шов), соединяли оверлочным стежком 514. Машины флэтлок образуют плоский стежок 607 класса 600 и выполняют большинство плоских эластичных швов в спортивной одежде. У каждого свои плюсы и минусы.',
+            links: [
+              {
+                phrase: 'плоских эластичных швов в спортивной одежде',
+                href: '/custom-leggings-and-sports-bra-manufacturer',
+              },
+            ],
           },
           {
             kind: 'table',
