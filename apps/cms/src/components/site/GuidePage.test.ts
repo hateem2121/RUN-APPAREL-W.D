@@ -1360,4 +1360,75 @@ describe('above-the-fold hero commercial actions, template jump links, and calcu
     )
     expect(htmlWithout).not.toContain('<table')
   })
+
+  it('renders inline links inside point blocks in EN and RU, and drops them when links are omitted', () => {
+    // IntentLink uses usePathname() for the /ru prefix at request time, so under
+    // renderToStaticMarkup (no router pathname) both locales render the base href.
+    const expectedLinks: ReadonlyArray<readonly [string, string, string, string]> = [
+      [
+        '/guides/sportswear-fabrics-and-weights',
+        '/custom-teamwear-manufacturer',
+        'team jerseys',
+        'командных джерси',
+      ],
+      [
+        '/guides/sportswear-fabrics-and-weights',
+        '/custom-teamwear-manufacturer',
+        'team uniforms',
+        'командной формы',
+      ],
+      [
+        '/guides/clothing-labels',
+        '/custom-activewear-manufacturer',
+        'garment made in Pakistan',
+        'изделии, сшитом в Пакистане',
+      ],
+      [
+        '/guides/apparel-trims',
+        '/custom-activewear-manufacturer',
+        'elastic fabrics',
+        'эластичных тканей',
+      ],
+      ['/guides/apparel-trims', '/custom-soccer-ball-manufacturer', 'ball’s valve', 'ниппель мяча'],
+      [
+        '/guides/dyeing-and-color-matching',
+        '/custom-teamwear-manufacturer',
+        'Polyester takes disperse dyes',
+        'Полиэстер красят дисперсными красителями',
+      ],
+      [
+        '/guides/dyeing-and-color-matching',
+        '/custom-activewear-manufacturer',
+        'wicking methods',
+        'капиллярного впитывания (wicking)',
+      ],
+    ]
+
+    for (const [path, href, enPhrase, ruPhrase] of expectedLinks) {
+      const enHtml = render(guideAt(path))
+      expect(enHtml, `en ${path} -> ${enPhrase}`).toContain(`href="${href}">${enPhrase}</a>`)
+
+      const ruHtml = renderToStaticMarkup(
+        createElement(GuidePage, {
+          guide: guideAtRu(path),
+          cards: [],
+          locale: 'ru',
+        }),
+      )
+      expect(ruHtml, `ru ${path} -> ${ruPhrase}`).toContain(`href="${href}">${ruPhrase}</a>`)
+    }
+
+    // Negative control: rendering a point block without links produces plain text with no <a>.
+    const pointHtml = renderToStaticMarkup(
+      createElement(Block, {
+        block: {
+          kind: 'point',
+          title: 'Interlock, 155 to 220 GSM',
+          text: 'Used for premium tees, polo shirts and team jerseys.',
+        },
+        cards: [],
+      }),
+    )
+    expect(pointHtml).not.toContain('<a ')
+  })
 })

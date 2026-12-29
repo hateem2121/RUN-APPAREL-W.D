@@ -505,7 +505,9 @@ export function Block({
       // `guide-point`: a run of these sits two across from 1280px (site.css, owner's "C", 28 Nov 2026).
       <div className="guide-point">
         <h3 className="product-card__name prose__heading">{block.title}</h3>
-        <p>{block.text}</p>
+        <p>
+          <LinkedWords text={block.text} links={block.links} cards={cards} locale={locale} />
+        </p>
       </div>
     )
   }

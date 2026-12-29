@@ -572,8 +572,9 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     // The search result's own title and description (owner, 2026-12-10, search titles review: the
     // words people search, Search Console 11 Sep-10 Dec 2026); the card keeps `title`.
     metaTitle: 'Clothing Labeling Requirements by Country',
+    // Tightened description for 0%-click Search Console snippet (owner, 2026-12-29: 910 imp, 0 clicks).
     description:
-      'The labeling rules for clothing in the US, EU, UK, Canada and Australia, plus woven, printed and tagless labels, hang tags, care symbols and QR codes.',
+      'Clothing label requirements for the US, EU, UK, Canada and Australia: fiber, care symbols, country of origin, woven and tagless heat-transfer labels.',
     heading: 'Clothing labeling requirements,',
     headingAccent: 'market by market.',
     lede: 'A clothing label tells your customer what a garment is made of and how to look after it, and it has to meet the law of the country where it is sold. This guide sets out what five markets ask for, the labels we supply, and what a QR code can add.',
@@ -635,6 +636,9 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               'Customs marking. Customs law separately asks for every import, unless an exception applies, to be marked with the country of origin, in a conspicuous place and as legibly and permanently as the article allows. The mark must survive normal distribution and store handling.',
               'The RN. The FTC issues RNs only to businesses in the US. A garment made in Pakistan for the US market therefore carries a US company’s RN, or a business name instead.',
               'How long it stays on. The fiber label must stay on until the garment reaches the consumer. The care label’s longer rule is in the next section.',
+            ],
+            links: [
+              { phrase: 'garment made in Pakistan', href: '/custom-activewear-manufacturer' },
             ],
           },
           { kind: 'legal', checked: '6 November 2026' },
@@ -1235,6 +1239,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'ASTM D4964 measures the tension and elongation of wide and narrow elastic fabrics: the force it takes to stretch them, and how far they stretch. In the US tariff, narrow woven fabrics with 5% or more elastomeric yarn or rubber thread by weight have their own line.',
+            links: [{ phrase: 'elastic fabrics', href: '/custom-activewear-manufacturer' }],
           },
           {
             kind: 'list',
@@ -1310,7 +1315,10 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'A ball’s valve is where the air goes in, and whether the ball keeps that air is tested: loss of pressure is one of the tests behind FIFA’s quality marks. We fit several types of valve, and you choose one for each order. Our soccer ball guide gives the pressure a match ball needs, and the other tests.',
-            links: [{ phrase: 'Our soccer ball guide', href: '/guides/how-soccer-balls-are-made' }],
+            links: [
+              { phrase: 'ball’s valve', href: '/custom-soccer-ball-manufacturer' },
+              { phrase: 'Our soccer ball guide', href: '/guides/how-soccer-balls-are-made' },
+            ],
           },
           {
             kind: 'list',
@@ -3532,6 +3540,9 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'The dye class follows the fiber. Polyester takes disperse dyes; nylon takes acid dyes, held by ionic bonds; cotton takes reactive dyes, which bond covalently with the fiber. Disperse dyes also work on nylon. For a blend, ask how each fiber in it is dyed.',
+            links: [
+              { phrase: 'Polyester takes disperse dyes', href: '/custom-teamwear-manufacturer' },
+            ],
           },
           {
             kind: 'table',
@@ -3643,6 +3654,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             kind: 'text',
             text: 'Any finish on request; your quote states it. Each finish has its own tests. AATCC’s wicking methods measure how liquid moves along or through a fabric, and ISO 20743 measures antibacterial activity, whatever the agent and however it was applied. Water repellents are covered in the outerwear guide.',
             links: [
+              { phrase: 'wicking methods', href: '/custom-activewear-manufacturer' },
               { phrase: 'the outerwear guide', href: '/guides/outerwear-and-waterproof-fabrics' },
             ],
           },
@@ -7004,8 +7016,9 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     // The search result's own title and description (owner, 2026-12-10, search titles review: the
     // words people search, Search Console 11 Sep-10 Dec 2026); the card keeps `title`.
     metaTitle: 'Fabric & Apparel Testing: ISO, AATCC & ASTM',
+    // Added "sewability" for Page 1 query "garment sewability trials" (owner, 2026-12-29: 2,689 imp, pos 8.7 on sewability, 0 clicks).
     description:
-      'ISO, AATCC and ASTM lab tests for fabric, activewear and apparel testing: shrinkage, twist, pilling, seam strength, wash care, and reading reports.',
+      'ISO, AATCC and ASTM fabric, activewear and garment testing: shrinkage, pilling, sewability and seam strength, wash care, and how to read test reports.',
     heading: 'Fabric, textile and garment testing,',
     headingAccent: 'test by test.',
     lede: 'A test method tells a lab exactly how to measure one property of a fabric or garment, such as shrinkage or pilling. This guide names the methods buyers ask for, says what each one covers, and sets out the tests we run on your order.',
