@@ -104,6 +104,9 @@ const BALLS = '2026-12-25T08:59:51+05:00'
 /** The Russian home page's garment facts, in the words approved on 23 Dec 2026. */
 const RU_PROOF_FACTS = '2026-12-25T13:17:29+05:00'
 
+/** Published case-study links added to five commercial buyer pages (owner, 29 Dec 2026). */
+const BUYER_CASE_STUDIES = '2026-12-29T12:46:10+05:00'
+
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 15 Dec 2026: added AREA_SERVED_RU in companyFacts.ru.ts for Russian Organization JSON-LD;
   // merged FactsBento booking CTA ExternalContactLink migration (`works-ask`, new tab,
@@ -136,28 +139,28 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 19 Dec 2026: merged structured specTable on all 12 commercial family & product-line pages
   // (EN & RU) using GuideTable (#977) with wave-1 product-line launch and SiteClosing context (#973).
   '/custom-teamwear-manufacturer': page(
-    GOOGLE_DETAILS,
-    'ab2494ccb3b6',
-    '2026-12-19T13:38:00+05:00',
-    '83d1d356fa9b',
+    BUYER_CASE_STUDIES,
+    '6d8d56e7c908',
+    BUYER_CASE_STUDIES,
+    'd1fca9286033',
   ),
   '/custom-activewear-manufacturer': page(
-    GOOGLE_DETAILS,
-    '7d6bcdb86d66',
-    '2026-12-19T13:38:00+05:00',
-    '045954183059',
+    BUYER_CASE_STUDIES,
+    'ca685c43e726',
+    BUYER_CASE_STUDIES,
+    '5caf3c87d8af',
   ),
   '/custom-outerwear-manufacturer': page(
-    GOOGLE_DETAILS,
-    'e196f727b065',
-    '2026-12-19T08:38:09+05:00',
-    '425ed76ba3cb',
+    BUYER_CASE_STUDIES,
+    'f48362df0921',
+    BUYER_CASE_STUDIES,
+    'bdc5b6b998b8',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    GOOGLE_DETAILS,
-    '5a01c0b4356f',
-    '2026-12-19T13:38:00+05:00',
-    'f5cced48a075',
+    BUYER_CASE_STUDIES,
+    '021de2048761',
+    BUYER_CASE_STUDIES,
+    '4c779107ea53',
   ),
   '/custom-sports-accessories-manufacturer': page(BALLS, '0978206b236d', BALLS, '736b27ee43f9'),
   '/custom-soccer-ball-manufacturer': page(BALLS, '56008d58320f', BALLS, '55381fb5525e'),
@@ -180,10 +183,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     'c992a3d7bb06',
   ),
   '/custom-hoodie-and-tracksuit-manufacturer': page(
-    GOOGLE_DETAILS,
-    '4fee10ab3d54',
-    '2026-12-19T13:38:00+05:00',
-    '90e7c52b4916',
+    BUYER_CASE_STUDIES,
+    '235c598ed176',
+    BUYER_CASE_STUDIES,
+    '657ce59862bd',
   ),
   '/custom-sublimation-sportswear-manufacturer': page(
     GOOGLE_DETAILS,

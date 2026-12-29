@@ -237,6 +237,18 @@ const FILES_QUESTION: FamilyPageQuestion = {
 export const BALL_LINEAGE =
   "Since 1889, one family in Sialkot has made gear for the world's athletes: first leather footballs/soccer balls, today performance fabric."
 
+const DUTCH_CLUB_CASE_STUDY: NonNullable<FamilyPage['caseStudy']> = {
+  path: '/case-studies/dutch-sports-club-team-kits-and-windbreakers',
+  title: 'Team kits and windbreakers for a Dutch sports club',
+  why: 'Team kits and windbreakers for a sports club in the Netherlands: sizing fixed at sampling, delivered on time for the season, then re-ordered.',
+}
+
+const US_ACTIVEWEAR_CASE_STUDY: NonNullable<FamilyPage['caseStudy']> = {
+  path: '/case-studies/us-activewear-brand-hoodies-and-t-shirts',
+  title: 'Screen-printed hoodies and tees for a US activewear brand',
+  why: 'Hoodies and T-shirts, screen printed, for an independent US sportswear brand: a print color mismatch caught at sampling, delivered on time, re-ordered.',
+}
+
 /*
  * ⚠️ "FOOTBALL" ALONE MEANS SOCCER HERE (owner, 2026-12-06, answer 6): where the teamwear page means the
  * American game it says "American football", because the football kit page now answers "football".
@@ -642,6 +654,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       ...SHARED_QUESTIONS,
     ],
     closingHeading: 'Have a team that needs kit?',
+    caseStudy: DUTCH_CLUB_CASE_STUDY,
   },
   /*
    * ⚠️ "ACTIVEWEAR" LEADS, NOT "SPORTSWEAR", AND THE ADDRESS SAYS SO (owner, 2026-09-30).
@@ -717,6 +730,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       ...SHARED_QUESTIONS,
     ],
     closingHeading: 'Have a range that needs making?',
+    caseStudy: US_ACTIVEWEAR_CASE_STUDY,
   },
   {
     path: '/custom-outerwear-manufacturer',
@@ -770,6 +784,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       ...SHARED_QUESTIONS,
     ],
     closingHeading: 'Have a jacket that needs making?',
+    caseStudy: DUTCH_CLUB_CASE_STUDY,
   },
   {
     path: '/private-label-casual-wear-manufacturer',
@@ -835,6 +850,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       ...SHARED_QUESTIONS,
     ],
     closingHeading: 'Have a range that needs making?',
+    caseStudy: US_ACTIVEWEAR_CASE_STUDY,
   },
   {
     path: '/custom-sports-accessories-manufacturer',
@@ -1043,11 +1059,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     productLine: { words: /\b(?:soccer|scrimmage)\b/i },
     garmentsLede:
       'Every top below has its own 3D page. Turn it, zoom in and check the print, the fabric composition, the weight and the fit. Share the link with your club before anyone pays for a sample.',
-    caseStudy: {
-      path: '/case-studies/dutch-sports-club-team-kits-and-windbreakers',
-      title: 'Team kits and windbreakers for a Dutch sports club',
-      why: 'Team kits and windbreakers for a sports club in the Netherlands: sizing fixed at sampling, delivered on time for the season, then re-ordered.',
-    },
+    caseStudy: DUTCH_CLUB_CASE_STUDY,
   },
   {
     path: '/custom-american-football-uniform-manufacturer',
@@ -1225,6 +1237,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     ],
     closingHeading: 'Ready to sample hoodies or tracksuits?',
     productLine: { words: /\b(?:hoodie|tracksuit|fleece|sweatshirt)\b/i, crossFamily: true },
+    caseStudy: US_ACTIVEWEAR_CASE_STUDY,
   },
   {
     path: '/custom-sublimation-sportswear-manufacturer',

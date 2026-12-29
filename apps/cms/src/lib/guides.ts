@@ -685,6 +685,12 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: `${STANDARD_MINIMUM} pieces per style is the standard. A first order can be a smaller test run, ${MINIMUM} pieces per style. The same site, the same team and the same standard make the order whether it is a hundred pieces or a hundred thousand. Capacity is ${CAPACITY} pieces per month.`,
+            links: [
+              {
+                phrase: `smaller test run, ${MINIMUM} pieces per style`,
+                href: '/low-moq-sportswear-manufacturer',
+              },
+            ],
           },
           {
             kind: 'table',
@@ -945,6 +951,9 @@ export const GUIDES: readonly Guide[] = [
             kind: 'point',
             title: 'Sublimation',
             text: 'Heat turns the dye into the fabric, so the print becomes part of the cloth. It suits polyester and all-over designs, such as team jerseys.',
+            links: [
+              { phrase: 'all-over designs', href: '/custom-sublimation-sportswear-manufacturer' },
+            ],
           },
           {
             kind: 'point',
@@ -1128,7 +1137,10 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'The Aero-Tech Windbreaker is a nylon shell at 40 to 70 GSM. Full sublimation carries the artwork across every panel, including the yoke, with no added weight and no stiffening. We use it there in place of an applied transfer, which would work against a shell that exists to be light.',
-            links: [{ phrase: 'Aero-Tech Windbreaker', href: '/custom-outerwear-manufacturer' }],
+            links: [
+              { phrase: 'Aero-Tech Windbreaker', href: '/custom-outerwear-manufacturer' },
+              { phrase: 'Full sublimation', href: '/custom-sublimation-sportswear-manufacturer' },
+            ],
           },
           {
             kind: 'text',
@@ -1137,7 +1149,12 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'The Aggressor football jersey uses two methods together. Digital sublimation carries the full-body graphic and the distressed brushstroke work. Silicone printing adds raised numbers and marks with grip and depth that a flat print cannot produce.',
-            links: [{ phrase: 'football jersey', href: '/custom-teamwear-manufacturer' }],
+            links: [
+              {
+                phrase: 'Aggressor football jersey',
+                href: '/custom-american-football-uniform-manufacturer',
+              },
+            ],
           },
           {
             kind: 'text',
@@ -1346,11 +1363,23 @@ export const GUIDES: readonly Guide[] = [
             kind: 'point',
             title: 'French terry, 200 to 280 GSM',
             text: 'Cotton or a cotton and polyester blend, sometimes with spandex. Loops on the inside. Used for hoodies, sweatshirts and sweatpants.',
+            links: [
+              {
+                phrase: 'hoodies, sweatshirts and sweatpants',
+                href: '/custom-hoodie-and-tracksuit-manufacturer',
+              },
+            ],
           },
           {
             kind: 'point',
             title: 'Fleece, 200 to 350 GSM',
             text: 'Polyester, recycled polyester or a blend with cotton. A brushed, warm surface. Used for jackets, hoodies and pullovers.',
+            links: [
+              {
+                phrase: 'jackets, hoodies and pullovers',
+                href: '/custom-hoodie-and-tracksuit-manufacturer',
+              },
+            ],
           },
           {
             kind: 'point',
@@ -2600,6 +2629,7 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: `Take one style as a first-order test run, split ${OWNER_FIGURES.sizeSplit}. You can also order fewer than ${MINIMUM} pieces of a style, at a higher price per piece.`,
+            links: [{ phrase: 'first-order test run', href: '/low-moq-sportswear-manufacturer' }],
           },
         ],
       },

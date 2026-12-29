@@ -357,6 +357,12 @@ export const GUIDES_RU: readonly Guide[] = [
           {
             kind: 'text',
             text: `Стандартная минимальная партия — ${STANDARD_MINIMUM} шт. на модель. Первый заказ можно начать с пробной партии в ${MINIMUM} шт. на модель. Заказ на сто изделий и заказ на сто тысяч выполняются на одной площадке, одной командой и по одному стандарту качества. Мощность производства — ${CAPACITY} изделий в месяц.`,
+            links: [
+              {
+                phrase: `пробной партии в ${MINIMUM} шт. на модель`,
+                href: '/low-moq-sportswear-manufacturer',
+              },
+            ],
           },
           {
             kind: 'table',
@@ -584,6 +590,9 @@ export const GUIDES_RU: readonly Guide[] = [
             kind: 'point',
             title: 'Сублимационная печать',
             text: 'Под действием тепла краситель переходит в волокно, и принт становится частью ткани. Подходит для полиэстера и сплошной запечатки — например, командной формы.',
+            links: [
+              { phrase: 'сплошной запечатки', href: '/custom-sublimation-sportswear-manufacturer' },
+            ],
           },
           {
             kind: 'point',
@@ -750,7 +759,10 @@ export const GUIDES_RU: readonly Guide[] = [
           {
             kind: 'text',
             text: 'Aero-Tech Windbreaker — ветровка с нейлоновым верхом плотностью 40–70 г/м². Полная сублимация переносит рисунок на все детали, включая кокетку, не добавляя веса и жёсткости. Мы используем её здесь вместо накладного трансфера: он шёл бы вразрез с назначением ткани — оставаться лёгкой.',
-            links: [{ phrase: 'Aero-Tech Windbreaker', href: '/custom-outerwear-manufacturer' }],
+            links: [
+              { phrase: 'Aero-Tech Windbreaker', href: '/custom-outerwear-manufacturer' },
+              { phrase: 'Полная сублимация', href: '/custom-sublimation-sportswear-manufacturer' },
+            ],
           },
           {
             kind: 'text',
@@ -759,7 +771,12 @@ export const GUIDES_RU: readonly Guide[] = [
           {
             kind: 'text',
             text: 'Футбольное джерси Aggressor сочетает два способа. Цифровая сублимация переносит графику на всё изделие и фактурные мазки кистью. Силиконовая печать добавляет рельефные номера и знаки с цепкостью и объёмом, которых не даст плоская печать.',
-            links: [{ phrase: 'Футбольное джерси', href: '/custom-teamwear-manufacturer' }],
+            links: [
+              {
+                phrase: 'Футбольное джерси Aggressor',
+                href: '/custom-american-football-uniform-manufacturer',
+              },
+            ],
           },
           {
             kind: 'text',
@@ -957,11 +974,23 @@ export const GUIDES_RU: readonly Guide[] = [
             kind: 'point',
             title: 'Футер (French terry), 200–280 г/м²',
             text: 'Хлопок или смесь хлопка с полиэстером, иногда со спандексом. Петли с изнанки. Для худи, свитшотов и спортивных брюк.',
+            links: [
+              {
+                phrase: 'худи, свитшотов и спортивных брюк',
+                href: '/custom-hoodie-and-tracksuit-manufacturer',
+              },
+            ],
           },
           {
             kind: 'point',
             title: 'Флис, 200–350 г/м²',
             text: 'Полиэстер, переработанный полиэстер или смесь с хлопком. Тёплая начёсанная поверхность. Для курток, худи и пуловеров.',
+            links: [
+              {
+                phrase: 'курток, худи и пуловеров',
+                href: '/custom-hoodie-and-tracksuit-manufacturer',
+              },
+            ],
           },
           {
             kind: 'point',
@@ -2162,6 +2191,7 @@ export const GUIDES_RU: readonly Guide[] = [
           {
             kind: 'text',
             text: `Возьмём одну модель пробной партией с разбивкой ${OWNER_FIGURES.sizeSplit}. Можно заказать и меньше ${MINIMUM} шт. одной модели — по более высокой цене за единицу.`,
+            links: [{ phrase: 'пробной партией', href: '/low-moq-sportswear-manufacturer' }],
           },
         ],
       },

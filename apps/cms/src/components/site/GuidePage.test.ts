@@ -1402,6 +1402,66 @@ describe('above-the-fold hero commercial actions, template jump links, and calcu
         'wicking methods',
         'капиллярного впитывания (wicking)',
       ],
+      [
+        '/guides/minimum-order-and-samples',
+        '/low-moq-sportswear-manufacturer',
+        'smaller test run, 50 pieces per style',
+        'пробной партии в 50 шт. на модель',
+      ],
+      [
+        '/guides/cost-to-start-an-activewear-brand',
+        '/low-moq-sportswear-manufacturer',
+        'first-order test run',
+        'пробной партией',
+      ],
+      [
+        '/guides/garment-printing-methods',
+        '/custom-sublimation-sportswear-manufacturer',
+        'all-over designs',
+        'сплошной запечатки',
+      ],
+      [
+        '/guides/garment-printing-methods',
+        '/custom-sublimation-sportswear-manufacturer',
+        'Full sublimation',
+        'Полная сублимация',
+      ],
+      [
+        '/guides/garment-printing-methods',
+        '/custom-american-football-uniform-manufacturer',
+        'Aggressor football jersey',
+        'Футбольное джерси Aggressor',
+      ],
+      [
+        '/guides/sportswear-fabrics-and-weights',
+        '/custom-hoodie-and-tracksuit-manufacturer',
+        'hoodies, sweatshirts and sweatpants',
+        'худи, свитшотов и спортивных брюк',
+      ],
+      [
+        '/guides/sportswear-fabrics-and-weights',
+        '/custom-hoodie-and-tracksuit-manufacturer',
+        'jackets, hoodies and pullovers',
+        'курток, худи и пуловеров',
+      ],
+      [
+        '/guides/sportswear-pattern-making',
+        '/custom-leggings-and-sports-bra-manufacturer',
+        'compression leggings',
+        'компрессионных леггинсов',
+      ],
+      [
+        '/guides/stitch-and-seam-types',
+        '/custom-leggings-and-sports-bra-manufacturer',
+        'flat, elastic seams in activewear',
+        'плоских эластичных швов в спортивной одежде',
+      ],
+      [
+        '/guides/how-to-order-team-kits',
+        '/custom-football-kit-manufacturer',
+        'kit for clubs, academies and schools',
+        'форму для клубов, академий и школ',
+      ],
     ]
 
     for (const [path, href, enPhrase, ruPhrase] of expectedLinks) {

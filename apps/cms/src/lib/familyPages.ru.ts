@@ -70,6 +70,18 @@ const FILES_QUESTION: FamilyPageQuestion = {
 export const BALL_LINEAGE_RU =
   'С 1889 года одна семья в Сиалкоте делает экипировку для спортсменов всего мира: сначала кожаные футбольные мячи, сегодня — одежду из функциональных тканей.'
 
+const DUTCH_CLUB_CASE_STUDY_RU: NonNullable<FamilyPage['caseStudy']> = {
+  path: '/case-studies/dutch-sports-club-team-kits-and-windbreakers',
+  title: 'Командная форма и ветровки для спортивного клуба из Нидерландов',
+  why: 'Кейс на английском: размеры согласовали на этапе образца, заказ доставили к сезону, затем клуб сделал повторный заказ.',
+}
+
+const US_ACTIVEWEAR_CASE_STUDY_RU: NonNullable<FamilyPage['caseStudy']> = {
+  path: '/case-studies/us-activewear-brand-hoodies-and-t-shirts',
+  title: 'Худи и футболки с шелкографией для спортивного бренда из США',
+  why: 'Кейс на английском: несовпадение цвета и принта выявили на образце, партию доставили в срок, бренд сделал повторный заказ.',
+}
+
 const TEAMWEAR_QUESTIONS: readonly FamilyPageQuestion[] = [
   {
     question: 'Что прислать в первую очередь для формы по американскому футболу?',
@@ -441,6 +453,7 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
       ...SHARED_QUESTIONS,
     ],
     closingHeading: 'Команде нужна форма?',
+    caseStudy: DUTCH_CLUB_CASE_STUDY_RU,
   },
   {
     path: '/custom-activewear-manufacturer',
@@ -503,6 +516,7 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
       ...SHARED_QUESTIONS,
     ],
     closingHeading: 'Нужно отшить коллекцию?',
+    caseStudy: US_ACTIVEWEAR_CASE_STUDY_RU,
   },
   {
     path: '/custom-outerwear-manufacturer',
@@ -556,6 +570,7 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
       ...SHARED_QUESTIONS,
     ],
     closingHeading: 'Нужно сшить куртку?',
+    caseStudy: DUTCH_CLUB_CASE_STUDY_RU,
   },
   {
     path: '/private-label-casual-wear-manufacturer',
@@ -616,6 +631,7 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
       ...SHARED_QUESTIONS,
     ],
     closingHeading: 'Нужно отшить коллекцию?',
+    caseStudy: US_ACTIVEWEAR_CASE_STUDY_RU,
   },
   {
     path: '/custom-sports-accessories-manufacturer',
@@ -812,11 +828,7 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
       'У каждой модели ниже есть своя 3D-страница. Поверните её, приблизьте и проверьте принт, состав ткани, плотность и посадку. Отправьте ссылку клубу до того, как кто-то оплатит образец.',
     // Case studies are English only (`caseStudies.ru.ts`): the same address, its title in Russian, and
     // the description says the page is in English.
-    caseStudy: {
-      path: '/case-studies/dutch-sports-club-team-kits-and-windbreakers',
-      title: 'Командная форма и ветровки для спортивного клуба из Нидерландов',
-      why: 'Кейс на английском: размеры согласовали на этапе образца, заказ доставили к сезону, затем клуб сделал повторный заказ.',
-    },
+    caseStudy: DUTCH_CLUB_CASE_STUDY_RU,
   },
   {
     path: '/custom-american-football-uniform-manufacturer',
@@ -997,6 +1009,7 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
     ],
     closingHeading: 'Готовы отшить образцы худи или костюмов?',
     productLine: { words: /\b(?:hoodie|tracksuit|fleece|sweatshirt)\b/i, crossFamily: true },
+    caseStudy: US_ACTIVEWEAR_CASE_STUDY_RU,
   },
   {
     path: '/custom-sublimation-sportswear-manufacturer',
