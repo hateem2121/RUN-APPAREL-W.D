@@ -1532,11 +1532,11 @@ describe('links inside a guide’s words (buyer library, 2026-11-06)', () => {
     guides.flatMap((guide) =>
       guide.sections.flatMap((section) =>
         section.blocks.flatMap((block) =>
-          block.kind === 'text' || block.kind === 'list'
+          block.kind === 'text' || block.kind === 'point' || block.kind === 'list'
             ? (block.links ?? []).map((link) => ({
                 path: guide.path,
                 ...link,
-                words: block.kind === 'text' ? [block.text] : block.items,
+                words: block.kind === 'list' ? block.items : [block.text],
               }))
             : // A table's links are drawn in its cells after the row header (GuideTable).
               block.kind === 'table'

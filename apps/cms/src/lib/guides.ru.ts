@@ -941,6 +941,7 @@ export const GUIDES_RU: readonly Guide[] = [
             kind: 'point',
             title: 'Интерлок, 155–220 г/м²',
             text: 'Хлопок, полиэстер или переработанный полиэстер, часто со спандексом. Гладкий с обеих сторон. Для футболок премиум-класса, поло и командных джерси.',
+            links: [{ phrase: 'командных джерси', href: '/custom-teamwear-manufacturer' }],
           },
           {
             kind: 'point',
@@ -981,6 +982,7 @@ export const GUIDES_RU: readonly Guide[] = [
             kind: 'point',
             title: 'Жаккард, 200–280 г/м²',
             text: 'Полиэстер или смесь с хлопком, часто со спандексом. Рисунок вывязан в самом полотне. Для командной формы и спортивной одежды премиум-класса.',
+            links: [{ phrase: 'командной формы', href: '/custom-teamwear-manufacturer' }],
           },
         ],
       },

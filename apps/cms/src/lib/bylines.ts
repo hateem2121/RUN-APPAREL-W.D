@@ -147,6 +147,8 @@ const TECH_PACK_AND_TOOLS = '2026-11-06T20:34:06+05:00'
 const HELD_GUIDES_LIVE = '2026-11-08T19:05:18+05:00'
 /** The AI-made inspector gave way to a real photo, and two AI items got their label (owner, 24 Dec 2026). */
 const REAL_INSPECTION_PHOTO = '2026-12-24T15:07:20+05:00'
+/** Missing internal links to Activewear, Teamwear and Soccer Balls plus two tightened search descriptions (owner, 29 Dec 2026). */
+const GUIDE_SEO_LINKS = '2026-12-29T11:06:52+05:00'
 /*
  * The words' fingerprints, as `bylines.test.ts` computes them. Filled from that test's failure
  * output the first time (the same way every date here is measured, never guessed); the test then
@@ -203,10 +205,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-fabrics-and-weights': byline(
     AUTHORS.production,
     GUIDES_2,
-    GUIDE_ANSWERS,
-    '13a6da1647dd',
-    RU_GUIDE_ANSWERS,
-    '32c38d1574eb',
+    GUIDE_SEO_LINKS,
+    'd4fd95fa87fc',
+    GUIDE_SEO_LINKS,
+    '6498e2a05df7',
   ),
   '/guides/private-label-packaging': byline(
     AUTHORS.merchandiser,
@@ -271,18 +273,18 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/clothing-labels': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    GUIDE_ANSWERS,
-    '67c1f0785c0f',
-    RU_GUIDE_ANSWERS,
-    'e5f4df177043',
+    GUIDE_SEO_LINKS,
+    '8d0446e4451e',
+    GUIDE_SEO_LINKS,
+    'b0889f922b33',
   ),
   '/guides/apparel-trims': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_ANSWERS,
-    'afbd455d26c5',
-    RU_GUIDE_ANSWERS,
-    'ed0ff3639890',
+    GUIDE_SEO_LINKS,
+    '1c51d5bbd69e',
+    GUIDE_SEO_LINKS,
+    '6b1c226a1631',
   ),
   '/guides/sportswear-fibers': byline(
     AUTHORS.production,
@@ -327,10 +329,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/dyeing-and-color-matching': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_ANSWERS,
-    'b479029e1be4',
-    RU_GUIDE_ANSWERS,
-    '95deb8b04c77',
+    GUIDE_SEO_LINKS,
+    'a89a3901fde1',
+    GUIDE_SEO_LINKS,
+    '8c9ae9424e82',
   ),
   '/guides/garment-cutting': byline(
     AUTHORS.production,
@@ -402,8 +404,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/fabric-and-garment-testing': byline(
     AUTHORS.production,
     HELD_GUIDES_LIVE,
-    GUIDE_ANSWERS,
-    'e022606656ed',
+    GUIDE_SEO_LINKS,
+    '5ff477d76200',
     RU_GUIDE_ANSWERS,
     '3fa524144b66',
   ),

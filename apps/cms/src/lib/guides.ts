@@ -128,7 +128,7 @@ export type GuideBlock =
   /** A small mono label over the blocks that follow (a stage of the order). */
   | { kind: 'label'; text: string }
   /** A titled point: a step, or a term and what it means. */
-  | { kind: 'point'; title: string; text: string }
+  | { kind: 'point'; title: string; text: string; links?: readonly GuideLink[] }
   | {
       kind: 'list'
       ordered?: boolean
@@ -1330,6 +1330,7 @@ export const GUIDES: readonly Guide[] = [
             kind: 'point',
             title: 'Interlock, 155 to 220 GSM',
             text: 'Cotton, polyester or recycled polyester, often with spandex. Smooth on both sides. Used for premium tees, polo shirts and team jerseys.',
+            links: [{ phrase: 'team jerseys', href: '/custom-teamwear-manufacturer' }],
           },
           {
             kind: 'point',
@@ -1370,6 +1371,7 @@ export const GUIDES: readonly Guide[] = [
             kind: 'point',
             title: 'Jacquard, 200 to 280 GSM',
             text: 'Polyester or a blend with cotton, often with spandex. The pattern is knitted into the fabric. Used for team uniforms and premium sportswear.',
+            links: [{ phrase: 'team uniforms', href: '/custom-teamwear-manufacturer' }],
           },
         ],
       },
@@ -3804,10 +3806,10 @@ export const READ_NEXT_PAGE: Readonly<Record<string, string>> = {
   '/guides/sportswear-fibers': '/custom-leggings-and-sports-bra-manufacturer',
   '/guides/yarn-count-and-denier': '/custom-activewear-manufacturer',
   '/guides/sportswear-pattern-making': '/custom-american-football-uniform-manufacturer',
-  '/guides/stitch-and-seam-types': '/custom-activewear-manufacturer',
+  '/guides/stitch-and-seam-types': '/custom-teamwear-manufacturer',
   '/guides/outerwear-and-waterproof-fabrics': '/custom-outerwear-manufacturer',
   '/guides/dyeing-and-color-matching': '/custom-sublimation-sportswear-manufacturer',
-  '/guides/garment-cutting': '/custom-activewear-manufacturer',
+  '/guides/garment-cutting': '/custom-teamwear-manufacturer',
   '/guides/sportswear-compliance-by-market': '/custom-activewear-manufacturer',
   '/guides/apparel-manufacturing-machinery': '/custom-activewear-manufacturer',
   '/guides/apparel-design-software': '/custom-teamwear-manufacturer',

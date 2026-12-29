@@ -198,9 +198,11 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // TOP_GUIDES_SNIPPETS (2026-12-14T08:40:37+05:00), GUIDE_HEADLINES_AND_JSONLD
   // (2026-12-12T15:57:21+05:00), RU_GUIDE_HEADLINES (2026-12-12T20:45:35+00:00), MINIMUM_SITEWIDE
   // (2026-12-12T10:21:11+05:00).
+  // 29 Dec 2026: tightened English descriptions on /guides/fabric-and-garment-testing and
+  // /guides/clothing-labels (owner approved, Search Console review).
   '/guides': page(
-    '2026-12-16T15:07:39+05:00',
-    '1c65ce9594ba',
+    '2026-12-29T11:06:52+05:00',
+    '1718414f4695',
     '2026-12-16T15:07:40+05:00',
     'e7005aa3877b',
   ),
