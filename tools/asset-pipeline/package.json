@@ -31,13 +31,13 @@
   },
   "devDependencies": {
     "@google/model-viewer": "4.4.0",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "three": "0.183.2",
     "tsx": "4.23.16",
-    "typescript": "7.0.2",
-    "vite": "8.4.4",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
     "vitest": "5.1.2"
   }
 }

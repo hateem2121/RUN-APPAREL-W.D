@@ -253,6 +253,7 @@
   // call as basic-ftp above. It stays inside major 4, and the doc-visuals check still
   // draws every diagram with it. DELETE the override once chevrotain itself depends on
   // lodash-es ^4.18.0.
+  // DELETED 2026-12-29: mermaid@13.0.0 dropped lodash-es (zero callers in pnpm-lock.yaml).
   //
   // ── braces, added 2026-10-03: NO FIXED RELEASE EXISTS ──────────────────────
   // GHSA-vfj7-8cjw-p6xm (CVE-2026-93687), "braces vulnerable to stack-exhaustion
