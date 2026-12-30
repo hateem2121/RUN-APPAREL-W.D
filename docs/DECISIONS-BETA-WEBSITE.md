@@ -2484,3 +2484,43 @@ the keyboard's focus. On a 320px phone the Russian loading numbers ran up to 41p
 
 **Guard:** `apps/cms/src/components/site/GuidePage.test.ts` draws all 60 guide pages: every date must say what it stands
 for, and none may end «г..», which 12 Russian guides did. Both tests ran on the old code first and failed there.
+
+## 2026-12-30 — twenty-five Loop suggestions: large text, high contrast, search and link pictures
+
+### D71 · Every link picture has a picture, "football" finds soccer, and a chosen button has an edge
+
+**Decisions (owner, 30 Dec 2026, asked with the question tool, old beside new):**
+
+1. **Every share card carries a photo or products** ("try using image in them as visuals attract more audience"), and the
+   sports accessories card four balls, as the other ranges have four garments. The photos are the site's own
+   (`PAGE_PHOTOS`, `apps/cms/src/lib/shareImages.ts`), never one labelled as made by AI. He approved all 125 changed files.
+   Nineteen files had been older than their page: the activewear one still offered 50 pieces per style for 250. Each file's
+   words are now noted when it is drawn (`apps/cms/src/lib/shareImages.drawn.json`) and a test compares them.
+2. **Search learns words it never shows**: "football" finds soccer as well as American football; легинсы, леггинсы, лосины,
+   тайтсы, ветровка, виндбрейкер, велотрусы, велошорты and кофта find their garments (`ALSO_TYPED`, `garmentSearch.ts`).
+3. **A chosen form or sport button gets the olive edge** the product filter's has: lime on paper is 1.11 to 1.
+4. **PostHog has a channel rule**: a visit that began on an address with `googsrc=ai` counts as "AI". Google adds it to links in
+   its AI answers for UK visitors. Undo: delete the second rule in PostHog's project settings, "Custom channel types".
+
+**Decided from the evidence, not asked:**
+
+- **Search robots read a garment's colours in English on Russian pages**, as visitors do (D68). The worker's own translation
+  table, written before D68, is deleted; a ball's colours stay Russian.
+- **A chosen button in high contrast is `Highlight` with `forced-color-adjust: none`.** Chrome and Edge paint a plate of the page's
+  colour behind text, which hid the words of every chosen button on the site (Microsoft's Fluent UI page gives this cure).
+- **The five families stand in one row from `90em`**, not 1440px: with the browser's text at twice the size the names broke.
+- **The faded foot of the order steps goes on a screen under 480px tall**, which is a zoomed computer or a phone held sideways.
+
+**Half true in Loop's text:** the garment page's specs are cut only while a note is open (at least 9 of 55 garments); no button of the full-screen
+picture left the screen, but the picture shrank to 55px; a colour click on /products took 96 to 136 ms on a computer slowed four
+times, not 496, and the three hover rules were half of it; Google does send a referrer from its AI links, and the browser may drop it.
+
+**Not checked:** a real Windows computer in high contrast (Chromium's and Firefox's own emulation was used), and no native Russian
+reader has read the search words.
+
+**Guard:** `apps/cms/e2e/zoomAndContrast.spec.ts`, `apps/viewer/e2e/zoom-and-contrast.spec.ts`,
+`apps/viewer/e2e/productFilm.spec.ts`, `apps/cms/e2e/liveGarment.spec.ts`, `apps/cms/src/hoverRules.test.ts`,
+`apps/cms/src/lib/shareImages.test.ts`, `apps/cms/src/lib/catalogFilter.test.ts`, `apps/cms/src/lib/glossaryLinks.test.ts`,
+`apps/cms/src/lib/inquiryAttribution.test.ts`, `apps/cms/src/fields/TemplateRequestDecision.test.ts`,
+`apps/viewer/worker/preview.test.ts` and `apps/viewer/src/styles/tokens.test.ts`. The new browser and logic tests ran on the old
+code first and failed there.

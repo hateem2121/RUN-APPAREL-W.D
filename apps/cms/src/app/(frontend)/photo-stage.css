@@ -1,0 +1,134 @@
+/*
+ * Imported by `PhotoStage.tsx`, so only the pages that draw a stage load it (the guides and the family
+ * pages), as `GuideTable.tsx` brings `guide-table.css`.
+ *
+ * ⚠️ OUT OF site.css SINCE 30 DEC 2026, FOR THE HOME PAGE'S FIRST PAINT (`shared-article-parts.css` tells
+ * of the first time). Chrome's slow-3G emulation counts whole 1,500-byte packets and shares the line
+ * between six downloads: that sheet took 23,980 bytes on the wire, 20 short of a 17th packet, and 172
+ * more made the first paint about 140ms later here and 200ms on CI's runner, over the 3,600ms budget.
+ */
+
+/*
+ * ------------------------------------------------ a whole photo as a screen's background
+ *
+ * `PhotoStage.tsx` has the markup and the why (owner, 2026-11-05: the images are never cut, and the
+ * photo is the whole background). It uses the photo hero's DARK token set (the group above), so
+ * its words are paper on ink in both themes, as that hero's are.
+ *
+ * ⚠️ NOTHING IS CUT: `object-fit: contain`, never `cover`. A screen-high box fits the whole picture;
+ * what it leaves over is the picture's own blurred, darkened copy (`__ext`), not bars. A tall
+ * picture sits right of centre (`72%`), so the words' panel stands on the dark ground at the left
+ * and not over the subject. Below 900px the stage takes the picture's own shape (`--stage-ratio`
+ * from `PhotoStage.tsx`), so a phone shows it edge to edge with nothing left over, and the words
+ * follow under it on ink.
+ *
+ * ⚠️ THE WORDS' PANEL IS 84% INK, the photo hero's 80% at the least (the arithmetic above): axe
+ * cannot compute contrast over an image, so no word sits bare on one. `--text` on 84% `--bg` over
+ * the stitching floor's white wall is about 7:1.
+ *
+ * No `z-index`: the blurred copy, the picture and the words are in that order in the markup, and
+ * `isolation` keeps them from reaching the page's layers.
+ */
+.photo-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.photo-stage__ext,
+.photo-stage__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--stage-ratio, 4 / 5);
+}
+
+/*
+ * Below 900px the picture is the stage's whole shape, so its blurred copy has nothing to fill; the
+ * rule above alone laid it out as a second, sharp, tiled photo above the real one on 30 pages
+ * (visual audit, 17 Dec 2026; `e2e/photoStageNarrow.spec.ts`). The 900px block shows it again.
+ */
+.photo-stage__ext {
+  display: none;
+}
+
+.photo-stage__copy {
+  display: grid;
+  gap: 14px;
+  padding: 24px 20px;
+  justify-items: start;
+}
+
+:root:root .photo-stage__copy .display {
+  margin: 0;
+}
+
+.photo-stage__copy p {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--text);
+}
+
+/*
+ * A list on the panel keeps the paragraph's measure (6 Nov 2026). The buyer guides put lists on
+ * their photo sections, and an `li` here had only base.css's 60ch (584px at 768px), so lines of 76
+ * to 82 characters ran past FA-C-52's 75 in CI's Firefox (`legibility.spec.ts`, PR #331).
+ */
+.photo-stage__copy li {
+  max-width: 46ch;
+}
+
+@media (min-width: 900px) {
+  .photo-stage {
+    display: block;
+    height: clamp(520px, 100svh, 960px);
+  }
+
+  .photo-stage__ext {
+    display: block;
+    position: absolute;
+    inset: -6%;
+    background-position: center;
+    background-size: cover;
+    filter: blur(36px) brightness(0.5) saturate(1.1);
+  }
+
+  .photo-stage__img {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: contain;
+  }
+
+  .photo-stage__copy {
+    position: absolute;
+    inset-inline-start: max(24px, 5vw);
+    inset-block-end: max(28px, 6svh);
+    width: min(560px, calc(100% - 48px));
+    padding: 24px;
+    background: color-mix(in srgb, var(--bg) 84%, transparent);
+  }
+}
+
+@media print {
+  .photo-stage {
+    display: block;
+    height: auto;
+  }
+
+  .photo-stage__ext,
+  .photo-stage__img {
+    display: none;
+  }
+
+  .photo-stage__copy {
+    position: static;
+    width: auto;
+    padding: 0;
+    background: none;
+  }
+}

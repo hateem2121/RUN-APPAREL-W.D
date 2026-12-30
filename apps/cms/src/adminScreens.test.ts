@@ -47,7 +47,7 @@ describe('the dashboard', () => {
     const html = await draw(count)
     expect(html).toMatch(/inquiries\?where\[status\]\[equals\]=new">New buyer inquiries<\/a>: 8/)
     expect(html).toMatch(
-      /template-downloads\?where\[requestStatus\]\[equals\]=requested">[^<]+<\/a>: 2/,
+      /template-downloads\?where\[requestStatus\]\[in\]=requested,unsure">[^<]+<\/a>: 2/,
     )
     expect(html).toMatch(/job-applications\?where\[status\]\[equals\]=new">[^<]+<\/a>: 5/)
     // As the person signed in, never past their rights.

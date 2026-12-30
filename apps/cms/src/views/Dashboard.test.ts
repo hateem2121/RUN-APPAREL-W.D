@@ -39,3 +39,22 @@ describe('an upload being processed', () => {
     expect(html).not.toContain('/admin/collections/raw-uploads/')
   })
 })
+
+/** An email that may not have gone waits for the owner too; it was counted nowhere until 30 Dec 2026. */
+it('counts a template request that may have been sent among those waiting', async () => {
+  const asked: { collection: string; where: unknown }[] = []
+  const payload = {
+    logger: { error: vi.fn() },
+    count: async (query: { collection: string; where: unknown }) => {
+      asked.push(query)
+      return { totalDocs: 2 }
+    },
+    find: async () => ({ docs: [], totalDocs: 0 }),
+  }
+  const props = { payload, initPageResult: { req: { user: { role: 'admin' } } } }
+  const html = renderToStaticMarkup(await Dashboard(props as unknown as AdminViewServerProps))
+  expect(asked.find(({ collection }) => collection === 'template-downloads')?.where).toEqual({
+    requestStatus: { in: ['requested', 'unsure'] },
+  })
+  expect(html).toContain('where[requestStatus][in]=requested,unsure')
+})

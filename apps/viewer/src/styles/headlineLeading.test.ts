@@ -88,6 +88,7 @@ describe('the rule (packages/ui/src/base.css)', () => {
       'apps/cms/src/app/(frontend)/shared-section-nav.css',
       'apps/cms/src/app/(frontend)/contact.css',
       'apps/cms/src/app/(frontend)/editorial.css',
+      'apps/cms/src/app/(frontend)/photo-stage.css',
       'apps/cms/src/app/(frontend)/company.css',
       'apps/cms/src/app/(frontend)/products.css',
       'packages/ui/src/footer.css',

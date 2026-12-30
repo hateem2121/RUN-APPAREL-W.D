@@ -19,8 +19,8 @@ const WORDS: Readonly<Record<Locale, readonly (readonly [id: string, word: RegEx
     ['incoterms', /\bIncoterms\b/],
   ],
   ru: [
-    ['gsm', /(?<!\d[ \u00a0])GSM/],
-    ['tech-pack', /[Тт]ехпакет[а-я]*/],
+    ['gsm', /(?<!\d[ \u00a0])(?:GSM|г\/м²)/],
+    ['tech-pack', /[Тт]ехпакет[а-я]*|(?<![А-Яа-яё])ТЗ(?![А-Яа-яё])/],
     ['grading', /[Гг]радаци[а-я]+(?! тиража)/],
     ['moq', /MOQ/],
     ['incoterms', /Инкотермс|Incoterms/],

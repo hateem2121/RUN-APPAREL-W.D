@@ -66,8 +66,9 @@ const WAITING = [
   {
     label: 'Template requests waiting for your decision',
     collection: 'template-downloads',
-    where: { requestStatus: { equals: 'requested' } },
-    query: 'where[requestStatus][equals]=requested',
+    // `unsure` too: an email that may not have gone still waits for the owner (`templateRequest.ts`).
+    where: { requestStatus: { in: ['requested', 'unsure'] } },
+    query: 'where[requestStatus][in]=requested,unsure',
   },
   {
     label: 'New job applications',

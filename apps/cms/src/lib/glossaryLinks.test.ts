@@ -36,6 +36,17 @@ describe('a guide’s trade words lead to the glossary (owner, 25 Dec 2026)', ()
     expect(added(text('A fabric of 240 GSM.'), 'en')).toEqual([])
     expect(added(text('Gray chips for grading color change.'), 'en')).toEqual([])
     expect(added(text('Две-три градации тиража, например 50 и 250.'), 'ru')).toEqual([])
+    expect(added(text('Ткань 240\u00a0г/м², ГТЗ и ТЗК.'), 'ru')).toEqual([])
+  })
+
+  // 30 Dec 2026: five Russian guides say г/м² and ТЗ where the English ones say GSM and tech pack, and
+  // had no link there.
+  it('gives a Russian guide the GSM and tech pack links its English one has', () => {
+    for (const guide of GUIDES) {
+      const ru = added(guideAtRu(guide.path).sections, 'ru').map(({ href }) => href)
+      for (const { href } of added(guide.sections, 'en'))
+        if (/#(gsm|tech-pack)$/.test(href)) expect(ru, guide.path).toContain(href)
+    }
   })
 
   const guides = GUIDES.map(({ path }) => path)

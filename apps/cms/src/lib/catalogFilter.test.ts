@@ -45,6 +45,30 @@ describe('catalogFilter normalization and matching', () => {
     expect(matchesCatalogQuery(buildCatalogSearchText(makeProduct({})), 'leggings')).toBe(false)
   })
 
+  // Live, 30 Dec 2026: "football" found the 3 American football uniforms and none of the 12 soccer
+  // products; легинсы, ветровка, велотрусы and кофта found 0 of 55 on /ru/products.
+  it('finds soccer by the word football, and keeps American football to its own', () => {
+    const soccer = buildCatalogSearchText(makeProduct({ garmentType: 'Soccer Jersey' }))
+    const american = buildCatalogSearchText(
+      makeProduct({ garmentType: "Men's American Football Jersey" }),
+    )
+    expect(matchesCatalogQuery(soccer, 'football')).toBe(true)
+    expect(matchesCatalogQuery(american, 'football')).toBe(true)
+    expect(matchesCatalogQuery(soccer, 'american football')).toBe(false)
+    expect(matchesCatalogQuery(american, 'soccer')).toBe(false)
+  })
+
+  it.each([
+    ["Women's Yoga Tights", ['легинсы', 'леггинсы', 'лосины', 'тайтсы']],
+    ['Sublimated Windbreaker Jacket', ['ветровка', 'виндбрейкер']],
+    ["Men's Cycling Bib Shorts", ['велотрусы', 'велошорты']],
+    ["Men's Full-Zip Training Top", ['кофта']],
+  ])('finds %s by the Russian words for it', (garmentType, words) => {
+    const text = buildCatalogSearchText(makeProduct({ garmentType }))
+    for (const word of words) expect(matchesCatalogQuery(text, word), word).toBe(true)
+    expect(matchesCatalogQuery(text, 'гидрокостюм')).toBe(false)
+  })
+
   it('derives audience from garmentType first, then shortDescription, defaulting to unisex', () => {
     expect(audienceOf("Men's Cycling Bib Shorts", '')).toBe('mens')
     expect(audienceOf("Women's Tennis Dress", '')).toBe('womens')

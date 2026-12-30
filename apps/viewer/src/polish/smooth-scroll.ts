@@ -99,6 +99,9 @@ export function startSmoothScroll(): () => void {
     if (!(event.target instanceof Element && event.target.closest('[data-lenis-prevent-wheel]'))) {
       return
     }
+    // Facts taller than the window scroll themselves (`.spec-groups--corners`).
+    const facts = event.target.closest('.spec-groups--corners')
+    if (facts && facts.scrollHeight > facts.clientHeight) return
     event.preventDefault()
     const unit = event.deltaMode === 1 ? 100 / 6 : event.deltaMode === 2 ? window.innerHeight : 1
     const { lerp, duration, easing } = lenis.options

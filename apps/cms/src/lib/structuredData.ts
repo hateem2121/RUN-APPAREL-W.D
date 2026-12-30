@@ -523,6 +523,8 @@ type ArticleInput = {
   path: string
   headline: string
   description: string
+  /** The page's own short answer, where it has one (a guide's "In short"). */
+  abstract?: string
   /** The share picture; null when the post has none a visitor can load, and then none is stated. */
   image: { url: string; width: number; height: number } | null
   datePublished: string
@@ -592,6 +594,7 @@ function articleData(type: 'BlogPosting' | 'Article', article: ArticleInput) {
     mainEntityOfPage: url,
     headline: article.headline,
     description: article.description,
+    ...(article.abstract ? { abstract: article.abstract } : {}),
     inLanguage: article.inLanguage ?? 'en',
     ...(article.image
       ? {
@@ -657,7 +660,7 @@ function authorJobTitle(jobTitle: string, locale: Locale): string {
  * The picture is the guide's own share card.
  */
 export function guideArticleJsonLd(
-  guide: { path: string; title: string; metaTitle?: string; description: string },
+  guide: { path: string; title: string; metaTitle?: string; description: string; answer: string },
   locale: Locale = 'en',
 ) {
   // The byline is keyed by the English path; `locale` selects its English or Russian modified date.
@@ -666,6 +669,8 @@ export function guideArticleJsonLd(
     path: locale === 'ru' ? ruPath(guide.path) : guide.path,
     headline: metaTitleOf(guide),
     description: guide.description,
+    // The guide's own "In short", as the page prints it (D69).
+    abstract: guide.answer,
     inLanguage: locale,
     image: {
       url: shareImageUrl(shareCardFor(guide.path, locale), SITE_ORIGIN),

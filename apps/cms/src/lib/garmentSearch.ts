@@ -3,10 +3,23 @@ export function normalizeCatalogText(input: string): string {
   return input.toLowerCase().replaceAll('\u0451', '\u0435').replace(/\s+/g, ' ').trim()
 }
 
-/** A garment's own words, ready to search. Buyers type "leggings" for what the catalogue calls tights. */
+/** What a buyer types for a word the catalogue uses. Never shown. */
+const ALSO_TYPED: Readonly<Record<string, string>> = {
+  tights: 'leggings',
+  // Most of the world's "football"; American football keeps its own two words.
+  soccer: 'football',
+  легинсы: 'леггинсы лосины тайтсы',
+  ветровка: 'виндбрейкер',
+  велотрусы: 'велошорты',
+}
+
+/** A garment's own words, ready to search, with the other words buyers type for them. */
 export function garmentSearchText(names: string): string {
   const text = normalizeCatalogText(names)
-  return text.includes('tights') ? `${text} leggings` : text
+  const also = Object.entries(ALSO_TYPED).flatMap(([word, more]) =>
+    text.includes(word) ? [more] : [],
+  )
+  return [text, ...also].join(' ')
 }
 
 /**

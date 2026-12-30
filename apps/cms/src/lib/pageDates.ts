@@ -264,7 +264,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 19 Dec 2026: added optional CASE_STUDY_SPECS labels for production specification tables.
   // 20 Dec 2026: added Russian summary teasers and localized render note on /ru/case-studies.
   // 23 Dec 2026: the cards' pictures say their words are English on the Russian hub (markup only).
-  '/case-studies': page(STITCH_TEN, '3fd14a0e5bc2', RU_STITCH_TEN, '028aa0bc32dd'),
+  // 30 Dec 2026: a guide's card is in Russian on the Russian hub (markup only).
+  '/case-studies': page('2026-12-30T15:39:38+05:00', '2f599c47e849', RU_STITCH_TEN, '028aa0bc32dd'),
   // 14 Dec 2026: merged BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, 2026-12-14T16:52:48+05:00)
   // with Russian /contact garment banner colour framing and FilePicker "Файлы" label
   // (2026-12-14T21:15:00-08:00), `pageDescriptions.ts` aligned with STANDARD_MINIMUM (#741,

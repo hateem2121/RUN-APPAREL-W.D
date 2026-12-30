@@ -195,7 +195,7 @@
  * hides the mark below 900px. `footer.spec.ts` ("Elsewhere's two columns…") fails if a link runs
  * more than half the gap between blocks past its own block.
  */
-@media (min-width: 768px) {
+@media (min-width: 48em) {
   .footer-block--elsewhere ul {
     grid-template-columns: repeat(2, max-content);
   }
@@ -212,7 +212,7 @@
  * hidden (owner's choice, 2026-12-08): about 20px less per link. The words "opens in a new tab"
  * stay for screen readers (the visually-hidden span), so the link still says where it goes.
  */
-@media (min-width: 768px) and (max-width: 899px) {
+@media (48em <= width < 56.25em) {
   .footer-block--elsewhere a > [aria-hidden="true"] {
     display: none;
   }
@@ -319,7 +319,7 @@
 
 /* Three a row on a phone: six marks overran one row of a 390px screen by about 40px and left the
    last alone on a second (polish X23, 2026-10-04). */
-@media (width < 720px) {
+@media (width < 45em) {
   .footer-marks {
     display: grid;
     grid-template-columns: repeat(3, max-content);
@@ -615,7 +615,7 @@
  * Not tried: a stack narrower than 90% of the screen (Safari skips narrower fixed boxes). Only a
  * real iPhone settles it; `consent.spec.ts` and `siteFooter.spec.ts` hold the half a browser can.
  */
-@media (width < 720px) and (hover: none) {
+@media (width < 45em) and (hover: none) {
   html {
     background-color: var(--bg);
   }
@@ -694,7 +694,7 @@
  * it the band was 46.7px at 824-847. The snug spacing ran to 1279px until 2026-12-24, and since then
  * at every width from 720px.
  */
-@media (min-width: 720px) {
+@media (min-width: 45em) {
   .footer-block--contact,
   .footer-block--capacity {
     grid-column: auto;
@@ -728,7 +728,7 @@
   }
 }
 
-@media (min-width: 720px) and (width < 80em) {
+@media (min-width: 45em) and (width < 80em) {
   .footer-block--company:not(.footer-block--learn) {
     grid-row: span 2;
   }
@@ -757,6 +757,8 @@
  * ⚠️ IN `em`, NOT px: 64em is 1024px and 80em 1280px at the usual text size. For a visitor who has set
  * the browser's text larger, these columns wait for the room their words need. In px, words of one
  * block ran into the next from 125% (at 200% and 1280px, Company, Learn, Elsewhere and Standards).
+ * The tablet's four columns too, since 30 Dec 2026: 45em is 720px, and at 200% they ran into each other
+ * up to 1440px.
  */
 @media (min-width: 64em) {
   .footer-facts {

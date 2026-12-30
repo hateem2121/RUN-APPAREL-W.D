@@ -24,6 +24,7 @@
   z-index: var(--z-dialog);
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
   color: var(--text);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
@@ -77,7 +78,9 @@
 
 .hd-image__frame {
   position: relative;
-  flex: 1;
+  /* At 400% zoom (320 x 256) the picture was 55px tall: it keeps a size worth looking at, and the
+     dialog scrolls. */
+  flex: 1 0 180px;
   min-height: 0;
   display: grid;
   place-items: center;

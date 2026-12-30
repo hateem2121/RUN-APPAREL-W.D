@@ -102,7 +102,7 @@ describe('organisation', () => {
 
   // Polish X14: the old picture showed the address of before the domain move.
   it('pictures the company with the home page’s share card, not the old one', () => {
-    expect(organizationJsonLd(settings()).image).toBe(`${SITE_ORIGIN}/share/home.jpg?v=2`)
+    expect(organizationJsonLd(settings()).image).toBe(`${SITE_ORIGIN}/share/home.jpg?v=3`)
   })
 
   it('uses the owner uploaded logo when there is one, and the shipped mark otherwise', () => {
@@ -674,6 +674,7 @@ describe('a buyer guide’s Article data', () => {
       const data = guideArticleJsonLd(entry)
       expect(data['@type']).toBe('Article')
       expect(data.headline).toBe(metaTitleOf(entry))
+      expect(data).toHaveProperty('abstract', entry.answer)
       expect(data.datePublished).toBe(BYLINES[entry.path]?.published)
       expect(data.dateModified).toBe(BYLINES[entry.path]?.changed.on)
       expect(data.image?.[0]?.url).toBe(shareImageUrl(shareCardFor(entry.path), SITE_ORIGIN))
@@ -685,6 +686,7 @@ describe('a buyer guide’s Article data', () => {
       const byline = BYLINES[entry.path]
       expect(data['@type']).toBe('Article')
       expect(data.headline).toBe(metaTitleOf(entry))
+      expect(data).toHaveProperty('abstract', entry.answer)
       expect(data.datePublished).toBe(byline?.published)
       expect(data.dateModified).toBe(byline?.changedRu.on)
       expect(data).toHaveProperty('inLanguage', 'ru')

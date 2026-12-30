@@ -446,6 +446,13 @@ export function LiveGarment({
     return () => window.clearInterval(decodeLimit.current)
   }, [phase])
 
+  // The signal came back: try again by itself, as the garment pages do (Stage.tsx).
+  useEffect(() => {
+    if (phase !== 'failed') return
+    window.addEventListener('online', start)
+    return () => window.removeEventListener('online', start)
+  }, [phase, start])
+
   // The pressed button leaves the page, and the keyboard's place with it, so the frame takes it:
   // the next Tab goes into the garment (Stitch, 23 Dec 2026: focus fell back to the page's top).
   const startFromButton = () => {

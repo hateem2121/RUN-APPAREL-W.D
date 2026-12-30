@@ -77,6 +77,7 @@ const css = () =>
   stripComments(read(FRONTEND, 'contact.css')) +
   stripComments(read(FRONTEND, 'editorial.css')) +
   stripComments(read(FRONTEND, 'guide-table.css')) +
+  stripComments(read(FRONTEND, 'photo-stage.css')) +
   stripComments(read(FRONTEND, 'company.css'))
 
 /** The bar's stylesheet — shared with the 3D viewer since 2026-09-24 — comments blanked. */
@@ -1031,7 +1032,11 @@ describe('location and contrast cues', () => {
     // holds that list): those four painted dots are taken out, and anything else still fails here.
     const swatchRule =
       /\n {2}\.(card-gallery__dot::before|family-card__dot::before|garment-picker__swatch|proof__pill i) \{[^}]*forced-color-adjust:\s*none[^}]*\}/g
-    const rest = (css() + barCss()).replace(swatchRule, '')
+    // And a chosen button in the system's own selection pair, which keeps the visitor's palette
+    // (30 Dec 2026; tokens.test.ts says why and holds every one of them).
+    const systemPair =
+      /[^{}]+\{[^{}]*forced-color-adjust:\s*none;[^{}]*background: Highlight;[^{}]*\bcolor: HighlightText;[^{}]*\}/g
+    const rest = (css() + barCss()).replace(swatchRule, '').replace(systemPair, '')
     expect(rest).not.toMatch(/forced-color-adjust:\s*none/)
     expect([...(css() + barCss()).matchAll(swatchRule)].map((m) => m[1]).sort()).toEqual([
       '.card-gallery__dot::before'.slice(1),

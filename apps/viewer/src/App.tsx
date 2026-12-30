@@ -715,6 +715,7 @@ export default function App() {
         ? {
             productSlug: readyData.product.slug,
             colourSlug: readySelected.slug,
+            colourNameEn: readySelected.displayNameEn,
             noun: (readyData.product.category === 'Sports Accessories' ? 'product' : 'garment') as
               | 'product'
               | 'garment',

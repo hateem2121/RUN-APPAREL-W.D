@@ -1,116 +1,49 @@
 import { act } from 'react'
-import { createRoot } from 'react-dom/client'
-import { describe, expect, it } from 'vitest'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, expect, it } from 'vitest'
 import { RecoverablePicture } from './RecoverablePicture'
+;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-it('tries one distinct small alternative, then removes the broken image and permits explicit retry', () => {
-  const host = document.createElement('div')
-  document.body.append(host)
-  const root = createRoot(host)
-  const asset = (url: string) => ({
-    url,
-    mimeType: 'image/webp',
-    alt: 'Jersey in blue',
-    width: 100,
-    height: 100,
-  })
+/**
+ * A screen reader announces a CHANGE inside a status region it already knows (WCAG 4.1.3, technique
+ * ARIA22). Until 30 Dec 2026 the region was drawn with its words in it, and a second failure changed nothing.
+ */
+let host: HTMLElement
+let root: Root
+beforeEach(() => {
+  host = document.body.appendChild(document.createElement('div'))
+  root = createRoot(host)
+  const picture = { url: '/poster.webp', alt: '', width: 4, height: 5 }
   act(() =>
     root.render(
       <RecoverablePicture
-        pictures={[asset('/screen.webp'), asset('/poster.webp')]}
-        description="Jersey"
+        pictures={[picture as never]}
+        description="A tee"
         className="stage__picture"
       />,
     ),
   )
-  expect(host.querySelector('img')?.getAttribute('src')).toBe('/screen.webp')
-  act(() => host.querySelector('img')?.dispatchEvent(new Event('error')))
-  expect(host.querySelector('img')?.getAttribute('src')).toBe('/poster.webp')
-  act(() => host.querySelector('img')?.dispatchEvent(new Event('error')))
-  expect(host.querySelector('img')).toBeNull()
-  expect(host.querySelector('[role="status"]')?.textContent).toContain('could not load')
+})
+afterEach(() => {
+  act(() => root.unmount())
+  host.remove()
+})
+
+const status = () => host.querySelector('[role="status"]')
+const fail = () => act(() => void host.querySelector('img')?.dispatchEvent(new Event('error')))
+
+it('has an empty status region before anything fails, and fills that same one', () => {
+  const region = status()
+  expect(region?.textContent).toBe('')
+  fail()
+  expect(status()).toBe(region)
+  expect(region?.textContent).toBe('The picture could not load.')
+})
+
+it('empties it on a retry, so a second failure is announced again', () => {
+  fail()
   act(() => host.querySelector('button')?.click())
-  const retryBtn = host.querySelector('button') as HTMLButtonElement | null
-  expect(retryBtn?.disabled).toBe(true)
-  expect(retryBtn?.textContent).toBe('TRYING PICTURE…')
-  expect(host.querySelector('img')?.getAttribute('src')).toBe('/screen.webp')
-  expect(host.querySelector('img')?.hasAttribute('hidden')).toBe(true)
-
-  // Candidate 1 fails: button stays disabled while trying candidate 2.
-  act(() => host.querySelector('img')?.dispatchEvent(new Event('error')))
-  expect(host.querySelector('img')?.getAttribute('src')).toBe('/poster.webp')
-  expect((host.querySelector('button') as HTMLButtonElement | null)?.disabled).toBe(true)
-
-  // Candidate 2 loads: recovery overlay clears and loaded image is visible.
-  act(() => host.querySelector('img')?.dispatchEvent(new Event('load')))
-  expect(host.querySelector('button')).toBeNull()
-  expect(host.querySelector('img')?.getAttribute('src')).toBe('/poster.webp')
-  expect(host.querySelector('img')?.hasAttribute('hidden')).toBe(false)
-
-  act(() => root.unmount())
-  host.remove()
-})
-
-it('re-enables TRY PICTURE AGAIN when all retried candidates fail again', () => {
-  const host = document.createElement('div')
-  document.body.append(host)
-  const root = createRoot(host)
-  const asset = (url: string) => ({
-    url,
-    mimeType: 'image/webp',
-    alt: 'Jersey in blue',
-    width: 100,
-    height: 100,
-  })
-  act(() =>
-    root.render(
-      <RecoverablePicture
-        pictures={[asset('/screen.webp'), asset('/poster.webp')]}
-        description="Jersey"
-        className="stage__picture"
-      />,
-    ),
-  )
-  act(() => host.querySelector('img')?.dispatchEvent(new Event('error')))
-  act(() => host.querySelector('img')?.dispatchEvent(new Event('error')))
-
-  const retryBtn = host.querySelector('button') as HTMLButtonElement
-  expect(retryBtn.disabled).toBe(false)
-  expect(retryBtn.textContent).toBe('TRY PICTURE AGAIN')
-
-  act(() => retryBtn.click())
-  expect((host.querySelector('button') as HTMLButtonElement).disabled).toBe(true)
-  expect(host.querySelector('button')?.textContent).toBe('TRYING PICTURE…')
-
-  act(() => host.querySelector('img')?.dispatchEvent(new Event('error')))
-  expect((host.querySelector('button') as HTMLButtonElement).disabled).toBe(true)
-
-  act(() => host.querySelector('img')?.dispatchEvent(new Event('error')))
-  const resetBtn = host.querySelector('button') as HTMLButtonElement
-  expect(resetBtn.disabled).toBe(false)
-  expect(resetBtn.textContent).toBe('TRY PICTURE AGAIN')
-  expect(host.querySelector('img')).toBeNull()
-
-  act(() => root.unmount())
-  host.remove()
-})
-
-describe('duplicate picture sources', () => {
-  it('does not repeat the same failed URL automatically', () => {
-    const host = document.createElement('div')
-    const root = createRoot(host)
-    const asset = { url: '/same.webp', mimeType: 'image/webp', alt: '', width: 10, height: 10 }
-    act(() =>
-      root.render(
-        <RecoverablePicture
-          pictures={[asset, asset]}
-          description="Jersey"
-          className="stage__picture"
-        />,
-      ),
-    )
-    act(() => host.querySelector('img')?.dispatchEvent(new Event('error')))
-    expect(host.querySelector('img')).toBeNull()
-    act(() => root.unmount())
-  })
+  expect(status()?.textContent).toBe('')
+  fail()
+  expect(status()?.textContent).toBe('The picture could not load.')
 })

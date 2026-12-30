@@ -557,3 +557,33 @@ describe('pageBeforeContact', () => {
     expect(pageBeforeContact(older)).toBe('')
   })
 })
+
+/** The visit of 26 Dec 2026: a link in Google's AI answer, no referrer, an inquiry filed as Direct. */
+describe('a visit from a link in Google’s AI answers', () => {
+  const visit = (search: string) => {
+    const sessionStorage = makeMemoryStorage()
+    const localStorage = makeMemoryStorage()
+    localStorage.setItem(CONSENT_STORAGE_KEY, 'accepted')
+    const win = {
+      location: { pathname: '/low-moq-sportswear-manufacturer', search, hostname: 'wear-run.com' },
+      document: { referrer: '' },
+      sessionStorage,
+      localStorage,
+    }
+    const entry = captureEntryAttribution(win as unknown as AttributionWindowLike)
+    return extractInquiryAttribution({ ...entry }, { locale: 'en', fallbackSourcePage: '/contact' })
+  }
+
+  it('is AI Search, and names Google AI as its source', () => {
+    const inquiry = visit('?googsrc=ai-uk')
+    expect(inquiry.acquisitionChannel).toBe('AI Search')
+    expect(inquiry.utmSource).toBe('google-ai')
+    expect(inquiry.landingPage).toBe('/low-moq-sportswear-manufacturer')
+  })
+
+  it('gives way to a source the link names, and only an AI value counts', () => {
+    expect(visit('?utm_source=linkedin&googsrc=ai-uk').acquisitionChannel).toBe('Organic Social')
+    expect(visit('?googsrc=maps').acquisitionChannel).toBe('Direct')
+    expect(visit('').acquisitionChannel).toBe('Direct')
+  })
+})

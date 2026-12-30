@@ -146,3 +146,11 @@ test.describe('the product film', () => {
     expect(violated).toBe('media-src')
   })
 })
+
+/** Paper cannot play it: a printed ball page carried a 781px still of the film (30 Dec 2026). */
+test('the film is left off a printed page', async ({ page }) => {
+  await openBallPage(page)
+  await expect(page.locator('.product-film')).toBeVisible()
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.product-film')).toBeHidden()
+})

@@ -11,7 +11,8 @@
  * (e2e/firstPaint.spec.ts). The menu's new motion (D64) had taken it to 22,326.
  * The footer's two columns (D7) took it to 22,193 the same day, and the wipe and the breadcrumbs came
  * here: read on the live site, all 60 pages with breadcrumbs and all 48 with a wiping photo load this
- * sheet. 🟡 `.photo-stage` cannot follow: 8 of its 30 pages, the family pages, do not.
+ * sheet. `.photo-stage` has a sheet of its own
+ * (photo-stage.css, 30 Dec 2026): 8 of its 30 pages, the family pages, do not load this one.
  *
  * Imported before each sheet's own rules, so a page's refinements keep winning by source order.
  */

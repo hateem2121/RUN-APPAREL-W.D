@@ -789,6 +789,12 @@ const POSTHOG_CAPTURE_PATH = `${POSTHOG_PROXY_PATH}/capture/`
 const POSTHOG_STORAGE_KEY = `ph_${POSTHOG_PROJECT_TOKEN}_posthog`
 export const ATTRIBUTION_STORAGE_KEY = 'run-attribution'
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as const
+/**
+ * What an address says about its visit. `googsrc=ai-uk` is on links in Google's AI answers for UK visitors
+ * (Google, "Identify Google Search traffic", read 30 Dec 2026); the browser may leave the referrer blank
+ * there, and the first inquiry from one (26 Dec 2026) was filed as Direct.
+ */
+const ADDRESS_KEYS = [...UTM_KEYS, 'googsrc'] as const
 const POSTHOG_ATTRIBUTION_KEYS = [
   '$referrer',
   '$referring_domain',
@@ -929,7 +935,7 @@ export function captureVisitSource(win: TrackerWindow): Record<string, string> {
   if (search && SearchParamsCtor) {
     try {
       const params = new SearchParamsCtor(search)
-      for (const key of UTM_KEYS) {
+      for (const key of ADDRESS_KEYS) {
         const value = params.get(key)?.trim()
         if (value) {
           hasUrlUtm = true

@@ -83,9 +83,10 @@ export const TemplateRequestDecision: UIFieldClientComponent = () => {
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string }
       if (!res.ok || !body.ok) {
         setMessage(body.error ?? `The server answered ${res.status}.`)
-      } else {
-        router.refresh()
       }
+      // After a refusal too: an unconfirmed send is `unsure` now, and the page must say so before
+      // another press (30 Dec 2026).
+      router.refresh()
     } catch {
       setMessage('The request did not reach the server. Check the connection and try again.')
     } finally {

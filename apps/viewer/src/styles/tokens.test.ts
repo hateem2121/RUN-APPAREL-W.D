@@ -1737,12 +1737,30 @@ describe('user preferences the stylesheets answer', () => {
     expect(found).toEqual(['.colourway-tab__swatch', '.btn--primary'])
   })
 
+  it('shows the words of every button filled with the system’s selection colour', () => {
+    const filled = cssFiles().flatMap(({ name, source }) =>
+      [...source.matchAll(/background(?:-color)?:\s*Highlight;/g)]
+        .filter(({ index }) => {
+          const block = source.slice(source.lastIndexOf('{', index), index)
+          return !/forced-color-adjust:\s*none/.test(block)
+        })
+        .map(({ index }) => `${name} ${enclosingSelector(source, index)}`),
+    )
+    // The hover twin repeats the chosen view's colours; `none` is on the view itself.
+    expect(filled).toEqual(['page.css .camera-btn[aria-pressed="true"]:hover'])
+  })
+
   it('opts exactly one element out of the forced-colors palette', () => {
     const uses: string[] = []
     for (const { name, source } of cssFiles()) {
       // `none` is the only value that opts out; `auto` is the default and is a
       // no-op wherever it appears.
       for (const match of source.matchAll(/forced-color-adjust\s*:\s*none/g)) {
+        // Or a chosen button in the system's OWN selection pair (Microsoft, Fluent UI "High contrast",
+        // read 30 Dec 2026): it keeps the visitor's palette, and only loses the plate Chrome and Edge
+        // paint behind its words, which hid them.
+        const block = source.slice(match.index, source.indexOf('}', match.index))
+        if (/:\s*Highlight;/.test(block) && /\bcolor:\s*HighlightText;/.test(block)) continue
         uses.push(`${name} ${enclosingSelector(source, match.index)}`)
       }
     }
