@@ -2524,3 +2524,37 @@ reader has read the search words.
 `apps/cms/src/lib/inquiryAttribution.test.ts`, `apps/cms/src/fields/TemplateRequestDecision.test.ts`,
 `apps/viewer/worker/preview.test.ts` and `apps/viewer/src/styles/tokens.test.ts`. The new browser and logic tests ran on the old
 code first and failed there.
+
+## 2026-12-30 — twelve more Loop suggestions: a busy database, search, pictures and words that were cut
+
+### D72 · Search reads what a keyboard can type, a stage grows with its words, and a refused read is asked again
+
+**Decided from the evidence, nothing asked** (no visitor reads a new word; the Russian search words are the ones he approved
+for the garment pages on 23 Dec):
+
+1. **A database read refused for a moment is asked again, for 4 seconds at most** (`apps/cms/src/lib/askAgain.ts`). Sentry held
+   46 failed reads in 30 days: 42 were our own backup before a release, about 3 seconds long, and 4 were lost connections.
+   Cloudflare repeats a read twice by itself, too soon to outlast a backup. Saves are never repeated: one could be stored twice.
+   If the catalogue still cannot be read, an inquiry keeps the addresses of the garments the buyer chose.
+2. **Search treats every dash, apostrophe and raised 2 as the keyboard's**, and finds a garment by its Russian fabric, weight,
+   fit and features. Over the 60 live garments: "160-220" 0 → 3, "men’s" 33 → 38, хлопок 0 → 10, г/м² 0 → 54, as in English.
+3. **From 900px a photo stage is a screen high at least**, no longer exactly. The fabric guide's heading was cut by 130px at
+   1280 x 720 with ordinary text, 193px in Russian.
+4. **The note that the full-screen picture did not load is a native modal `<dialog>`**: base-ui's code is in the file that did
+   not come. The picture itself opens fitted each time, and a phone that turns keeps the same part of the garment in view.
+5. **A product-line page's sitemap entry goes by the garments it shows** (`garmentsOn`, `apps/cms/src/lib/familyPages.ts`, which
+   the page reads too): 682 pictures too many and 260 too few on 12 pages before.
+6. **CI installs lychee**, pinned as in `guide-sources.yml`, so the link checker's own test no longer skips itself.
+
+**Half true in Loop's text:** the garment page did repeat its data request (three tries); the quote picker's list closed on Tab and stayed
+open only on Shift+Tab; the language note's button never left the screen, its words only used up its padding; 52 of 60 garments
+have a weight range, not 63.
+
+**Left alone:** a search for a range no garment has ("200-240") still finds nothing; matching overlapping ranges was not asked for.
+
+**Guard:** `apps/cms/src/lib/askAgain.test.ts`, `apps/cms/src/lib/keptRenderDedupe.test.ts`,
+`apps/cms/src/endpoints/publicViewer.test.ts`, `apps/cms/src/lib/catalogFilter.test.ts`, `apps/cms/src/lib/searchVisibility.test.ts`,
+`apps/cms/src/adminScreens.test.ts`, `apps/cms/src/toolVersions.test.ts`, `apps/cms/e2e/photoStageNarrow.spec.ts`,
+`apps/cms/e2e/languageNote.spec.ts`, `apps/cms/e2e/garmentQuotePicker.spec.ts`,
+`apps/viewer/src/components/HdImageDialog.test.tsx` and `apps/viewer/e2e/hd-image.spec.ts`. Each new test ran on the old code first
+and failed there.

@@ -262,6 +262,29 @@ describe('per-render deduplication during kept-page draws', () => {
   })
 })
 
+// 30 Dec 2026: a page drawn in the seconds of a backup had no garments (42 of 46 failed reads in a month).
+describe('a read refused for a moment', () => {
+  it('still draws the garments and the settings, and the page is kept', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    setupHealthyPayload()
+    const busy = new Error('Failed query', {
+      cause: new Error('D1_ERROR: Currently processing a long-running export.'),
+    })
+    payload.find.mockRejectedValueOnce(busy)
+    payload.findGlobal
+      .mockRejectedValueOnce(busy)
+      .mockResolvedValue({ companyName: 'Read The Second Time' })
+    reported.mockClear()
+    const { value, spoiled } = await drawnToKeep(() =>
+      Promise.all([content.getProductCards(), content.getSiteSettings()]),
+    )
+    expect(value[0].map((card) => card.slug)).toEqual(['core-hoodie'])
+    expect(value[1].companyName).toBe('Read The Second Time')
+    expect(spoiled).toBe(false)
+    expect(reported).not.toHaveBeenCalled()
+  })
+})
+
 describe('detail route parallelization and error handling', () => {
   beforeEach(() => {
     payload.findGlobal.mockReset()

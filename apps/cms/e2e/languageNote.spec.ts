@@ -638,3 +638,34 @@ test.describe('at 400% zoom', () => {
     ).toBeLessThanOrEqual(1)
   })
 })
+
+/** 30 Dec 2026: with text at twice the size the words ran 9px into the padding on each side. */
+test.describe('with text at twice the size on a 320px phone', () => {
+  test.use({ locale: 'ru-RU' })
+
+  test('the button’s words wrap inside its padding', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await open(page, EN)
+    await touchThePage(page)
+    const action = page.locator('.language-note__action')
+    const words = () =>
+      action.evaluate((button) => {
+        const range = document.createRange()
+        range.selectNodeContents(button)
+        const text = range.getBoundingClientRect()
+        const box = button.getBoundingClientRect()
+        const style = getComputedStyle(button)
+        return {
+          left: text.left - box.left - Number.parseFloat(style.paddingLeft),
+          right: box.right - Number.parseFloat(style.paddingRight) - text.right,
+          size: Number.parseFloat(style.fontSize),
+        }
+      })
+    const before = await words()
+    await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    const after = await words()
+    test.skip(after.size < before.size * 1.9, "CI's WebKit keeps the old size (.github/CLAUDE.md)")
+    expect(after.left).toBeGreaterThanOrEqual(-1)
+    expect(after.right).toBeGreaterThanOrEqual(-1)
+  })
+})

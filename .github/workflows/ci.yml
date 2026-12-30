@@ -386,6 +386,26 @@ jobs:
             echo "::endgroup::"
           done
 
+      # The real link checker, so `scripts/guide-source-links.test.mjs` runs it instead of skipping itself,
+      # green, as it did on every run until 30 Dec 2026: a lychee whose flags or report had changed would
+      # have been found by the Sunday run of guide-sources.yml. The version and checksum are that file's,
+      # and apps/cms/src/toolVersions.test.ts fails if the two differ. Hosted x64 runners only.
+      - name: Install lychee
+        env:
+          LYCHEE_VERSION: 0.24.2
+          LYCHEE_SHA256_X64: 1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a
+        run: |
+          set -euo pipefail
+          curl -sSfL --retry 5 --retry-delay 3 --retry-all-errors \
+            -o "$RUNNER_TEMP/lychee.tar.gz" \
+            "https://github.com/lycheeverse/lychee/releases/download/lychee-v${LYCHEE_VERSION}/lychee-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${LYCHEE_SHA256_X64}  $RUNNER_TEMP/lychee.tar.gz" | sha256sum --check --strict -
+          mkdir "$RUNNER_TEMP/lychee-bin"
+          tar -xzf "$RUNNER_TEMP/lychee.tar.gz" -C "$RUNNER_TEMP/lychee-bin" \
+            --strip-components=1 lychee-x86_64-unknown-linux-gnu/lychee
+          "$RUNNER_TEMP/lychee-bin/lychee" --version
+          echo "$RUNNER_TEMP/lychee-bin" >> "$GITHUB_PATH"
+
       # scripts/ping-indexnow.test.mjs (2 tests, node:test) matched no vitest include and
       # no CI step, so it ran for nobody until 2026-10-24. A glob, so the next
       # scripts/*.test.mjs is picked up without editing this step; node:test is built in,

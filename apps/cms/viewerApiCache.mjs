@@ -363,7 +363,7 @@ export async function keepApiAnswer(request, draw, copies) {
  * save still marks them stale at once (Cache-Tag, contentVersion.ts). The test recomputes the
  * fingerprint and fails until it is updated, so a changed answer can never meet an old copy.
  */
-export const VIEWER_DATA_SHAPE = 'shape-6485de94cc6234b5'
+export const VIEWER_DATA_SHAPE = 'shape-2517b7c1b18cb742'
 
 /**
  * For the network panel and a `curl -D -`: did this answer come from a kept copy, and where did

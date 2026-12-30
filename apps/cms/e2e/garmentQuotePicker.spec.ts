@@ -316,6 +316,20 @@ test.describe('multi-garment quote picker', () => {
     await expect(picker.locator('[role="status"]')).toContainText('N001 removed.')
   })
 
+  // 30 Dec 2026: Tab closed the list and Shift+Tab left it open, over the page, in all three engines.
+  for (const key of ['Tab', 'Shift+Tab'])
+    test(`${key} out of the search closes its list`, async ({ page }) => {
+      await page.goto('/contact')
+      await scriptsHaveRun(page)
+      const search = page.locator('.garment-picker__search')
+      const options = page.locator('.garment-picker__popup--search')
+      await search.click()
+      await expect(options).toBeVisible()
+      await search.press(key)
+      await expect(search).not.toBeFocused()
+      await expect(options).toHaveCount(0)
+    })
+
   test('every WhatsApp link in the page carries the list, and the footer keeps its own', async ({
     page,
   }) => {

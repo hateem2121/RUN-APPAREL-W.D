@@ -884,7 +884,7 @@ test.describe(() => {
     const heading = await page.getByRole('heading', { level: 1 }).textContent()
     const opener = await openFull(page)
 
-    const note = page.getByRole('alert').filter({ hasText: 'The full-screen picture did not load' })
+    const note = page.getByRole('alertdialog', { name: 'The full-screen picture did not load' })
     await expect(note).toBeVisible()
     expect(
       refused,
@@ -904,6 +904,59 @@ test.describe(() => {
     await opener.click()
     await expect(note).toBeVisible()
   })
+
+  // Live, 30 Dec 2026: at 400% zoom the note began 7px above the screen (88px in Russian) with no way
+  // to scroll, and at 390 x 844 it lay over 9 of the 23 controls the Tab key reached.
+  for (const [path, width, height] of [
+    ['/n001/wine', 320, 256],
+    ['/ru/products/n001/wine', 320, 256],
+    ['/n001/wine', 390, 844],
+  ] as const)
+    test(`the note that it did not load, ${path} at ${width}x${height}: read whole, and nothing is focused behind it`, async ({
+      page,
+      context,
+    }) => {
+      await context.route(/\/assets\/HdImageDialog-[^/]*\.js$/, (route) =>
+        route.abort('internetdisconnected'),
+      )
+      await page.setViewportSize({ width, height })
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      const fallback = await stageFallsBack(page)
+      const buttons = page.locator('.hd-image-btn')
+      if (!fallback) await buttons.click()
+      const opener = page.locator('.hd-image-btn[aria-haspopup="dialog"]')
+      await opener.click()
+      const note = page.locator('.hd-image-failed')
+      await expect(note).toBeVisible()
+
+      const box = await note.evaluate((element) => {
+        const { top, bottom } = element.getBoundingClientRect()
+        element.scrollTop = 0
+        const first = element.firstElementChild?.getBoundingClientRect().top ?? -1
+        element.scrollTop = element.scrollHeight
+        const last = element.lastElementChild?.getBoundingClientRect().bottom ?? Infinity
+        return { top, bottom, first, last, screen: window.innerHeight }
+      })
+      for (const top of [box.top, box.first])
+        expect(top, 'cut at the top').toBeGreaterThanOrEqual(0)
+      for (const bottom of [box.bottom, box.last]) expect(bottom).toBeLessThanOrEqual(box.screen)
+
+      for (let i = 0; i < 8; i++) {
+        await page.keyboard.press('Tab')
+        expect(
+          await page.evaluate(() => {
+            const on = document.activeElement
+            return on === document.body || !!on?.closest('.hd-image-failed')
+          }),
+          `Tab ${i + 1} left the note for a control behind it`,
+        ).toBe(true)
+      }
+      await page.keyboard.press('Escape')
+      await expect(note).toHaveCount(0)
+      await expect(opener).toBeFocused()
+    })
 })
 
 /*

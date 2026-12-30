@@ -2,7 +2,7 @@
 
 import { FieldLabel, SelectInput, useField, useFormFields } from '@payloadcms/ui'
 import type { TextFieldClientComponent } from 'payload'
-import { useEffect } from 'react'
+import { useEffect, useId } from 'react'
 import { type FileColourDetail, siblingPath, suggestVariantId } from './suggestVariantId'
 
 /**
@@ -47,6 +47,7 @@ const isDetail = (value: unknown): value is FileColourDetail =>
 
 export const SourceVariantSelect: TextFieldClientComponent = ({ field, path }) => {
   const { setValue, showError, value } = useField<string>({ path })
+  const emptyBoxId = useId()
 
   // `fileColours` lives at the top level of the product form, written by the
   // shrink robot. Reading it through useFormFields means the dropdown fills in
@@ -90,14 +91,16 @@ export const SourceVariantSelect: TextFieldClientComponent = ({ field, path }) =
   if (fileColours.length === 0) {
     return (
       <div className="field-type">
-        <FieldLabel label={label} path={path} />
+        <FieldLabel htmlFor={emptyBoxId} label={label} path={path} />
         <input
+          aria-describedby={`${emptyBoxId}-help`}
           disabled
+          id={emptyBoxId}
           readOnly
           value={value ?? ''}
           placeholder="Upload your CLO file on the “3D file” tab first"
         />
-        <div className="field-description">
+        <div className="field-description" id={`${emptyBoxId}-help`}>
           {typeof description === 'string'
             ? description
             : 'Once your CLO file has been read, this list fills with the colours found inside it.'}

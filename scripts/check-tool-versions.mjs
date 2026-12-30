@@ -13,7 +13,7 @@
  *
  * Bumping one is still a person's job: a new version needs its checksum (PyPI for zizmor, the
  * release's checksums file or GitHub asset digest for the rest; Trivy's pins live in ci.yml AND
- * security-scans.yml) and a run on this repository's workflows first.
+ * security-scans.yml, lychee's in guide-sources.yml AND ci.yml) and a run on this repository's workflows first.
  */
 import { readFileSync, realpathSync } from 'node:fs'
 

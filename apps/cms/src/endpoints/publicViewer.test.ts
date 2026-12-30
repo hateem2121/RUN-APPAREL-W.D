@@ -484,6 +484,19 @@ describe('the in-process payload cache', () => {
   })
 })
 
+// 30 Dec 2026: 20 of the month's 46 failed reads were a garment page's data answered 500 during a backup.
+describe('a database busy for a moment', () => {
+  it('is asked again, and the garment is answered', async () => {
+    const { req, find } = makeReq({ productSlug: 'busy-moment', colourSlug: 'wine' })
+    const busy = new Error('Failed query', {
+      cause: new Error('D1_ERROR: Currently processing a long-running export.'),
+    })
+    find.mockRejectedValueOnce(busy)
+    const res = await withColour(req)
+    expect(res.status).toBe(200)
+  })
+})
+
 /**
  * POLISH S6 — "More from <category>" rides on the garment's own answer (relatedGarments.ts).
  */

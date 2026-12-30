@@ -220,7 +220,11 @@ function lycheeOrNull() {
 }
 
 test('END TO END with lychee against a local server: 404 and 500 reported; 403, 429 and 200 not', async (t) => {
-  if (!lycheeOrNull()) return t.skip('lychee is not installed here; CI installs it')
+  if (!lycheeOrNull()) {
+    // ci.yml installs it, so a missing one there is a broken install, never a reason to skip.
+    assert.ok(!process.env.GITHUB_ACTIONS, 'lychee is not installed on this GitHub machine')
+    return t.skip('lychee is not installed here; CI installs it')
+  }
   const answers = { '/gone': 404, '/boom': 500, '/robots': 403, '/slow-down': 429, '/fine': 200 }
   const server = createServer((req, res) => {
     res.statusCode = answers[req.url] ?? 404

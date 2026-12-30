@@ -138,63 +138,65 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
   // 19 Dec 2026: merged structured specTable on all 12 commercial family & product-line pages
   // (EN & RU) using GuideTable (#977) with wave-1 product-line launch and SiteClosing context (#973).
+  // 30 Dec 2026: the rule for which garments stand on a page moved to `garmentsOn` (familyPages.ts). No word
+  // changed, so all 12 fingerprints moved and no date did.
   '/custom-teamwear-manufacturer': page(
     BUYER_CASE_STUDIES,
-    '6d8d56e7c908',
+    '611681ce3fd1',
     BUYER_CASE_STUDIES,
     'd1fca9286033',
   ),
   '/custom-activewear-manufacturer': page(
     BUYER_CASE_STUDIES,
-    'ca685c43e726',
+    '788ec8fa8a47',
     BUYER_CASE_STUDIES,
     '5caf3c87d8af',
   ),
   '/custom-outerwear-manufacturer': page(
     BUYER_CASE_STUDIES,
-    'f48362df0921',
+    '944248515985',
     BUYER_CASE_STUDIES,
     'bdc5b6b998b8',
   ),
   '/private-label-casual-wear-manufacturer': page(
     BUYER_CASE_STUDIES,
-    '021de2048761',
+    '68624a718355',
     BUYER_CASE_STUDIES,
     '4c779107ea53',
   ),
-  '/custom-sports-accessories-manufacturer': page(BALLS, '0978206b236d', BALLS, '736b27ee43f9'),
-  '/custom-soccer-ball-manufacturer': page(BALLS, '56008d58320f', BALLS, '55381fb5525e'),
+  '/custom-sports-accessories-manufacturer': page(BALLS, '789ab72dc5fa', BALLS, '736b27ee43f9'),
+  '/custom-soccer-ball-manufacturer': page(BALLS, 'e158e10fc383', BALLS, '55381fb5525e'),
   '/custom-football-kit-manufacturer': page(
     GOOGLE_DETAILS,
-    '913170494cb7',
+    '2ad8846660b8',
     '2026-12-19T08:38:09+05:00',
     '17dfcbe0d45f',
   ),
   '/custom-american-football-uniform-manufacturer': page(
     GOOGLE_DETAILS,
-    'ad401d47df15',
+    '23f58fac429e',
     '2026-12-19T14:03:00+05:00',
     'aae8e270a5fd',
   ),
   '/custom-leggings-and-sports-bra-manufacturer': page(
     GOOGLE_DETAILS,
-    'aa57388fa1cc',
+    '2a7f0036cfaa',
     '2026-12-19T13:38:00+05:00',
     'c992a3d7bb06',
   ),
   '/custom-hoodie-and-tracksuit-manufacturer': page(
     BUYER_CASE_STUDIES,
-    '235c598ed176',
+    '2863a6a4f8d2',
     BUYER_CASE_STUDIES,
     '657ce59862bd',
   ),
   '/custom-sublimation-sportswear-manufacturer': page(
     GOOGLE_DETAILS,
-    '3dd5259b36cd',
+    '9ca35a221b11',
     '2026-12-19T13:38:00+05:00',
     '8e8a13083b6f',
   ),
-  '/low-moq-sportswear-manufacturer': page(BALLS, '951a5cac5512', BALLS, 'ffea5cd6c782'),
+  '/low-moq-sportswear-manufacturer': page(BALLS, 'd6fdaac5d560', BALLS, 'ffea5cd6c782'),
   // 2026-12-15: added 4-card Free templates shelf, `[ Free template ]` card tags, and SiteClosing
   // CTA on /guides and /ru/guides (GUIDES_TEMPLATE_SHELF). Before: TEMPLATE_PREVIEWS
   // (2026-12-15T11:29:43+05:00), HUB_JSONLD_AND_VIDEO_STILLS (2026-12-14T16:52:48+05:00),

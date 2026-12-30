@@ -1,3 +1,9 @@
+import {
+  translateFabricCompositionRu,
+  translateFitRu,
+  translateGsmRu,
+  translatePerformanceFeatureRu,
+} from '@run-apparel/shared'
 import { FAMILY_NAMES_RU } from './families.ru'
 import { garmentSearchText, normalizeCatalogText } from './garmentSearch'
 import { GARMENT_TYPE_RU } from './garmentTypes.ru'
@@ -90,7 +96,7 @@ export function audienceOf(garmentType: string, shortDescription: string): Audie
 
 /** The tens inside a weight range, so "200" finds "160–220 GSM", which does not contain it. */
 function weightsBetween(gsm: string): string {
-  const [, low, high] = /(\d+)–(\d+) GSM/.exec(gsm) ?? []
+  const [, low, high] = /(\d+)[–-](\d+) GSM/.exec(gsm) ?? []
   const tens: number[] = []
   for (let gram = Math.ceil(Number(low) / 10) * 10; gram <= Number(high); gram += 10)
     tens.push(gram)
@@ -123,6 +129,13 @@ export function buildCatalogSearchText(product: ProductCard): string {
       weightsBetween(product.gsm ?? ''),
       product.garmentFit,
       ...(product.performanceFeatures ?? []),
+      // The Russian words its own page shows (approved 23 Dec 2026); a value with none comes back in English.
+      translateFabricCompositionRu(product.fabricComposition ?? '').text,
+      translateGsmRu(product.gsm ?? '').text,
+      translateFitRu(product.garmentFit ?? '').text,
+      ...(product.performanceFeatures ?? []).map(
+        (each) => translatePerformanceFeatureRu(each).text,
+      ),
       sportEntry?.label ?? '',
       sportRu,
       audienceEn,

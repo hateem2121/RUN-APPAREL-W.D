@@ -26,6 +26,11 @@
  * cannot compute contrast over an image, so no word sits bare on one. `--text` on 84% `--bg` over
  * the stitching floor's white wall is about 7:1.
  *
+ * ⚠️ FROM 900px THE STAGE IS A SCREEN HIGH AT LEAST, AND GROWS WITH ITS WORDS (30 Dec 2026). It was a
+ * screen high exactly and the panel hung from its foot, so a panel taller than the screen lost its
+ * heading above the top edge: the fabric guide's by 130px at 1280 x 720 with ordinary text (193px in
+ * Russian), and by up to 2,015px with the browser's text at twice the size.
+ *
  * No `z-index`: the blurred copy, the picture and the words are in that order in the markup, and
  * `isolation` keeps them from reaching the page's layers.
  */
@@ -83,8 +88,9 @@
 
 @media (min-width: 900px) {
   .photo-stage {
-    display: block;
-    height: clamp(520px, 100svh, 960px);
+    align-items: end;
+    justify-items: start;
+    min-height: clamp(520px, 100svh, 960px);
   }
 
   .photo-stage__ext {
@@ -105,9 +111,8 @@
   }
 
   .photo-stage__copy {
-    position: absolute;
-    inset-inline-start: max(24px, 5vw);
-    inset-block-end: max(28px, 6svh);
+    position: relative;
+    margin: max(28px, 6svh) max(24px, 5vw);
     width: min(560px, calc(100% - 48px));
     padding: 24px;
     background: color-mix(in srgb, var(--bg) 84%, transparent);
@@ -117,7 +122,7 @@
 @media print {
   .photo-stage {
     display: block;
-    height: auto;
+    min-height: 0;
   }
 
   .photo-stage__ext,
@@ -126,7 +131,7 @@
   }
 
   .photo-stage__copy {
-    position: static;
+    margin: 0;
     width: auto;
     padding: 0;
     background: none;

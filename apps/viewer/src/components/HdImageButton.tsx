@@ -6,6 +6,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -65,23 +66,47 @@ class DialogLoadBoundary extends Component<{ children: ReactNode; onFailed: () =
  * The note shown in place of the full-screen view when its code did not arrive. Only a
  * reload can fetch that code again (`ReloadPageButton`), so it offers one, and a way to
  * close the note and go on with the garment, which is all still here.
+ *
+ * ⚠️ A NATIVE MODAL `<dialog>` SINCE 30 DEC 2026, not base-ui's, whose code is the file that did not come.
+ * As a plain fixed box it hid whatever the keyboard was on (9 of 23 controls at 390 x 844), and at
+ * 400% zoom its first lines stood above the screen with no way to scroll. The browser now keeps the
+ * focus inside, closes it on Escape and scrolls it when it is taller than the screen.
  */
 function DialogFailedNote({ onClose }: { onClose: () => void }) {
   const online = useOnline()
+  const note = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(() => {
+    const dialog = note.current
+    // Safari before 15.4 has no `showModal`: there it is a box on the page, as it was.
+    if (dialog?.showModal) dialog.showModal()
+    else dialog?.setAttribute('open', '')
+    return () => dialog?.close?.()
+  }, [])
+  // Closed before the focus goes back: nothing behind an open modal can take it.
+  const close = () => {
+    note.current?.close?.()
+    onClose()
+  }
   return (
-    <div className="notice hd-image-failed" role="alert">
+    <dialog
+      ref={note}
+      className="notice hd-image-failed"
+      role="alertdialog"
+      aria-labelledby="hd-image-failed-words"
+      onCancel={close}
+    >
       <span className="label">{words().noteLabel}</span>
       <div className="hd-image-failed__body">
-        <span>{words().hdFailed}</span>
+        <span id="hd-image-failed-words">{words().hdFailed}</span>
         <div className="hd-image-failed__actions">
           <ReloadPageButton online={online} className="btn btn--primary" />
-          <button type="button" className="btn btn--ghost" onClick={onClose}>
+          <button type="button" className="btn btn--ghost" onClick={close}>
             {words().close}
           </button>
         </div>
         <OfflineReloadNote online={online} className="reload-page__offline" />
       </div>
-    </div>
+    </dialog>
   )
 }
 

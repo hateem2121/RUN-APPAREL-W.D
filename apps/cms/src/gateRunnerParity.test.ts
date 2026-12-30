@@ -135,6 +135,8 @@ const NAMED_STEPS: Record<string, { gate?: string; notRun?: string; diagnostic?:
   actionlint: { gate: 'actionlint' },
   'zizmor (workflow security)': { gate: 'zizmor' },
   shellcheck: { gate: 'shellcheck' },
+  // The program `guide-source-links.test.mjs` needs; without it a Mac skips that one test.
+  'Install lychee': { gate: 'script-tests' },
   'Runner image has the tools the workflows rely on': { notRun: 'runner-tools' },
   'Container facts (user, HOME, browsers)': { diagnostic: true },
 }

@@ -21,8 +21,7 @@ import {
   WHOLE_PHOTOS,
   wholePhoto,
 } from './factoryPhotos'
-import { FAMILIES } from './families'
-import { FAMILY_PAGES, ORDER_PHOTO_BY_FAMILY } from './familyPages'
+import { FAMILY_PAGES, type FamilyPage, garmentsOn, orderPhotoSlug } from './familyPages'
 import { FAQ_PATHS } from './faqs'
 import {
   FILM_SECONDS,
@@ -130,8 +129,9 @@ export interface SitemapGarment {
   defaultColourSlug?: string
   /** The product's `updatedAt` as the database wrote it. Absent or unreadable: no date. */
   updatedAt?: string | null
-  /** The family's name (`Family.name`), so a buyer page is dated by its own garments. */
+  /** The family's name (`Family.name`) and the garment's type, which say the buyer pages it stands on. */
   category?: string
+  garmentType?: string
   colours: ReadonlyArray<{ slug: string; image?: { url: string } | null }>
 }
 
@@ -266,23 +266,16 @@ export function sitemapFor(
   if (visibility === 'hidden') return []
   const quoted = (content.quotes ?? []).map((quote) => quote.updatedAt)
   const saved = garments.map((garment) => garment.updatedAt)
-  const familySaved = (slug: string) => {
-    const name = FAMILIES.find((family) => family.slug === slug)?.name
-    return garments
-      .filter((garment) => garment.category === name)
-      .map((garment) => garment.updatedAt)
-  }
   const allGarmentPictures = garments.flatMap((garment) =>
     garment.colours.map((colour) => colour.image?.url),
   )
-  const familyPictures = (familySlug: string) => {
-    const name = FAMILIES.find((family) => family.slug === familySlug)?.name
-    const orderPhoto = ORDER_PHOTO_BY_FAMILY[familySlug]
+  const familyPictures = (page: FamilyPage) => {
+    const orderPhoto = orderPhotoSlug(page)
     return [
       ...(orderPhoto ? [widestWholePhotoUrl(origin, orderPhoto)] : []),
-      ...garments
-        .filter((garment) => garment.category === name)
-        .flatMap((garment) => garment.colours.map((colour) => colour.image?.url)),
+      ...garmentsOn(page, garments).flatMap((garment) =>
+        garment.colours.map((colour) => colour.image?.url),
+      ),
     ]
   }
   const homeFactoryPictures = FACTORY_PHOTOS.filter((photo) => !OFF_HOME_PAGE.has(photo.slug)).map(
@@ -321,7 +314,11 @@ export function sitemapFor(
     ['/', [...saved, ...quoted]],
     ['/products', saved],
     ...FAMILY_PAGES.map(
-      (page) => [page.path, [...familySaved(page.familySlug), ...quoted]] as const,
+      (page) =>
+        [
+          page.path,
+          [...garmentsOn(page, garments).map((garment) => garment.updatedAt), ...quoted],
+        ] as const,
     ),
     ['/journal', (content.posts ?? []).map((article) => article.updatedAt)],
     ['/case-studies', (content.caseStudies ?? []).map((article) => article.updatedAt)],
@@ -362,7 +359,7 @@ export function sitemapFor(
         changeFrequency: 'monthly' as const,
         priority: 0.8,
         ...wordsChanged(page.path, dynamicItems.get(page.path)),
-        ...withImages(familyPictures(page.familySlug)),
+        ...withImages(familyPictures(page)),
       })),
       ...GUIDE_PATHS.map((path) => ({
         url: `${origin}${path}`,
