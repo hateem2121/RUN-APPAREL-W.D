@@ -141,8 +141,8 @@ export function modelUrlsFromPayload(body) {
  * & Uniforms median. Asked "swap it in, or keep the 8.14 MB file?", the owner chose the sharper
  * file. 2.25x leaves room for the median moving as the catalogue changes, not for a bigger file.
  *
- * r-avn, 2026-12-30: 11.1 MB, 2.19x the same median, failed this check every week from 28 Dec. The
- * owner had approved that file on 23 Dec and answered "Yes, accept it". 2.4x is the same room.
+ * r-avn, 2026-12-30: 11.1 MB, 2.20x the same median, failed the weekly run of 28 Dec (52340810870).
+ * The owner had approved that file on 23 Dec and answered "Yes, accept it". 2.4x is about 9% of room.
  */
 export const MODEL_OWNER_EXCEPTIONS = [
   {
