@@ -60,9 +60,9 @@ when you add untested code.
 ## Browser tests
 
 🟢 **`e2e` gates the deploy (`deploy.needs`).** Slowest gate in CI (21.5 min on one
-machine, run 36285360710; split across `e2e-shard` machines since 2026-09-29, eleven on trial since 2026-11-28), fastest
-locally (**about 45s**, four engines) — run it before pushing a viewer change. Two CI
-round trips were spent learning that.
+machine, run 36285360710; split across `e2e-shard` machines since 2026-09-29, eleven on trial since 2026-11-28), and run
+there only since 30 Dec 2026 (owner: the Mac stays free). Before a push run the one spec you
+wrote or changed, on one engine; GitHub runs the other engines and the rest.
 
 🟡 **Playwright's browsers are not installed here, and a missing one fails at 0ms.**
 Found 2026-08-27: `test:e2e` reported four engines failing with `(0ms)`, which reads
