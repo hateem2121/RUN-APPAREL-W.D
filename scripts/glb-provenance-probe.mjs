@@ -140,12 +140,20 @@ export function modelUrlsFromPayload(body) {
  * and went blocky when zoomed), and the re-processed file measured 10.34 MB, 2.01x the Teamwear
  * & Uniforms median. Asked "swap it in, or keep the 8.14 MB file?", the owner chose the sharper
  * file. 2.25x leaves room for the median moving as the catalogue changes, not for a bigger file.
+ *
+ * r-avn, 2026-12-30: 11.1 MB, 2.19x the same median, failed this check every week from 28 Dec. The
+ * owner had approved that file on 23 Dec and answered "Yes, accept it". 2.4x is the same room.
  */
 export const MODEL_OWNER_EXCEPTIONS = [
   {
     product: 'r-xmp',
     maxRatio: 2.25,
     reason: "owner's choice on 2026-09-28: the Bib keeps its 4096 px halftone print sharp",
+  },
+  {
+    product: 'r-avn',
+    maxRatio: 2.4,
+    reason: "owner's choice on 2026-12-30: the V-Neck Jersey keeps the file he approved on 23 Dec",
   },
 ]
 
