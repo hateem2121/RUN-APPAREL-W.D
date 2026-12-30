@@ -636,12 +636,12 @@
       "$calibratedComment": "eval:artwork:real has never been run against this garment."
     },
     "r-ets": {
-      "description": "Raw CLO export: EVERYDAY TECH SWEATSHIRT (CLO 2025.2.236, exported 2026-12-28, 5 colourways, 98,233,980 bytes, sha256 6167e06c…), with ONLY the shine changed in a copy: on the 40 fleece materials (Knit_Fleece_Terry) the metal/roughness picture, which runs from 0.29 to 0.78, is replaced by a plain roughness of 0.80, and the 20 logo, slogan and neck-label materials go from 0.20 to 0.50. As exported, the site's light made black fleece look like leather, which the owner's own pictures do not show; he approved both changes on 2026-12-30. Geometry and pictures are byte-identical. 81% of its 2,663,350 triangles are thread: the rows stitched across the shoulders, which the robot's default thread setting broke up, so it needs extraFlags. NOT CALIBRATED.",
-      "localFile": "raw/EVERYDAY TECH SWEATSHIRT (matt fleece 0.80).glb",
-      "bytes": 98226184,
-      "sha256": "531bf139805ebb2fd917013a578b7eb68ebf6c5a7ab24c186403aa6227f5adf9",
+      "description": "Raw CLO export: EVERYDAY TECH SWEATSHIRT (CLO 2025.2.236, exported 2026-12-28, 5 colourways, 98,233,980 bytes, sha256 6167e06c…), with ONLY the shine changed in a copy: on the 40 fleece materials (Knit_Fleece_Terry) the metal/roughness picture, which runs from 0.29 to 0.78, is replaced by a plain roughness of 0.80, and the 20 logo, slogan and neck-label materials go from 0.20 to 0.50. As exported, the site's light made black fleece look like leather, which the owner's own pictures do not show; he approved both changes on 2026-12-30. In a second copy, also 2026-12-30, ONLY the five thread materials (Default Topstitch) changed: colour x 0.35 on Colorway 1 and x 0.15 on the other four, roughness 1 and no specular. The export gives the thread exactly the cloth's own colour, so the rows across the shoulders vanished on the site while his pictures show them as dark lines; he approved it beside his pictures, knowing Charcoal barely changes. Geometry and pictures are byte-identical. 81% of its 2,663,350 triangles are thread: the rows stitched across the shoulders, which the robot's default thread setting broke up, so it needs extraFlags. NOT CALIBRATED.",
+      "localFile": "raw/EVERYDAY TECH SWEATSHIRT (matt fleece 0.80, dark thread).glb",
+      "bytes": 98226092,
+      "sha256": "50fc4f5f178a63580bf5edf7c4a56448a035617634e04ec2ddf98c4188ea64e1",
       "productSlug": "r-ets",
-      "sourceFolder": "EVERYDAY TECH SWEATSHIRT - live source (matt fleece 0.80)",
+      "sourceFolder": "EVERYDAY TECH SWEATSHIRT - live source (matt fleece 0.80, dark thread)",
       "$sourceFolderComment": "Zip localFile into a folder of this name and pass it: process-local.mjs r-ets --folder \"<this>\" --flags \"<extraFlags>\". The owner's own folder holds the unmodified export, which this fingerprint refuses on purpose.",
       "extraFlags": "--stitch 0.1 --stitch-error 0.0002",
       "$extraFlagsComment": "With the default thread setting (0.03 / 0.0005) the stitch rows across the shoulders lose pieces, seen at full size; with this one they look as exported, and the file is 7.99 MB instead of 5.45 MB (2026-12-30).",
