@@ -45,7 +45,7 @@ test('turning reduced motion on mid-visit stops the smooth scroll and the cursor
   if (isMobile) {
     // Coarse-pointer phones skip both Lenis and the custom cursor; confirm polish ran and neither loaded.
     await expect
-      .poll(() => page.locator('[data-reveal].is-inview').count(), {
+      .poll(() => page.locator('html.reveals').count(), {
         message: 'the polish layer never ran on mobile, so the absence of Lenis proves nothing',
         timeout: 10_000,
       })
