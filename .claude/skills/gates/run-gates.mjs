@@ -22,7 +22,8 @@
  * Playwright timeout naming nothing at all. Do not "simplify" these commands.
  *
  * Usage:
- *   node .claude/skills/gates/run-gates.mjs              # everything, in order
+ *   node .claude/skills/gates/run-gates.mjs --quick      # before a push: the light checks only
+ *   node .claude/skills/gates/run-gates.mjs              # everything, in order (heavy: see QUICK)
  *   node .claude/skills/gates/run-gates.mjs --from build # resume from a gate
  *   node .claude/skills/gates/run-gates.mjs --list       # names only, run nothing
  *   node .claude/skills/gates/run-gates.mjs --dirty      # run although files are uncommitted
@@ -65,6 +66,9 @@ const GATES = [
     name: 'knip',
     why: 'unused files, exports and packages — blocks, as in CI',
     argv: [...PNPM, 'exec', 'knip'],
+    // Knip loads the Playwright configs, and those throw while another session's test server holds
+    // their port: 122 "unused" files on a clean commit (30 Dec 2026). CI=1, as on GitHub, skips that.
+    setEnv: { CI: '1' },
   },
   {
     // Added 2026-11-29 with ci.yml's "New copied code" step, right after Knip as there. Renamed
@@ -344,7 +348,40 @@ const OPT_IN = [
   },
 ]
 
+/**
+ * `--quick` (owner, 30 Dec 2026): what a session runs on this Mac before it pushes. The builds,
+ * browser tests and print checks run on GitHub only, which must run them before a merge anyway:
+ * running them here first heated the Mac and made every push wait for the same answer twice.
+ * Names from GATES, plus the tests that import a file this branch changed (Vitest `--changed`).
+ * ⚠️ A test that reads a file as text imports nothing, so `--changed` does not see it: a green
+ * quick run is not a pass, and the summary says so.
+ */
+const QUICK = ['lint', 'knip', 'typecheck', 'docs-index']
+const CHANGED_TESTS = {
+  name: 'changed-tests',
+  why: 'the unit tests that import a file this branch changed, in every workspace',
+  // packages/ui is CSS only and has no Vitest.
+  argv: [
+    ...PNPM,
+    '-r',
+    '--filter',
+    '!@run-apparel/ui',
+    'exec',
+    'vitest',
+    'run',
+    '--changed',
+    'origin/main',
+  ],
+  clearEnv: GATES.find((gate) => gate.name === 'test').clearEnv,
+}
+
 const args = process.argv.slice(2)
+const quick = args.includes('--quick')
+const PLAN = quick ? [...GATES.filter((gate) => QUICK.includes(gate.name)), CHANGED_TESTS] : GATES
+if (quick && args.includes('--list')) {
+  for (const g of PLAN) console.log(`  ${g.name.padEnd(20)} ${g.why}`)
+  process.exit(0)
+}
 if (args.includes('--list')) {
   for (const g of GATES) console.log(`  ${g.name.padEnd(20)} ${g.why}`)
   for (const o of OPT_IN) console.log(`  ${`(${o.flag}) ${o.name}`.padEnd(20)} ${o.why}`)
@@ -379,7 +416,7 @@ const from = fromIndex === -1 ? null : args[fromIndex + 1]
  */
 const routesAt = GATES.findIndex((gate) => gate.name === 'routes')
 const fromAt = from === null ? 0 : GATES.findIndex((gate) => gate.name === from)
-if (fromAt !== -1 && fromAt <= routesAt) {
+if (!quick && fromAt !== -1 && fromAt <= routesAt) {
   const status = spawnSync('git', ['status', '--porcelain', '--untracked-files=no'], {
     encoding: 'utf8',
   })
@@ -418,7 +455,7 @@ function portIsBusy(port) {
 }
 
 /** Run one gate. Returns true on success. */
-function runGate(name, argv, cwd, why, requires, freePort, clearEnv = []) {
+function runGate(name, argv, cwd, why, requires, freePort, clearEnv = [], setEnv = {}) {
   console.log(`\n=== ${name} === ${why}`)
   if (freePort && portIsBusy(freePort)) {
     console.log(
@@ -434,7 +471,7 @@ function runGate(name, argv, cwd, why, requires, freePort, clearEnv = []) {
     results.push({ name, status: 'SKIPPED' })
     return true
   }
-  const env = { ...process.env }
+  const env = { ...process.env, ...setEnv }
   const cleared = clearEnv.filter((key) => key in env)
   for (const key of cleared) delete env[key]
   if (cleared.length > 0) {
@@ -459,7 +496,7 @@ function summarise() {
   }
 }
 
-for (const gate of GATES) {
+for (const gate of PLAN) {
   if (!started) {
     if (gate.name === from) started = true
     else {
@@ -468,18 +505,47 @@ for (const gate of GATES) {
     }
   }
   if (
-    runGate(gate.name, gate.argv, gate.cwd, gate.why, gate.requires, gate.freePort, gate.clearEnv)
+    runGate(
+      gate.name,
+      gate.argv,
+      gate.cwd,
+      gate.why,
+      gate.requires,
+      gate.freePort,
+      gate.clearEnv,
+      gate.setEnv,
+    )
   )
     continue
 
   console.log(`\n${gate.name} FAILED.`)
   summarise()
-  const remaining = GATES.slice(GATES.indexOf(gate) + 1).map((g) => g.name)
+  const remaining = PLAN.slice(PLAN.indexOf(gate) + 1).map((g) => g.name)
   if (remaining.length > 0) {
     console.log(`\nNot run: ${remaining.join(', ')}`)
-    console.log(`Resume with: node .claude/skills/gates/run-gates.mjs --from ${gate.name}`)
+    console.log(
+      `Resume with: node .claude/skills/gates/run-gates.mjs ${quick ? '--quick ' : ''}--from ${gate.name}`,
+    )
   }
   process.exit(1)
+}
+
+if (quick) {
+  console.log(
+    '\nThe quick checks passed. This is NOT a full pass: GitHub runs the rest on the push.',
+  )
+  summarise()
+  const left = GATES.filter((gate) => !QUICK.includes(gate.name)).map((gate) => gate.name)
+  console.log(
+    `Left to GitHub: ${left.join(', ')}, hooks, ${NOT_RUN.map((n) => n.name).join(', ')}.`,
+  )
+  // GitHub's Linux machines skip this one, so nobody else would run it.
+  console.log(
+    'Mac only: if a font, a headline style or a garment name changed, also run\n' +
+      '  npx --yes pnpm@12.15.0 --filter @run-apparel/viewer exec playwright test fontSwap --project=viewer-webkit',
+  )
+  console.log(`\nTotal ${(Number(process.hrtime.bigint() - startedAt) / 1e9).toFixed(1)}s.`)
+  process.exit(0)
 }
 
 for (const gate of OPT_IN) {

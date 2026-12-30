@@ -81,9 +81,11 @@ activated automatically by `pnpm install` (`git config core.hooksPath .githooks`
 
 ## The gates, in CI's order
 
-Run **all** of these before you push. Three of them are invisible from the
-workspace root, and "it passed locally" has failed here twice because of exactly
-that. `node .claude/skills/gates/run-gates.mjs` runs every gate in CI's order, including
+Before you push, run `node .claude/skills/gates/run-gates.mjs --quick` (style, unused code,
+types, docs index and the unit tests your change touches; 8 seconds on 30 December 2026).
+GitHub runs **all** of the gates below on every pull request, and a merge needs them green.
+Three of them are invisible from the workspace root, and "it passed locally" has failed here
+twice because of exactly that. Without `--quick` the script runs every gate in CI's order, including
 the docs index, the CMS Worker build and its size limit, which this list leaves out, and
 stops at the first failure.
 
@@ -116,8 +118,7 @@ was missing from this list. It is the slowest gate in CI (21.5 min on one machin
 suite in thirds and the site suite split by engine, chromium and firefox in halves), and
 locally it takes about six minutes for 1,936
 viewer tests on four engines (measured 2026-10-24; it was ~45 s for 352 tests when this
-was first written) — so run it here before pushing. Two CI round trips were spent
-learning that.
+was first written). GitHub runs it; before pushing, run only the spec you changed.
 
 `pnpm build` is the one that matters most on a dependency change. `tsc --noEmit`
 passed cleanly for the entire time the CMS was broken on TypeScript 7 — only the

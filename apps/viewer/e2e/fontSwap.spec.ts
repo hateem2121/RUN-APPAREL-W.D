@@ -226,8 +226,8 @@ test.describe('TY-02 — every live headline keeps its lines when Archivo arrive
       // font no iPhone has. Measured on run 35832864346: 8 of the 16 live names went from one
       // line before Archivo to two after, at both 390px and 1440px (r-afp, r-wzu, r-css, r-asb,
       // r-cch, r-gtd, r-et too) — a difference in the CI image's fonts, not in the page. The
-      // Safari half now runs on the Mac, where the backup font matches an iPhone's, including
-      // before every push, and is skipped on Linux with the reason recorded here; the Chromium
+      // Safari half now runs on the Mac, where the backup font matches an iPhone's, when a
+      // font, a headline style or a garment name changes, and is skipped on Linux with the reason recorded here; the Chromium
       // half (the layout-shift score, below) keeps running on GitHub unchanged. Follow-up:
       // real-visitor page-steadiness numbers start arriving in the Monday digest after this
       // release — a metric-matched fallback face is the next step if they show jumps, not a
