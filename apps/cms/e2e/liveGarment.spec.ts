@@ -1575,4 +1575,35 @@ test.describe('№03 on a touch phone: a strip down each side scrolls the page',
     })
     await expect(errorStatus).toHaveCount(0)
   })
+
+  // The garment pages did this since 25 Dec 2026; the home page's garment waited for a tap (30 Dec 2026).
+  test('a garment lost with the signal comes back by itself when the signal does', async ({
+    page,
+  }) => {
+    await serveViewerFiles(page)
+    let offline = true
+    let asked = 0
+    await page.route(
+      (url) => url.pathname.endsWith('.glb'),
+      (route) => {
+        asked += 1
+        return offline
+          ? route.fulfill({ status: 404, body: '' })
+          : route.fulfill({ body: readFileSync(SEEDED_MODEL), contentType: 'model/gltf-binary' })
+      },
+    )
+    await openWithGarment(page)
+    await page.locator('.proof__figure').scrollIntoViewIfNeeded()
+    await page.locator('.live-garment__offer').click()
+    await expect(page.locator('.live-garment')).toHaveAttribute('data-phase', 'failed', {
+      timeout: 30000,
+    })
+    offline = false
+    const before = asked
+    await page.evaluate(() => window.dispatchEvent(new Event('online')))
+    await expect(page.locator('.live-garment')).toHaveAttribute('data-phase', 'shown', {
+      timeout: 30000,
+    })
+    expect(asked, 'one new ask').toBe(before + 1)
+  })
 })

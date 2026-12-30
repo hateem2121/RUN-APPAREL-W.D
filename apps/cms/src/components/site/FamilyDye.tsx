@@ -12,7 +12,7 @@ import { useEffect } from 'react'
  * the opened colour's dot: the full dye as a card opens, the short one as it closes. Without
  * scripting, or under reduced motion, the cross-fade is what a visitor sees, as before.
  */
-const OPENS = '(min-width: 1440px) and (hover: hover) and (pointer: fine)'
+const OPENS = '(min-width: 90em) and (hover: hover) and (pointer: fine)'
 
 /** The longest the going picture is held over a coming one still loading. */
 const HOLD_MS = 1500

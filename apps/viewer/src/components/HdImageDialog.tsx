@@ -501,7 +501,7 @@ export default function HdImageDialog({
           >
             {failed ? (
               <div className="stage__picture-recovery">
-                <p role="status">{words().pictureFailed}</p>
+                <p>{words().pictureFailed}</p>
                 <button type="button" className="stage__retry" onClick={retryPicture}>
                   {words().tryPictureAgain}
                 </button>
@@ -577,6 +577,7 @@ export default function HdImageDialog({
             <p className="hd-image__status" role="status">
               {loaded || failed ? '' : words().loadingHd}
             </p>
+            <StatusLiveRegion message={failed ? words().pictureFailed : ''} />
           </div>
 
           <div className="hd-image__footer">

@@ -215,6 +215,31 @@ describe('contact buttons (shared by all three surfaces)', () => {
     },
   )
 
+  // A Russian ball page prints «Оранжевый»; the reports keep "Orange", as the 3D events do (30 Dec 2026).
+  it('counts the colour under its English name when the page says it in Russian', () => {
+    const win = window as unknown as { dataLayer?: unknown[]; runTrackersStarted?: boolean }
+    const stay = (event: Event) => event.preventDefault()
+    document.addEventListener('click', stay)
+    try {
+      render(
+        <StageContact
+          settings={SETTINGS}
+          enquiry={{ ...ENQUIRY, colourName: 'Оранжевый' }}
+          garment={{ ...GARMENT, colourNameEn: 'Orange' }}
+        />,
+      )
+      win.runTrackersStarted = true
+      host.querySelector<HTMLAnchorElement>('.contact__ask')?.click()
+      expect(Array.from((win.dataLayer ?? [])[0] as ArrayLike<unknown>)[2]).toMatchObject({
+        colour: 'Orange',
+      })
+    } finally {
+      document.removeEventListener('click', stay)
+      delete win.dataLayer
+      delete win.runTrackersStarted
+    }
+  })
+
   it.each([
     [
       'StageContact',

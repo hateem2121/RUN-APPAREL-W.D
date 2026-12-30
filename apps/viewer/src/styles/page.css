@@ -2506,7 +2506,11 @@ summary.spec-item__row:focus-visible {
  */
 .spec-groups--corners {
   position: absolute;
-  inset: max(6%, 64px) 3% 6%;
+  /* An open note can be taller than the window at large text (at least 9 of 55 garments): it scrolls. The 8px
+     inside keeps the bullets' rings and the letters' outline whole at the scroller's edge. */
+  inset: calc(max(6%, 64px) - 8px) calc(3% - 8px) calc(6% - 8px);
+  padding: 8px;
+  overflow-y: auto;
   grid-template-columns: minmax(0, 30%) 1fr minmax(0, 30%);
   grid-template-rows: auto 1fr auto;
   grid-template-areas:
@@ -3275,6 +3279,15 @@ summary.spec-item__row:focus-visible {
   .colourway-tab__swatch {
     forced-color-adjust: none;
   }
+
+  /* The specs' bullets are a fill and two shadows, and all three go: a ring and a dot stay. */
+  .spec-item__bullet {
+    border: 1px solid CanvasText;
+  }
+
+  .spec-item__bullet::after {
+    background: CanvasText;
+  }
 }
 
 /*
@@ -3323,7 +3336,9 @@ summary.spec-item__row:focus-visible {
     border-color: GrayText;
   }
 
+  /* `none`: Chrome and Edge paint a plate of the page's own colour behind text, which hid the word. */
   .camera-btn[aria-pressed="true"] {
+    forced-color-adjust: none;
     background-color: Highlight;
     color: HighlightText;
   }
@@ -3729,6 +3744,7 @@ summary.spec-item__row:focus-visible {
   .product-info__more,
   .customise,
   .related,
+  .product-film,
   .contact,
   .footer-cta,
   .footer-grow,

@@ -651,10 +651,10 @@ describe('crawler garment fetch handler', () => {
         publisher: { '@id': 'https://wear-run.com/#organization' },
         about: { '@id': 'https://wear-run.com/#organization' },
       })
-      // Plain-text colourways list with no sibling <a href> links (#871); translated on /ru (#884).
+      // Plain-text colourways list with no sibling <a href> links (#871); English on /ru too (D68).
       expect(html).toContain(
         reqUrl.includes('/ru/')
-          ? '<ul><li>Винный</li><li>Нежно-розовый</li></ul>'
+          ? '<ul><li lang="en">Wine</li><li lang="en">Blush</li></ul>'
           : '<ul><li>Wine</li><li>Blush</li></ul>',
       )
       expect(html).not.toContain(`href="${reqUrl}"`)

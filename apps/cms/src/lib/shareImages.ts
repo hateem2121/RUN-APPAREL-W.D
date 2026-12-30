@@ -1,9 +1,11 @@
 import { ABOUT_PAGE, FACTORY_PAGE } from './aboutPages'
 import { CASE_STUDIES_HUB, CASE_STUDIES_PATH } from './caseStudies'
 import { CAREERS_PAGE, COMMUNITY_PAGE, PRESS_PAGE } from './companyPages'
-import { CONTACT_HERO_PHOTO } from './factoryPhotos'
+import { CONTACT_HERO_PHOTO, FACTORY_PHOTOS, WHOLE_PHOTOS } from './factoryPhotos'
+import { FACTORY_PHOTO_TEXT_RU } from './factoryPhotos.ru'
 import { FAMILY_PAGES } from './familyPages'
 import { FAQ_INDEX, FAQ_TOPICS } from './faqs'
+import { productFilmFor } from '@run-apparel/shared'
 import { GARMENT_TYPE_RU } from './garmentTypes.ru'
 import { GLOSSARY_INDEX } from './glossary'
 import { GUIDES, GUIDES_INDEX } from './guides'
@@ -66,7 +68,9 @@ export type ShareCard = {
     | { kind: 'words' }
     | { kind: 'garments'; garments: readonly ShareGarment[] }
     | { kind: 'photo'; photo: 'contact-hero' }
-    /** The Kaizen ball beside the words: the two pages with no four garments to show (2026-10-31). */
+    /** One of the owner's factory photos, by its slug, beside the words (`PAGE_PHOTOS`). */
+    | { kind: 'factory'; photo: string }
+    /** The Kaizen ball beside the words, large: the soccer ball page (2026-10-31). */
     | { kind: 'ball' }
   /** `og:image:alt`: what is in the picture, not a caption (ogp.me). */
   alt: string
@@ -168,6 +172,138 @@ const LINE_GARMENTS: Record<string, readonly ShareGarment[]> = {
   ],
 }
 
+/** The sports accessories page's tiles, as the other pages' cards have them (owner, 30 Dec 2026). */
+const BALLS_SHOWN: readonly ShareGarment[] = [
+  { colour: 'kaizen/orange', type: 'Match Soccer Ball' },
+  { colour: 'maxfly/red', type: 'Match and Training Soccer Ball' },
+  { colour: 'kura/teal', type: 'Match and Training Soccer Ball' },
+  { colour: 'orbx/purple-cyan', type: 'Training Soccer Ball' },
+]
+const BALLS_PATH = '/custom-sports-accessories-manufacturer'
+
+/** A film page's own ball, in the colour its film shows. */
+function filmBall(path: string): ShareGarment | null {
+  const slug = /^\/videos\/(\w+)-360$/.exec(path)?.[1]
+  const film = slug ? productFilmFor(slug) : null
+  if (!slug || !film) return null
+  const type = BALLS_SHOWN.find(({ colour }) => colour.startsWith(`${slug}/`))?.type
+  return { colour: `${slug}/${film.colourSlug}`, type: type ?? 'Match and Training Soccer Ball' }
+}
+
+/**
+ * The photo beside a page's words where its card had words alone (owner, 30 Dec 2026: "try using image in
+ * them as visuals attract more audience"). His own photos of the works, already on the site, each chosen
+ * for what its page is about. Never one made by AI: those are shown only with their label.
+ */
+const PAGE_PHOTOS: Readonly<Record<string, string>> = {
+  '/': 'stitching',
+  '/guides': 'showroom',
+  '/guides/3d-garment-reference': 'pattern-screen',
+  '/guides/apparel-design-software': 'design-class',
+  '/guides/apparel-manufacturing-machinery': 'sewing-machine',
+  '/guides/apparel-manufacturing-technology': 'embroidery',
+  '/guides/apparel-trims': 'tagging',
+  '/guides/aql-inspection': 'final-check',
+  '/guides/clothing-labels': 'whole-neck-labels',
+  '/guides/dyeing-and-color-matching': 'lab',
+  '/guides/fabric-and-garment-testing': 'specimen-rack',
+  '/guides/garment-cutting': 'cutting',
+  '/guides/garment-printing-methods': 'screen-printing',
+  '/guides/how-a-private-label-order-works': 'stitching',
+  '/guides/how-soccer-balls-are-made': 'whole-ball-stitching',
+  '/guides/how-to-vet-a-clothing-manufacturer': 'exterior',
+  '/guides/how-we-write-our-guides': 'hand-inspection',
+  '/guides/minimum-order-and-samples': 'whole-finished-hoodies',
+  '/guides/pakistan-vs-china-vs-turkey': 'exterior',
+  '/guides/private-label-packaging': 'packing',
+  '/guides/shipping-and-import-duties': 'packing',
+  '/guides/sportswear-compliance-by-market': 'whole-neck-labels',
+  '/guides/sportswear-fabrics-and-weights': 'gsm-cutter',
+  '/guides/sportswear-fibers': 'whole-yarn-cones',
+  '/guides/sportswear-pattern-making': 'design-class',
+  '/guides/stitch-and-seam-types': 'sewing-closeup',
+  '/guides/tech-pack-template': 'pattern-screen',
+  '/guides/what-sportswear-buyers-ask': 'showroom',
+  '/guides/yarn-count-and-denier': 'whole-yarn-cones',
+  '/policies': 'exterior',
+  '/policies/environmental': 'solar-roof',
+  '/policies/equal-opportunity': 'stitching',
+  '/policies/health-and-safety': 'lab',
+  '/policies/health-and-vaccination': 'exterior',
+  '/policies/labor-rights': 'stitching',
+  '/policies/quality': 'hand-inspection',
+  '/policies/workplace-conduct': 'sewing-machine',
+  '/careers': 'sewing-machine',
+  '/community': 'whole-ball-stitching',
+  '/press': 'exterior',
+  '/about': 'whole-old-ball',
+  '/inside-the-factory': 'cutting',
+  '/faq': 'showroom',
+  '/faq/fabrics-and-printing': 'whole-print-sweatshirt',
+  '/faq/orders-and-samples': 'whole-finished-hoodies',
+  '/faq/quality-and-certifications': 'hand-inspection',
+  '/faq/shipping-and-importing': 'packing',
+  '/faq/working-with-us': 'exterior',
+  '/glossary': 'specimen-rack',
+  '/journal': 'embroidery',
+  '/case-studies': 'screen-printing',
+}
+
+/** The guides about one range show its garments instead, as that range's own page does. */
+const PAGE_GARMENTS: Readonly<Record<string, readonly ShareGarment[] | undefined>> = {
+  '/guides/outerwear-and-waterproof-fabrics': FAMILY_GARMENTS.outerwear,
+  '/guides/how-to-order-team-kits': LINE_GARMENTS['/custom-football-kit-manufacturer'],
+  '/guides/cost-to-start-an-activewear-brand': FAMILY_GARMENTS.sportswear,
+}
+
+/** What the photo shows, in the page's language. */
+function photoAlt(slug: string, locale: Locale): string {
+  const photo = [...FACTORY_PHOTOS, ...WHOLE_PHOTOS].find((entry) => entry.slug === slug)
+  const alt = locale === 'ru' ? FACTORY_PHOTO_TEXT_RU[slug]?.alt : photo?.alt
+  if (!photo || !alt) throw new Error(`shareImages: no ${locale} words for the photo "${slug}"`)
+  return alt
+}
+
+/**
+ * The cards with their pictures: a words-only card takes its film's ball, its range's garments or its
+ * page's photo, and a new address (`version`), since previewers keep the old picture under the old one.
+ */
+function illustrated(
+  cards: Map<string, ShareCard>,
+  locale: Locale,
+): ReadonlyMap<string, ShareCard> {
+  const ru = locale === 'ru'
+  for (const [path, card] of cards) {
+    if (card.picture.kind !== 'words') continue
+    const ball = filmBall(path)
+    const garments = PAGE_GARMENTS[path]
+    const photo = PAGE_PHOTOS[path]
+    const withPicture = (picture: ShareCard['picture'], shows: string): ShareCard => ({
+      ...card,
+      picture,
+      alt: `${card.alt.slice(0, -BRAND.length)}${shows} ${BRAND}`,
+    })
+    const drawn = ball
+      ? withPicture(
+          { kind: 'garments', garments: [ball] },
+          ru ? 'Рядом с надписью сам мяч.' : 'Beside the words, the ball.',
+        )
+      : garments
+        ? (ru ? garmentsCardRu : garmentsCard)(
+            card.file,
+            card.label,
+            card.heading,
+            card.accent,
+            garments,
+          )
+        : photo
+          ? withPicture({ kind: 'factory', photo }, photoAlt(photo, locale))
+          : card
+    cards.set(path, drawn === card ? card : { ...drawn, version: 2 })
+  }
+  return cards
+}
+
 /** The file a page's own card is written to: its address, with `-` for `/`. */
 const fileFor = (path: string) => `${path === '/' ? 'home' : path.slice(1).replace(/\//g, '-')}.jpg`
 
@@ -212,168 +348,180 @@ const CONTACT: ShareCard = {
   alt: `Let’s talk production. Behind the words, ${CONTACT_HERO_PHOTO.alt.charAt(0).toLowerCase()}${CONTACT_HERO_PHOTO.alt.slice(1)} ${SHARE_IMAGE.host}.`,
 }
 
-const CARDS: ReadonlyMap<string, ShareCard> = new Map([
-  ['/', HOME],
-  ['/products', PRODUCTS],
-  ['/contact', CONTACT],
-  ...FAMILY_PAGES.map(
-    (page) =>
-      [
-        page.path,
-        page.familySlug === 'sports-accessories'
-          ? {
-              file: ballFileFor(page.path),
-              label: page.eyebrow,
-              heading: page.heading,
-              accent: page.headingAccent,
-              picture: { kind: 'ball' as const },
-              alt: `${sentence(headline(page.heading, page.headingAccent))} The orange Kaizen soccer ball. ${BRAND}`,
-            }
-          : garmentsCard(
-              fileFor(page.path),
-              page.eyebrow,
-              page.heading,
-              page.headingAccent,
-              LINE_GARMENTS[page.path] ?? FAMILY_GARMENTS[page.familySlug] ?? [],
-            ),
-      ] as const,
-  ),
-  [
-    GUIDES_INDEX.path,
-    wordsCard(
-      fileFor(GUIDES_INDEX.path),
-      '[ Buyer guides ]',
-      GUIDES_INDEX.heading,
-      GUIDES_INDEX.headingAccent,
+const CARDS = illustrated(
+  new Map<string, ShareCard>([
+    ['/', HOME],
+    ['/products', PRODUCTS],
+    ['/contact', CONTACT],
+    ...FAMILY_PAGES.map(
+      (page) =>
+        [
+          page.path,
+          page.path === BALLS_PATH
+            ? {
+                file: ballFileFor(page.path),
+                label: page.eyebrow,
+                heading: page.heading,
+                accent: page.headingAccent,
+                picture: { kind: 'garments' as const, garments: BALLS_SHOWN },
+                alt: `${sentence(headline(page.heading, page.headingAccent))} The Kaizen, MaxFly, KURA and ORBX soccer balls. ${BRAND}`,
+              }
+            : page.familySlug === 'sports-accessories'
+              ? {
+                  file: ballFileFor(page.path),
+                  label: page.eyebrow,
+                  heading: page.heading,
+                  accent: page.headingAccent,
+                  picture: { kind: 'ball' as const },
+                  alt: `${sentence(headline(page.heading, page.headingAccent))} The orange Kaizen soccer ball. ${BRAND}`,
+                }
+              : garmentsCard(
+                  fileFor(page.path),
+                  page.eyebrow,
+                  page.heading,
+                  page.headingAccent,
+                  LINE_GARMENTS[page.path] ?? FAMILY_GARMENTS[page.familySlug] ?? [],
+                ),
+        ] as const,
     ),
-  ],
-  ...GUIDES.map(
-    (guide) =>
-      [
-        guide.path,
-        wordsCard(fileFor(guide.path), '[ Buyer guide ]', guide.heading, guide.headingAccent),
-      ] as const,
-  ),
-  // The policies hub and each approved policy (2026-10-07), words from their own lists.
-  [
-    POLICIES_INDEX.path,
-    wordsCard(
-      fileFor(POLICIES_INDEX.path),
-      '[ Policies ]',
-      POLICIES_INDEX.heading,
-      POLICIES_INDEX.headingAccent,
-    ),
-  ],
-  ...POLICIES.map(
-    (policy) =>
-      [
-        policy.path,
-        wordsCard(fileFor(policy.path), '[ Policy ]', policy.heading, policy.headingAccent),
-      ] as const,
-  ),
-  // The company pages (2026-10-07), words from their own lists.
-  [
-    CAREERS_PAGE.path,
-    wordsCard(
-      fileFor(CAREERS_PAGE.path),
-      CAREERS_PAGE.eyebrow,
-      CAREERS_PAGE.heading,
-      CAREERS_PAGE.headingAccent,
-    ),
-  ],
-  [
-    COMMUNITY_PAGE.path,
-    wordsCard(
-      fileFor(COMMUNITY_PAGE.path),
-      COMMUNITY_PAGE.eyebrow,
-      COMMUNITY_PAGE.heading,
-      COMMUNITY_PAGE.headingAccent,
-    ),
-  ],
-  [
-    PRESS_PAGE.path,
-    wordsCard(
-      fileFor(PRESS_PAGE.path),
-      PRESS_PAGE.eyebrow,
-      PRESS_PAGE.heading,
-      PRESS_PAGE.headingAccent,
-    ),
-  ],
-  // The about and factory pages (the about-factory build, 2026-10-09), words from their own lists.
-  [
-    ABOUT_PAGE.path,
-    wordsCard(
-      fileFor(ABOUT_PAGE.path),
-      '[ About ]',
-      ABOUT_PAGE.hero.partLeft,
-      `${ABOUT_PAGE.hero.partRight} ${ABOUT_PAGE.hero.accent}.`.toLowerCase(),
-    ),
-  ],
-  [
-    FACTORY_PAGE.path,
-    wordsCard(
-      fileFor(FACTORY_PAGE.path),
-      '[ Inside the factory ]',
-      FACTORY_PAGE.hero.heading,
-      FACTORY_PAGE.hero.accent,
-    ),
-  ],
-  // The FAQ and the glossary (2026-10-07), words from their own lists.
-  [
-    FAQ_INDEX.path,
-    wordsCard(fileFor(FAQ_INDEX.path), '[ FAQ ]', FAQ_INDEX.heading, FAQ_INDEX.headingAccent),
-  ],
-  ...FAQ_TOPICS.map(
-    (topic) =>
-      [
-        topic.path,
-        wordsCard(fileFor(topic.path), '[ FAQ ]', topic.heading, topic.headingAccent),
-      ] as const,
-  ),
-  [
-    GLOSSARY_INDEX.path,
-    wordsCard(
-      fileFor(GLOSSARY_INDEX.path),
-      '[ Glossary ]',
-      GLOSSARY_INDEX.heading,
-      GLOSSARY_INDEX.headingAccent,
-    ),
-  ],
-  // The Journal's and the case studies' hubs (2026-10-07), from their own words. Each post and
-  // case study shares its OWN picture, chosen in the CMS (`buildArticleMetadata`, T8).
-  [
-    JOURNAL_PATH,
-    wordsCard(
-      fileFor(JOURNAL_PATH),
-      JOURNAL_HUB.eyebrow,
-      JOURNAL_HUB.heading,
-      JOURNAL_HUB.headingAccent,
-    ),
-  ],
-  [
-    CASE_STUDIES_PATH,
-    wordsCard(
-      fileFor(CASE_STUDIES_PATH),
-      CASE_STUDIES_HUB.eyebrow,
-      CASE_STUDIES_HUB.heading,
-      CASE_STUDIES_HUB.headingAccent,
-    ),
-  ],
-  // The five soccer balls' 360° film watch pages: dedicated 1200×630 JPEG share cards
-  // so social link previewers never receive `.webp` video stills (`filmWatch.ts`).
-  ...(
     [
-      ['/videos/kaizen-360', 'KAIZEN'],
-      ['/videos/maxfly-360', 'MAXFLY'],
-      ['/videos/kura-360', 'KURA'],
-      ['/videos/orbx-360', 'ORBX'],
-      ['/videos/toro-360', 'TORO'],
-    ] as const
-  ).map(
-    ([path, ball]) =>
-      [path, wordsCard(fileFor(path), '[ 360° film ]', `${ball},`, 'turning 360°')] as const,
-  ),
-])
+      GUIDES_INDEX.path,
+      wordsCard(
+        fileFor(GUIDES_INDEX.path),
+        '[ Buyer guides ]',
+        GUIDES_INDEX.heading,
+        GUIDES_INDEX.headingAccent,
+      ),
+    ],
+    ...GUIDES.map(
+      (guide) =>
+        [
+          guide.path,
+          wordsCard(fileFor(guide.path), '[ Buyer guide ]', guide.heading, guide.headingAccent),
+        ] as const,
+    ),
+    // The policies hub and each approved policy (2026-10-07), words from their own lists.
+    [
+      POLICIES_INDEX.path,
+      wordsCard(
+        fileFor(POLICIES_INDEX.path),
+        '[ Policies ]',
+        POLICIES_INDEX.heading,
+        POLICIES_INDEX.headingAccent,
+      ),
+    ],
+    ...POLICIES.map(
+      (policy) =>
+        [
+          policy.path,
+          wordsCard(fileFor(policy.path), '[ Policy ]', policy.heading, policy.headingAccent),
+        ] as const,
+    ),
+    // The company pages (2026-10-07), words from their own lists.
+    [
+      CAREERS_PAGE.path,
+      wordsCard(
+        fileFor(CAREERS_PAGE.path),
+        CAREERS_PAGE.eyebrow,
+        CAREERS_PAGE.heading,
+        CAREERS_PAGE.headingAccent,
+      ),
+    ],
+    [
+      COMMUNITY_PAGE.path,
+      wordsCard(
+        fileFor(COMMUNITY_PAGE.path),
+        COMMUNITY_PAGE.eyebrow,
+        COMMUNITY_PAGE.heading,
+        COMMUNITY_PAGE.headingAccent,
+      ),
+    ],
+    [
+      PRESS_PAGE.path,
+      wordsCard(
+        fileFor(PRESS_PAGE.path),
+        PRESS_PAGE.eyebrow,
+        PRESS_PAGE.heading,
+        PRESS_PAGE.headingAccent,
+      ),
+    ],
+    // The about and factory pages (the about-factory build, 2026-10-09), words from their own lists.
+    [
+      ABOUT_PAGE.path,
+      wordsCard(
+        fileFor(ABOUT_PAGE.path),
+        '[ About ]',
+        ABOUT_PAGE.hero.partLeft,
+        `${ABOUT_PAGE.hero.partRight} ${ABOUT_PAGE.hero.accent}.`.toLowerCase(),
+      ),
+    ],
+    [
+      FACTORY_PAGE.path,
+      wordsCard(
+        fileFor(FACTORY_PAGE.path),
+        '[ Inside the factory ]',
+        FACTORY_PAGE.hero.heading,
+        FACTORY_PAGE.hero.accent,
+      ),
+    ],
+    // The FAQ and the glossary (2026-10-07), words from their own lists.
+    [
+      FAQ_INDEX.path,
+      wordsCard(fileFor(FAQ_INDEX.path), '[ FAQ ]', FAQ_INDEX.heading, FAQ_INDEX.headingAccent),
+    ],
+    ...FAQ_TOPICS.map(
+      (topic) =>
+        [
+          topic.path,
+          wordsCard(fileFor(topic.path), '[ FAQ ]', topic.heading, topic.headingAccent),
+        ] as const,
+    ),
+    [
+      GLOSSARY_INDEX.path,
+      wordsCard(
+        fileFor(GLOSSARY_INDEX.path),
+        '[ Glossary ]',
+        GLOSSARY_INDEX.heading,
+        GLOSSARY_INDEX.headingAccent,
+      ),
+    ],
+    // The Journal's and the case studies' hubs (2026-10-07), from their own words. Each post and
+    // case study shares its OWN picture, chosen in the CMS (`buildArticleMetadata`, T8).
+    [
+      JOURNAL_PATH,
+      wordsCard(
+        fileFor(JOURNAL_PATH),
+        JOURNAL_HUB.eyebrow,
+        JOURNAL_HUB.heading,
+        JOURNAL_HUB.headingAccent,
+      ),
+    ],
+    [
+      CASE_STUDIES_PATH,
+      wordsCard(
+        fileFor(CASE_STUDIES_PATH),
+        CASE_STUDIES_HUB.eyebrow,
+        CASE_STUDIES_HUB.heading,
+        CASE_STUDIES_HUB.headingAccent,
+      ),
+    ],
+    // The five soccer balls' 360° film watch pages: dedicated 1200×630 JPEG share cards
+    // so social link previewers never receive `.webp` video stills (`filmWatch.ts`).
+    ...(
+      [
+        ['/videos/kaizen-360', 'KAIZEN'],
+        ['/videos/maxfly-360', 'MAXFLY'],
+        ['/videos/kura-360', 'KURA'],
+        ['/videos/orbx-360', 'ORBX'],
+        ['/videos/toro-360', 'TORO'],
+      ] as const
+    ).map(
+      ([path, ball]) =>
+        [path, wordsCard(fileFor(path), '[ 360° film ]', `${ball},`, 'turning 360°')] as const,
+    ),
+  ]),
+  'en',
+)
 
 const listOfRu = (garments: readonly ShareGarment[]) => {
   const names = garments.map((garment) =>
@@ -748,37 +896,49 @@ const WORDS_CARDS_RU: readonly (readonly [
   ['/videos/toro-360', '[ Видео 360° ]', 'TORO:', 'обзор 360°'],
 ]
 
-const CARDS_RU: ReadonlyMap<string, ShareCard> = new Map([
-  ['/', HOME_RU],
-  ['/products', PRODUCTS_RU],
-  ['/contact', CONTACT_RU],
-  ...FAMILY_CARDS_RU.map(
-    ([path, familySlug, eyebrow, heading, accent]) =>
-      [
-        path,
-        familySlug === 'sports-accessories'
-          ? {
-              file: `ru/${ballFileFor(path)}`,
-              label: eyebrow,
-              heading,
-              accent,
-              picture: { kind: 'ball' as const },
-              alt: `${sentence(headline(heading, accent))} Оранжевый футбольный мяч Kaizen. ${BRAND}`,
-            }
-          : garmentsCardRu(
-              ruFileFor(path),
-              eyebrow,
-              heading,
-              accent,
-              LINE_GARMENTS[path] ?? FAMILY_GARMENTS[familySlug] ?? [],
-            ),
-      ] as const,
-  ),
-  ...WORDS_CARDS_RU.map(
-    ([path, label, heading, accent]) =>
-      [path, wordsCard(ruFileFor(path), label, heading, accent)] as const,
-  ),
-])
+const CARDS_RU = illustrated(
+  new Map<string, ShareCard>([
+    ['/', HOME_RU],
+    ['/products', PRODUCTS_RU],
+    ['/contact', CONTACT_RU],
+    ...FAMILY_CARDS_RU.map(
+      ([path, familySlug, eyebrow, heading, accent]) =>
+        [
+          path,
+          path === BALLS_PATH
+            ? {
+                file: `ru/${ballFileFor(path)}`,
+                label: eyebrow,
+                heading,
+                accent,
+                picture: { kind: 'garments' as const, garments: BALLS_SHOWN },
+                alt: `${sentence(headline(heading, accent))} Футбольные мячи Kaizen, MaxFly, KURA и ORBX. ${BRAND}`,
+              }
+            : familySlug === 'sports-accessories'
+              ? {
+                  file: `ru/${ballFileFor(path)}`,
+                  label: eyebrow,
+                  heading,
+                  accent,
+                  picture: { kind: 'ball' as const },
+                  alt: `${sentence(headline(heading, accent))} Оранжевый футбольный мяч Kaizen. ${BRAND}`,
+                }
+              : garmentsCardRu(
+                  ruFileFor(path),
+                  eyebrow,
+                  heading,
+                  accent,
+                  LINE_GARMENTS[path] ?? FAMILY_GARMENTS[familySlug] ?? [],
+                ),
+        ] as const,
+    ),
+    ...WORDS_CARDS_RU.map(
+      ([path, label, heading, accent]) =>
+        [path, wordsCard(ruFileFor(path), label, heading, accent)] as const,
+    ),
+  ]),
+  'ru',
+)
 
 /** Every English card the generator draws, once each. */
 export const SHARE_CARDS: readonly ShareCard[] = [...new Set(CARDS.values())]
@@ -803,26 +963,45 @@ export const SHARE_CARDS_RU: readonly ShareCard[] = [...new Set(CARDS_RU.values(
  * only after Post Inspector shows its copy small; never for a card stored at `shrink_1280_800`.
  */
 const CARD_VERSION: Readonly<Record<string, number>> = {
-  '/community': 2,
-  '/press': 2,
-  '/faq': 2,
+  '/community': 3,
+  '/press': 3,
+  '/faq': 3,
   '/products': 3,
-  '/': 2,
+  '/': 3,
   '/custom-teamwear-manufacturer': 3,
-  '/custom-activewear-manufacturer': 2,
+  '/custom-activewear-manufacturer': 3,
   '/custom-outerwear-manufacturer': 2,
-  '/private-label-casual-wear-manufacturer': 2,
-  '/policies/equal-opportunity': 2,
+  '/private-label-casual-wear-manufacturer': 3,
+  '/policies/equal-opportunity': 3,
+  // Redrawn 30 Dec 2026 with today's words (`shareImages.drawn.json`).
+  '/custom-sports-accessories-manufacturer': 2,
+  '/low-moq-sportswear-manufacturer': 2,
+  '/ru/custom-activewear-manufacturer': 2,
+  '/ru/private-label-casual-wear-manufacturer': 2,
+  '/ru/custom-sports-accessories-manufacturer': 2,
 }
 
 export function shareCardFor(path: string, locale: Locale = 'en'): ShareCard {
-  if (locale === 'ru') {
-    return CARDS_RU.get(path) ?? HOME_RU
-  }
-  const card = CARDS.get(path) ?? HOME
-  const version = CARD_VERSION[CARDS.has(path) ? path : '/']
+  const [cards, home, prefix] = locale === 'ru' ? [CARDS_RU, HOME_RU, '/ru'] : [CARDS, HOME, '']
+  const version = CARD_VERSION[`${prefix}${cards.has(path) ? path : '/'}`]
+  const card = cards.get(path) ?? cards.get('/') ?? home
   return version ? { ...card, version } : card
 }
+
+/**
+ * What a card's file shows, in words: kept in `shareImages.drawn.json` when the file is drawn, so a test
+ * can say which files are older than their page.
+ */
+export const shareCardFingerprint = ({ label, heading, accent, picture }: ShareCard) =>
+  [
+    label,
+    headline(heading, accent),
+    picture.kind === 'garments'
+      ? picture.garments.map(({ colour }) => colour).join(' ')
+      : picture.kind === 'factory'
+        ? picture.photo
+        : picture.kind,
+  ].join(' | ')
 
 /** The absolute address of a card's file on `origin`. */
 export const shareImageUrl = (card: ShareCard, origin: string) =>

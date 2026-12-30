@@ -838,6 +838,13 @@ address.contact-block__value {
   background: var(--wash);
 }
 
+/* The search box keeps the keyboard's focus and names the option it is on, so that one wears the ring:
+   the wash alone is 1.31 to 1, and nothing in forced colours. */
+.garment-picker__popup--search .garment-picker__option[aria-selected="true"] {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
 .garment-picker__option:disabled {
   opacity: 0.45;
   cursor: not-allowed;

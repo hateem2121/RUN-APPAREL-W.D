@@ -410,9 +410,11 @@ span.inquiry-form__label {
  * the ring goes after the first arrow; the fill moves with the focus, which in a radio group always
  * sits on the chosen chip.
  */
+/* Lime on paper is 1.11 to 1, so the edge carries the choice (WCAG 1.4.11), as the products page's
+   chosen filter has it. */
 .inquiry-form__answer:has(input:checked) {
   background: var(--volt);
-  border-color: var(--volt);
+  border-color: var(--dimension);
   color: var(--ink);
 }
 
@@ -430,8 +432,13 @@ span.inquiry-form__label {
 @media (forced-colors: active) {
   /* The system's own selection pair, never a ring: the keyboard's focus is the ring. */
   .inquiry-form__answer:has(input:checked) {
+    /* Chrome and Edge paint a plate of the page's own colour behind text, which hid these words
+       (30 Dec 2026); `none` takes the plate away, and both colours are still the system's. */
+    forced-color-adjust: none;
     background: Highlight;
+    border-color: Highlight;
     color: HighlightText;
+    outline-color: CanvasText;
   }
 }
 
@@ -446,7 +453,6 @@ span.inquiry-form__label {
 
 /* F10: the form's buttons take the boxes' height too. */
 .inquiry-form .site-actions .btn {
-  block-size: var(--field-block);
-  min-height: 0;
-  padding-block: 0;
+  min-block-size: var(--field-block);
+  padding-block: 4px;
 }

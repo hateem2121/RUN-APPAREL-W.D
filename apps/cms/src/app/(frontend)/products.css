@@ -1555,8 +1555,11 @@ button.product-card__ask:disabled {
 
   /* The system's own selection pair, never a ring: the keyboard's focus is the ring. */
   .sport-filter__chip.filter-chip:has(.sport-filter__input:checked) {
+    forced-color-adjust: none; /* shared-inquiry-form.css says why */
     background: Highlight;
+    border-color: Highlight;
     color: HighlightText;
+    outline-color: CanvasText;
   }
 }
 
@@ -1604,7 +1607,7 @@ button.product-card__ask:disabled {
 
 .sport-filter__chip:has(.sport-filter__input:checked) {
   background: var(--volt);
-  border-color: var(--volt);
+  border-color: var(--dimension);
   color: var(--ink);
 }
 
@@ -1963,8 +1966,16 @@ button.product-card__ask:disabled {
 @media (forced-colors: active) {
   .catalog-filter__toggle.filter-chip[data-active],
   .catalog-filter__chip.filter-chip[data-pressed] {
+    forced-color-adjust: none; /* shared-inquiry-form.css says why */
     background: Highlight;
+    border-color: Highlight;
     color: HighlightText;
+    outline-color: CanvasText;
+  }
+
+  .catalog-filter__toggle[data-active] .filter-chip__count {
+    background: HighlightText;
+    color: Highlight;
   }
 }
 

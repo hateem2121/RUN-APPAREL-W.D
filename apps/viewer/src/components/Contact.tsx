@@ -27,6 +27,8 @@ interface ContactProps {
 export interface AskedGarment {
   productSlug: string
   colourSlug: string
+  /** The colour's English name: reports stay in one language when a ball's page says it in Russian. */
+  colourNameEn?: string
   /** "product" for an accessory: a ball is no garment. Clothing keeps the owner's words (Q42). */
   noun?: 'garment' | 'product'
 }
@@ -48,7 +50,7 @@ function buildAskAboutGarment(garment: AskedGarment, enquiry: EnquiryContext) {
     track('ask_about_garment', { product: enquiry.productCode, variant: garment.colourSlug })
     trackerEvent(window as unknown as TrackerWindow, 'ask_about_garment', {
       garment_code: enquiry.productCode,
-      colour: enquiry.colourName,
+      colour: garment.colourNameEn ?? enquiry.colourName,
     })
   }
   return { href, onClick }

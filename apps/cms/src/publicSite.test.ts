@@ -1031,7 +1031,11 @@ describe('location and contrast cues', () => {
     // holds that list): those four painted dots are taken out, and anything else still fails here.
     const swatchRule =
       /\n {2}\.(card-gallery__dot::before|family-card__dot::before|garment-picker__swatch|proof__pill i) \{[^}]*forced-color-adjust:\s*none[^}]*\}/g
-    const rest = (css() + barCss()).replace(swatchRule, '')
+    // And a chosen button in the system's own selection pair, which keeps the visitor's palette
+    // (30 Dec 2026; tokens.test.ts says why and holds every one of them).
+    const systemPair =
+      /[^{}]+\{[^{}]*forced-color-adjust:\s*none;[^{}]*background: Highlight;[^{}]*\bcolor: HighlightText;[^{}]*\}/g
+    const rest = (css() + barCss()).replace(swatchRule, '').replace(systemPair, '')
     expect(rest).not.toMatch(/forced-color-adjust:\s*none/)
     expect([...(css() + barCss()).matchAll(swatchRule)].map((m) => m[1]).sort()).toEqual([
       '.card-gallery__dot::before'.slice(1),

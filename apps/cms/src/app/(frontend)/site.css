@@ -1340,8 +1340,11 @@ a.contact-block__value:active {
  * and below 1440px they were taller than it: by 79px at 1180 and 26px at 1280 in Chromium, and too
  * tall at both in Firefox and WebKit (measured 2026-10-16). A laptop narrower than that gets the sideways cards, two
  * columns, as a tablet does, which say everything without being opened.
+ *
+ * In `em` since 30 Dec 2026 (90em is 1440px): with the browser's text at twice the size the row broke the
+ * names ("SP / OR / TS") and an opened card's words ran over the section below.
  */
-@media (min-width: 1440px) and (hover: hover) and (pointer: fine) {
+@media (min-width: 90em) and (hover: hover) and (pointer: fine) {
   /*
    * ⚠️ `overflow-x: clip`: every card's sheet lies beside it even while closed, unseen, and the fifth's
    * reached past the page's edge, so the page scrolled sideways (180–236px, measured 2026-10-16, while
@@ -1871,6 +1874,10 @@ a.contact-block__value:active {
    token once, at `:root` (footer.css has the same trap). */
 .cert__popover {
   max-inline-size: min(340px, calc(100vw - 32px));
+  /* The room Base UI measured beside the button: at 400% zoom the words scroll in it. */
+  max-block-size: var(--available-height, 100svh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 16px;
   background: var(--bg);
   color: var(--text);
@@ -1948,10 +1955,37 @@ a.contact-block__value:active {
   }
 }
 
-/* Windows High Contrast replaces the dark ground the dots are drawn for; they are decoration. */
+/* Windows High Contrast replaces the dark ground the dots are drawn for; they are decoration. The
+   works' link is not: it stays, as a line of words (it went with them until 30 Dec 2026). */
 @media (forced-colors: active) {
-  .ship-map {
+  .ship-map__land,
+  .ship-map__routes {
     display: none;
+  }
+
+  .ship-map__pin {
+    position: static;
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 12px;
+    inline-size: fit-content;
+    block-size: auto;
+    min-block-size: var(--target-min);
+    margin: 0;
+    padding-inline-start: 4px;
+    border-radius: 0;
+    color: LinkText;
+  }
+
+  .ship-map__dot {
+    background: LinkText;
+    outline-color: LinkText;
+  }
+
+  .ship-map__name {
+    position: static;
+    translate: none;
+    color: LinkText;
   }
 }
 
@@ -2692,7 +2726,6 @@ a.contact-block__value:active {
   display: flex;
   flex-wrap: nowrap;
   gap: var(--pill-gap);
-  block-size: var(--target-min);
   min-block-size: var(--target-min);
   overflow: hidden;
 }
@@ -2724,10 +2757,11 @@ a.contact-block__value:active {
   }
 }
 
+/* One cell for all: the row is as tall as the chosen name needs, 44px until a reader's own text size or
+   spacing asks for more (both cut the name until 30 Dec 2026). */
 .proof__pills[data-measured] {
-  position: relative;
-  display: block;
-  block-size: var(--target-min);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .proof__pill {
@@ -2737,7 +2771,7 @@ a.contact-block__value:active {
   align-items: center;
   gap: 10px;
   inline-size: var(--target-min);
-  block-size: var(--target-min);
+  min-block-size: var(--target-min);
   padding: 0 6px;
   overflow: hidden;
   border: 0;
@@ -2780,9 +2814,8 @@ a.contact-block__value:active {
  * and one losing it keeps the width until its clip has closed (`inline-size` waits `--ui`).
  */
 .proof__pills[data-measured] .proof__pill {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
+  grid-area: 1 / 1;
+  justify-self: start;
   inline-size: var(--pill-dot);
   overflow: visible;
   clip-path: inset(0 calc(100% - var(--pill-dot)) 0 0 round calc(var(--target-min) / 2));
@@ -2829,6 +2862,7 @@ a.contact-block__value:active {
 }
 
 .proof__pill:not([aria-checked="true"]):not([data-measuring]) span {
+  white-space: nowrap;
   inline-size: 0;
   padding-inline-end: 0;
   overflow: hidden;
@@ -2903,9 +2937,16 @@ a.contact-block__value:active {
     border-color: CanvasText;
   }
 
+  /* The system's own selection pair, never a ring: the keyboard's focus is the ring. */
   .proof__pill[aria-checked="true"] {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
+    forced-color-adjust: none; /* shared-inquiry-form.css says why */
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .proof__pill:focus-visible {
+    outline-color: HighlightText;
+    box-shadow: none;
   }
 }
 
@@ -3817,7 +3858,7 @@ a.contact-block__value:active {
  * as wide that overflows it, tucked 14px under the picture's rounded edge, and are revealed in place.
  * `--open` is the opened card's place; `.family-grid` is the container the widths are measured in.
  */
-@media (min-width: 1440px) and (hover: hover) and (pointer: fine) {
+@media (min-width: 90em) and (hover: hover) and (pointer: fine) {
   /* The row is the one place a card opens, so the other colour is drawn here only (above). */
   .family-card__img--open {
     display: block;
@@ -3895,7 +3936,7 @@ a.contact-block__value:active {
   .family-card__under {
     display: grid;
     align-items: center;
-    block-size: 58px;
+    min-block-size: 58px;
     padding: 0 16px;
   }
 
@@ -4012,6 +4053,10 @@ a.contact-block__value:active {
    * Open: the card in place, its sheet and words shown, the other colour, the garment's name.
    *
    * ⚠️ NO PAUSE, AND THE STEPS OVERLAP (home page audit, 2026-10-17; owner chose "remove the pause").
+   * ⚠️ EACH PART IS NAMED, NEVER `> *`. A hover rule that ends in `*` makes the browser work out every
+   * style on whatever page has this file: colour clicks on /products took about 100 ms with three such
+   * rules and 45 without, on a computer slowed four times (30 Dec 2026).
+   *
    * Opening waited `--instant` (120 ms, polish #128, "so a pointer crossing the row opens nothing"),
    * then slid the sheet for `--ui` and only THEN faded the words in for `--fast`: the words were
    * whole about 540 ms after the pointer arrived, while closing took about 220 ms, so the card felt
@@ -4035,7 +4080,15 @@ a.contact-block__value:active {
 
   .family-card:is(:hover, :has(.family-card__link:focus-visible)):not([data-dismissed])
     .family-card__more
-    > * {
+    > :is(
+      .family-card__meta,
+      .family-card__title,
+      .family-card__desc,
+      .family-card__label,
+      .family-card__list,
+      .family-card__colour,
+      .family-card__cue
+    ) {
     opacity: 1;
     pointer-events: auto;
     transition-delay: calc(var(--ui) / 3);
@@ -4154,7 +4207,15 @@ a.contact-block__value:active {
 
   .family-card:is(:hover, :has(.family-card__link:focus-visible)):not([data-dismissed])
     .family-card__more
-    > * {
+    > :is(
+      .family-card__meta,
+      .family-card__title,
+      .family-card__desc,
+      .family-card__label,
+      .family-card__list,
+      .family-card__colour,
+      .family-card__cue
+    ) {
     translate: none;
     transition:
       opacity var(--settle) var(--ease),
@@ -4172,7 +4233,7 @@ a.contact-block__value:active {
   }
 
   .family-card:is(:hover, :has(.family-card__link:focus-visible)):not([data-dismissed])
-    :is(.family-card__img, .family-card__under > *) {
+    :is(.family-card__img, .family-card__stub, .family-card__garment) {
     transition: opacity var(--settle) var(--ease);
   }
 }
@@ -4558,6 +4619,14 @@ a.contact-block__value:active {
    */
   .site-section:has(> .order-stages) {
     --foot-fade: 120px;
+  }
+
+  /* At 400% zoom (320 x 256) the fade was half the screen, over the words. No phone held upright is
+     this short, and Safari has no bar at the foot of one held sideways. */
+  @media (max-height: 479px) {
+    .site-section:has(> .order-stages) {
+      --foot-fade: 0px;
+    }
   }
 
   /*
@@ -5478,6 +5547,9 @@ html[data-preload="lifting"] .preloader__lockup {
   bottom: 0;
   z-index: var(--z-action-bar);
   display: flex;
+  /* Side by side while each button's longest word fits, one above the other when it cannot: at twice the
+     text size "CONVERSATION" ran out of its button (30 Dec 2026). */
+  flex-wrap: wrap;
   align-items: stretch;
   gap: 8px;
   min-height: var(--action-bar-h);
@@ -5499,8 +5571,7 @@ html[data-preload="lifting"] .preloader__lockup {
 
 .site-action-bar .btn {
   flex: 1 0 0;
-  flex-shrink: 0;
-  min-width: 0;
+  min-width: min-content;
   min-height: var(--target-min);
   padding: 10px 12px;
   gap: 6px;

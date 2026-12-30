@@ -102,6 +102,7 @@ export function CaseStudyIndex({
                     <LinkedWords
                       text={point}
                       links={question.links.filter((link) => point.includes(link.phrase))}
+                      locale={locale}
                     />
                   </li>
                 ))}

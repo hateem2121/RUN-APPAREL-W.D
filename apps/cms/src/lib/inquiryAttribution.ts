@@ -29,8 +29,8 @@ type ConsentStorage = Parameters<typeof effectiveConsent>[0]
 export { ATTRIBUTION_STORAGE_KEY }
 
 /**
- * AI search referring domains and `utm_source` values — aligned with PostHog project 559300
- * `customChannelTypeRules` for the `AI Search` channel.
+ * AI search referring domains and `utm_source` values. PostHog has its own list for its `AI` channel, plus one
+ * rule of ours for Google's AI links (`googsrc=ai`, D71).
  */
 export const AI_SEARCH_DOMAINS = [
   'chatgpt.com',
@@ -41,6 +41,9 @@ export const AI_SEARCH_DOMAINS = [
   'copilot.microsoft.com',
 ] as const
 
+/** The source an inquiry carries when its visit began on a link in Google's AI answers (`googsrc=ai-…`). */
+const GOOGLE_AI_SOURCE = 'google-ai'
+
 const AI_SEARCH_UTM_ALIASES = new Set([
   'chatgpt',
   'openai',
@@ -48,6 +51,7 @@ const AI_SEARCH_UTM_ALIASES = new Set([
   'claude',
   'gemini',
   'copilot',
+  GOOGLE_AI_SOURCE,
 ])
 
 const ORGANIC_SEARCH_DOMAINS = [
@@ -395,7 +399,9 @@ function toEntry(record: Record<string, unknown>): EntryAttribution | null {
       record.$referring_domain,
       ATTRIBUTION_MAX_LENGTHS.referrerDomain,
     ),
-    utmSource: cleanSingleLine(record.utm_source, ATTRIBUTION_MAX_LENGTHS.utmSource),
+    utmSource:
+      cleanSingleLine(record.utm_source, ATTRIBUTION_MAX_LENGTHS.utmSource) ||
+      (/^ai\b/i.test(String(record.googsrc ?? '')) ? GOOGLE_AI_SOURCE : ''),
     utmMedium: cleanSingleLine(record.utm_medium, ATTRIBUTION_MAX_LENGTHS.utmMedium),
     utmCampaign: cleanSingleLine(record.utm_campaign, ATTRIBUTION_MAX_LENGTHS.utmCampaign),
   }

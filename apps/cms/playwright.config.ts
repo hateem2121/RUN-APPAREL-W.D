@@ -162,10 +162,11 @@ export default defineConfig({
     // `menuMotion` and `barEdge` joined 24 Dec 2026 (D64): the menu had no exit at all in WebKit, and
     // the bar that leaves on a phone is an iPhone's.
     // `aboutScroll` the same day (D66): the owner saw the About page break on his phone, an iPhone.
+    // `zoomAndContrast` joined 30 Dec 2026: the zoomed cards scroll inside themselves in Safari too.
     {
       name: 'webkit',
       testMatch:
-        /(quoteList|footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages|templateDownload|mobileContactBar|fieldErrorLiveRegion|turnstile|catalogFilter|photoStageNarrow|contactLabels|menuMotion|barEdge|aboutScroll)\.spec\.ts/,
+        /(quoteList|footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages|templateDownload|mobileContactBar|fieldErrorLiveRegion|turnstile|catalogFilter|photoStageNarrow|contactLabels|menuMotion|barEdge|aboutScroll|zoomAndContrast)\.spec\.ts/,
       use: { ...devices['Desktop Safari'] },
     },
   ],

@@ -3183,5 +3183,10 @@
     "tool": "grammar",
     "word": "авиакурьером",
     "reason": "The lower-case form of «Авиакурьером», already on this list; correct in its sentence, «Заказ едет авиакурьером» (read 2026-12-25)."
+  },
+  {
+    "tool": "grammar",
+    "word": "виндбрейкер",
+    "reason": "A loanword buyers type for «ветровка»; only searched for, never shown (search words the owner approved 30 Dec 2026)."
   }
 ]

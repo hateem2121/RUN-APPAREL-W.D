@@ -32,12 +32,17 @@
  * binaries, and remaking one silently on someone else's branch is how a picture changes without
  * anybody deciding it should. Then look at every file before committing it.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { CONTACT_HERO_PHOTO, contactHeroSrc } from '../src/lib/factoryPhotos.ts'
-import { SHARE_CARDS, SHARE_CARDS_RU, SHARE_IMAGE } from '../src/lib/shareImages.ts'
+import { CONTACT_HERO_PHOTO, contactHeroSrc, FACTORY_PHOTOS } from '../src/lib/factoryPhotos.ts'
+import {
+  SHARE_CARDS,
+  SHARE_CARDS_RU,
+  SHARE_IMAGE,
+  shareCardFingerprint,
+} from '../src/lib/shareImages.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CMS = join(HERE, '..')
@@ -47,6 +52,12 @@ const API_ORIGIN = 'https://cms.wear-run.help'
 const force = process.argv.includes('--force')
 /** Draws only the cards with no file yet, leaving every committed picture exactly as it is. */
 const missing = process.argv.includes('--missing')
+/** Draws only the named cards, over what is there. */
+const only = process.argv
+  .find((arg) => arg.startsWith('--only='))
+  ?.slice(7)
+  .split(',')
+const DRAWN = join(CMS, 'src', 'lib', 'shareImages.drawn.json')
 
 /** A WhatsApp preview is reported to vanish above this (see the header). */
 const MAX_BYTES = 300 * 1024
@@ -93,6 +104,19 @@ const INK = token('ink')
 const VOLT = token('volt')
 const PAPER = token('paper')
 
+/** Part of a photo that carries printed words of its own, which a tile would cut: [left, top, wide, tall]. */
+const PHOTO_CROPS = { 'whole-neck-labels': [0.334, 0.105, 0.33, 0.54] }
+
+/** The photo's widest committed copy up to 2,400 px: the tile is 453 x 550. */
+function photoFile(slug) {
+  const width = Math.max(
+    ...readdirSync(join(CMS, 'public', 'factory'))
+      .map((name) => Number(name.match(new RegExp(`^${slug}-(\\d+)\\.webp$`))?.[1]))
+      .filter((found) => found <= 2400),
+  )
+  return join(CMS, 'public', 'factory', `${slug}-${width}.webp`)
+}
+
 const dataUri = (path, type) => `data:${type};base64,${readFileSync(path).toString('base64')}`
 const escapeHtml = (text) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -134,7 +158,25 @@ async function pictureMarkup(card, sharp) {
     for (const garment of card.picture.garments) {
       tiles.push(`<img src="${await renderUri(sharp, garment.colour)}" alt="">`)
     }
-    return `<div class="tiles">${tiles.join('')}</div>`
+    return `<div class="tiles${tiles.length === 1 ? ' one' : ''}">${tiles.join('')}</div>`
+  }
+  if (card.picture.kind === 'factory') {
+    const { photo } = card.picture
+    const [x, y] = FACTORY_PHOTOS.find(({ slug }) => slug === photo)?.focus ?? [50, 50]
+    const crop = PHOTO_CROPS[photo]
+    const picture = sharp(photoFile(photo))
+    const { width, height } = await picture.metadata()
+    if (crop) {
+      const [left, top, wide, tall] = crop
+      picture.extract({
+        left: Math.round(left * width),
+        top: Math.round(top * height),
+        width: Math.round(wide * width),
+        height: Math.round(tall * height),
+      })
+    }
+    const png = await picture.png().toBuffer()
+    return `<img class="side" style="object-position:${x}% ${y}%" src="data:image/png;base64,${png.toString('base64')}" alt="">`
   }
   if (card.picture.kind === 'ball') {
     const file = join(CMS, 'public', 'families', 'kaizen-2026-12-24-orange-1200.webp')
@@ -150,19 +192,21 @@ async function pictureMarkup(card, sharp) {
 }
 
 async function page(card, sharp) {
-  const wordsWidth =
-    card.picture.kind === 'garments' || card.picture.kind === 'ball'
-      ? SHARE_IMAGE.width - TILE.inset - TILES_WIDTH - 56
-      : SHARE_IMAGE.width - 80
+  const wordsWidth = ['garments', 'ball', 'factory'].includes(card.picture.kind)
+    ? SHARE_IMAGE.width - TILE.inset - TILES_WIDTH - 56
+    : SHARE_IMAGE.width - 80
   /*
    * The accent's last two words are joined by a no-break space, as the site's headlines join
    * theirs (TY-12, base.css), so the serif words do not end on one alone: the first drawing left
    * "explained." on a line of its own. Only the accent: joined, "Let's talk production." broke
    * as "Let's" over two words, which read worse than the line it replaced.
    */
-  const join = (text) => text.replace(/ (?=\S+$)/, '\u00a0')
+  // A Russian line never ends on a one- or two-letter word («на», «и») and none starts with a dash.
+  const keepShort = (text) =>
+    text.replace(/(?<=^|[ \u00a0])([а-яё]{1,2}) /gi, '$1\u00a0').replace(/ —/g, '\u00a0—')
+  const join = (text) => keepShort(text).replace(/ (?=\S+$)/, '\u00a0')
   const oneWordAccent = card.accent !== '' && !card.accent.includes(' ')
-  const headingText = card.heading
+  const headingText = keepShort(card.heading)
   const accent = card.accent
     ? `${oneWordAccent ? '\u00a0' : ' '}<em>${escapeHtml(oneWordAccent ? card.accent : join(card.accent))}</em>`
     : ''
@@ -189,6 +233,8 @@ h1 em{font-family:Instrument,serif;font-style:italic;font-weight:400;font-stretc
 .ball{position:absolute;top:50%;right:-10px;width:600px;height:600px;transform:translateY(-50%)}
 .tiles{position:absolute;top:${TILE.inset}px;right:${TILE.inset}px;display:grid;grid-template-columns:repeat(2,${TILE.width}px);grid-auto-rows:${TILE.height}px;gap:${TILE.gap}px}
 .tiles img{display:block;width:100%;height:100%;object-fit:contain;padding:14px;background:${PAPER};border-radius:12px}
+.tiles.one{grid-template-columns:${TILES_WIDTH}px;grid-auto-rows:${SHARE_IMAGE.height - 2 * TILE.inset}px}
+.side{position:absolute;top:${TILE.inset}px;right:${TILE.inset}px;width:${TILES_WIDTH}px;height:${SHARE_IMAGE.height - 2 * TILE.inset}px;object-fit:cover;border-radius:12px}
 </style></head><body>
 <div class="grid"></div>
 ${await pictureMarkup(card, sharp)}
@@ -217,7 +263,12 @@ async function fitHeadline(browserPage) {
     for (let size = 20; label.scrollWidth > label.clientWidth && size > 12; size -= 1) {
       label.style.setProperty('--label', `${size - 1}px`)
     }
-    if (label.scrollWidth > label.clientWidth) throw new Error(`"${label.textContent}" is too long`)
+    // Longer still (a Russian range with both minimums): two even lines, never letters under 12px.
+    if (label.scrollWidth > label.clientWidth) {
+      label.style.setProperty('--label', '14px')
+      label.style.whiteSpace = 'normal'
+      label.style.textWrap = 'balance'
+    }
     const room =
       words.clientHeight -
       Number.parseFloat(getComputedStyle(words).paddingTop) -
@@ -237,7 +288,7 @@ async function fitHeadline(browserPage) {
 async function main() {
   mkdirSync(OUT, { recursive: true })
   const existing = ALL_CARDS.filter((card) => existsSync(join(OUT, card.file)))
-  if (existing.length > 0 && !force && !missing) {
+  if (existing.length > 0 && !force && !missing && !only) {
     console.error(
       `gen-share-images: ${existing.length} file(s) already exist in public/share/; ` +
         'pass --force to remake them (and look at every one before committing).',
@@ -248,6 +299,7 @@ async function main() {
   const sharp = require('sharp')
   const { chromium } = createRequire(join(CMS, 'package.json'))('@playwright/test')
 
+  const drawn = JSON.parse(readFileSync(DRAWN, 'utf8'))
   const browser = await chromium.launch()
   try {
     const browserPage = await browser.newPage({
@@ -255,6 +307,7 @@ async function main() {
     })
     for (const card of ALL_CARDS) {
       if (missing && existing.includes(card)) continue
+      if (only && !only.includes(card.file)) continue
       await browserPage.setContent(await page(card, sharp), { waitUntil: 'load' })
       await browserPage.evaluate(() => document.fonts.ready)
       const size = await fitHeadline(browserPage)
@@ -273,6 +326,8 @@ async function main() {
       const target = join(OUT, card.file)
       mkdirSync(dirname(target), { recursive: true })
       writeFileSync(target, jpeg)
+      drawn[card.file] = shareCardFingerprint(card)
+      writeFileSync(DRAWN, `${JSON.stringify(drawn, null, 2)}\n`)
       console.log(
         `wrote share/${card.file}  ${(jpeg.length / 1024).toFixed(1)} KB  q${quality}  headline ${size}px`,
       )

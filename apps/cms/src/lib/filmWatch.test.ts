@@ -500,8 +500,8 @@ describe('video watch page social metadata uses dedicated 1200×630 JPEG share c
         const meta = filmWatchMetadata(page, locale)
         const expectedFile =
           locale === 'ru'
-            ? `https://wear-run.com/share/ru/videos-${page.slug}-360.jpg`
-            : `https://wear-run.com/share/videos-${page.slug}-360.jpg`
+            ? `https://wear-run.com/share/ru/videos-${page.slug}-360.jpg?v=2`
+            : `https://wear-run.com/share/videos-${page.slug}-360.jpg?v=2`
         expect(meta.openGraph?.images, `${page.path} ${locale}`).toEqual([
           expect.objectContaining({
             url: expectedFile,

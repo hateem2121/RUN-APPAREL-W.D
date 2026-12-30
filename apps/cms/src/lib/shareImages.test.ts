@@ -11,7 +11,7 @@ import {
 import { ABOUT_PAGE_RU, FACTORY_PAGE_RU } from './aboutPages.ru'
 import { CASE_STUDIES_HUB_RU } from './caseStudies.ru'
 import { CAREERS_PAGE_RU, COMMUNITY_PAGE_RU, PRESS_PAGE_RU } from './companyPages.ru'
-import { CONTACT_HERO_PHOTO } from './factoryPhotos'
+import { CONTACT_HERO_PHOTO, FACTORY_PHOTOS, WHOLE_PHOTOS } from './factoryPhotos'
 import { CONTACT_HERO_PHOTO_ALT_RU } from './factoryPhotos.ru'
 import { FAMILIES } from './families'
 import { FAMILY_PAGES } from './familyPages'
@@ -26,12 +26,15 @@ import { JOURNAL_HUB_RU } from './journal.ru'
 import { POLICIES_INDEX_RU, POLICIES_RU } from './policies.ru'
 import { SITE_ORIGIN } from './seo'
 import {
+  SHARE_CARDS,
   SHARE_CARDS_RU,
   SHARE_IMAGE,
   type ShareCard,
+  shareCardFingerprint,
   shareCardFor,
   shareImageUrl,
 } from './shareImages'
+import DRAWN from './shareImages.drawn.json'
 
 /**
  * Polish X14 (audit of 3 October 2026; the owner's answer Q11: "fix the address, and one picture
@@ -178,6 +181,20 @@ describe('the address on every card is the site’s own (X14)', () => {
 })
 
 describe('each card carries its page’s own words', () => {
+  /*
+   * The words in the FILE, not only in this module: on 30 Dec 2026 nineteen files were older than their
+   * page, and the activewear one still offered 50 pieces per style for 250, with every test here green.
+   */
+  it('and its file was drawn with them', () => {
+    const now = Object.fromEntries(
+      [...SHARE_CARDS, ...SHARE_CARDS_RU].map((card) => [card.file, shareCardFingerprint(card)]),
+    )
+    expect(
+      now,
+      'redraw them: tools/asset-pipeline/node_modules/.bin/tsx apps/cms/scripts/gen-share-images.mjs --only=<files>, then raise CARD_VERSION',
+    ).toEqual(DRAWN)
+  })
+
   it('a category page: its eyebrow, heading and accent', () => {
     for (const page of FAMILY_PAGES) {
       expect(shareCardFor(page.path)).toMatchObject({
@@ -300,9 +317,35 @@ describe('the pictures on a card come from the repository, and say what they sho
       const card = shareCardFor(path)
       expect(card.alt, path).toContain(card.heading)
       expect(card.alt, path).toContain(card.accent)
-      for (const garment of garmentsOf(path)) {
+      // The balls are named, not typed ("The Kaizen, MaxFly… soccer balls").
+      for (const garment of garmentsOf(path).filter(({ type }) => !/ball$/i.test(type))) {
         expect(card.alt, path).toContain(garment.type.toLowerCase())
       }
+    }
+  })
+
+  // The owner, 30 Dec 2026: "try using image in them as visuals attract more audience". Never a picture
+  // made by AI (shown only with its label), and never the 3D software's name.
+  it('no card has words alone, and its photo is one of ours that needs no label', () => {
+    const photos = [...FACTORY_PHOTOS, ...WHOLE_PHOTOS]
+    for (const { file, picture } of [...SHARE_CARDS, ...SHARE_CARDS_RU]) {
+      expect(picture.kind, file).not.toBe('words')
+      if (picture.kind !== 'factory') continue
+      const photo = photos.find(({ slug }) => slug === picture.photo)
+      expect(photo, `${file}: ${picture.photo}`).toBeDefined()
+      expect(photo?.aiLabel, file).toBeUndefined()
+    }
+    // The control: there are labelled pictures, so the check above can see one.
+    expect(photos.some(({ aiLabel }) => aiLabel)).toBe(true)
+  })
+
+  it('the sports accessories card shows four balls, as the other ranges show four garments', () => {
+    for (const locale of ['en', 'ru'] as const) {
+      const { picture, alt } = shareCardFor('/custom-sports-accessories-manufacturer', locale)
+      const balls = picture.kind === 'garments' ? picture.garments : []
+      expect(balls).toHaveLength(4)
+      for (const { type } of balls) expect(type).toMatch(/Soccer Ball$/)
+      for (const name of ['Kaizen', 'MaxFly', 'KURA', 'ORBX']) expect(alt).toContain(name)
     }
   })
 
@@ -329,16 +372,18 @@ describe('a card whose picture changed, or LinkedIn kept small, gets a new addre
    */
   // The five garment cards moved up one on 2026-10-25, when they were redrawn from the renders.
   const REFETCHED = {
-    '/community': 2,
-    '/press': 2,
-    '/faq': 2,
+    '/community': 3,
+    '/press': 3,
+    '/faq': 3,
     '/products': 3,
-    '/': 2,
+    '/': 3,
     '/custom-teamwear-manufacturer': 3,
-    '/custom-activewear-manufacturer': 2,
+    '/custom-activewear-manufacturer': 3,
     '/custom-outerwear-manufacturer': 2,
-    '/private-label-casual-wear-manufacturer': 2,
-    '/policies/equal-opportunity': 2,
+    '/private-label-casual-wear-manufacturer': 3,
+    '/policies/equal-opportunity': 3,
+    '/low-moq-sportswear-manufacturer': 2,
+    '/guides/apparel-trims': 2,
   }
 
   for (const [path, version] of Object.entries(REFETCHED)) {
@@ -349,8 +394,19 @@ describe('a card whose picture changed, or LinkedIn kept small, gets a new addre
     })
   }
 
-  it('the cards LinkedIn stored at full size keep their plain address, so they are not fetched again', () => {
-    for (const path of ['/careers', '/policies', '/glossary', '/journal']) {
+  it('a Russian card has its own number, and a page with no card the home card’s', () => {
+    const address = (path: string) => shareImageUrl(shareCardFor(path, 'ru'), SITE_ORIGIN)
+    expect(address('/custom-activewear-manufacturer')).toMatch(/\/ru\/custom-activewear.*\?v=2$/)
+    expect(address('/privacy')).toBe(address('/'))
+    expect(address('/contact')).toBe(`${SITE_ORIGIN}/share/ru/contact.jpg`)
+  })
+
+  it('a card whose picture did not change keeps its plain address, so it is not fetched again', () => {
+    for (const path of [
+      '/contact',
+      '/custom-football-kit-manufacturer',
+      '/custom-hoodie-and-tracksuit-manufacturer',
+    ]) {
       expect(shareImageUrl(shareCardFor(path), SITE_ORIGIN), path).toBe(
         `${SITE_ORIGIN}/share/${shareCardFor(path).file}`,
       )

@@ -9,7 +9,7 @@ import {
   isSocialPreviewImage,
   withFeed,
 } from './seo'
-import { shareCardFor } from './shareImages'
+import { shareCardFor, shareImageUrl } from './shareImages'
 
 describe('origins', () => {
   /**
@@ -96,7 +96,7 @@ describe('buildMetadata', () => {
     const path = '/guides/garment-printing-methods'
     const card = shareCardFor(path)
     const image = {
-      url: `${SITE_ORIGIN}/share/guides-garment-printing-methods.jpg`,
+      url: `${SITE_ORIGIN}/share/guides-garment-printing-methods.jpg?v=2`,
       width: 1200,
       height: 630,
       alt: card.alt,
@@ -110,7 +110,7 @@ describe('buildMetadata', () => {
   it('gives privacy the home page’s picture, and no page the old one', () => {
     const privacy = buildMetadata({ title: 'x', description: 'y', path: '/privacy' })
     expect(privacy.openGraph?.images).toEqual([
-      expect.objectContaining({ url: `${SITE_ORIGIN}/share/home.jpg?v=2` }),
+      expect.objectContaining({ url: `${SITE_ORIGIN}/share/home.jpg?v=3` }),
     ])
     expect(JSON.stringify(meta)).not.toContain('og-default')
   })
@@ -137,7 +137,7 @@ describe('buildMetadata', () => {
       path: '/terms',
     })
     expect(fallback.openGraph?.images).toEqual([
-      expect.objectContaining({ url: `${SITE_ORIGIN}/share/home.jpg?v=2` }),
+      expect.objectContaining({ url: `${SITE_ORIGIN}/share/home.jpg?v=3` }),
     ])
     expect(fallback.openGraph?.images).not.toEqual([override])
   })
@@ -234,7 +234,7 @@ describe('buildMetadata in two languages (Russian section, 2026-11-15)', () => {
       expect(card.alt, path).toMatch(/[Ѐ-ӿ]/)
       expect(meta.openGraph?.images).toEqual([
         {
-          url: `${SITE_ORIGIN}/share/${card.file}`,
+          url: shareImageUrl(card, SITE_ORIGIN),
           width: 1200,
           height: 630,
           alt: card.alt,
@@ -242,7 +242,7 @@ describe('buildMetadata in two languages (Russian section, 2026-11-15)', () => {
         },
       ])
       expect(meta.twitter?.images).toEqual([
-        { url: `${SITE_ORIGIN}/share/${card.file}`, alt: card.alt },
+        { url: shareImageUrl(card, SITE_ORIGIN), alt: card.alt },
       ])
     }
   })
@@ -297,14 +297,14 @@ describe('buildArticleMetadata', () => {
     })
     expect(bare.openGraph?.images).toEqual([
       expect.objectContaining({
-        url: `${SITE_ORIGIN}/share/journal.jpg`,
+        url: `${SITE_ORIGIN}/share/journal.jpg?v=2`,
         width: 1200,
         height: 630,
         type: 'image/jpeg',
       }),
     ])
     expect(bare.twitter?.images).toEqual([
-      expect.objectContaining({ url: `${SITE_ORIGIN}/share/journal.jpg` }),
+      expect.objectContaining({ url: `${SITE_ORIGIN}/share/journal.jpg?v=2` }),
     ])
 
     const webp = buildArticleMetadata({
@@ -323,14 +323,14 @@ describe('buildArticleMetadata', () => {
     })
     expect(webp.openGraph?.images).toEqual([
       expect.objectContaining({
-        url: `${SITE_ORIGIN}/share/journal.jpg`,
+        url: `${SITE_ORIGIN}/share/journal.jpg?v=2`,
         width: 1200,
         height: 630,
         type: 'image/jpeg',
       }),
     ])
     expect(webp.twitter?.images).toEqual([
-      expect.objectContaining({ url: `${SITE_ORIGIN}/share/journal.jpg` }),
+      expect.objectContaining({ url: `${SITE_ORIGIN}/share/journal.jpg?v=2` }),
     ])
 
     const studyWebp = buildArticleMetadata({
@@ -349,7 +349,7 @@ describe('buildArticleMetadata', () => {
     })
     expect(studyWebp.openGraph?.images).toEqual([
       expect.objectContaining({
-        url: `${SITE_ORIGIN}/share/case-studies.jpg`,
+        url: `${SITE_ORIGIN}/share/case-studies.jpg?v=2`,
         width: 1200,
         height: 630,
         type: 'image/jpeg',

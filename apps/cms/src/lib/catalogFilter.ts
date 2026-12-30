@@ -1,5 +1,6 @@
 import { FAMILY_NAMES_RU } from './families.ru'
 import { garmentSearchText, normalizeCatalogText } from './garmentSearch'
+import { GARMENT_TYPE_RU } from './garmentTypes.ru'
 import { RU_CATALOG_FILTER } from './i18n/islandWords'
 import { russianDescription } from './productDescriptions.ru'
 import type { ProductCard } from './projectPublic'
@@ -112,6 +113,7 @@ export function buildCatalogSearchText(product: ProductCard): string {
       product.productName,
       product.productCode,
       product.garmentType,
+      GARMENT_TYPE_RU[product.garmentType ?? ''],
       product.category,
       familyRu,
       product.shortDescription,

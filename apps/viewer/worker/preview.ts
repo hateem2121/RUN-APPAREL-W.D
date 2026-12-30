@@ -37,19 +37,16 @@ import {
   viewerDataRu,
 } from '@run-apparel/shared'
 import { SITE_ORIGIN } from '../src/lib/siteLinks'
-import { translateColourNameRu as translateGarmentColourRu } from './colourNames.ru'
 import type { OgCard } from './og-cards'
 import { PREVIEW_RU } from './preview.ru'
 import { richTextParagraphs } from './richText'
 
 /**
- * A garment's colour for a search robot's Russian copy. A ball's already is Russian by then
- * (`viewerDataRu`, in `buildPreview`), so it passes through as a translated name.
+ * `lang="en"` for a colour's name on a Russian page. A garment's stays English there, as visitors read it
+ * and as the page's title says it (D68); a ball's is Russian by then (`viewerDataRu`, in `buildPreview`).
  */
-const translateColourNameRu = (name: string) =>
-  Object.values(BALL_COLOURS_RU).includes(name.trim())
-    ? { text: name.trim(), translated: true }
-    : translateGarmentColourRu(name)
+const colourLang = (name: string) =>
+  Object.values(BALL_COLOURS_RU).includes(name) ? '' : ' lang="en"'
 
 /**
  * What a shared link should say, for one garment in one colourway.
@@ -231,8 +228,7 @@ function buildTitle(pageTitle: string): string {
 function buildDescription(payload: ViewerApiSuccess, lang: Locale = 'en'): string {
   const p = payload.product
   const ru = lang === 'ru'
-  const rawColour = payload.selectedColourway.displayName.trim()
-  const colour = ru ? translateColourNameRu(rawColour).text : rawColour
+  const colour = payload.selectedColourway.displayName.trim()
   // A ball's line is a whole sentence of its own (owner, 24 Dec 2026), never cut in the middle.
   const ball = colour && !p.modelComingSoon ? ballFacts(p) : null
   if (ball)
@@ -330,9 +326,8 @@ function pickImage(
   // "<name> in <colour>", or the CMS's own description, in English on every page; the CMS types
   // its picture descriptions in English, so they serve the English page only.
   const colour = selected.displayName.trim()
-  const ruColour = translateColourNameRu(colour).text
-  const russianAlt = ruColour
-    ? PREVIEW_RU.imageAlt(picturedNameRu(name, type), picturedColourRu(ruColour, type))
+  const russianAlt = colour
+    ? PREVIEW_RU.imageAlt(picturedNameRu(name, type), picturedColourRu(colour, type))
     : name
   const englishAlt =
     selected.altText.trim() ||
@@ -493,10 +488,8 @@ function buildCrawlerBody(
   const colour = selected.displayName.trim()
   if (colour) {
     if (ru) {
-      const ruColour = translateColourNameRu(colour)
-      const colourHtml = ruColour.translated
-        ? esc(ruColour.text)
-        : `<span lang="en">${esc(ruColour.text)}</span>`
+      const lang = colourLang(colour)
+      const colourHtml = lang ? `<span${lang}>${esc(colour)}</span>` : esc(colour)
       parts.push(`<p>${PREVIEW_RU.shownIn(colourHtml)}</p>`)
     } else {
       parts.push(`<p>Shown in ${esc(colour)}.</p>`)
@@ -583,16 +576,12 @@ function buildCrawlerBody(
 
   // Plain-text colourway names (no <a href> links) so crawlers consolidate onto
   // the garment's default canonical URL instead of discovering sibling variants (#871).
-  // On /ru each name is translated where known (#884); an untranslated one keeps `lang="en"`.
+  // On /ru a garment's names stay English, marked `lang="en"` (D68).
   const colours = payload.colourways
     .filter((c) => c.slug && c.displayName.trim())
     .map((c) => {
-      if (ru) {
-        const ruColour = translateColourNameRu(c.displayName)
-        const attr = ruColour.translated ? '' : ' lang="en"'
-        return `<li${attr}>${esc(ruColour.text)}</li>`
-      }
-      return `<li>${esc(c.displayName.trim())}</li>`
+      const name = c.displayName.trim()
+      return `<li${ru ? colourLang(name) : ''}>${esc(name)}</li>`
     })
   if (colours.length > 1) {
     parts.push(`<h2>${ru ? PREVIEW_RU.colourways : 'Colorways'}</h2><ul>${colours.join('')}</ul>`)

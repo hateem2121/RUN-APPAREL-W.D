@@ -2,6 +2,7 @@ import type { ViewerMediaAsset } from '@run-apparel/shared'
 import { useState } from 'react'
 import { russian } from '../lib/locale'
 import { words } from '../lib/words'
+import { StatusLiveRegion } from './StatusLiveRegion'
 
 /** At most one distinct small alternative; never fetch a full render automatically on a bad line. */
 export function RecoverablePicture({
@@ -25,6 +26,8 @@ export function RecoverablePicture({
   if (!candidates.length) return null
   return (
     <>
+      {/* Mounted before anything fails, and emptied by a retry, so every failure is announced (ARIA22). */}
+      <StatusLiveRegion message={picture ? '' : words().pictureFailed} />
       {picture && (
         <img
           key={`${picture.url}:${attempt}`}
@@ -53,7 +56,7 @@ export function RecoverablePicture({
       )}
       {showRecovery && (
         <div className="stage__picture-recovery">
-          <p role="status">{words().pictureFailed}</p>
+          <p>{words().pictureFailed}</p>
           <button
             type="button"
             className="stage__retry"
