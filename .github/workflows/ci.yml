@@ -135,15 +135,32 @@ jobs:
       # compared with main itself (`--baseline-from-ref origin/main`), so "new" means "this pull
       # request adds it". Replayed on main's last 20 merged pull requests it would have stopped 3
       # (37, 1 and 1 new copies; the 37 mostly real — the colour-dye code copied into a second
-      # component), and it can call a copy new when an edit sits beside an old one. So it REPORTS
-      # for two weeks, as knip did from 1 to 25 Oct, and the owner then decides whether it blocks.
-      # `--fail-on-empty` and pipefail keep it from passing having scanned nothing.
+      # component), and it calls an old copy new again when a line inside it is edited. So it only
+      # REPORTS, for good: "never blocking" is the owner's choice (30 Dec 2026).
+      # THE NUMBER IS WHAT THE PULL REQUEST ADDS. Until 30 Dec it was every copy in the
+      # repository (413 to 515 on each of 378 pull requests, reviewed 17 Dec), so nobody could use
+      # it. jscpd says "Found N clones" for the total; `--new-only` (package.json) makes that line
+      # and the list above it hold the new copies alone. `--fail-on-new-clones` does not change it.
+      # NEVER BLOCKING, NEVER A FALSE 0. Nothing in here fails the job. jscpd prints "Found 0 clones"
+      # even when it scanned no files, and only its exit code differs, so a count is believed only
+      # after exit 0; anything else says NOT MEASURED. copiedCodeStep.test.ts runs this very shell.
       - name: New copied code (jscpd, report only)
         run: |
           set -o pipefail
-          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
-          pnpm copycheck | tee "$RUNNER_TEMP/copycheck.txt"
-          grep -E 'Found [0-9]+ clones' "$RUNNER_TEMP/copycheck.txt" >> "$GITHUB_STEP_SUMMARY" || true
+          measure() {
+            git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main &&
+            pnpm copycheck | tee "$RUNNER_TEMP/copycheck.txt"
+          }
+          count=''
+          if measure; then
+            count="$(sed -nE 's/.*Found ([0-9]+) clones.*/\1/p' "$RUNNER_TEMP/copycheck.txt")"
+          fi
+          if [ -n "$count" ]; then
+            echo "New copied code compared with main: $count (each one is listed in the log of this step)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning title=Copied code not measured::jscpd or its git fetch failed, so there is no count. This does not block."
+            echo "New copied code compared with main: NOT MEASURED (the check itself failed; see the log of this step)" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       # ⚠️ A REAL YAML PARSER, BECAUSE THE HAND-WRITTEN RULE CATCHES ONE SHAPE IN FOUR.
       #

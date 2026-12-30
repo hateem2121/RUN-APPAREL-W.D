@@ -68,8 +68,8 @@ const GATES = [
   },
   {
     // Added 2026-11-29 with ci.yml's "New copied code" step, right after Knip as there. Renamed
-    // copies count (.jscpd.json), compared with origin/main. It REPORTS and does not stop the run:
-    // the owner chose two weeks of numbers before it blocks (29 Nov). It fails only on a scan of nothing.
+    // copies count (.jscpd.json), compared with origin/main. It lists the copies this branch
+    // adds and never stops the run for them (owner, 30 Dec). It fails only when jscpd itself did not run.
     name: 'copycheck',
     why: 'new copied code against main, renamed copies included — reports, as in CI',
     argv: [...PNPM, 'copycheck'],
