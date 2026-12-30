@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, matchesGlob, relative } from 'node:path'
 import {
   batches,
   cyrillicStrings,
@@ -119,4 +119,13 @@ test('never puts more than the limit in one request, and loses no string', () =>
     if (group.length > 1)
       assert.ok(group.reduce((sum, item) => sum + item.text.length + 1, 0) <= 200)
   }
+})
+
+test('a pull request that changes any Russian file starts the workflow (30 Dec 2026)', () => {
+  const yaml = readFileSync('.github/workflows/russian-text.yml', 'utf8')
+  const globs = [...yaml.matchAll(/^ {6}- '([^']+)'$/gm)].map((match) => match[1])
+  const missed = russianFiles()
+    .map((file) => relative(process.cwd(), file))
+    .filter((file) => !globs.some((glob) => matchesGlob(file, glob)))
+  assert.deepEqual(missed, [])
 })

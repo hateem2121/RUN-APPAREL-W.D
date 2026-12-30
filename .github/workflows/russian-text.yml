@@ -5,7 +5,7 @@ name: Russian text
 # until 2026-11-16 it was a local check only, so a misspelling in /ru reached the live site unseen.
 #
 # WHAT IT ASKS. Only the Russian files THIS pull request changed (`--changed-since`): the Russian words
-# in apps/cms/src, packages/shared/src (`*.ru.ts`, `siteChrome.ts`) and apps/viewer/src (`*.ru.ts`).
+# in apps/cms/src, packages/shared/src, apps/viewer/src and apps/viewer/worker.
 # The services are free and rate-limited (LanguageTool: 20 requests and 75 KB a minute), so a PR is judged
 # on its own words, not the whole site's, and it sends nothing that is not already public in this repository.
 #
@@ -23,23 +23,17 @@ name: Russian text
 
 on:
   pull_request:
-    # A pull request that touches no Russian file does not run it. `paths:` cannot read file CONTENT, so the
-    # components that hold a Russian line beside an English one (a headline pair) are covered by the broad
-    # `components/site` and `lib` folders; the script then checks only changed files that contain Cyrillic.
+    # `paths:` cannot read file CONTENT, so it names the four folders the script walks (`russianFiles`);
+    # the script then checks only the changed files that contain Cyrillic. A hand-picked list of files
+    # missed 312 strings (30 Dec 2026). scripts/check-russian-text.test.mjs keeps the two in step.
     paths:
       - '.github/workflows/russian-text.yml'
       - 'scripts/check-russian-text.mjs'
       - 'scripts/russian-text-allowlist.json'
-      - 'apps/cms/src/app/(ru)/**'
-      - 'apps/cms/src/components/**'
-      - 'apps/cms/src/lib/**'
-      - 'packages/shared/src/**/*.ru.ts'
-      - 'packages/shared/src/siteChrome.ts'
-      - 'apps/viewer/src/**/*.ru.ts'
-      # The Russian garment pages' words (2026-11-16): the app's list and the Worker's robot copy.
-      - 'apps/viewer/src/lib/words.ts'
-      - 'apps/viewer/worker/preview.ts'
-      - 'apps/viewer/worker/pageLanguage.ts'
+      - 'apps/cms/src/**'
+      - 'packages/shared/src/**'
+      - 'apps/viewer/src/**'
+      - 'apps/viewer/worker/**'
   workflow_dispatch: {}
 
 # Reads the checkout and nothing else; no secret, no write. A block REPLACES the default grants.
