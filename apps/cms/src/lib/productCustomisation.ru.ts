@@ -2234,7 +2234,7 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
   'r-fff': {
     intro: {
       en: "A women's two-piece set in cotton stretch jersey: a sleeveless crop top and high-waisted flared pants. We produce custom yoga and studio sets for activewear brands and private labels, to your specification. A first test order can be 50 pieces.",
-      ru: 'Женский комплект из хлопкового трикотажа со стрейчем: укороченный топ без рукавов и расклешённые брюки с высокой посадкой. Мы производим комплекты для йоги и студии на заказ для брендов спортивной одежды и частных марок по вашей спецификации. Первая пробная партия — от 50 штук.',
+      ru: 'Женский комплект из эластичного хлопкового трикотажа: укороченный топ без рукавов и расклёшенные брюки с высокой посадкой. Мы производим комплекты для йоги и студии на заказ для брендов спортивной одежды и частных марок по вашей спецификации. Первая пробная партия — от 50 штук.',
     },
     steps: [
       {
@@ -2267,7 +2267,7 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
         bodyEn:
           'A development set is worn through a full practice. We check the waistband, the panels in a stretch and the length of the flare, you approve the reference sample, and production is made to it.',
         bodyRu:
-          'В рабочем образце проходят полную практику. Мы проверяем пояс, вставки при растяжении и длину клёша, вы утверждаете эталон, и партия шьётся по нему.',
+          'В рабочем образце проходят полную практику. Мы проверяем длину клёша, пояс и вставки при растяжении, вы утверждаете эталон, и партия шьётся по нему.',
       },
     ],
   },

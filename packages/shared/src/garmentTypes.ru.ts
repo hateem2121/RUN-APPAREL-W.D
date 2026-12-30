@@ -51,7 +51,7 @@ export const GARMENT_TYPE_RU: Readonly<Record<string, string>> = {
   "Women's American Football Jersey": 'Женское джерси для американского футбола',
   "Women's Compression Yoga Tights": 'Женские компрессионные легинсы для йоги',
   "Women's Crop Hoodie": 'Женское укороченное худи',
-  "Women's Crop Top and Flared Pants Set": 'Женский комплект: топ и расклешённые брюки',
+  "Women's Crop Top and Flared Pants Set": 'Женский комплект: топ и расклёшенные брюки',
   "Women's Crop Top and Shorts Set": 'Женский комплект: кроп-топ и шорты',
   "Women's Cropped Puffer Jacket": 'Женская укороченная стёганая куртка',
   "Women's Cycling Skinsuit": 'Женский стартовый велокомбинезон',
