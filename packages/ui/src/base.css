@@ -758,9 +758,14 @@ html.lenis body {
 }
 
 /* Scroll-reveal — only hide-then-reveal when motion is welcome, so
-   reduced-motion visitors never get stuck with empty content. */
+   reduced-motion visitors never get stuck with empty content.
+
+   ⚠️ NOTHING IS HIDDEN UNTIL `.reveals` IS ON <html>, which polish/reveal.ts adds once its
+   observer is running. The hiding used to be unconditional while the script that undoes it came in
+   a lazy chunk: with that chunk stalled, the live page showed no colours, related garments or
+   contact section at all (30 Dec 2026, iPhone simulator, then reproduced by stalling the chunk). */
 @media (prefers-reduced-motion: no-preference) {
-  [data-reveal] {
+  .reveals [data-reveal] {
     opacity: 0;
     transform: translateY(var(--reveal-y));
     transition:
@@ -768,7 +773,7 @@ html.lenis body {
       transform var(--reveal) var(--ease-out-expo);
     will-change: opacity, transform;
   }
-  [data-reveal].is-inview {
+  .reveals [data-reveal].is-inview {
     opacity: 1;
     transform: none;
     /* RELEASE the hint. It was declared on [data-reveal] above and inherited

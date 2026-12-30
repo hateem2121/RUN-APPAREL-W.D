@@ -67,7 +67,9 @@ open the files they govern (`docs/CLAUDE-MD-MAINTENANCE.md` explains the mechani
   The product panel therefore carries no `data-reveal` in either position; the fix
   is removing the attribute, not making the observer smarter, because reveal is the
   wrong effect for the page's primary content anyway. `.customise` and `.contact`
-  keep theirs — neither moves.
+  keep theirs — neither moves. **`.colourways` lost its own on 30 Dec 2026**: with the polish chunk
+  stalled, a phone showed no colours at all. `base.css` now hides a block only under
+  `html.reveals`, which `reveal.ts` adds last, so a missing chunk costs the effect, not the content.
 
 - **A desktop browser at a phone's width measures the stage wrong, because it has
   no URL bar.** `.stage__canvas`'s binding term was `calc(100dvh - Npx)`, and `dvh`
@@ -82,7 +84,7 @@ open the files they govern (`docs/CLAUDE-MD-MAINTENANCE.md` explains the mechani
   in the simulator, or accept that your number is the best case.**
 
 - **`[data-reveal]` makes every live-page layout measurement 24px wrong until the
-  reveal has run.** `.colourways` is moved down by `--reveal-y: 24px`
+  reveal has run.** `.colourways` was (until 30 Dec 2026, above) moved down by `--reveal-y: 24px`
   (`packages/ui/src/tokens.css`) while un-revealed, with a computed `margin-top` of **0** — so the offset presents as a
   24px gap "from nowhere" between two elements that have no margin between them.
   Sweeping candidate stage heights on the live site this way produced a subtrahend

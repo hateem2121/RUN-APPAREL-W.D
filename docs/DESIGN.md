@@ -1444,7 +1444,9 @@ for a state that changed once.
 `opacity: 0` starting state inside `@media (prefers-reduced-motion: no-preference)`.
 Written the other way round — hide by default, un-hide for motion users — a
 reduced-motion visitor is left staring at permanently invisible content. That
-inversion is the single most load-bearing line in the motion layer.
+inversion is the single most load-bearing line in the motion layer. Since 30 Dec 2026 the
+starting state also needs `html.reveals`, which `polish/reveal.ts` adds once its observer runs:
+a stalled polish chunk had left the colours invisible on a phone. The colours no longer fade in.
 
 Lenis smooth scroll is loaded lazily and applies its classes to `<html>`. ⚠️ **They are
 STATE classes, not a flag, and this paragraph said otherwise until 2026-09-07**

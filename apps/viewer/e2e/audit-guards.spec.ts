@@ -478,7 +478,7 @@ test.describe('keyboard scrolling survives Lenis (FA-F-10)', () => {
     if (isMobile) {
       // Touch-only phones gate Lenis before import so scrolling stays native.
       await expect
-        .poll(() => page.locator('[data-reveal].is-inview').count(), {
+        .poll(() => page.locator('html.reveals').count(), {
           message: 'the polish layer never ran on mobile, so the absence of Lenis proves nothing',
           timeout: 10_000,
         })
@@ -870,7 +870,7 @@ test.describe('the custom cursor mounts as documented (FA-Q-03)', () => {
     // Same "the layer actually ran" proof the automation test uses, so an absent
     // cursor cannot be mistaken for a page that never executed the polish layer.
     await expect
-      .poll(() => page.locator('[data-reveal].is-inview').count(), {
+      .poll(() => page.locator('html.reveals').count(), {
         message: 'the polish layer never ran, so the absence of a cursor proves nothing',
         timeout: 10_000,
       })
@@ -2946,7 +2946,7 @@ test.describe('MO-23 — all five named motion affordances are present', () => {
     if (isMobile) {
       // Touch-only phones keep native scrolling and skip downloading Lenis.
       await expect
-        .poll(() => page.locator('[data-reveal].is-inview').count(), {
+        .poll(() => page.locator('html.reveals').count(), {
           message: 'the polish layer never ran on mobile, so the absence of Lenis proves nothing',
           timeout: 10_000,
         })

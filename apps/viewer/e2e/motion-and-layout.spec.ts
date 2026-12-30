@@ -3,6 +3,24 @@ import { SITE_MENU_ID, SITE_MENU_NAME } from '../../../packages/shared/src/siteB
 import { LONGEST_COPY } from './garmentCopy'
 import { stageFallsBack } from './stage'
 
+/**
+ * Read the reveals as a visitor gets them: under automation `startReveals` hides nothing, so a
+ * test of the hidden state would pass without one. Scrolls block by block, because a loop that
+ * never yields gives the observer nothing to see.
+ */
+async function scrollThroughRevealsAsAVisitor(page: Page) {
+  await page.addInitScript(`Object.defineProperty(Navigator.prototype, 'webdriver', {
+    get: () => false,
+    configurable: true,
+  })`)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/n001/wine')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.locator('html.reveals'), 'the reveal layer never started').toBeAttached()
+  for (const block of await page.locator('[data-reveal]').all())
+    await block.scrollIntoViewIfNeeded()
+}
+
 const MENU = `#${SITE_MENU_ID}`
 const OPEN = `${MENU}:popover-open`
 
@@ -270,22 +288,16 @@ test.describe('motion layer', () => {
   test('the default branch reveals content rather than stranding it', async ({ page }) => {
     // Explicitly the OPPOSITE of the suite default — this is the branch real
     // visitors get, and until 2026-08-13 nothing exercised it at all.
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.goto('/n001/wine')
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await scrollThroughRevealsAsAVisitor(page)
 
     const reveals = page.locator('[data-reveal]')
     const count = await reveals.count()
     expect(count, 'expected the page to use the scroll-reveal layer at all').toBeGreaterThan(0)
 
-    // Scroll the whole document so every reveal crosses its trigger, then assert
-    // that each one actually arrived. `is-inview` is the class the observer adds;
-    // asserting the computed opacity instead keeps this honest about what the
-    // visitor sees rather than about the mechanism.
-    await page.evaluate(async () => {
-      for (let y = 0; y <= document.body.scrollHeight; y += 400) window.scrollTo(0, y)
-      window.scrollTo(0, 0)
-    })
+    // Every reveal has crossed its trigger: assert that each one actually arrived.
+    // `is-inview` is the class the observer adds; asserting the computed opacity
+    // instead keeps this honest about what the visitor sees rather than about the
+    // mechanism.
 
     await expect
       .poll(
@@ -293,7 +305,7 @@ test.describe('motion layer', () => {
           page.evaluate(
             () =>
               [...document.querySelectorAll('[data-reveal]')].filter(
-                (el) => Number.parseFloat(getComputedStyle(el).opacity) === 0,
+                (el) => Number.parseFloat(getComputedStyle(el).opacity) < 1,
               ).length,
           ),
         {
@@ -319,16 +331,10 @@ test.describe('motion layer', () => {
      *
      * Must run under `no-preference`: the whole reveal layer — and therefore the
      * hint — lives inside that media block, so under the suite's default `reduce`
-     * this assertion would pass vacuously.
+     * this assertion would pass vacuously. As a visitor too, since 30 Dec 2026: the
+     * hint is under `html.reveals`, which automation never gets.
      */
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.goto('/n001/wine')
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-
-    await page.evaluate(() => {
-      for (let y = 0; y <= document.body.scrollHeight; y += 400) window.scrollTo(0, y)
-      window.scrollTo(0, 0)
-    })
+    await scrollThroughRevealsAsAVisitor(page)
 
     /**
      * ⚠️ THE POSITIVE CONTROL BELOW IS THE TEST. Without it this passed twice under a
@@ -2292,7 +2298,7 @@ test.describe('bundle weight on a phone', () => {
 
     if (isMobile) {
       await expect
-        .poll(() => page.locator('[data-reveal].is-inview').count(), {
+        .poll(() => page.locator('html.reveals').count(), {
           message: 'the polish layer never ran on mobile, so the absence of Lenis proves nothing',
           timeout: 10_000,
         })
@@ -2365,7 +2371,7 @@ test.describe('bundle weight on a phone', () => {
 
       // Confirm startPolish() actually ran (startReveals() is unconditional).
       await expect
-        .poll(() => page.locator('[data-reveal].is-inview').count(), {
+        .poll(() => page.locator('html.reveals').count(), {
           message: 'the polish layer never ran, so the absence of Lenis proves nothing',
           timeout: 10_000,
         })
@@ -4207,10 +4213,11 @@ test.describe('the motion layer keeps its contracts (MO-03, MO-04, MO-17)', () =
    * FOUR AGAIN SINCE 2026-10-04: "More from this category" (polish S6) sits between customise
    * and contact, the two sections that already reveal, and moves as they do.
    */
-  test('four blocks reveal, each by fading and rising', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.goto('/n001/wine')
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  // Four until 30 Dec 2026: the colours are a control and no longer wait for a script to show them.
+  test('three blocks reveal, each by fading and rising, and never the colours', async ({
+    page,
+  }) => {
+    await scrollThroughRevealsAsAVisitor(page)
     const inventory = await page.evaluate(() =>
       [...document.querySelectorAll('[data-reveal]')].map((el) => ({
         block: el.classList[0] ?? el.tagName.toLowerCase(),
@@ -4219,12 +4226,7 @@ test.describe('the motion layer keeps its contracts (MO-03, MO-04, MO-17)', () =
           .map((p) => p.trim()),
       })),
     )
-    expect(inventory.map((r) => r.block).sort()).toEqual([
-      'colourways',
-      'contact',
-      'customise',
-      'related',
-    ])
+    expect(inventory.map((r) => r.block).sort()).toEqual(['contact', 'customise', 'related'])
     for (const r of inventory) {
       expect(r.properties, `${r.block} does not fade`).toContain('opacity')
       expect(r.properties, `${r.block} does not rise`).toContain('transform')

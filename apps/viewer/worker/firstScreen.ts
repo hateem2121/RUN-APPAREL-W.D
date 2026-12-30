@@ -88,7 +88,7 @@ export function firstScreenMarkup(data: ViewerApiSuccess, lang: Locale): string 
     `<p class="product-info__colour-note">${text(w.colourwaysAreExamples)}</p>`
   // ColourwayTabs as a picture of itself: choosing a colour needs the app.
   const colours =
-    '<section class="colourways is-inview" aria-hidden="true">' +
+    '<section class="colourways" aria-hidden="true">' +
     `<p class="colourways__name">${nameParts(colour.displayName)}</p>` +
     '<div class="colourways__list">' +
     colourways
