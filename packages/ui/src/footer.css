@@ -84,13 +84,18 @@
  * `.footer-grow`'s `flex: 1 1 auto` is what holds the Quiet Room open, and it needs a
  * flex column parent. Moving it a level down without this would collapse the band the
  * owner confirmed on 2026-09-07 that they want kept.
+ *
+ * ⚠️ AND NEVER NARROWER THAN 65rem (75rem from 80em, below), 30 DEC 2026. The columns open by the reader's
+ * text size (`em`) but this box stopped in px, so with larger text on a wide screen the words outgrew it: at
+ * 150% on 1920px two columns touched, at 200% on 2560px they ran 158px into each other. At the usual size
+ * both are under the px width, so nothing moves.
  */
 .site-footer__inner {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
   width: 100%;
-  max-width: calc(var(--site-max) - var(--site-gutter) * 2);
+  max-width: max(var(--site-max) - var(--site-gutter) * 2, 65rem);
   margin-inline: auto;
 }
 
@@ -808,6 +813,10 @@
 }
 
 @media (min-width: 80em) {
+  .site-footer__inner {
+    max-width: max(var(--site-max) - var(--site-gutter) * 2, 75rem);
+  }
+
   .footer-facts {
     grid-template-columns: repeat(3, 1fr) 1.1fr 0.45fr 1fr;
   }
