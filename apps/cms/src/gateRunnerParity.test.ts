@@ -284,6 +284,18 @@ describe('the local gate runner and CI', () => {
     expect(runner.hooks.sort()).toEqual(files.sort())
   })
 
+  // Owner, 30 Dec 2026: the heavy checks run on GitHub, not on his Mac. A build or a browser test
+  // that creeps into `--quick` brings the heat and the wait back.
+  it('`--quick` holds the light checks only: no install, build, browser test or full suite', () => {
+    const listed = spawnSync('node', [RUNNER, '--quick', '--list'], { encoding: 'utf8' })
+    expect(listed.status).toBe(0)
+    const names = listed.stdout
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => line.trim().split(/\s+/)[0])
+    expect(names).toEqual(['lint', 'knip', 'typecheck', 'docs-index', 'changed-tests'])
+  })
+
   it('runs the docs index before the build, and the doc pictures just before e2e, as CI does', () => {
     const order = [...runner.gates.keys()]
     expect(order.indexOf('docs-index')).toBeGreaterThan(order.indexOf('alert-shell'))

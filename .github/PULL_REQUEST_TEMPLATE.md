@@ -13,7 +13,11 @@
 
 ## ✅ Checks I ran
 
-`pnpm` below means `npx --yes pnpm@12.15.0` — bare `pnpm` exits 127 here.
+- [ ] `node .claude/skills/gates/run-gates.mjs --quick`, and the browser test I wrote or changed
+- [ ] A font, a headline style or a garment name changed: the Mac-only test it names, too
+
+GitHub runs the rest on this pull request (owner, 30 Dec 2026). Tick one below only if you ran it
+yourself. `pnpm` means `npx --yes pnpm@12.15.0` — bare `pnpm` exits 127 here.
 
 - [ ] `pnpm install --frozen-lockfile`
 - [ ] `pnpm lint`

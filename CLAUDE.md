@@ -58,7 +58,7 @@ dangling symlink), and a script that shells out to it fails far from the cause �
 your own commands; for a script, put a shim on `PATH` that execs
 `npx --yes pnpm@12.15.0 "$@"`.
 
-The gates, in CI's order. Run them before pushing:
+**Before a push run `node .claude/skills/gates/run-gates.mjs --quick` (8 s) and the browser test you are writing, nothing heavier** (owner, 30 Dec 2026): GitHub runs every gate below, in this order, and the Mac stays free. Its last lines name the one Mac-only test:
 
 ```bash
 pnpm install --frozen-lockfile     # after every merge; the lockfile moves often
@@ -75,8 +75,7 @@ node apps/cms/scripts/check-doc-visuals.mjs  # needs Chromium (CI artwork)
 pnpm --filter @run-apparel/viewer test:e2e   # its own CI job; gates the deploy (~6 min here, 2026-10-24; 2,470 tests listed 2026-11-30)
 ```
 
-`node .claude/skills/gates/run-gates.mjs` runs these in order and stops at the first failure, plus
-knip, actionlint, zizmor and shellcheck (SKIPPED loudly if not installed), `node --test scripts/*.test.mjs` and
+Without `--quick` it runs these, stopping at the first failure, plus knip, actionlint, zizmor and shellcheck (SKIPPED loudly if not installed), `node --test scripts/*.test.mjs` and
 `test:preload`/`test:routes`/`test:built-config`; `--list` names what it skips (the website's e2e).
 One unit test: `pnpm --filter @run-apparel/<pkg> exec vitest run <file>`; one e2e spec:
 `pnpm --filter @run-apparel/viewer exec playwright test <spec> --project=viewer`.
@@ -181,7 +180,7 @@ nothing. To undo one, `wrangler rollback` or Deployments → Rollback restores a
   incident when the migration logs said success. `.claude/skills/deploy-preflight/`
   walks it; `docs/BACKUP-RESTORE.md` has the detail.
 - 🟡 **Group small finished changes into one release** (owner, 25 Dec 2026). Each website release redraws every page, about 0.25M ms of CPU; 127 releases in 15 days caused most of the Cloudflare extra. Keep a session's group 1 and 2 work on its one
-  branch and open the pull request when that work is finished, not after each change. Auto-fix and auto-merge stay on. Release at once for a live fault, a security fix, or anything Hateem wants live now. Group 3 stays in its own draft.
+  branch and open the pull request when that work is finished, not after each change. Auto-fix and auto-merge stay on. One pull request at a time: if another is still running, wait for it (on 28 Dec one job waited 22 min for a machine). Release at once for a live fault, a security fix, or anything Hateem wants live now. Group 3 stays in its own draft.
 - 🔴 **Push once, then wait, and judge a run by its `conclusion`.** A second push cancels a pull
   request's running CI, and `gh run watch --exit-status` returns 1 for `cancelled` exactly as for
   `failure`: `gh run view <id> --json conclusion -q .conclusion`.

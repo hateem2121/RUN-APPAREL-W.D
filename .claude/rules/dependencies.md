@@ -16,8 +16,9 @@ Moved from the root `CLAUDE.md` on 2026-09-26, word for word except where marked
   from 2026-11-18 to 2026-12-15, when #793 changed the two tests that Firefox 159 crashed:
   `docs/DEPENDENCY-HOLDS.md`.)*
 
-- **Run `pnpm build`, not just typecheck and tests, before pushing a dependency
-  change.** `apps/cms` was pinned to TypeScript 6 until 2026-08-12 — Next.js 16.2.12
+- **Only `pnpm build` proves a dependency change, not typecheck and tests.** GitHub's
+  `verify-build` job runs it since 30 Dec 2026, not this Mac: read that job before you call the
+  change good. `apps/cms` was pinned to TypeScript 6 until 2026-08-12 — Next.js 16.2.12
   refused TS 7 outright; resolved by 16.3.0. The lesson is not about TypeScript:
   `tsc --noEmit` passed on 7 the whole time it was broken, so `pnpm typecheck` was
   green and **only `pnpm build` failed.**
