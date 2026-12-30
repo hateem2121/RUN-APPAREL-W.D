@@ -142,14 +142,17 @@ describe('OWNER_EXCEPTIONS', () => {
   // 2026-12-11: Athletic V-Neck Jersey's posters are its CLO renders (live as "3D coming soon"),
   // all-over brush-stroke print, 2.69-3.42x; the owner chose a 3.5x ceiling over a softer print.
   // 2026-12-23: Kinetic Splatter Sports Bra, a dense splatter; he chose sharp pictures again.
+  // 2026-12-30: Elevate Crop Tee, a rib knit; he chose sharp pictures here too.
   // Anything added after it fails here.
-  it('records the Athletic V-Neck and Kinetic Splatter exceptions, and nothing after them', () => {
+  it('records the Athletic V-Neck, Kinetic Splatter and Elevate exceptions, and nothing after them', () => {
     expect(OWNER_EXCEPTIONS.slice(10).map((row) => [row.product, row.maxRatio])).toEqual([
       ['r-avn', 3.5],
       ['r-kss', 3],
+      ['r-ecte', 3],
     ])
     expect(OWNER_EXCEPTIONS[10]?.reason).toMatch(/2026-12-11/)
     expect(OWNER_EXCEPTIONS[11]?.reason).toMatch(/2026-12-23/)
+    expect(OWNER_EXCEPTIONS[12]?.reason).toMatch(/2026-12-30/)
   })
 
   it('FLAG_AT is 2', () => {

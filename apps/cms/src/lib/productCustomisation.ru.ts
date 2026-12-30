@@ -2112,6 +2112,205 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
       },
     ],
   },
+  'r-det': {
+    intro: {
+      en: "Men's training pants with a tapered leg, zip pockets and zip ankles. We produce custom training pants for sports brands, clubs and private labels, to your specification. A first test order can be 50 pieces.",
+      ru: 'Мужские тренировочные брюки зауженного кроя с карманами на молниях и молниями у щиколоток. Мы производим тренировочные брюки на заказ для спортивных брендов, клубов и частных марок по вашей спецификации. Первая пробная партия — от 50 штук.',
+    },
+    steps: [
+      {
+        titleEn: 'START WHERE YOU ARE',
+        titleRu: STEP_TITLE_RU.start,
+        bodyEn:
+          'A sketch, a pair you want matched, or a color. The piping and the logo carry the second color, so choose the two together.',
+        bodyRu:
+          'Эскиз, брюки, которые нужно повторить, или цвет. Кант и логотип задают второй цвет, поэтому выбирайте оба сразу.',
+      },
+      {
+        titleEn: 'LOCK THE SPECIFICATION',
+        titleRu: STEP_TITLE_RU.lock,
+        bodyEn:
+          'We fix the 98% recycled polyester / 2% spandex fabric at 140–180 GSM, the tapered leg, the elastic waist, the zip pockets and the zip ankles.',
+        bodyRu:
+          'Фиксируем ткань (98% переработанный полиэстер, 2% спандекс, 140–180 г/м²), зауженный крой, эластичный пояс, карманы на молниях и молнии у щиколоток.',
+      },
+      {
+        titleEn: 'ADD YOUR BRAND',
+        titleRu: STEP_TITLE_RU.brand,
+        bodyEn:
+          'Your logo goes on the thigh as a DTF print, and the piping can follow your brand color.',
+        bodyRu: 'Логотип наносим на бедро печатью DTF, а кант можно сделать в цвете вашего бренда.',
+      },
+      {
+        titleEn: 'SAMPLE, APPROVE, PRODUCE',
+        titleRu: STEP_TITLE_RU.sample,
+        bodyEn:
+          'You receive a development pair to train in. We check the taper, the waist and the zips on a body, you approve the reference sample, and production is made to it.',
+        bodyRu:
+          'В рабочем образце тренируются. Мы проверяем на фигуре посадку, пояс и молнии, вы утверждаете эталон, и партия шьётся по нему.',
+      },
+    ],
+  },
+  'r-ecte': {
+    intro: {
+      en: "A women's cropped, sleeveless top in ribbed cotton stretch with double shoulder straps and a racer back. We produce custom training tops for activewear brands and private labels, to your specification. A first test order can be 50 pieces.",
+      ru: 'Женский укороченный топ без рукавов из хлопкового трикотажа в рубчик, с двойными бретелями и спинкой-борцовкой. Мы производим тренировочные топы на заказ для брендов спортивной одежды и частных марок по вашей спецификации. Первая пробная партия — от 50 штук.',
+    },
+    steps: [
+      {
+        titleEn: 'START WHERE YOU ARE',
+        titleRu: STEP_TITLE_RU.start,
+        bodyEn:
+          'A mood board, a top you want matched, or two colors. The trim draws the shape of this top, so its color is the first decision.',
+        bodyRu:
+          'Мудборд, топ, который нужно повторить, или два цвета. Окантовка рисует форму топа, поэтому первым делом выбираем её цвет.',
+      },
+      {
+        titleEn: 'LOCK THE SPECIFICATION',
+        titleRu: STEP_TITLE_RU.lock,
+        bodyEn:
+          'We fix the 95% cotton / 5% spandex rib at 140–190 GSM, the cropped length, the double shoulder straps, the racer back and the curved front hem.',
+        bodyRu:
+          'Фиксируем трикотаж в рубчик (95% хлопок, 5% спандекс, 140–190 г/м²), укороченную длину, двойные бретели, спинку-борцовку и закруглённый низ спереди.',
+      },
+      {
+        titleEn: 'ADD YOUR BRAND',
+        titleRu: STEP_TITLE_RU.brand,
+        bodyEn:
+          'Screen printing puts your logo below the neckline and your own words at the back hem. The ink is chosen to stretch with the rib.',
+        bodyRu:
+          'Трафаретной печатью наносим ваш логотип под вырезом и ваши слова сзади по низу. Краску подбираем так, чтобы она тянулась вместе с рубчиком.',
+      },
+      {
+        titleEn: 'SAMPLE, APPROVE, PRODUCE',
+        titleRu: STEP_TITLE_RU.sample,
+        bodyEn:
+          'A development top is worn in training and washed. We check the straps, the length and how the print stretches, you approve the reference sample, and production is made to it.',
+        bodyRu:
+          'Рабочий образец носят на тренировках и стирают. Мы проверяем бретели, длину и то, как тянется печать, вы утверждаете эталон, и партия шьётся по нему.',
+      },
+    ],
+  },
+  'r-ets': {
+    intro: {
+      en: "A men's sweatshirt in brushed terry knit with a mock neck and a stitched shoulder yoke in a second tone. We produce custom sweatshirts for lifestyle brands, teams and private labels, to your specification. A first test order can be 50 pieces.",
+      ru: 'Мужской свитшот из трикотажа с начёсом, с воротником-стойкой и простроченной кокеткой второго тона. Мы производим свитшоты на заказ для лайфстайл-брендов, команд и частных марок по вашей спецификации. Первая пробная партия — от 50 штук.',
+    },
+    steps: [
+      {
+        titleEn: 'START WHERE YOU ARE',
+        titleRu: STEP_TITLE_RU.start,
+        bodyEn:
+          'A sketch, a sweatshirt you want matched, or two colors. The yoke and the body are cut separately, so how the two tones sit together is the first decision.',
+        bodyRu:
+          'Эскиз, свитшот, который нужно повторить, или два цвета. Кокетку и корпус кроят отдельно, поэтому первым делом решаем, как сочетаются два тона.',
+      },
+      {
+        titleEn: 'LOCK THE SPECIFICATION',
+        titleRu: STEP_TITLE_RU.lock,
+        bodyEn:
+          'We fix the 100% recycled polyester terry at 220–300 GSM, the brushed interior, the mock neck, the stitched yoke and the ribbed cuffs and hem.',
+        bodyRu:
+          'Фиксируем трикотаж с начёсом (100% переработанный полиэстер, 220–300 г/м²), воротник-стойку, простроченную кокетку, манжеты и низ из рибаны.',
+      },
+      {
+        titleEn: 'ADD YOUR BRAND',
+        titleRu: STEP_TITLE_RU.brand,
+        bodyEn:
+          'Your logo sits on the chest below the yoke, and your own words can go on the back of the collar. The decoration method is agreed at specification.',
+        bodyRu:
+          'Логотип размещаем на груди под кокеткой, а ваши слова могут быть сзади на воротнике. Способ нанесения согласуем в спецификации.',
+      },
+      {
+        titleEn: 'SAMPLE, APPROVE, PRODUCE',
+        titleRu: STEP_TITLE_RU.sample,
+        bodyEn:
+          'A development sweatshirt is worn and washed. We check the collar, the yoke and the brushed side after washing, you approve the reference sample, and production is made to it.',
+        bodyRu:
+          'Рабочий образец носят и стирают. После стирки мы проверяем воротник, кокетку и начёс, вы утверждаете эталон, и партия шьётся по нему.',
+      },
+    ],
+  },
+  'r-fff': {
+    intro: {
+      en: "A women's two-piece set in cotton stretch jersey: a sleeveless crop top and high-waisted flared pants. We produce custom yoga and studio sets for activewear brands and private labels, to your specification. A first test order can be 50 pieces.",
+      ru: 'Женский комплект из эластичного хлопкового трикотажа: укороченный топ без рукавов и расклёшенные брюки с высокой посадкой. Мы производим комплекты для йоги и студии на заказ для брендов спортивной одежды и частных марок по вашей спецификации. Первая пробная партия — от 50 штук.',
+    },
+    steps: [
+      {
+        titleEn: 'START WHERE YOU ARE',
+        titleRu: STEP_TITLE_RU.start,
+        bodyEn:
+          'A mood board, a set you want matched, or two colors. The panels need a light and a dark tone, so choose the pair together.',
+        bodyRu:
+          'Мудборд, комплект, который нужно повторить, или два цвета. Для вставок нужны светлый и тёмный тон, поэтому выбирайте их вместе.',
+      },
+      {
+        titleEn: 'LOCK THE SPECIFICATION',
+        titleRu: STEP_TITLE_RU.lock,
+        bodyEn:
+          'We fix the 85% cotton / 15% spandex jersey at 220–270 GSM, the crop top, the wide waistband, the two-tone panels and the width of the flare.',
+        bodyRu:
+          'Фиксируем трикотаж (85% хлопок, 15% спандекс, 220–270 г/м²), укороченный топ, широкий пояс, двухцветные вставки и ширину клёша.',
+      },
+      {
+        titleEn: 'ADD YOUR BRAND',
+        titleRu: STEP_TITLE_RU.brand,
+        bodyEn:
+          'Your logo goes on the top and the thigh as a DTF print, and your own words can go at the back of the waist.',
+        bodyRu:
+          'Логотип наносим на топ и на бедро печатью DTF, а ваши слова могут быть сзади на поясе.',
+      },
+      {
+        titleEn: 'SAMPLE, APPROVE, PRODUCE',
+        titleRu: STEP_TITLE_RU.sample,
+        bodyEn:
+          'A development set is worn through a full practice. We check the waistband, the panels in a stretch and the length of the flare, you approve the reference sample, and production is made to it.',
+        bodyRu:
+          'В рабочем образце проходят полную практику. Мы проверяем длину клёша, пояс и вставки при растяжении, вы утверждаете эталон, и партия шьётся по нему.',
+      },
+    ],
+  },
+  'r-gcj': {
+    intro: {
+      en: 'A soccer jersey with a stepped glitch pattern sublimated over the body and sleeves, and a contrast V-neck collar. We produce custom soccer jerseys for clubs, academies and teamwear brands. A club order can begin at 50 pieces.',
+      ru: 'Футбольное джерси со ступенчатым узором в стиле глитч, нанесённым сублимацией на корпус и рукава, и контрастным V-образным воротом. Мы производим футбольные джерси на заказ для клубов, академий и брендов командной формы. Клубный заказ — от 50 штук.',
+    },
+    steps: [
+      {
+        titleEn: 'START WHERE YOU ARE',
+        titleRu: STEP_TITLE_RU.start,
+        bodyEn:
+          'Club colors, a sponsor and an idea for the pattern. The glitch steps can be redrawn from your crest, a skyline or a sound wave.',
+        bodyRu:
+          'Цвета клуба, спонсор и идея узора. Ступени глитча можно нарисовать заново по вашему гербу, силуэту города или звуковой волне.',
+      },
+      {
+        titleEn: 'LOCK THE SPECIFICATION',
+        titleRu: STEP_TITLE_RU.lock,
+        bodyEn:
+          'We fix the 88% polyester / 12% spandex knit at 160–210 GSM, the V-neck collar, the contrast cuffs and hem band, and the athletic fit.',
+        bodyRu:
+          'Фиксируем трикотаж (88% полиэстер, 12% спандекс, 160–210 г/м²), V-образный ворот, контрастные манжеты и полосу по низу, спортивную посадку.',
+      },
+      {
+        titleEn: 'ADD YOUR BRAND',
+        titleRu: STEP_TITLE_RU.brand,
+        bodyEn:
+          'Sublimation printing puts the pattern, your colors and your crest into the fabric, so nothing peels. The chest has its own zone for a sponsor and the back for a number.',
+        bodyRu:
+          'Сублимация переносит узор, ваши цвета и герб в саму ткань, поэтому ничего не отслаивается. На груди есть зона для спонсора, на спине — для номера.',
+      },
+      {
+        titleEn: 'SAMPLE, APPROVE, PRODUCE',
+        titleRu: STEP_TITLE_RU.sample,
+        bodyEn:
+          'You receive a development jersey to play in. We check how the pattern meets at the side seams and how clearly the sponsor and the number read, you approve the reference sample, and production is made to it.',
+        bodyRu:
+          'В рабочем образце играют. Мы проверяем, как узор сходится на боковых швах и хорошо ли читаются спонсор и номер, вы утверждаете эталон, и партия шьётся по нему.',
+      },
+    ],
+  },
   kaizen: ballCustomisation('Kaizen', 16),
   maxfly: ballCustomisation('MaxFly', 20),
   kura: ballCustomisation('KURA', 12),

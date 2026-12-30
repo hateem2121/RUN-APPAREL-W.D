@@ -86,6 +86,12 @@ describe('live products', () => {
         // 52 -> 54 on 2026-12-23: Crystal Matrix Jacket and Kinetic Splatter Sports Bra.
         'r-cmj',
         'r-kss',
+        // 55 -> 60 on 2026-12-30: the five garments whose 3D files arrived that week.
+        'r-det',
+        'r-ecte',
+        'r-ets',
+        'r-fff',
+        'r-gcj',
       ].sort(),
     )
   })

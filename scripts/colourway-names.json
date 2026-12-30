@@ -58,7 +58,10 @@
     "",
     "CHANGED 2026-12-24 (owner): the five soccer balls take plain colour names (\"Red / Maroon\") instead of the",
     "sport words, and TORO joins them. `hex` is the first dot of the owner's list, from the balls' own artwork.",
-    "Addresses stay: KURA's /red-navy is called Red / Plum."
+    "Addresses stay: KURA's /red-navy is called Red / Plum.",
+    "",
+    "ADDED 2026-12-30: r-det, r-ecte, r-ets, r-fff, r-gcj. `hex` is the main cloth as the file holds it; where the file holds",
+    "a white factor over a picture (r-ecte, r-gcj) it is measured: the mean of the rib picture, and the main tone of the print."
   ],
   "products": {
     "r-afp": {
@@ -2632,6 +2635,231 @@
           "slug": "pebble",
           "hex": "#D2D2D2",
           "robotName": "Black",
+          "needsOwnerEye": false
+        }
+      ]
+    },
+    "r-det": {
+      "productName": "DYNAMIC-EDGE TROUSER",
+      "colours": [
+        {
+          "variantId": "Colorway 1",
+          "displayName": "Trail Olive",
+          "slug": "olive",
+          "hex": "#515331",
+          "robotName": "Olive",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 2",
+          "displayName": "Burn Red",
+          "slug": "burgundy",
+          "hex": "#4D242B",
+          "robotName": "Burgundy",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 3",
+          "displayName": "Flow Teal",
+          "slug": "teal",
+          "hex": "#0A4441",
+          "robotName": "Petrol",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 4",
+          "displayName": "Octane Blue",
+          "slug": "petrol",
+          "hex": "#1C5265",
+          "robotName": "Petrol",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 5",
+          "displayName": "Shadow Black",
+          "slug": "black",
+          "hex": "#363839",
+          "robotName": "Charcoal",
+          "needsOwnerEye": false
+        }
+      ]
+    },
+    "r-ecte": {
+      "productName": "ELEVATE CROP TEE",
+      "colours": [
+        {
+          "variantId": "Default Colorway",
+          "displayName": "Blaze Orange",
+          "slug": "tangerine",
+          "hex": "#EB6813",
+          "robotName": "Tangerine",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 1",
+          "displayName": "Max Magenta",
+          "slug": "magenta",
+          "hex": "#BB4860",
+          "robotName": "",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 2",
+          "displayName": "Finish Green",
+          "slug": "emerald",
+          "hex": "#16874E",
+          "robotName": "",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 3",
+          "displayName": "Summit Sky",
+          "slug": "sky",
+          "hex": "#84ADC4",
+          "robotName": "",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 4",
+          "displayName": "Flex Purple",
+          "slug": "amethyst",
+          "hex": "#59446F",
+          "robotName": "",
+          "needsOwnerEye": false
+        }
+      ]
+    },
+    "r-ets": {
+      "productName": "EVERYDAY TECH SWEATSHIRT",
+      "colours": [
+        {
+          "variantId": "Colorway 1",
+          "displayName": "Holly",
+          "slug": "bottle-green",
+          "hex": "#038558",
+          "robotName": "Bottle Green",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 2",
+          "displayName": "Graphite",
+          "slug": "charcoal",
+          "hex": "#4B4B4B",
+          "robotName": "Charcoal",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 3",
+          "displayName": "Rosewood",
+          "slug": "maroon",
+          "hex": "#9A646D",
+          "robotName": "",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 4",
+          "displayName": "Bay Leaf",
+          "slug": "olive",
+          "hex": "#A2AC63",
+          "robotName": "Sage",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 5",
+          "displayName": "Bluebell",
+          "slug": "sky",
+          "hex": "#98C0D6",
+          "robotName": "Sky",
+          "needsOwnerEye": false
+        }
+      ]
+    },
+    "r-fff": {
+      "productName": "FEMME FLEX FLARE SUIT",
+      "colours": [
+        {
+          "variantId": "Colorway A",
+          "displayName": "Stamina Wine",
+          "slug": "wine",
+          "hex": "#8A203E",
+          "robotName": "Wine",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 1",
+          "displayName": "Octane Blue",
+          "slug": "petrol",
+          "hex": "#006884",
+          "robotName": "Teal",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 2",
+          "displayName": "Blaze Orange",
+          "slug": "tangerine",
+          "hex": "#DA723D",
+          "robotName": "Tangerine",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 3",
+          "displayName": "Flow Teal",
+          "slug": "teal",
+          "hex": "#14786B",
+          "robotName": "Teal",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 4",
+          "displayName": "Ultraviolet",
+          "slug": "indigo",
+          "hex": "#636498",
+          "robotName": "Denim",
+          "needsOwnerEye": false
+        }
+      ]
+    },
+    "r-gcj": {
+      "productName": "GLITCH-CORE JERSEY",
+      "colours": [
+        {
+          "variantId": "Colorway 1",
+          "displayName": "Ice Rink",
+          "slug": "powder-blue",
+          "hex": "#7BD5E7",
+          "robotName": "",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 2",
+          "displayName": "Tennis Ball",
+          "slug": "lime",
+          "hex": "#93BD51",
+          "robotName": "",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 3",
+          "displayName": "Rally Coral",
+          "slug": "coral",
+          "hex": "#E9A79C",
+          "robotName": "",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 4",
+          "displayName": "Cricket Ball",
+          "slug": "crimson",
+          "hex": "#CD2546",
+          "robotName": "",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 5",
+          "displayName": "Away Plum",
+          "slug": "plum",
+          "hex": "#731566",
+          "robotName": "",
           "needsOwnerEye": false
         }
       ]

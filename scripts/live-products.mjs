@@ -426,6 +426,37 @@ export const LIVE_PRODUCTS = [
     colourways: ['tangerine', 'magenta', 'citron', 'plum', 'pebble'],
     productCode: 'R-KSS',
   },
+  // 2026-12-30: the five garments whose 3D files arrived that week.
+  {
+    slug: 'r-det',
+    colourway: 'olive',
+    colourways: ['olive', 'burgundy', 'teal', 'petrol', 'black'],
+    productCode: 'R-DET',
+  },
+  {
+    slug: 'r-ecte',
+    colourway: 'tangerine',
+    colourways: ['tangerine', 'magenta', 'emerald', 'sky', 'amethyst'],
+    productCode: 'R-ECTE',
+  },
+  {
+    slug: 'r-ets',
+    colourway: 'bottle-green',
+    colourways: ['bottle-green', 'charcoal', 'maroon', 'olive', 'sky'],
+    productCode: 'R-ETS',
+  },
+  {
+    slug: 'r-fff',
+    colourway: 'wine',
+    colourways: ['wine', 'petrol', 'tangerine', 'teal', 'indigo'],
+    productCode: 'R-FFF',
+  },
+  {
+    slug: 'r-gcj',
+    colourway: 'powder-blue',
+    colourways: ['powder-blue', 'lime', 'coral', 'crimson', 'plum'],
+    productCode: 'R-GCJ',
+  },
 ]
 
 /**
