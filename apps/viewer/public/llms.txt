@@ -33,7 +33,7 @@ exists for a garment a buyer is already holding.
 
 - Product pages: https://wear-run.com/products/<product-code>/<colorway>
 - [The sitemap](https://wear-run.com/sitemap.xml) lists each garment once, at its default
-  colorway; every colorway has its own page (275 pages, 55 garments x 5 colorways).
+  colorway; every colorway has its own page (300 pages, 60 garments x 5 colorways).
 - Each page carries schema.org BreadcrumbList structured data as JSON-LD: Home,
   Products, the garment's category, then the garment.
 

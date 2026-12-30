@@ -595,6 +595,75 @@
       "liveModel": true,
       "calibrated": false,
       "$calibratedComment": "eval:artwork:real has never been run against this garment."
+    },
+    "r-det": {
+      "description": "Raw CLO export: DYNAMIC-EDGE TROUSER (CLO 2025.2.236, exported 2026-12-28, 5 colourways, 171 parts, 506,377 triangles). Built unmodified with the robot's own flags. NOT CALIBRATED.",
+      "localFile": "raw/DYNAMIC-EDGE TROUSER.glb",
+      "bytes": 65244580,
+      "sha256": "ac87f2efd387984049297ff87dd49c1789ac79cfc4961b4fc94153c1a193232d",
+      "productSlug": "r-det",
+      "sourceFolder": "DYNAMIC-EDGE TROUSER",
+      "$sourceFolderComment": "The garment folder in the owner's catalogue holds this export as its only zip; pass that catalogue as GARMENT_SOURCE_DIR.",
+      "liveModel": true,
+      "$liveModelComment": "The published GLB at media.wear-run.com descends from this file. That is what makes the fingerprint worth having: it is the only way to prove which export a live garment came from, and the ingest bucket expires raw uploads after 14 days so nothing else records it.",
+      "calibrated": false,
+      "$calibratedComment": "eval:artwork:real has never been run against this garment."
+    },
+    "r-ecte": {
+      "description": "Raw CLO export: ELEVATE CROP TEE (CLO 2025.2.236, exported 2026-12-28, 5 colourways, 46 parts, 129,241 triangles). Built unmodified with the robot's own flags. NOT CALIBRATED.",
+      "localFile": "raw/ELEVATE CROP TEE.glb",
+      "bytes": 469377184,
+      "sha256": "fd788204c11b683610af106e5d1d1d1d1365a2e8e23c7b7a5f7423524a261cb4",
+      "productSlug": "r-ecte",
+      "sourceFolder": "ELEVATE CROP TEE",
+      "$sourceFolderComment": "The garment folder in the owner's catalogue holds this export as its only zip; pass that catalogue as GARMENT_SOURCE_DIR.",
+      "liveModel": true,
+      "$liveModelComment": "The published GLB at media.wear-run.com descends from this file. That is what makes the fingerprint worth having: it is the only way to prove which export a live garment came from, and the ingest bucket expires raw uploads after 14 days so nothing else records it.",
+      "calibrated": false,
+      "$calibratedComment": "eval:artwork:real has never been run against this garment."
+    },
+    "r-fff": {
+      "description": "Raw CLO export: FEMME FLEX FLARE SUIT (CLO 2025.2.236, exported 2026-12-29, 5 colourways, 241 parts, 685,037 triangles). Built unmodified with the robot's own flags. NOT CALIBRATED.",
+      "localFile": "raw/FEMME FLEX FLARE SUIT.glb",
+      "bytes": 108739064,
+      "sha256": "228be3aa402ee53bca1a2f6e6f2d211ae342ce36632d704048ea8838f1acb3c8",
+      "productSlug": "r-fff",
+      "sourceFolder": "FEMME FLEX FLARE SUIT",
+      "$sourceFolderComment": "The garment folder in the owner's catalogue holds this export as its only zip; pass that catalogue as GARMENT_SOURCE_DIR.",
+      "liveModel": true,
+      "$liveModelComment": "The published GLB at media.wear-run.com descends from this file. That is what makes the fingerprint worth having: it is the only way to prove which export a live garment came from, and the ingest bucket expires raw uploads after 14 days so nothing else records it.",
+      "calibrated": false,
+      "$calibratedComment": "eval:artwork:real has never been run against this garment."
+    },
+    "r-ets": {
+      "description": "Raw CLO export: EVERYDAY TECH SWEATSHIRT (CLO 2025.2.236, exported 2026-12-28, 5 colourways, 98,233,980 bytes, sha256 6167e06c…), with ONLY the shine changed in a copy: on the 40 fleece materials (Knit_Fleece_Terry) the metal/roughness picture, which runs from 0.29 to 0.78, is replaced by a plain roughness of 0.80, and the 20 logo, slogan and neck-label materials go from 0.20 to 0.50. As exported, the site's light made black fleece look like leather, which the owner's own pictures do not show. Geometry and pictures are byte-identical. 81% of its 2,663,350 triangles are thread: the rows stitched across the shoulders, which the robot's default thread setting broke up, so it needs extraFlags. NOT CALIBRATED.",
+      "localFile": "raw/EVERYDAY TECH SWEATSHIRT (matt fleece 0.80).glb",
+      "bytes": 98226184,
+      "sha256": "531bf139805ebb2fd917013a578b7eb68ebf6c5a7ab24c186403aa6227f5adf9",
+      "productSlug": "r-ets",
+      "sourceFolder": "EVERYDAY TECH SWEATSHIRT - live source (matt fleece 0.80)",
+      "$sourceFolderComment": "Zip localFile into a folder of this name and pass it: process-local.mjs r-ets --folder \"<this>\" --flags \"<extraFlags>\". The owner's own folder holds the unmodified export, which this fingerprint refuses on purpose.",
+      "extraFlags": "--stitch 0.1 --stitch-error 0.0002",
+      "$extraFlagsComment": "With the default thread setting (0.03 / 0.0005) the stitch rows across the shoulders lose pieces, seen at full size; with this one they look as exported, and the file is 7.99 MB instead of 5.45 MB (2026-12-30).",
+      "liveModel": true,
+      "$liveModelComment": "The published GLB at media.wear-run.com descends from this file. That is what makes the fingerprint worth having: it is the only way to prove which export a live garment came from, and the ingest bucket expires raw uploads after 14 days so nothing else records it.",
+      "calibrated": false,
+      "$calibratedComment": "eval:artwork:real has never been run against this garment."
+    },
+    "r-gcj": {
+      "description": "Raw CLO export: GLITCH-CORE JERSEY (CLO 2025.2.236, exported 2026-12-29, 5 colourways, 1,523,699,724 bytes, sha256 17e10e68…), changed in a copy because the robot refused it twice. (1) Image 21, the \"17\", was 17787x18856 (335 million pixels, past sharp's input limit; the same picture as on r-umj and r-mxt, sha256 968e9824…): shrunk to 3864x4096 the way the owner approved on 2026-11-30 (sharp, fit inside, lanczos3; mean of the printed part 244.6). (2) 327 MiB of phone memory against the 256 MiB review budget: each of the four print panels carried its weave (normal) and shine map three times, once for Colorway 1, once for Colorway 2 and once shared by Colorways 3 to 5; all five colourways now use the last one, and the chest logo and neck label are 1024 px. 248 MiB after, with extraFlags. The print pictures themselves are untouched. Rendered against the unshared full-size build: at most 0.36% of pixels moved by more than 8/255, over 20 views. NOT CALIBRATED.",
+      "localFile": "raw/GLITCH-CORE JERSEY (17 at 4096px, shared weave).glb",
+      "bytes": 1522406512,
+      "sha256": "98e1fffe20769210ba4d845df8b27b0b19a5a3530e3a8ef433cd14f3d79e247b",
+      "productSlug": "r-gcj",
+      "sourceFolder": "GLITCH-CORE JERSEY - live source (17 at 4096px, shared weave)",
+      "$sourceFolderComment": "Zip localFile into a folder of this name and pass it: process-local.mjs r-gcj --folder \"<this>\" --flags \"<extraFlags>\". The owner's own folder holds the unmodified export, which this fingerprint refuses on purpose.",
+      "extraFlags": "--artwork-max-texture 2048",
+      "$extraFlagsComment": "As for r-vpj and r-cso: with prints at 4096 the model is over the 256 MiB review budget.",
+      "liveModel": true,
+      "$liveModelComment": "The published GLB at media.wear-run.com descends from this file. That is what makes the fingerprint worth having: it is the only way to prove which export a live garment came from, and the ingest bucket expires raw uploads after 14 days so nothing else records it.",
+      "calibrated": false,
+      "$calibratedComment": "eval:artwork:real has never been run against this garment."
     }
   }
 }

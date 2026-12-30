@@ -238,6 +238,27 @@ export const PRODUCT_DESCRIPTIONS_RU: Readonly<
     en: 'A women’s sports bra that pairs high-impact support with an energetic splatter print. The print covers the front and the racer back, the RUN mark sits at the neckline, and the elastic band carries “To Never Look Back”. Premium moisture-wicking power knit stretches and breathes, from a HIIT session to a day out.',
     ru: 'Женский спортивный бюстгальтер, в котором поддержка для высоких нагрузок сочетается с энергичным принтом в виде брызг. Принт покрывает перед и спинку-борцовку, знак RUN нанесён у выреза, а на эластичном поясе надпись «To Never Look Back». Премиальный влагоотводящий трикотаж power knit тянется и дышит: и на интервальной тренировке, и в течение дня.',
   },
+  // 2026-12-30: five garments, each written beside its 3D.
+  'r-det': {
+    en: 'Men’s training pants with a modern tapered leg, in a micro poly stretch that breathes and moves with you. A wide elastic waist keeps them in place, the side pockets close with a zip, and a zip at each ankle opens the hem over a shoe. A line of contrast piping runs down both sides, and the RUN mark with “Never Look Back” sits on the thigh. Made for training and for everyday street wear.',
+    ru: 'Мужские тренировочные брюки современного зауженного кроя из тонкого полиэстера со стрейчем: ткань дышит и двигается вместе с вами. Широкий эластичный пояс держит их на месте, боковые карманы закрываются на молнию, а молнии у щиколоток раскрывают низ, чтобы надеть брюки поверх обуви. По бокам проходит контрастный кант, а на бедре — знак RUN с надписью «Never Look Back». Для тренировок и на каждый день в городе.',
+  },
+  'r-ecte': {
+    en: 'A women’s cropped, sleeveless top in a ribbed cotton stretch that wicks sweat and sits close to the body. Two straps lie over each shoulder, the open racer back leaves the shoulder blades free, and contrast ribbed trim outlines the neckline and the armholes. The front hem curves down to a rounded point. The RUN mark sits below the neckline and “The Extra Mile” at the back hem. Made for training, the studio and warm days.',
+    ru: 'Женский укороченный топ без рукавов из хлопкового трикотажа в рубчик со стрейчем: он отводит влагу и облегает тело. На каждом плече по две бретели, открытая спинка-борцовка освобождает лопатки, а контрастная окантовка из рибаны подчёркивает вырез и проймы. Спереди низ закруглён и немного удлинён. Знак RUN нанесён под вырезом, а надпись «The Extra Mile» — сзади по низу. Для тренировок, занятий в студии и тёплых дней.',
+  },
+  'r-ets': {
+    en: 'A men’s sweatshirt in a mid-weight terry knit with a soft-brushed interior and a relaxed, roomy cut. A stand-up mock neck keeps the neck warm, and a stitched yoke in a second tone lies over the shoulders and runs down the sleeves. Shaped panels at the hem and ribbed cuffs finish it. The RUN figure sits on the chest and “Never Look Back” on the back of the collar. A pill-resistant pullover for commuting, travel and layering.',
+    ru: 'Мужской свитшот из трикотажа средней плотности с мягким начёсом изнутри и свободным кроем. Воротник-стойка согревает шею, а простроченная кокетка второго тона закрывает плечи и спускается по рукавам. Фигурные вставки внизу и манжеты из рибаны завершают модель. На груди — фигурка RUN, сзади на воротнике — надпись «Never Look Back». Ткань устойчива к скатыванию: для города, поездок и многослойных образов.',
+  },
+  'r-fff': {
+    en: 'A women’s two-piece set: a sleeveless crop top and high-waisted flared pants. The breathable cotton stretch jersey feels like a second skin, and the wide waistband supports the core and stays put, so there is nothing to adjust mid-flow. Two-tone panels shape the chest, the sides and the back, and the legs flare from the knee. The RUN mark sits on the top and the thigh, with “The Extra Mile” at the back of the waist. Made for yoga, the studio and days out.',
+    ru: 'Женский комплект из двух вещей: укороченный топ без рукавов и расклешённые брюки с высокой посадкой. Дышащий хлопковый трикотаж со стрейчем ощущается как вторая кожа, а широкий пояс поддерживает корпус и не сползает, поэтому во время практики ничего не нужно поправлять. Двухцветные вставки подчёркивают грудь, бока и спину, а от колена брюки расклешены. Знак RUN нанесён на топ и на бедро, а сзади на поясе — надпись «The Extra Mile». Для йоги, занятий в студии и на каждый день.',
+  },
+  'r-gcj': {
+    en: 'A soccer jersey in a light, breathable knit that moves sweat away and dries fast. A full sublimation print covers the body and the sleeves in a stepped glitch pattern, so the color is in the fabric and nothing peels. A contrast V-neck collar, cuffs and hem band frame the design, flat seams reduce rubbing over a full match, and there is space for a sponsor on the chest and a number on the back.',
+    ru: 'Футбольное джерси из лёгкого дышащего трикотажа, который отводит влагу и быстро сохнет. Сплошная сублимационная печать покрывает перед, спинку и рукава ступенчатым узором в стиле глитч: цвет находится в самой ткани и не отслаивается. Контрастный V-образный ворот, манжеты и полоса по низу обрамляют рисунок, плоские швы меньше натирают за весь матч, а на груди и спине есть место для спонсора и номера.',
+  },
 }
 
 /** The Russian description of `slug`, or "" when there is none for exactly this English text. */
