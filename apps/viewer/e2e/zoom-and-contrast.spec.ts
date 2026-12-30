@@ -54,6 +54,8 @@ test('an open note taller than the 3D window can be scrolled to its end', async 
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/n001/wine')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  test.skip(await stageFallsBack(page), 'no 3D here: the facts are under the stage (LA-16)')
   await expect(page.locator('.spec-groups--corners')).toBeVisible()
   await page
     .locator('.spec-groups--corners details')
