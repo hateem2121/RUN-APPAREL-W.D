@@ -103,38 +103,47 @@ test('the Russian case studies page describes a guide in Russian', async ({ page
   await expect(page.locator('.link-preview__title')).toHaveText(/[а-яё]/i)
 })
 
+/** Words a reader SEES in one footer block that lie on another block's; the ones for screen readers do not count. */
+const wordsOnWords = () => {
+  const blocks = [...document.querySelectorAll('.footer-block')].map((block) => {
+    const seen: { text: string; box: DOMRect }[] = []
+    const walk = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
+    while (walk.nextNode()) {
+      const text = walk.currentNode.textContent?.trim()
+      if (!text || walk.currentNode.parentElement?.closest('.visually-hidden')) continue
+      const range = document.createRange()
+      range.selectNodeContents(walk.currentNode)
+      for (const box of range.getClientRects()) seen.push({ text: text.slice(0, 24), box })
+    }
+    return seen
+  })
+  const hit = (a: DOMRect, b: DOMRect) =>
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4
+  return blocks.flatMap((block, i) =>
+    block.flatMap((one) =>
+      blocks
+        .slice(i + 1)
+        .flat()
+        .filter((other) => hit(one.box, other.box))
+        .map((other) => `${one.text} / ${other.text}`),
+    ),
+  )
+}
+
 test.describe('with the browser’s text at twice the size', () => {
-  for (const width of [768, 1024, 1280, 1440])
+  // From 1920px the footer's box used to stop growing while its words did not.
+  for (const width of [768, 1024, 1280, 1440, 1920, 2560])
     test(`${width}px: no footer words lie on another block’s`, async ({ page, browserName }) => {
       await bigText(page, browserName)
       await page.setViewportSize({ width, height: 900 })
-      await page.goto('/contact')
-      await page.evaluate(() => document.fonts.ready)
-      const over = await page.evaluate(() => {
-        const words = [...document.querySelectorAll('.footer-block')].map((block) =>
-          [...block.querySelectorAll('a, h3, p, address, li')].map((element) => {
-            const range = document.createRange()
-            range.selectNodeContents(element)
-            return {
-              text: element.textContent?.trim().slice(0, 24),
-              box: range.getBoundingClientRect(),
-            }
-          }),
-        )
-        const hit = (a: DOMRect, b: DOMRect) =>
-          Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
-          Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2
-        return words.flatMap((block, i) =>
-          block.flatMap((one) =>
-            words
-              .slice(i + 1)
-              .flat()
-              .filter((other) => hit(one.box, other.box))
-              .map((other) => `${one.text} / ${other.text}`),
-          ),
-        )
-      })
-      expect(over, 'live it was 24 to 65').toEqual([])
+      const over: string[] = []
+      for (const path of ['/contact', '/ru/contact']) {
+        await page.goto(path)
+        await page.evaluate(() => document.fonts.ready)
+        over.push(...(await page.evaluate(wordsOnWords)))
+      }
+      expect(over, 'live it was up to 14').toEqual([])
     })
 
   /** How far an element's SEEN words run past its own top or bottom edge. */
