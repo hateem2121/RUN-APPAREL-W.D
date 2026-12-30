@@ -71,19 +71,25 @@ export function sharedImportProblems(files) {
   return found.sort()
 }
 
+/**
+ * Every non-test module under `root`, subfolders included: `browser/` was skipped until 30 Dec 2026.
+ *
+ * @param {string} [root]
+ * @returns {{ name: string, source: string }[]}
+ */
+export function sharedSources(root = SHARED_SRC) {
+  return readdirSync(root, { recursive: true, encoding: 'utf8' })
+    .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
+    .map((name) => ({ name, source: readFileSync(join(root, name), 'utf8') }))
+}
+
 function main() {
   const report = process.argv.includes('--report')
-  const names = readdirSync(SHARED_SRC).filter(
-    (name) => name.endsWith('.ts') && !name.endsWith('.test.ts'),
-  )
-  const files = names.map((name) => ({
-    name,
-    source: readFileSync(join(SHARED_SRC, name), 'utf8'),
-  }))
+  const files = sharedSources()
   const problems = sharedImportProblems(files)
   if (problems.length === 0) {
     console.log(
-      `check-ts-extensions: ${names.length} shared modules clean — every relative import carries .ts`,
+      `check-ts-extensions: ${files.length} shared modules clean — every relative import carries .ts`,
     )
     return
   }

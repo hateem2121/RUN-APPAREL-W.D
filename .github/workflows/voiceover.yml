@@ -38,6 +38,10 @@ on:
       - 'scripts/voiceover.mjs'
       - 'scripts/voiceover.d.mts'
       - 'apps/cms/src/voiceOver.test.ts'
+      # The pinned Guidepup and Playwright, and the page server the robot reads (30 Dec 2026:
+      # three Guidepup updates merged without this check ever running).
+      - 'ci-installs/guidepup/**'
+      - 'apps/viewer/e2e/serve.mjs'
 
 # Least privilege, stated explicitly — same reasoning as ci.yml's own block, and
 # android-chrome.yml's. This job reads the checkout, builds and serves the viewer locally,

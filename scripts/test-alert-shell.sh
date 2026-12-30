@@ -187,6 +187,49 @@ done
 
 
 # ---------------------------------------------------------------------------
+# 30 Dec 2026: heartbeat's CHECK step. `gh run list --status completed` also returns cancelled,
+# timed out and skipped runs, so a run that measured nothing reset the age to zero. The step is run
+# as written, against a stub `gh` that honours --status and applies the step's own --jq.
+# ---------------------------------------------------------------------------
+echo "heartbeat.yml — which runs count as a check"
+check_sh=$(awk '
+  /^      - name: / { instep = ($0 ~ /Check each scheduled workflow/); capturing = 0; next }
+  instep && /^        run: \|/ { capturing = 1; next }
+  capturing && !/^($|          )/ { capturing = 0; instep = 0 }
+  capturing { sub(/^          /, ""); print }
+' "$ROOT/.github/workflows/heartbeat.yml")
+cat >"$STUB/gh" <<'STUBEOF'
+#!/usr/bin/env bash
+status="" filter=""
+while [ $# -gt 0 ]; do
+  [ "$1" = "--status" ] && status="$2"
+  [ "$1" = "--jq" ] && filter="$2"
+  shift
+done
+jq -r --arg s "$status" \
+  '[.[] | select($s == "" or $s == "completed" or .conclusion == $s)]' <<<"$FAKE_RUNS" | jq -r "$filter"
+STUBEOF
+OLD=$(iso $((NOW - 864000))) # 10 days ago: past every budget
+heartbeat_case() { # $1 desc  $2 newest run's conclusion  $3 workflow  $4 ok|STALE
+  local out
+  export FAKE_RUNS="[{\"conclusion\":\"$2\",\"createdAt\":\"$RECENT\"},{\"conclusion\":\"success\",\"createdAt\":\"$OLD\"}]"
+  out=$(GITHUB_OUTPUT="$STUB/out" bash -c "$check_sh" 2>&1)
+  if grep -q "^$4 *$3 " <<<"$out"; then
+    printf '  ok    %-44s %s\n' "$1" "$4"
+  else
+    printf '  FAIL  %-44s expected %s\n          %s\n' "$1" "$4" "${out//$'\n'/$'\n          '}"
+    FAILED=1
+  fi
+}
+for c in cancelled skipped timed_out; do
+  heartbeat_case "a $c run is not a check" "$c" uptime.yml STALE
+done
+heartbeat_case "a failed run is a check (site down)" failure uptime.yml ok
+heartbeat_case "a successful run is a check" success uptime.yml ok
+heartbeat_case "success mode: a failed run does not count" failure nightly-backup.yml STALE
+echo
+
+# ---------------------------------------------------------------------------
 # H1, 2026-08-18 — the events GROWTH alarm in diagnostics-digest.yml.
 #
 # This harness covered uptime.yml and heartbeat.yml only. The growth alarm is a

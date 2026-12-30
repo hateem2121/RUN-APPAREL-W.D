@@ -27,7 +27,7 @@ rules:
   # instead of from the lockfile. Reviewed 2026-09-29: every package is pinned to an
   # exact version, installed into a throwaway directory for that run only, neither job
   # holds a secret, and android-chrome.yml runs only by hand (voiceover.yml also on a
-  # pull request that edits its own files). voiceover.yml records the design: installed
+  # pull request that edits what it runs). voiceover.yml records the design: installed
   # "for the run only, into $RUNNER_TEMP", so "this repo's pnpm-lock.yaml and every
   # package.json stay untouched".
   adhoc-packages:

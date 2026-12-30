@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, matchesGlob } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   containsGarmentName,
@@ -22,6 +23,8 @@ import {
   VOICEOVER_HONESTY_LABEL,
   WEBKIT_APPLICATION_NAME,
 } from '../../../scripts/voiceover.mjs'
+
+const REPO = join(import.meta.dirname, '..', '..', '..')
 
 /**
  * The pure half of the macOS VoiceOver harness.
@@ -600,5 +603,24 @@ describe('startVoiceOverWithRetry', () => {
     ).rejects.toThrow(/Failed to mount Guidepup preferences/)
 
     expect(events).toEqual(['start'])
+  })
+})
+
+/**
+ * The workflow runs on a pull request only when a file in its `paths:` changed. Until 30 Dec 2026
+ * the list left out the Guidepup lockfile and the page server, so three Guidepup updates merged
+ * without VoiceOver ever running. Every repo file the job's commands name must be on the list.
+ */
+describe('voiceover.yml runs when anything it runs changes', () => {
+  const yaml = readFileSync(join(REPO, '.github/workflows/voiceover.yml'), 'utf8')
+  const globs = [...yaml.matchAll(/^ {6}- '([^']+)'$/gm)].map((match) => match[1] as string)
+  const commands = yaml.split('\njobs:')[1]?.replace(/^\s*#.*$/gm, '') ?? ''
+  const used = [...commands.matchAll(/(?<![\w./-])(?:apps|scripts|ci-installs)\/[\w./-]+/g)].map(
+    (match) => match[0],
+  )
+
+  it('lists every repo file the job uses', () => {
+    expect(used).toContain('apps/viewer/e2e/serve.mjs')
+    expect(used.filter((file) => !globs.some((glob) => matchesGlob(file, glob)))).toEqual([])
   })
 })

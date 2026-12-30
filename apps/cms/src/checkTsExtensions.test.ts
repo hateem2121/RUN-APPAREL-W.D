@@ -1,9 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
   sharedImportProblems,
+  sharedSources,
   unextendedSpecifiers,
 } from '../../../scripts/check-ts-extensions.mjs'
 
@@ -24,8 +22,6 @@ import {
  * a fixture-only test would pass while the actual folder drifted, which is the
  * failure shape a gate nothing reaches always ends up in.
  */
-
-const SHARED_SRC = fileURLToPath(new URL('../../../packages/shared/src', import.meta.url))
 
 describe('unextendedSpecifiers', () => {
   it('catches the exact import shape that broke link-crawl', () => {
@@ -52,14 +48,13 @@ describe('unextendedSpecifiers', () => {
 })
 
 describe('sharedImportProblems — the real packages/shared/src tree', () => {
-  const names = readdirSync(SHARED_SRC).filter((n) => n.endsWith('.ts') && !n.endsWith('.test.ts'))
-  const files: { name: string; source: string }[] = names.map((name) => ({
-    name,
-    source: readFileSync(join(SHARED_SRC, name), 'utf8'),
-  }))
+  const files = sharedSources()
+  const names = files.map((file) => file.name)
 
   it('has shared modules to check (a rule over an empty folder guards nothing)', () => {
     expect(names.length).toBeGreaterThanOrEqual(20)
+    // Subfolders count: a flat listing stayed green with a bad import in browser/ (30 Dec 2026).
+    expect(names).toContain('browser/downloadWithRetries.ts')
   })
 
   it('finds ZERO extensionless relative imports in the real sources', () => {
