@@ -1034,6 +1034,81 @@ intro and no steps. The Russian is in `apps/cms/src/lib/productCustomisation.ru.
 | 3 | ADD YOUR BRAND | Digital sublimation puts your artwork and colors into the fabric itself, so there is no raised print to crack or peel. Your own words can go on the band. |
 | 4 | SAMPLE, APPROVE, PRODUCE | A development bra is tested in movement across your sizes. We check the support, the straps and the band, you approve the reference sample, and production is made to it. |
 
+## 51. DYNAMIC-EDGE TROUSER — `r-det` (R-DET)
+
+**Intro**
+
+> Men's training pants with a tapered leg, zip pockets and zip ankles. We produce custom training pants for sports brands, clubs and private labels, to your specification. A first test order can be 50 pieces.
+
+**Steps**
+
+| # | Title | Body |
+|---|---|---|
+| 1 | START WHERE YOU ARE | A sketch, a pair you want matched, or a color. The piping and the logo carry the second color, so choose the two together. |
+| 2 | LOCK THE SPECIFICATION | We fix the 98% recycled polyester / 2% spandex fabric at 140–180 GSM, the tapered leg, the elastic waist, the zip pockets and the zip ankles. |
+| 3 | ADD YOUR BRAND | Your logo goes on the thigh as a DTF print, and the piping can follow your brand color. |
+| 4 | SAMPLE, APPROVE, PRODUCE | You receive a development pair to train in. We check the taper, the waist and the zips on a body, you approve the reference sample, and production is made to it. |
+
+## 52. ELEVATE CROP TEE — `r-ecte` (R-ECTE)
+
+**Intro**
+
+> A women's cropped, sleeveless top in ribbed cotton stretch with double shoulder straps and a racer back. We produce custom training tops for activewear brands and private labels, to your specification. A first test order can be 50 pieces.
+
+**Steps**
+
+| # | Title | Body |
+|---|---|---|
+| 1 | START WHERE YOU ARE | A mood board, a top you want matched, or two colors. The trim draws the shape of this top, so its color is the first decision. |
+| 2 | LOCK THE SPECIFICATION | We fix the 95% cotton / 5% spandex rib at 140–190 GSM, the cropped length, the double shoulder straps, the racer back and the curved front hem. |
+| 3 | ADD YOUR BRAND | Screen printing puts your logo below the neckline and your own words at the back hem. The ink is chosen to stretch with the rib. |
+| 4 | SAMPLE, APPROVE, PRODUCE | A development top is worn in training and washed. We check the straps, the length and how the print stretches, you approve the reference sample, and production is made to it. |
+
+## 53. EVERYDAY TECH SWEATSHIRT — `r-ets` (R-ETS)
+
+**Intro**
+
+> A men's sweatshirt in brushed terry knit with a mock neck and a stitched shoulder yoke in a second tone. We produce custom sweatshirts for lifestyle brands, teams and private labels, to your specification. A first test order can be 50 pieces.
+
+**Steps**
+
+| # | Title | Body |
+|---|---|---|
+| 1 | START WHERE YOU ARE | A sketch, a sweatshirt you want matched, or two colors. The yoke and the body are cut separately, so how the two tones sit together is the first decision. |
+| 2 | LOCK THE SPECIFICATION | We fix the 100% recycled polyester terry at 220–300 GSM, the brushed interior, the mock neck, the stitched yoke and the ribbed cuffs and hem. |
+| 3 | ADD YOUR BRAND | Your logo sits on the chest below the yoke, and your own words can go on the back of the collar. The decoration method is agreed at specification. |
+| 4 | SAMPLE, APPROVE, PRODUCE | A development sweatshirt is worn and washed. We check the collar, the yoke and the brushed side after washing, you approve the reference sample, and production is made to it. |
+
+## 54. FEMME FLEX FLARE SUIT — `r-fff` (R-FFF)
+
+**Intro**
+
+> A women's two-piece set in cotton stretch jersey: a sleeveless crop top and high-waisted flared pants. We produce custom yoga and studio sets for activewear brands and private labels, to your specification. A first test order can be 50 pieces.
+
+**Steps**
+
+| # | Title | Body |
+|---|---|---|
+| 1 | START WHERE YOU ARE | A mood board, a set you want matched, or two colors. The panels need a light and a dark tone, so choose the pair together. |
+| 2 | LOCK THE SPECIFICATION | We fix the 85% cotton / 15% spandex jersey at 220–270 GSM, the crop top, the wide waistband, the two-tone panels and the width of the flare. |
+| 3 | ADD YOUR BRAND | Your logo goes on the top and the thigh as a DTF print, and your own words can go at the back of the waist. |
+| 4 | SAMPLE, APPROVE, PRODUCE | A development set is worn through a full practice. We check the waistband, the panels in a stretch and the length of the flare, you approve the reference sample, and production is made to it. |
+
+## 55. GLITCH-CORE JERSEY — `r-gcj` (R-GCJ)
+
+**Intro**
+
+> A soccer jersey with a stepped glitch pattern sublimated over the body and sleeves, and a contrast V-neck collar. We produce custom soccer jerseys for clubs, academies and teamwear brands. A club order can begin at 50 pieces.
+
+**Steps**
+
+| # | Title | Body |
+|---|---|---|
+| 1 | START WHERE YOU ARE | Club colors, a sponsor and an idea for the pattern. The glitch steps can be redrawn from your crest, a skyline or a sound wave. |
+| 2 | LOCK THE SPECIFICATION | We fix the 88% polyester / 12% spandex knit at 160–210 GSM, the V-neck collar, the contrast cuffs and hem band, and the athletic fit. |
+| 3 | ADD YOUR BRAND | Sublimation printing puts the pattern, your colors and your crest into the fabric, so nothing peels. The chest has its own zone for a sponsor and the back for a number. |
+| 4 | SAMPLE, APPROVE, PRODUCE | You receive a development jersey to play in. We check how the pattern meets at the side seams and how clearly the sponsor and the number read, you approve the reference sample, and production is made to it. |
+
 ---
 
 ## Garment fit values — owner-confirmed 2026-09-04

@@ -31,7 +31,11 @@
     "and R-SNP, as both lines of their live pages say. `productCustomisation.ru.test.ts` holds each",
     "garment's step 2 to these rows.",
     "Since 2026-12-23 (owner), R-CVN's description and features say what its 3D shows, a contrast collar",
-    "and cuffs, not the printed page's white chevron and sleeves; and R-WSA's names no cotton or neoprene."
+    "and cuffs, not the printed page's white chevron and sleeves; and R-WSA's names no cotton or neoprene.",
+    "On 2026-12-30 five rows were rewritten beside their 3D: R-GCJ, R-ECTE, R-DET, R-FFF and the row of page 54.",
+    "Page 54 prints EVERYDAY TECH HOODIE (R-ETH here until then); the design is a sweatshirt without a hood, so the",
+    "owner named it EVERYDAY TECH SWEATSHIRT with a new code. R-FFF's fabric is his answer of that day, 85% cotton /",
+    "15% spandex; page 45 prints 65/30/5. Fits use phrases the site already has in Russian; other values are the page's."
   ],
   "products": [
     {
@@ -409,13 +413,13 @@
       "category": "Teamwear & Uniforms",
       "fabricComposition": "88% Polyester / 12% Spandex",
       "gsm": "160-210 GSM",
-      "garmentFit": "Aero athletic fit",
-      "shortDescription": "A versatile soccer jersey in a high-performance breathable fabric with advanced moisture-wicking, carrying a full sublimation print with a bold glitch design. Lightweight quick-dry construction and strategically placed ventilation panels raise airflow, while soft stretch material and flatlock stitching reduce chafing over a full match.",
+      "garmentFit": "Athletic fit",
+      "shortDescription": "A soccer jersey in a light, breathable knit that moves sweat away and dries fast. A full sublimation print covers the body and the sleeves in a stepped glitch pattern, so the color is in the fabric and nothing peels. A contrast V-neck collar, cuffs and hem band frame the design, flat seams reduce rubbing over a full match, and there is space for a sponsor on the chest and a number on the back.",
       "performanceFeatures": [
-        "Full sublimation glitch print",
-        "Strategic ventilation panels",
-        "Eye-bird interlock knit",
-        "Quick-dry construction",
+        "Full sublimation print",
+        "Moisture-wicking quick-dry fabric",
+        "Contrast V-neck collar and cuffs",
+        "Sponsor and number zones",
         "Flatlock stitching"
       ]
     },
@@ -652,13 +656,13 @@
       "category": "Sportswear",
       "fabricComposition": "95% Cotton / 5% Spandex",
       "gsm": "140-190 GSM",
-      "garmentFit": "Cropped cut with over-sleeves",
-      "shortDescription": "A women’s cropped quarter-sleeve top offering a strategic advantage: shoulder coverage that protects against barbell friction, paired with a ventilated cropped cut that keeps the core cool. High-performance sweat-wicking cotton stretch manages moisture instantly, so it stays dry through the most intense intervals.",
+      "garmentFit": "Cropped cut",
+      "shortDescription": "A women’s cropped, sleeveless top in a ribbed cotton stretch that wicks sweat and sits close to the body. Two straps lie over each shoulder, the open racer back leaves the shoulder blades free, and contrast ribbed trim outlines the neckline and the armholes. The front hem curves down to a rounded point. The RUN mark sits below the neckline and “The Extra Mile” at the back hem. Made for training, the studio and warm days.",
       "performanceFeatures": [
-        "Shoulder coverage against barbell friction",
-        "Single jersey cotton stretch",
-        "Sweat-wicking fabric",
-        "Premium neck print",
+        "Ribbed cotton stretch",
+        "Double shoulder straps",
+        "Racer back",
+        "Premium ribbed trim",
         "Screen printing"
       ]
     },
@@ -765,13 +769,13 @@
       "category": "Sportswear",
       "fabricComposition": "98% Recycled Polyester / 2% Spandex",
       "gsm": "140-180 GSM",
-      "garmentFit": "Modern tapered silhouette",
-      "shortDescription": "A men’s trouser in a modern tapered silhouette, built in a micro poly stretch that delivers breathability and unrestricted flexibility. Precision-stretch fabric supports every stride, making it as suitable for high-intensity training as for urban street wear. Zip pockets and a zip hem finish it.",
+      "garmentFit": "Athletic tapered fit",
+      "shortDescription": "Men’s training pants with a modern tapered leg, in a micro poly stretch that breathes and moves with you. A wide elastic waist keeps them in place, the side pockets close with a zip, and a zip at each ankle opens the hem over a shoe. A line of contrast piping runs down both sides, and the RUN mark with “Never Look Back” sits on the thigh. Made for training and for everyday street wear.",
       "performanceFeatures": [
-        "Micro stretch fabric",
+        "Elastic waist",
         "Zip pockets",
-        "Zip hem",
-        "Elastane waist strap",
+        "Zip ankles",
+        "Contrast side piping",
         "DTF print"
       ]
     },
@@ -839,15 +843,15 @@
       "slug": "r-fff",
       "productName": "FEMME FLEX FLARE SUIT",
       "category": "Sportswear",
-      "fabricComposition": "65% Recycled Polyester / 30% Cotton / 5% Spandex",
+      "fabricComposition": "85% Cotton / 15% Spandex",
       "gsm": "220-270 GSM",
       "garmentFit": "",
-      "shortDescription": "A women’s yoga belt bottom with an engineered waistband designed to provide core support and a stay-put fit, so there is nothing to adjust mid-flow. A high-quality breathable poly cotton stretch jersey gives a second-skin feel that handles intense hot yoga sessions and casual outings with equal ease.",
+      "shortDescription": "A women’s two-piece set: a sleeveless crop top and high-waisted flared pants. The breathable cotton stretch jersey feels like a second skin, and the wide waistband supports the core and stays put, so there is nothing to adjust mid-flow. Two-tone panels shape the chest, the sides and the back, and the legs flare from the knee. The RUN mark sits on the top and the thigh, with “The Extra Mile” at the back of the waist. Made for yoga, the studio and days out.",
       "performanceFeatures": [
-        "Engineered support waistband",
-        "Poly cotton stretch jersey",
-        "Cut and sew panelling",
-        "Trouser flap detail",
+        "Sleeveless crop top",
+        "High-rise ergonomic waistband",
+        "Flared legs",
+        "Cut-and-sew paneling",
         "DTF print"
       ]
     },
@@ -1005,20 +1009,20 @@
     {
       "sourcePage": 54,
       "sortOrder": 53,
-      "productCode": "R-ETH",
-      "slug": "r-eth",
-      "productName": "EVERYDAY TECH HOODIE",
+      "productCode": "R-ETS",
+      "slug": "r-ets",
+      "productName": "EVERYDAY TECH SWEATSHIRT",
       "category": "Casual Wear",
       "fabricComposition": "100% Recycled Polyester",
       "gsm": "220-300 GSM",
-      "garmentFit": "Athletic relaxed fit",
-      "shortDescription": "A men’s hoodie in a premium mid-weight terry knit tech fleece with a soft-brushed interior and minimalist centred branding. A spacious kangaroo pocket, wide ribbed cuffs and hem and crossover hood construction give it everyday utility. Pill-resistant fabric, moisture-wicking comfort and twin-needle stitching make it a durable pullover for daily commutes, team loungewear and casual layering.",
+      "garmentFit": "Relaxed athletic fit",
+      "shortDescription": "A men’s sweatshirt in a mid-weight terry knit with a soft-brushed interior and a relaxed, roomy cut. A stand-up mock neck keeps the neck warm, and a stitched yoke in a second tone lies over the shoulders and runs down the sleeves. Shaped panels at the hem and ribbed cuffs finish it. The RUN figure sits on the chest and “Never Look Back” on the back of the collar. A pill-resistant pullover for commuting, travel and layering.",
       "performanceFeatures": [
         "Soft-brushed terry knit interior",
-        "Spacious kangaroo pocket",
-        "Crossover hood construction",
-        "Pill-resistant fabric",
-        "Twin-needle stitching"
+        "Stand-up mock neck",
+        "Stitched shoulder yoke",
+        "Ribbed cuffs and hem",
+        "Pill-resistant fabric"
       ]
     },
     {

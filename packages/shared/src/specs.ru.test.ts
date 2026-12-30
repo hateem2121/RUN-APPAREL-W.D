@@ -284,6 +284,16 @@ const LIVE: Record<Exclude<SpecGroupKey, 'fabric'>, readonly string[]> = {
     'Windproof membrane',
     'Wrinkle-resistant fabric',
     'Zippered chest pocket',
+    // 2026-12-30: the five garments of that day.
+    'Contrast side piping',
+    'Ribbed cotton stretch',
+    'Double shoulder straps',
+    'Soft-brushed terry knit interior',
+    'Stitched shoulder yoke',
+    'Pill-resistant fabric',
+    'Sleeveless crop top',
+    'Flared legs',
+    'Cut-and-sew paneling',
   ],
 }
 
