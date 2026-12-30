@@ -388,6 +388,20 @@ describe("judgeModelSizes — the posters' family-median rule, for models (IM-02
     expect(judge(rows(8.14, 11.5)).flagged.map((row) => row.slug)).toEqual(['r-aj'])
   })
 
+  it('lets the V-Neck Jersey stand at the size the owner accepted, and flags it past that', () => {
+    // 30 Dec 2026: 11.08 MB against a live Teamwear & Uniforms median of 5.05 MB, 2.19x.
+    const judge = (slug: string, mb: number) =>
+      judgeModelSizes([
+        { key: 'a', family: 'Teamwear & Uniforms', bytes: 5.05 * MB },
+        { key: 'b', family: 'Teamwear & Uniforms', bytes: 5.05 * MB },
+        { key: slug, family: 'Teamwear & Uniforms', bytes: mb * MB },
+      ]).flagged.map((row) => row.slug)
+    expect(judge('r-avn', 11.08)).toEqual([])
+    expect(judge('r-avn', 12.5)).toEqual(['r-avn'])
+    // Negative control: the same size on another garment is still flagged.
+    expect(judge('r-aj', 11.08)).toEqual(['r-aj'])
+  })
+
   it('FLAGS a model three times its family median', () => {
     const result = judgeModelSizes([
       { key: 'a', family: 'Sportswear', bytes: 2 * MB },
