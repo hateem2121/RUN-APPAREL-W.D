@@ -21,7 +21,7 @@
  * to the list only as a deliberate, reviewed decision, not to make a red run go away.
  */
 
-const WILL_CHANGE_ALLOW_LIST = ['[data-reveal]', '.stage__placeholder']
+const WILL_CHANGE_ALLOW_LIST = ['.reveals [data-reveal]', '.stage__placeholder']
 
 /** Layout properties — transitioning any of these forces reflow, not just paint/composite. */
 const LAYOUT_PROPERTY_RE =
@@ -123,7 +123,7 @@ export function findHoverOpacityFades(rules) {
  * MO-15 — `will-change` outside the allow-list, or `transition(-property): all`.
  *
  * `will-change: auto` is excluded — it is the RELEASE of the hint (the pattern this
- * repo's own `[data-reveal].is-inview` rule uses once an entrance finishes, per
+ * repo's own `.reveals [data-reveal].is-inview` rule uses once an entrance finishes, per
  * `packages/ui/src/base.css`), not a new one being held. Holding a value other than
  * `auto` is what costs a compositor layer.
  */

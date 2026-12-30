@@ -67,7 +67,7 @@ describe('the probe itself catches a planted violation of each kind', () => {
 
   it('flags will-change outside the allow-list, and transition: all anywhere', () => {
     const css = `
-      [data-reveal] { will-change: opacity, transform; }
+      .reveals [data-reveal] { will-change: opacity, transform; }
       .not-on-the-list { will-change: transform; }
       .everything-moves { transition: all 200ms; }
     `
@@ -76,7 +76,7 @@ describe('the probe itself catches a planted violation of each kind', () => {
     const reasons = violations.map((v) => `${v.selector}: ${v.reason}`)
     expect(reasons).toContain('.not-on-the-list: will-change outside the allow-list')
     expect(reasons).toContain('.everything-moves: transition(-property): all')
-    expect(reasons).not.toContain('[data-reveal]: will-change outside the allow-list')
+    expect(reasons).not.toContain('.reveals [data-reveal]: will-change outside the allow-list')
   })
 
   it('flags a transition naming a layout property, and not one naming filter/opacity', () => {

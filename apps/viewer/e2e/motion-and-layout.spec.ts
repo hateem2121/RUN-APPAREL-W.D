@@ -2298,7 +2298,7 @@ test.describe('bundle weight on a phone', () => {
 
     if (isMobile) {
       await expect
-        .poll(() => page.locator('[data-reveal].is-inview').count(), {
+        .poll(() => page.locator('html.reveals').count(), {
           message: 'the polish layer never ran on mobile, so the absence of Lenis proves nothing',
           timeout: 10_000,
         })
@@ -2371,7 +2371,7 @@ test.describe('bundle weight on a phone', () => {
 
       // Confirm startPolish() actually ran (startReveals() is unconditional).
       await expect
-        .poll(() => page.locator('[data-reveal].is-inview').count(), {
+        .poll(() => page.locator('html.reveals').count(), {
           message: 'the polish layer never ran, so the absence of Lenis proves nothing',
           timeout: 10_000,
         })
@@ -4213,10 +4213,11 @@ test.describe('the motion layer keeps its contracts (MO-03, MO-04, MO-17)', () =
    * FOUR AGAIN SINCE 2026-10-04: "More from this category" (polish S6) sits between customise
    * and contact, the two sections that already reveal, and moves as they do.
    */
-  test('four blocks reveal, each by fading and rising', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.goto('/n001/wine')
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  // Four until 30 Dec 2026: the colours are a control and no longer wait for a script to show them.
+  test('three blocks reveal, each by fading and rising, and never the colours', async ({
+    page,
+  }) => {
+    await scrollThroughRevealsAsAVisitor(page)
     const inventory = await page.evaluate(() =>
       [...document.querySelectorAll('[data-reveal]')].map((el) => ({
         block: el.classList[0] ?? el.tagName.toLowerCase(),
@@ -4225,12 +4226,7 @@ test.describe('the motion layer keeps its contracts (MO-03, MO-04, MO-17)', () =
           .map((p) => p.trim()),
       })),
     )
-    expect(inventory.map((r) => r.block).sort()).toEqual([
-      'colourways',
-      'contact',
-      'customise',
-      'related',
-    ])
+    expect(inventory.map((r) => r.block).sort()).toEqual(['contact', 'customise', 'related'])
     for (const r of inventory) {
       expect(r.properties, `${r.block} does not fade`).toContain('opacity')
       expect(r.properties, `${r.block} does not rise`).toContain('transform')
