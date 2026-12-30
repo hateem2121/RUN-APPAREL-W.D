@@ -64,7 +64,12 @@ export async function DocumentVisitsSummary({ payload }: BeforeListTableServerPr
     { title: `${DOCUMENT_TITLES[id]}, last 30 days`, summary: summaries.last30[id] },
   ])
   return (
-    <section aria-label="Visit summary" style={{ marginBottom: 24, overflowX: 'auto' }}>
+    <section
+      aria-label="Visit summary"
+      style={{ marginBottom: 24, overflowX: 'auto' }}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: the box scrolls sideways, and Safari lets the keyboard into it only when asked
+      tabIndex={0}
+    >
       <table style={{ borderCollapse: 'collapse' }}>
         <thead>
           <tr>

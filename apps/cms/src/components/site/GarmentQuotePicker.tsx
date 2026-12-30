@@ -568,7 +568,8 @@ export function GarmentQuotePicker({
                 } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                   event.preventDefault()
                   moveInSearch(event.key === 'ArrowDown' ? 1 : -1)
-                } else if (event.key === 'Escape') {
+                } else if (event.key === 'Escape' || event.key === 'Tab') {
+                  // Tab too: going back with Shift+Tab, the popover stayed open behind the focus.
                   setPickerOpen(false)
                 }
               }}

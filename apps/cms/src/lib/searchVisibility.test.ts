@@ -517,6 +517,43 @@ describe('the Russian section in the sitemap (2026-11-15)', () => {
 describe('CMS page images in the sitemap', () => {
   const origin = 'https://wear-run.com'
 
+  // Live, 30 Dec 2026: the 12 product-line pages listed 682 pictures they do not show, left out 260 they
+  // do, and took the date of garments that are not on them, because the sitemap went by family alone.
+  it('gives a product-line page the pictures and the date of the garments it shows', () => {
+    const garment = (slug: string, category: string, garmentType: string, day: number) => ({
+      slug,
+      category,
+      garmentType,
+      updatedAt: `2027-01-0${day}T00:00:00.000Z`,
+      colours: [{ slug: 'wine', image: { url: `https://media.wear-run.com/${slug}.webp` } }],
+    })
+    const garments = [
+      garment('soccer', 'Teamwear & Uniforms', 'Soccer Jersey', 1),
+      garment('gridiron', 'Teamwear & Uniforms', "Men's American Football Jersey", 2),
+      garment('tracksuit', 'Teamwear & Uniforms', "Men's Tracksuit", 3),
+      garment('hoodie', 'Casual Wear', 'Crop Hoodie', 4),
+      garment('jacket', 'Casual Wear', 'Leather Jacket', 5),
+    ]
+    const entries = sitemapFor('visible', origin, garments)
+    for (const [path, shown, day] of [
+      ['/custom-football-kit-manufacturer', ['soccer'], 1],
+      ['/custom-american-football-uniform-manufacturer', ['gridiron'], 2],
+      // Across families: the teamwear tracksuit stands on the casual page's hoodie line.
+      ['/custom-hoodie-and-tracksuit-manufacturer', ['tracksuit', 'hoodie'], 4],
+    ] as const)
+      for (const url of [`${origin}${path}`, `${origin}/ru${path}`]) {
+        const entry = entries.find((each) => each.url === url)
+        expect(entry?.images, url).toEqual(
+          shown.map((slug) => `https://media.wear-run.com/${slug}.webp`),
+        )
+        expect(entry?.lastModified, url).toEqual(new Date(`2027-01-0${day}T00:00:00.000Z`))
+      }
+    // The family's own page still has every garment of the family, and its factory photo.
+    const family = entries.find((each) => each.url === `${origin}/custom-teamwear-manufacturer`)
+    expect(family?.images).toHaveLength(4)
+    expect(family?.lastModified).toEqual(new Date('2027-01-03T00:00:00.000Z'))
+  })
+
   it('lists the pictures a page shows, each once and safe in XML, and never a share card', () => {
     const garments = [
       {

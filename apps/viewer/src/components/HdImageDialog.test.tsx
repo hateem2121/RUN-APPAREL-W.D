@@ -141,6 +141,85 @@ async function mountDialog(onOpenChange = vi.fn(), onSelectColourway = vi.fn()) 
   return { onOpenChange, onSelectColourway, wine, lime }
 }
 
+/** The dialog on one colour, open or closed: what a close and a second tap do to it. */
+function show(open: boolean) {
+  const wine = colourway('wine')
+  return act(async () => {
+    root.render(
+      <HdImageDialog
+        open={open}
+        onOpenChange={() => {}}
+        productName="Velocity Performance Tee"
+        colourways={[wine]}
+        selected={wine}
+        returnFocusTo={createRef<HTMLButtonElement>()}
+      />,
+    )
+  })
+}
+const click = (label: string) => act(async () => buttonByLabel(label).click())
+
+describe('HdImageDialog opened again, or on a screen that turned (30 Dec 2026)', () => {
+  it('opens on the whole picture, not where the last look was zoomed', async () => {
+    await show(true)
+    await click('Zoom in')
+    expect(readTransform().scale).toBeGreaterThan(1)
+    await show(false)
+    await show(true)
+    expect(readTransform()).toEqual({ x: 0, y: 0, scale: 1 })
+  })
+
+  it('asks for the picture again after a failed one, instead of keeping the error', async () => {
+    await show(true)
+    const picture = document.querySelector('.hd-image__render')
+    await act(async () => picture?.dispatchEvent(new Event('error')))
+    expect(document.querySelector('.stage__picture-recovery')).not.toBeNull()
+    await show(false)
+    await show(true)
+    expect(document.querySelector('.stage__picture-recovery')).toBeNull()
+    expect(document.querySelector('.hd-image__render')).not.toBeNull()
+  })
+
+  it('keeps the zoomed picture inside its frame when the frame changes size', async () => {
+    const size = { width: 400, height: 500 }
+    for (const [name, key] of [
+      ['clientWidth', 'width'],
+      ['clientHeight', 'height'],
+    ] as const)
+      Object.defineProperty(HTMLElement.prototype, name, {
+        configurable: true,
+        get() {
+          return (this as HTMLElement).classList?.contains('hd-image__frame') ? size[key] : 0
+        },
+      })
+    let resized = () => {}
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    await show(true)
+    for (let i = 0; i < 3; i++) await click('Zoom in')
+    for (let i = 0; i < 40; i++) await click('Pan right')
+    const before = readTransform()
+    expect(before.x).toBeCloseTo(400 - 400 * before.scale, 0)
+
+    Object.assign(size, { width: 160, height: 200 })
+    await act(async () => resized())
+    const after = readTransform()
+    expect(after.scale).toBe(before.scale)
+    // The same right-hand edge of the garment, now of a 160px picture: it was 700px past the frame.
+    expect(after.x).toBeCloseTo(160 - 160 * after.scale, 0)
+    expect(after.y).toBeGreaterThanOrEqual(200 - 200 * after.scale - 0.01)
+  })
+})
+
 describe('HdImageDialog single-pointer zoom, reset, and pan controls', () => {
   it('starts at scale 1 with Zoom In enabled and Zoom Out, Reset, and all Pan buttons aria-disabled', async () => {
     await mountDialog()

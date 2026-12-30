@@ -180,7 +180,7 @@ let cached: { cards: RelatedCard[]; expires: number; version: string | null } | 
  * its "More from" list is never kept for a day.
  */
 export async function publishedCards(
-  payload: Payload,
+  payload: Pick<Payload, 'find'>,
   {
     fresh = false,
     req,

@@ -127,6 +127,46 @@ describe('catalogFilter normalization and matching', () => {
     expect(matchesCatalogQuery(wetsuit, '200')).toBe(false)
   })
 
+  // Live, 30 Dec 2026: "160-220" typed with the keyboard's hyphen found 0 of 60 (with the long dash 3),
+  // and a phone's curly apostrophe and a straight one each missed the garments written the other way.
+  it('reads any dash, apostrophe or raised 2 as the one on a keyboard', () => {
+    const text = buildCatalogSearchText(makeProduct({ gsm: '160–220 GSM' }))
+    for (const query of ['160-220', '160-220 gsm', '160–220', '160—220', '160‑220'])
+      expect(matchesCatalogQuery(text, query), query).toBe(true)
+    const typed = buildCatalogSearchText(makeProduct({ gsm: '160-220 GSM' }))
+    for (const query of ['160–220', '200'])
+      expect(matchesCatalogQuery(typed, query), query).toBe(true)
+
+    for (const shortDescription of ["The men's top", 'The men’s top']) {
+      const mens = buildCatalogSearchText(makeProduct({ garmentType: 'Top', shortDescription }))
+      for (const query of ["men's", 'men’s', 'men‘s'])
+        expect(matchesCatalogQuery(mens, query), `${query} in ${shortDescription}`).toBe(true)
+    }
+    const wetsuit = buildCatalogSearchText(makeProduct({ gsm: '3 mm neoprene (about 700 g/m²)' }))
+    expect(matchesCatalogQuery(wetsuit, '700 g/m2')).toBe(true)
+  })
+
+  // Live, 30 Dec 2026: хлопок and г/м² found 0 of 60 on /ru/products, though the garment pages say both.
+  it('finds a garment by the Russian words its own page gives its fabric, weight, fit and features', () => {
+    const text = buildCatalogSearchText(
+      makeProduct({
+        fabricComposition: '85% Cotton / 15% Spandex',
+        gsm: '340–380 GSM',
+        garmentFit: 'Boxy Fit',
+        performanceFeatures: ['EVA padding'],
+      }),
+    )
+    for (const query of [
+      ...['хлопок', 'спандекс', '360 г/м²', '360 г/м2', '340-380 г/м²'],
+      ...['свободный прямой крой', 'защитные вставки', '85% хлопок'],
+    ])
+      expect(matchesCatalogQuery(text, query), query).toBe(true)
+    expect(matchesCatalogQuery(text, 'нейлон')).toBe(false)
+    // A value with no Russian stays findable as it is written.
+    const unknown = buildCatalogSearchText(makeProduct({ fabricComposition: 'Mystery Blend' }))
+    expect(matchesCatalogQuery(unknown, 'mystery blend')).toBe(true)
+  })
+
   it('intersects keyword, sport, and audience filters and updates live facet counts', () => {
     const items = [
       buildCatalogCardMeta(

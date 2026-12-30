@@ -1,6 +1,16 @@
-/** Normalizes text for case-insensitive EN/RU substring search (folds Cyrillic U+0451 to U+0435). */
+/**
+ * Normalizes text for case-insensitive EN/RU substring search: folds Cyrillic U+0451 to U+0435, and
+ * every dash, single quote and raised 2 to the one on a keyboard ("160\u2013220 GSM" is typed "160-220").
+ */
 export function normalizeCatalogText(input: string): string {
-  return input.toLowerCase().replaceAll('\u0451', '\u0435').replace(/\s+/g, ' ').trim()
+  return input
+    .toLowerCase()
+    .replaceAll('\u0451', '\u0435')
+    .replace(/[\u2010-\u2015\u2212]/g, '-')
+    .replace(/[\u2018\u2019\u02bc]/g, '\u0027')
+    .replaceAll('\u00b2', '2')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 /** What a buyer types for a word the catalogue uses. Never shown. */

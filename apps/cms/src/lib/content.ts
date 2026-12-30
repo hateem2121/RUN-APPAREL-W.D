@@ -1,4 +1,5 @@
 import 'server-only'
+import { patientReader } from './askAgain'
 import type { Locale } from './locale'
 import { reportCaught } from './reportCaught'
 import config from '@payload-config'
@@ -85,7 +86,7 @@ let cachedPayload: Awaited<ReturnType<typeof getPayload>> | null = null
 
 async function client() {
   if (!cachedPayload) cachedPayload = await getPayload({ config })
-  return cachedPayload
+  return patientReader(cachedPayload)
 }
 
 /**

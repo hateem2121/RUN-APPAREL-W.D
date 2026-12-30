@@ -236,6 +236,32 @@ describe('the verdict follows the same 7-day wait as Dependabot', () => {
 })
 
 /*
+ * LYCHEE HAS TWO COPIES TOO (30 Dec 2026): the weekly check in guide-sources.yml runs it, and ci.yml
+ * installs it so `scripts/guide-source-links.test.mjs` meets the real program before a merge. That
+ * test skipped itself, green, on every run until then. A copy bumped alone would test another version.
+ */
+const LYCHEE_PINS = /^\s+(LYCHEE_VERSION|LYCHEE_SHA256_X64):\s*(\S+)\s*$/gm
+const lycheePins = (source: string) =>
+  Object.fromEntries([...source.matchAll(LYCHEE_PINS)].map((m) => [m[1], m[2]]))
+
+describe('CI tests the link checker with the version the weekly run uses', () => {
+  const weekly = readWorkflow('guide-sources.yml')
+
+  it('pins the same version and checksum, and installs it before the script tests', () => {
+    expect(Object.keys(lycheePins(weekly)).sort()).toEqual(['LYCHEE_SHA256_X64', 'LYCHEE_VERSION'])
+    expect(lycheePins(ciYml)).toEqual(lycheePins(weekly))
+    const install = ciYml.indexOf('releases/download/lychee-v')
+    expect(install).toBeGreaterThan(-1)
+    expect(install).toBeLessThan(ciYml.indexOf('run: node --test scripts/*.test.mjs'))
+  })
+
+  it('NEGATIVE CONTROL: a copy bumped alone is caught', () => {
+    const bumped = weekly.replace(/(LYCHEE_VERSION:\s*)\S+/, '$10.99.0')
+    expect(lycheePins(bumped)).not.toEqual(lycheePins(weekly))
+  })
+})
+
+/*
  * TRIVY HAS TWO COPIES (4 Nov 2026). trivy-action's installer downloads from get.trivy.dev, which
  * stopped resolving on 3 Nov, so ci.yml and security-scans.yml each install Trivy from its GitHub
  * release with pinned checksums. What would have to break: one copy bumped and the other not (the
@@ -290,13 +316,14 @@ describe('Trivy is installed the same way in both workflows that run it', () => 
  * WORKFLOW-WIDE REGISTRATION PARITY. Every workflow step that verifies a downloaded binary with
  * `sha256sum -c` / `sha256sum --check` must declare a `*_VERSION` env pin registered in `TOOLS`
  * (or be an explicitly mirrored copy whose parity is already tested, like TRIVY_VERSION in
- * security-scans.yml). Non-verification mentions such as `for tool in ... sha256sum` in ci.yml
+ * security-scans.yml and LYCHEE_VERSION in ci.yml). Non-verification mentions such as `for tool in ... sha256sum` in ci.yml
  * are excluded by requiring `-c` or `--check`.
  */
 const SHA256_VERIFY = /\bsha256sum\s+(?:.*\s)?(?:-c|--check)\b/
 const VERSION_PIN = /^\s+([A-Z0-9_]+_VERSION):\s*\S+\s*$/gm
 const MIRRORED_PINS: Record<string, ReadonlySet<string>> = {
   'security-scans.yml': new Set(['TRIVY_VERSION']),
+  'ci.yml': new Set(['LYCHEE_VERSION']),
 }
 
 function findUnregisteredSha256Downloads(workflowSources: Record<string, string>): {

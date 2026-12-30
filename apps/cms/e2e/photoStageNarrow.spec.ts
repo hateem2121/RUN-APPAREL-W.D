@@ -66,3 +66,43 @@ test('a buyer page at 1440px: the blurred copy stays behind the photo, taking no
   expect(drawn.filter).toContain('blur(36px)')
   expect(drawn.gap).toBeCloseTo(0, 0)
 })
+
+/**
+ * ⚠️ THE WORDS ON A STAGE ARE NEVER CUT (30 Dec 2026). From 900px the stage was exactly a screen high and
+ * its panel hung from the foot, so a panel taller than the screen lost its heading above the edge, with
+ * nothing to scroll: on the live fabric guide by 130px at 1280 x 720 with ordinary text, 193px in Russian.
+ */
+for (const [path, size] of [
+  ['/guides/sportswear-fabrics-and-weights', '100%'],
+  ['/ru/guides/sportswear-fabrics-and-weights', '100%'],
+  ['/guides/sportswear-fabrics-and-weights', '200%'],
+  ['/custom-teamwear-manufacturer', '200%'],
+] as const)
+  test(`${path} at 1280x720, text ${size}: a stage holds all its words, and is a screen high at least`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await page.goto(path)
+    if (size !== '100%')
+      await page.addStyleTag({ content: `html { font-size: ${size} !important }` })
+    const stages = await page.locator('.photo-stage:has(.photo-stage__copy)').evaluateAll((all) =>
+      all.map((stage) => {
+        const box = stage.getBoundingClientRect()
+        const words = (stage.querySelector('.photo-stage__copy') as Element).getBoundingClientRect()
+        return {
+          height: box.height,
+          above: words.top - box.top,
+          below: box.bottom - words.bottom,
+          left: words.left - box.left,
+        }
+      }),
+    )
+    expect(stages.length).toBeGreaterThan(0)
+    for (const stage of stages) {
+      expect(stage.height).toBeGreaterThanOrEqual(720)
+      expect(stage.above, 'the heading is cut').toBeGreaterThanOrEqual(28)
+      // Where the panel always stood: 6% of the screen from the foot, 5% from the side.
+      expect(stage.below).toBeCloseTo(43.2, 0)
+      expect(stage.left).toBeCloseTo(64, 0)
+    }
+  })

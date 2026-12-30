@@ -1523,6 +1523,23 @@ export function familyOf(page: FamilyPage): Family {
 }
 
 /**
+ * The garments a buyer page shows: its family's, or for a product line those whose type has one of
+ * its words. The page and its sitemap entry (`searchVisibility.ts`) both read this one rule.
+ */
+export function garmentsOn<Garment extends { category?: string; garmentType?: string }>(
+  page: FamilyPage,
+  garments: readonly Garment[],
+): Garment[] {
+  const { name } = familyOf(page)
+  const line = page.productLine
+  return garments.filter(
+    (garment) =>
+      (line?.crossFamily || garment.category === name) &&
+      (!line || line.words.test(garment.garmentType ?? '')),
+  )
+}
+
+/**
  * Where a family's card or link should lead: its buyer page, else its group on the products page.
  *
  * ⚠️ ONE PAGE PER JOB (polish S1, the owner's answer Q24, 2026-10-04). A family's garments were

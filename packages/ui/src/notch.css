@@ -1234,7 +1234,7 @@
 /* The cookie card's button: a page button's height (the 44px floor), narrower padding. */
 .language-note__action.btn {
   padding: 10px 14px;
-  white-space: nowrap;
+  text-align: center;
 }
 
 /* The ×: a full 44px target around a small mark; its name is the button's aria-label. */

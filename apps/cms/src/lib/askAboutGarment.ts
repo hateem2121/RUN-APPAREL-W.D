@@ -197,3 +197,17 @@ export function formatSubmittedKitBlock(items: readonly ResolvedQuoteGarment[]):
   )
   return `Selected garments:\n${lines.join('\n')}`
 }
+
+/**
+ * The same list when the catalogue could not be read, so the team still learns what was chosen:
+ * the garments' addresses, whose parts `normalizeSlug` has held to letters, digits and hyphens.
+ */
+export function formatUnreadKitBlock(pairs: readonly SubmittedGarmentPair[]): string {
+  const lines = pairs.map(
+    ({ productSlug, colourSlug, quantity }) =>
+      `- ${buildViewerPath(productSlug, colourSlug, GARMENT_PATH_PREFIX)}${
+        quantity !== undefined ? ` (qty: ${quantity})` : ''
+      }`,
+  )
+  return `Selected garments (the catalogue could not be read, so these are their pages):\n${lines.join('\n')}`
+}

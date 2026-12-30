@@ -1143,6 +1143,26 @@ describe('multi-garment quote submission', () => {
     expect(stored.message).not.toContain('draft-only')
   })
 
+  // The catalogue reader answers a failed read with no garments; the buyer's choice was then dropped.
+  it('keeps the chosen garments by their addresses when the catalogue cannot be read', async () => {
+    getProductCards.mockResolvedValue([])
+    const form = new FormData()
+    for (const [k, v] of Object.entries(GOOD)) form.set(k, v)
+    form.append('garments', 'r-snp:scrum-olive')
+    form.append('garments', 'rxps:wine')
+    form.set('garmentQty:r-snp:scrum-olive', '250')
+    form.append('garments', '<a href="//x.example">y</a>:now')
+
+    const res = await postForm(form)
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    const { message } = rowsOf('inquiries')[0]?.[0].data ?? {}
+    expect(message).toContain('Hoodies for a club.')
+    expect(message).toContain('- /products/r-snp/scrum-olive (qty: 250)')
+    expect(message).toContain('- /products/rxps/wine')
+    // An edited form can put letters, digits and hyphens there, never a link or markup.
+    expect(message).not.toMatch(/[<>"]|x\.example/)
+  })
+
   it('persists the full multi-garment inquiry with notified: false when Resend fails', async () => {
     getProductCards.mockResolvedValue(CATALOG)
     fetchMock.mockRejectedValue(new Error('Resend outage'))

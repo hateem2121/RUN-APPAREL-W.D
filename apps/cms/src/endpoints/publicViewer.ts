@@ -5,6 +5,7 @@ import type { Endpoint, Payload, PayloadRequest } from 'payload'
 import { drawingToKeep, garmentTag } from '../../pageCache.mjs'
 import { COPY_KEY_HEADER } from '../../pageCopy.mjs'
 import { withViewerCors } from '../../publicCors.mjs'
+import { patientReader } from '../lib/askAgain'
 import { errorStatus, reportServerErrors } from '../lib/reportServerError'
 import { buildViewerResponse, UnreadMediaError } from './projectViewer'
 import { contentVersionFromCopyKey, pickRelated, publishedCards } from './relatedGarments'
@@ -82,7 +83,7 @@ const inFlightSettings = new Map<string, Promise<Record<string, unknown>>>()
  * (Sentry CMS-A: `site_settings` failures during D1 stalls must propagate as 500s).
  */
 async function readSiteSettings(
-  payload: Payload,
+  payload: Pick<Payload, 'findGlobal'>,
   {
     fresh = false,
     contentVersion = null,
@@ -319,8 +320,9 @@ const buildHandler =
      *   60 s per isolate keyed by contentVersion, and omitting the shared mutable `req`
      *   (same concurrency pattern as endpoints/events.ts).
      */
+    const database = patientReader(req.payload)
     const readProduct = async () => {
-      const { docs } = await req.payload.find({
+      const { docs } = await database.find({
         collection: 'products',
         where: {
           and: [{ slug: { equals: productSlug } }, { status: { equals: 'published' } }],
@@ -339,10 +341,10 @@ const buildHandler =
       // request until 2026-09-05 and is retired — see the docblock on
       // buildViewerResponse for why a shared copy that silently overrode eleven
       // garments' bespoke text had to go.
-      readSiteSettings(req.payload, { fresh: keeping, contentVersion }),
+      readSiteSettings(database, { fresh: keeping, contentVersion }),
       // The other garments for "More from <category>" (polish S6): relatedGarments.ts says
       // why they travel in this answer, and keeps them a minute per isolate.
-      publishedCards(req.payload, { fresh: keeping, contentVersion }),
+      publishedCards(database, { fresh: keeping, contentVersion }),
     ])
 
     // Colours arrive with the product (inline array, populated at depth 1), so

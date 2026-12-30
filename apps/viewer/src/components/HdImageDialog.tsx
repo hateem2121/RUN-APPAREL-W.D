@@ -10,6 +10,7 @@ import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { posterPicture } from '../lib/garmentContour'
 import {
   type Box,
+  clampView,
   IDENTITY,
   MAX_SCALE,
   panBy,
@@ -114,6 +115,36 @@ export default function HdImageDialog({
     setFailed(false)
     setAttempt(0)
   }, [renderUrl])
+
+  // Each opening starts fitted, and asks again for a picture that failed: this component stays mounted
+  // between them, and kept the last zoom or error (30 Dec 2026). `loaded` stays, because a view opened
+  // again before it had faded out still holds the same picture, which will not load a second time.
+  useEffect(() => {
+    if (!open) return
+    setView(IDENTITY)
+    setFailed(false)
+  }, [open])
+
+  // A phone that turned: the same part of the garment, at the same zoom, in the new box. The pan was
+  // left in the old one's pixels, and the whole picture stood 694px outside the frame.
+  const { width, height } = box
+  const boxBefore = useRef<Box>({ width: 0, height: 0 })
+  useLayoutEffect(() => {
+    const before = boxBefore.current
+    const now = { width, height }
+    boxBefore.current = now
+    if (before.width <= 0 || width <= 0) return
+    setView((v) =>
+      clampView(
+        {
+          scale: v.scale,
+          x: (v.x * width) / before.width,
+          y: (v.y * height) / before.height,
+        },
+        now,
+      ),
+    )
+  }, [width, height])
 
   useLayoutEffect(() => {
     const el = frameEl

@@ -5,6 +5,7 @@ import { getPayload } from 'payload'
 import { composeHeldAlert } from '../../../../../heldInquiryList.mjs'
 import {
   formatSubmittedKitBlock,
+  formatUnreadKitBlock,
   parseSubmittedGarments,
   resolveGarmentPairs,
   type SubmittedGarmentPair,
@@ -152,15 +153,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     try {
       const cards = await getProductCards()
       const resolved = resolveGarmentPairs(submittedGarments, cards, 'en')
-      if (resolved.length > 0) {
-        const kitBlock = formatSubmittedKitBlock(resolved)
-        if (kitBlock) {
-          const combined = `${result.value.message}\n\n${kitBlock}`
-          result.value.message = combined.slice(0, MAX_LENGTHS.message).trimEnd()
-        }
-        if (!result.value.subject) {
-          result.value.subject = askAboutGarmentsSubject(resolved)
-        }
+      // `getProductCards` answers a failed read with no garments at all, never with an error.
+      const kitBlock =
+        cards.length === 0
+          ? formatUnreadKitBlock(submittedGarments)
+          : formatSubmittedKitBlock(resolved)
+      if (kitBlock) {
+        const combined = `${result.value.message}\n\n${kitBlock}`
+        result.value.message = combined.slice(0, MAX_LENGTHS.message).trimEnd()
+      }
+      if (resolved.length > 0 && !result.value.subject) {
+        result.value.subject = askAboutGarmentsSubject(resolved)
       }
     } catch (err) {
       console.error('[inquiry] could not resolve submitted garments:', err)

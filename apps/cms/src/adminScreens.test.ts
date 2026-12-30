@@ -8,6 +8,10 @@ vi.mock('@payloadcms/ui', () => ({
   Gutter: ({ children }: { children: ReactNode }) => createElement('div', null, children),
   useForm: () => ({ addFieldRow: vi.fn() }),
   useFormFields: (read: (state: unknown[]) => unknown) => read([form.fields]),
+  useField: () => ({ setValue: vi.fn(), showError: false, value: '' }),
+  SelectInput: () => null,
+  FieldLabel: ({ label, htmlFor }: { label?: string; htmlFor?: string }) =>
+    createElement('label', { htmlFor }, label),
 }))
 /** What `useState` starts from, in the order a component asks; empty, its own starting value. */
 const state = vi.hoisted(() => ({ next: [] as unknown[] }))
@@ -21,6 +25,7 @@ vi.mock('react', async (original) => {
 const { Dashboard } = await import('./views/Dashboard')
 const { DocumentVisitsSummary } = await import('./collections/DocumentVisitsSummary')
 const { ImportColoursFromFile } = await import('./fields/ImportColoursFromFile')
+const { SourceVariantSelect } = await import('./fields/SourceVariantSelect')
 
 const logger = { error: vi.fn() }
 const nothing = { docs: [], totalDocs: 0 }
@@ -81,6 +86,22 @@ describe('the menu', () => {
   })
 })
 
+describe('the colour box before a CLO file is read', () => {
+  it('is named by its label and described by the line under it', () => {
+    const props = { field: { label: 'Colour in the file' }, path: 'colourways.0.variantId' }
+    const html = renderToStaticMarkup(
+      createElement(SourceVariantSelect as (p: typeof props) => ReactNode, props),
+    )
+    const input = /<input[^>]*>/.exec(html)?.[0] ?? ''
+    const id = / id="([^"]+)"/.exec(input)?.[1]
+    const help = / aria-describedby="([^"]+)"/.exec(input)?.[1]
+    expect(id, input).toBeTruthy()
+    expect(html).toContain(`<label for="${id}">Colour in the file</label>`)
+    expect(help, input).toBeTruthy()
+    expect(html).toMatch(new RegExp(`id="${help}"[^>]*>Once your CLO file has been read`))
+  })
+})
+
 describe('the document visits summary', () => {
   const draw = async (find: () => Promise<unknown>) =>
     renderToStaticMarkup(
@@ -95,6 +116,8 @@ describe('the document visits summary', () => {
     expect(html).toContain('Catalogue, last 7 days')
     expect(html).toContain('Company profile, last 30 days')
     expect(html).toContain('Read past halfway')
+    // Safari does not let the keyboard into a box that scrolls sideways unless it is asked to.
+    expect(html).toMatch(/<section(?=[^>]* tabindex="0")(?=[^>]* aria-label="Visit summary")/)
   })
 
   it('keeps every number the old block had', async () => {

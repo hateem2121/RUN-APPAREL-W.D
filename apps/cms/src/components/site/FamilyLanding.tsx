@@ -18,6 +18,7 @@ import {
   type FamilyPage,
   familyHref,
   familyOf,
+  garmentsOn,
   makesHref,
   orderPhotoSlug,
   rangeGuidePaths,
@@ -129,11 +130,7 @@ export function FamilyLanding({
   const familyName = (name: string) => (ru ? (FAMILY_NAMES_RU[name] ?? name) : name)
   const family = familyOf(page)
   const line = page.productLine
-  const garments = products.filter(
-    (product) =>
-      (line?.crossFamily || product.category === family.name) &&
-      (!line || line.words.test(product.garmentType ?? '')),
-  )
+  const garments = garmentsOn(page, products)
   // A product line page opens on its own first garment, never on the family's (2026-12-06: the
   // football kit page would otherwise open on whichever teamwear garment is first in CMS order, which
   // need not be a soccer top).
