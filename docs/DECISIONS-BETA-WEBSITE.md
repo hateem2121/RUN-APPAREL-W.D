@@ -2546,7 +2546,8 @@ for the garment pages on 23 Dec):
    the page reads too): 682 pictures too many and 260 too few on 12 pages before.
 6. **CI installs lychee**, pinned as in `guide-sources.yml`, so the link checker's own test no longer skips itself.
 
-**Half true in Loop's text:** the garment page did repeat its data request (three tries); the quote picker's list closed on Tab and stayed
+**Half true in Loop's text:** the garment page did repeat its data request (once); the admin's visits table was closed to the
+keyboard in Safari only; the quote picker's list closed on Tab and stayed
 open only on Shift+Tab; the language note's button never left the screen, its words only used up its padding; 52 of 60 garments
 have a weight range, not 63.
 
