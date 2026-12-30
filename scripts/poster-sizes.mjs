@@ -168,6 +168,12 @@ export const OWNER_EXCEPTIONS = [
     maxRatio: 3,
     reason: 'owner chose sharp posters on 2026-12-23: dense splatter print (1.80–2.80×)',
   },
+  // Quality 50 keeps every rib at double zoom; quality 40 still flagged (2.37×).
+  {
+    product: 'r-ecte',
+    maxRatio: 3,
+    reason: 'owner chose sharp posters on 2026-12-30: rib knit at quality 50 (2.08–2.83×)',
+  },
 ]
 
 /**

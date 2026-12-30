@@ -238,7 +238,7 @@ export const PRODUCT_DESCRIPTIONS_RU: Readonly<
     en: 'A women’s sports bra that pairs high-impact support with an energetic splatter print. The print covers the front and the racer back, the RUN mark sits at the neckline, and the elastic band carries “To Never Look Back”. Premium moisture-wicking power knit stretches and breathes, from a HIIT session to a day out.',
     ru: 'Женский спортивный бюстгальтер, в котором поддержка для высоких нагрузок сочетается с энергичным принтом в виде брызг. Принт покрывает перед и спинку-борцовку, знак RUN нанесён у выреза, а на эластичном поясе надпись «To Never Look Back». Премиальный влагоотводящий трикотаж power knit тянется и дышит: и на интервальной тренировке, и в течение дня.',
   },
-  // 2026-12-30: five garments, each written beside its 3D.
+  // 2026-12-30: approved with the garments' pictures.
   'r-det': {
     en: 'Men’s training pants with a modern tapered leg, in a micro poly stretch that breathes and moves with you. A wide elastic waist keeps them in place, the side pockets close with a zip, and a zip at each ankle opens the hem over a shoe. A line of contrast piping runs down both sides, and the RUN mark with “Never Look Back” sits on the thigh. Made for training and for everyday street wear.',
     ru: 'Мужские тренировочные брюки современного зауженного кроя из тонкого эластичного полиэстера: ткань дышит и двигается вместе с вами. Широкий эластичный пояс держит их на месте, боковые карманы закрываются на молнию, а благодаря молниям у щиколоток брюки легко надеть поверх обуви. По бокам проходит контрастный кант, а на бедре — знак RUN с надписью «Never Look Back». Для тренировок и на каждый день в городе.',

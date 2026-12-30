@@ -59,7 +59,7 @@ export const GARMENT_TYPES = {
   'r-csp': "Men's Half-Zip Fleece Pullover",
   'r-css': 'Polo-Collar Soccer Jersey',
   'r-cvn': 'V-Neck Soccer Jersey',
-  // PROPOSED 2026-12-30, on the owner's approval page: r-det, and r-ecte, r-ets, r-fff and r-gcj below.
+  // Owner-approved 2026-12-30, with the garments going live: r-det, and r-ecte, r-ets, r-fff, r-gcj below.
   'r-det': "Men's Training Pants",
   'r-ect': "Women's Crop Top and Shorts Set",
   'r-ecte': "Women's Ribbed Crop Top",
