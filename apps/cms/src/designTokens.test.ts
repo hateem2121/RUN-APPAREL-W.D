@@ -519,6 +519,7 @@ describe('the high-contrast values live only in tokens.css', () => {
     'apps/cms/src/app/(frontend)/contact.css',
     'apps/cms/src/app/(frontend)/editorial.css',
     'apps/cms/src/app/(frontend)/guide-table.css',
+    'apps/cms/src/app/(frontend)/photo-stage.css',
     'apps/cms/src/app/(frontend)/company.css',
     'apps/cms/src/app/(frontend)/products.css',
     'apps/viewer/src/styles/page.css',

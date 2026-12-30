@@ -1,3 +1,4 @@
+import '../../app/(frontend)/photo-stage.css'
 import type { CSSProperties, ReactNode } from 'react'
 import { type WholePhoto, wholePhotoImage } from '../../lib/factoryPhotos'
 

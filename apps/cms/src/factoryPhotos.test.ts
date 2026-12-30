@@ -844,13 +844,12 @@ describe('the whole pictures are never cut (2026-11-05)', () => {
     }
   })
 
-  /** The stage's own CSS: between its heading comment and the next section's. */
-  const stageCss = () => {
-    const css = readFileSync(join(import.meta.dirname, 'app/(frontend)/site.css'), 'utf8')
-    const from = css.indexOf("a whole photo as a screen's background")
-    const to = css.indexOf('№02 the family cards')
-    return css.slice(from, to).replace(/\/\*[\s\S]*?\*\//g, '')
-  }
+  /** The stage's own sheet, without its comments. */
+  const stageCss = () =>
+    readFileSync(join(import.meta.dirname, 'app/(frontend)/photo-stage.css'), 'utf8').replace(
+      /\/\*[\s\S]*?\*\//g,
+      '',
+    )
 
   it('the stage fits a picture whole in CSS, and never covers', () => {
     const css = stageCss()
