@@ -27,8 +27,8 @@ points for which, and why that distinction is smaller than it looks.
    least as much review as code.
 2. **Pinned.** An installer re-resolves to whatever upstream is today. These are
    fixed at the SHAs below and move only when someone changes them here. Since
-   2026-10-03 a weekly robot proposes those changes (see "The weekly refresh robot"
-   below): still pinned, still reviewed, no longer forgotten.
+   2026-10-03 a robot can propose those changes (see "The refresh robot" below): still
+   pinned, still reviewed. Since 2026-12-30 it runs only when someone starts it.
 3. **Scoped to this project.** `npx impeccable install` and friends write into 15+
    agent directories (`.cursor`, `.codex`, `.gemini`, `.trae`, …). Nothing here
    needs that.
@@ -187,7 +187,7 @@ picking whichever it read most recently.
   audit category at `standard` and `deep` effort, and its `execute <plan>` mode dispatches
   one more. **The owner's limit wins**: at most two helpers at once in this repository,
   each in its own worktree; do the remaining categories yourself, one after another. The
-  skill's text is hash-pinned in `skills-lock.json` and the weekly robot would undo an edit
+  skill's text is hash-pinned in `skills-lock.json` and the refresh robot would undo an edit
   to it, so the ruling lives here (prompt audit, 2026-11-27).
 
 ## The Motion MCP server
@@ -358,10 +358,17 @@ session. Measured the same day on every vendored skill: **no such line and no su
 field.** The only characters that show as nothing are four zero-width spaces in one
 `improve-animations` template file. The robot below blocks any new one of each.
 
-## The weekly refresh robot (2026-10-03)
+## The refresh robot (2026-10-03; run by hand since 2026-12-30)
 
-The owner asked on 2026-10-03 for every skill to stay at its latest version. Every Monday
-`.github/workflows/refresh-skills.yml` runs `scripts/refresh-vendored-skills.mjs`, which:
+**Decision, 2026-12-30 (owner: "Stop the timer").** The robot has no timer any more. The
+owner had asked on 2026-10-03 for every skill to stay at its latest version, and it ran every
+Monday until 2026-12-28. Its last three runs (14, 21 and 28 December) ended red on purpose,
+because the safety scan refused updates, seven skills by the end, and nothing else here needs a
+weekly run. The scan and the refusals stand: no refused skill was updated, removed or let
+through. The price: a skill's upstream change is seen only when someone starts a run.
+
+When started, `.github/workflows/refresh-skills.yml` runs `scripts/refresh-vendored-skills.mjs`,
+which:
 
 - takes every vendored skill in git: the table above (not its three local-only rows,
   which git does not have) and `skills-lock.json` — 24 skills on 2026-10-03;
@@ -389,7 +396,7 @@ The owner asked on 2026-10-03 for every skill to stay at its latest version. Eve
   already follow;
 - applies the clean updates, moves the SHA in the table and recomputes the lockfile hash
   exactly as the `skills` installer does (verified against the `animate` entry);
-- opens one pull request, closing last week's if it is still open. A blocked update is
+- opens one pull request, closing the previous run's if it is still open. A blocked update is
   left out and the run ends red, naming the reason; the pull request quotes each flagged
   line with its number (never a line shaped like a key). GitHub holds a robot pull
   request's checks until a person presses **Approve workflows to run** in its merge box,
@@ -410,7 +417,7 @@ Impeccable design plugin".
 ## Updating
 
 Re-fetch at a new SHA and update the table in the same commit; the robot above does
-exactly that every Monday, and `node scripts/refresh-vendored-skills.mjs --write --only
+exactly that when started, and `node scripts/refresh-vendored-skills.mjs --write --only
 <name>` does it by hand for one skill. Do not edit the vendored files in place — a local
 edit that upstream does not have is indistinguishable from drift, and the robot would
 overwrite it.
@@ -424,7 +431,7 @@ holds only at that exact commit, all 40 characters of it: if upstream has moved 
 waives nothing, so lines pushed after the reading cannot ride along, and a 12-character
 prefix is refused because upstream can make two commits that share one in seconds (second
 and third commit reviews, 2026-10-03). `--accept` waives
-the line checks and nothing else, and the weekly workflow never passes it (a test pins
+the line checks and nothing else, and the workflow never passes it (a test pins
 that). Anything else that blocks a skill needs a decision on this table, not a flag.
 
 **Review by 2026-11-13 (three months).** Not a rule about staleness — pinned files

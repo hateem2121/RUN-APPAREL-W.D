@@ -298,7 +298,7 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   what it prints.
 - **🟡 A pull request opened with `GITHUB_TOKEN` waits for a person to start its checks.** GitHub's
   docs ("Triggering a workflow", read 2026-10-03): its `pull_request` runs start in an
-  **approval-required** state. `refresh-skills.yml` opens its weekly PR this way, and its body tells
+  **approval-required** state. `refresh-skills.yml` opens its PR this way, and its body tells
   the owner to read the diff, then press **Approve workflows to run** in the merge box (or
   `gh api -X POST repos/hateem2121/RUN-APPAREL-W.D/actions/runs/<id>/approve`); a run the robot
   dispatches itself does not count (measured on #123, 2026-10-03). If a robot PR is still blocked

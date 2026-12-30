@@ -408,8 +408,8 @@ already has it. Only headless runs are affected.
 **In plain words:** what updates itself, how often, and the traps found while setting it up.
 
 On 2026-10-03 the owner asked for every skill, tool, plugin and connector to stay at its
-latest version. Only the last two rows live in this repository; the rest is the Mac's own
-setup, written down so a session can tell why something changed overnight.
+latest version (the vendored skills' timer was stopped on 2026-12-30, owner decision). Only the
+last two rows live in this repository; the rest is the Mac's own setup, written down so a session can tell why something changed overnight.
 
 | What | How it updates | Where it is set |
 |---|---|---|
@@ -418,7 +418,7 @@ setup, written down so a session can tell why something changed overnight.
 | MCP connectors started by npx, pipx or uvx | The newest release at each start (`@latest`; pipx reuses a download for up to 14 days) | `~/.claude.json` and the desktop app's `claude_desktop_config.json` |
 | Homebrew tools and apps | Daily at 11:00 | `brew autoupdate` (tap `domt4/autoupdate`) |
 | npm global tools, pipx apps, `uv` | Mondays at 11:30 | `~/Library/LaunchAgents/help.wear-run.weekly-tool-updates.plist`, which runs `~/.local/bin/weekly-tool-updates.sh` (log in `~/Library/Logs/`) |
-| Vendored agent skills | A pull request every Monday | `.github/workflows/refresh-skills.yml` |
+| Vendored agent skills | Only when someone starts it, since 2026-12-30 (owner decision; every Monday before that): it opens a pull request | `.github/workflows/refresh-skills.yml` |
 | Website, CMS, pipeline and shrink-container libraries, the shrink base image, GitHub Actions | Pull requests every Monday | `.github/dependabot.yml` |
 
 Traps found while setting it up:
