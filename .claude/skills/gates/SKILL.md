@@ -1,15 +1,27 @@
 ---
 name: gates
-description: Run this repo's CI gates locally, in CI's order, stopping at the first failure. Use before pushing anything, and after any dependency change.
-argument-hint: "[--from <gate>] [--list] [--dirty]"
+description: Run this repo's CI gates locally, in CI's order, stopping at the first failure. Before a push use --quick; the full run is for when GitHub cannot run them.
+argument-hint: "[--quick] [--from <gate>] [--list] [--dirty]"
 disable-model-invocation: true
 allowed-tools: Bash(node .claude/skills/gates/run-gates.mjs:*)
 ---
 
 # Run the gates
 
-**The owner starts this.** It is the slowest thing in the repo and should be a
-deliberate choice, not something that fires on its own — hence the frontmatter.
+**Before a push, a session runs the quick mode itself:**
+
+```bash
+node .claude/skills/gates/run-gates.mjs --quick
+```
+
+Style, unused code, types, the docs index, and the unit tests that import a file the branch
+changed: 8.2 seconds on 30 December 2026. GitHub runs everything else on the push, and a merge
+needs it green, so the builds, browser tests and print checks no longer run on the owner's Mac
+(his decision that day: less heat, less waiting). A test that reads a file as text imports
+nothing, so the quick mode does not pick it: a green quick run is not a pass.
+
+**Only the owner starts the full run.** It is the slowest thing in the repo and is for days
+when GitHub cannot run the checks — hence the frontmatter.
 
 ```bash
 node .claude/skills/gates/run-gates.mjs
