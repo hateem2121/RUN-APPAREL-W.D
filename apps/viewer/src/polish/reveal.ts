@@ -5,6 +5,9 @@ import { prefersReducedMotion } from '../lib/capabilities'
  * they enter the viewport (once). Under reduced motion / automation / no
  * IntersectionObserver, everything is revealed immediately so content is never
  * stuck hidden. Returns a teardown.
+ *
+ * base.css hides these blocks only under `html.reveals`, added here LAST: a visitor whose
+ * polish chunk never arrives sees the whole page, without the effect.
  */
 export function startReveals(): () => void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return () => {}
@@ -40,6 +43,14 @@ export function startReveals(): () => void {
      */
     { threshold: 0.01, rootMargin: '0px 0px -8% 0px' },
   )
-  for (const el of els) observer.observe(el)
-  return () => observer.disconnect()
+  for (const el of els) {
+    // Already on screen, so already seen: hiding it now to fade it back in would be a blink.
+    if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('is-inview')
+    else observer.observe(el)
+  }
+  document.documentElement.classList.add('reveals')
+  return () => {
+    observer.disconnect()
+    document.documentElement.classList.remove('reveals')
+  }
 }

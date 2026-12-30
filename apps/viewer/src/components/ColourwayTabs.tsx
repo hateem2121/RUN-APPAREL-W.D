@@ -209,8 +209,10 @@ export function ColourwayTabs({ colourways, selected, onSelect, onPreview }: Col
     tabRefs.current[next]?.focus()
   }
 
+  // No `data-reveal`: the colours are a control, and must not wait for the polish chunk. On 30 Dec
+  // 2026 an iPhone visit whose chunk stalled showed an empty gap where these dots belong.
   return (
-    <section className="colourways" aria-label={words().colourways} data-reveal>
+    <section className="colourways" aria-label={words().colourways}>
       {/*
         The colour's name above the dots (VA-32, owner 2026-10-02): the dots carry no words. The
         one keyboard focus is on, else the one the pointer is previewing on the garment, else the

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { startReveals } from './reveal'
 
@@ -36,6 +37,9 @@ let observed: Element[] = []
 let capturedCb: ObserverCallback | null = null
 let unobserved: Element[] = []
 
+const placeAt = (top: number) =>
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top } as DOMRect)
+
 beforeEach(() => {
   captured = null
   observed = []
@@ -62,10 +66,14 @@ beforeEach(() => {
     },
   )
   document.body.innerHTML = '<section data-reveal></section><section data-reveal></section>'
+  // Below the fold: jsdom lays nothing out and reports 0, which is ON screen.
+  placeAt(5000)
 })
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  document.documentElement.classList.remove('reveals')
   document.body.innerHTML = ''
 })
 
@@ -120,6 +128,45 @@ describe('startReveals', () => {
     startReveals()
     const revealed = document.querySelectorAll('[data-reveal].is-inview')
     expect(revealed).toHaveLength(2)
+  })
+})
+
+describe('nothing is hidden before the layer that shows it is running', () => {
+  it('lets base.css hide the blocks only once every one is watched', () => {
+    let watchedWhenArmed = -1
+    const add = DOMTokenList.prototype.add
+    vi.spyOn(DOMTokenList.prototype, 'add').mockImplementation(function (
+      this: DOMTokenList,
+      ...names: string[]
+    ) {
+      if (names.includes('reveals')) watchedWhenArmed = observed.length
+      add.apply(this, names)
+    })
+    startReveals()
+    expect(watchedWhenArmed).toBe(2)
+    expect(document.documentElement.classList.contains('reveals')).toBe(true)
+  })
+
+  it('never hides a block the visitor is already looking at', () => {
+    placeAt(100)
+    startReveals()
+    expect(document.querySelectorAll('[data-reveal].is-inview')).toHaveLength(2)
+    expect(observed).toEqual([])
+  })
+
+  it('shows everything again when it is torn down', () => {
+    startReveals()()
+    expect(document.documentElement.classList.contains('reveals')).toBe(false)
+  })
+
+  it('keeps every [data-reveal] rule in base.css behind html.reveals', () => {
+    const css = readFileSync('../../packages/ui/src/base.css', 'utf8').replace(
+      /\/\*[\s\S]*?\*\//g,
+      '',
+    )
+    const rules = css.split('\n').filter((line) => line.includes('[data-reveal]'))
+    expect(rules.length).toBeGreaterThan(0)
+    expect(rules.filter((line) => !line.trim().startsWith('.reveals '))).toEqual([])
   })
 })
 
