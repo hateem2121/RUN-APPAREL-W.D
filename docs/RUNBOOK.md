@@ -1037,7 +1037,8 @@ packages; one for its base-image digest (check a garment print before merging it
 one for a GitHub Action.
 The lists and the reasons are in `.github/dependabot.yml`. Security PRs still open on their
 own, and `audit-ci` blocks high/critical vulnerabilities on every change. The vendored
-agent skills have their own weekly robot: `.github/workflows/refresh-skills.yml`.
+agent skills have their own robot, run by hand since 2026-12-30:
+`.github/workflows/refresh-skills.yml`.
 
 ## The CSP error on every live page load — RESOLVED 2026-08-06
 
@@ -1835,9 +1836,9 @@ workflow last **succeeded**:
 | `nightly-backup.yml` | nightly | nightly | 36 hours |
 | `diagnostics-digest.yml` | Mondays | first run due 2026-08-10 | 192 hours (8 days) |
 
-The table shows three of the eleven workflows it watches; `WATCHED` in `heartbeat.yml` lists all
-eleven with their budgets (counted 2026-11-08; it was ten until `tool-versions.yml` joined the
-list on 2026-10-25).
+The table shows three of the eighteen workflows it watches; `WATCHED` in `heartbeat.yml` lists all
+eighteen with their budgets (counted 2026-12-30, when `refresh-skills.yml` lost its timer and
+left the list).
 
 Each budget was chosen to be several times the workflow's own interval, so that
 GitHub's best-effort cron skew would never trip it. *(For `uptime.yml` it once was not:

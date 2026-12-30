@@ -1861,7 +1861,7 @@ describe('refresh, on a temp copy of real skills', () => {
       ).rejects.toThrow(/--only leaves out/)
     })
 
-    it('is never passed by the weekly workflow', () => {
+    it('is never passed by the workflow', () => {
       const workflow = readFileSync(real('.github', 'workflows', 'refresh-skills.yml'), 'utf8')
       expect(workflow).toContain('scripts/refresh-vendored-skills.mjs --write') // the right file
       expect(workflow).not.toContain('--accept')

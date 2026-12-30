@@ -156,9 +156,6 @@ jobs:
           # security-scans.yml (added 2026-10-01) is watched for COMPLETION too: a failed
           # Scorecard publish or Trivy download is a finding to read in that run, never
           # "the scan stopped running".
-          # refresh-skills.yml (added 2026-10-03) is watched for COMPLETION too: it ends
-          # red on purpose when its safety check blocks a skill, so that a person reads
-          # why; heartbeat owns only whether its Monday schedule still runs at all.
           # tool-versions.yml (added 2026-10-25) is watched for SUCCESS since 2026-11-30 (audit
           # INF-04). It ends red on purpose when a pinned tool is a week behind, and it did so on 16
           # and 23 Nov (Trivy 0.76.1 against 0.76.2); watched for completion, that red reached
@@ -193,7 +190,6 @@ jobs:
           link-crawl.yml:192:success:weekly on Mondays (red = a broken link or a crawl that did not finish; open its latest run)
           required-checks.yml:36:completed:daily at 04:29 UTC, and after each ci.yml change on main
           security-scans.yml:192:completed:weekly on Wednesdays, and after each merge to main
-          refresh-skills.yml:192:completed:weekly on Mondays
           tool-versions.yml:192:success:weekly on Mondays (red = a pinned tool a week behind; its latest run names it)
           actions-changelog.yml:192:success:weekly on Tuesdays
           guide-sources.yml:192:success:weekly on Sundays

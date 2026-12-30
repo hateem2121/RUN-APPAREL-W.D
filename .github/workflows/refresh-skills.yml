@@ -1,16 +1,19 @@
 name: Refresh vendored skills
 
 on:
-  schedule:
-    # Mondays 05:23 UTC (10:23 in Pakistan). GitHub's scheduled runs land 19-90 minutes
-    # late on this repo (.github/CLAUDE.md, measured) — fine for a weekly refresh.
-    - cron: '23 5 * * 1'
   workflow_dispatch: {}
 
+# RUN BY HAND ONLY, since 2026-12-30 (owner decision: "Stop the timer"). It ran every Monday from
+# 2026-10-05 to 2026-12-28. Its last three runs (14, 21 and 28 December) ended red on purpose,
+# because the safety scan refused updates, and nothing else here needs a weekly run. This reverses
+# the timer half of the 2026-10-03 decision below; the scan and the pins are unchanged. Start it
+# with `gh workflow run refresh-skills.yml`. If a `schedule:` ever comes back, add the file to
+# WATCHED in heartbeat.yml too (apps/cms/src/heartbeatMonitor.test.ts fails without it).
+#
 # WHAT THIS DOES — owner decision 2026-10-03 ("everything set to auto-update to the latest
 # version"). The third-party skills under .claude/skills/ and .agents/skills/ stay PINNED to
 # an upstream commit, so every change arrives as a reviewable diff (.claude/skills/README.md,
-# "Why vendored instead of `npx skills add`"). Once a week this compares each one with its
+# "Why vendored instead of `npx skills add`"). Each run compares each one with its
 # upstream, applies only the changes that pass the same safety scan a hand update gets, and
 # opens a pull request. Nothing reaches main until the owner merges it after ci.yml's gates.
 #
@@ -87,14 +90,14 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c "$branch"
           git add -A .claude/skills .agents/skills skills-lock.json
-          git commit -q -m 'Agent skills: weekly refresh from upstream (robot)'
+          git commit -q -m 'Agent skills: refresh from upstream (robot)'
           gh auth setup-git
           git push -q "https://github.com/${GITHUB_REPOSITORY}.git" "$branch"
           url="$(gh pr create --base main --head "$branch" \
-            --title 'Agent skills: weekly refresh from upstream' \
+            --title 'Agent skills: refresh from upstream' \
             --body-file "$RUNNER_TEMP/skills-summary.md")"
           echo "Opened $url"
-          # A robot pull request still open from an earlier week is now out of date.
+          # A robot pull request still open from an earlier run is now out of date.
           for n in $(gh pr list --state open --json number,headRefName \
             --jq ".[] | select(.headRefName | startswith(\"robot/refresh-skills-\")) | select(.headRefName != \"$branch\") | .number"); do
             gh pr close "$n" --delete-branch --comment "Superseded by $url."
