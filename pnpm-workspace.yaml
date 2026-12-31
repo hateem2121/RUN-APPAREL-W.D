@@ -94,6 +94,10 @@ overrides:
   # Only this parent uses the package; its two imported scalars are compatible with 2.0.1.
   # Evidence and removal condition: docs/DEPENDENCY-HOLDS.md (2026-10-29).
   '@payloadcms/graphql>graphql-scalars': 2.0.1
+  # GHSA-ph72-6qx5-m2gq and GHSA-w4g8-mp59-hhc3 (2026-12-31): every glob below 15.0.14, with no 14.x
+  # fix. Both parents (@opennextjs/cloudflare, @sentry/bundler-plugins) still declare ^14.0.6.
+  # Build tools only. One limit, and when to delete this: docs/DEPENDENCY-HOLDS.md.
+  glob@14: ^15.0.20
 
 # Which dependencies may run install scripts (pnpm 11 replaced
 # `onlyBuiltDependencies` with this map). `true` = allowed (`@sentry/cli` was

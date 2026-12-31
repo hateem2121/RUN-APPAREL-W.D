@@ -145,6 +145,21 @@ limit; `node scripts/check-cms-worker-size.mjs`).
 
 ---
 
+## `glob` 14 overridden to 15 under two build tools (2026-12-31)
+
+[GHSA-ph72-6qx5-m2gq](https://github.com/advisories/GHSA-ph72-6qx5-m2gq) (medium) and
+[GHSA-w4g8-mp59-hhc3](https://github.com/advisories/GHSA-w4g8-mp59-hhc3) (low) cover every `glob`
+below 15.0.14, and there is no 14.x fix. `@opennextjs/cloudflare` 1.21.2 and
+`@sentry/bundler-plugins` 11.30.0, the newest of each that day, still declare `^14.0.6`. Both use
+`glob` only while building, on our own files.
+
+- **Checked:** `glob`'s change log for 15 (it removes the stream functions, which neither parent
+  calls, and needs Node 20 or 22+). Run on 15.0.20 with test files: Sentry's file list for deleting
+  maps, its upload filter with our settings, and OpenNext's cache file list.
+- **The limit:** Sentry's `sourcemaps.ignore` option throws `isDirectory is not a function` on
+  15. We do not set it, and `apps/cms/src/dependencyPolicy.test.ts` fails if we do.
+- **Remove the override** when both parents declare a `glob` of 15.0.14 or later.
+
 ## `graphql-scalars` under Payload: exact security override (2026-10-29)
 
 The release gate for PR #294 began failing on
