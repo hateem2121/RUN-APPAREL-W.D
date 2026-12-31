@@ -41,7 +41,11 @@ export const MAX_PAGE_DESCRIPTION = 160
  * usually shows whole: Google sets no limit and cuts as needed ("Influencing title links", updated
  * 2025-12-10), so the 58 characters before the bar are what must fit, and a cut drops only the brand.
  */
-export const HOME_TITLE = 'Private Label Sportswear Manufacturer in Sialkot, Pakistan | RUN APPAREL'
+/*
+ * "IN SIALKOT" DROPPED (owner, 2026-12-31, question tool). Bing Webmaster rated the 72 characters
+ * "title too long" (High) that day. 61 now, 47 before the bar; the country stays.
+ */
+export const HOME_TITLE = 'Private Label Sportswear Manufacturer, Pakistan | RUN APPAREL'
 
 export const HOME_DESCRIPTION =
   'RUN APPAREL is a private label sportswear manufacturer in Pakistan: teamwear, uniforms, casual wear, outerwear, sports accessories. ' +
