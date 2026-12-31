@@ -77,7 +77,7 @@ import {
 const REPO = fileURLToPath(new URL('..', import.meta.url))
 const PIPELINE = join(REPO, 'tools', 'asset-pipeline')
 const OWNER_FOLDER =
-  process.env.GARMENT_SOURCE_DIR ?? '/Users/hateemjamshaid/Documents/3D Catalouge Products'
+  process.env.GARMENT_SOURCE_DIR ?? '/Users/hateemjamshaid/My Drive/RUN Product Catalogue'
 // The user's own cache, not the shared temp folder — defaultScratchRoot says why.
 const SCRATCH_ROOT = resolve(defaultScratchRoot(process.env, homedir()))
 const CMS_TIMEOUT_MS = 120_000

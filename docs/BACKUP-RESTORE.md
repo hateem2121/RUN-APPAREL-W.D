@@ -135,6 +135,10 @@ node scripts/backup-d1.mjs --local
 node scripts/backup-r2.mjs --local
 ```
 
+A production D1 export that worked also deletes the dumps in `backups/d1/` that are older than 30 days
+(owner decision, 2026-12-31: 202 of them held 1.7 GB). Only names the script stamps itself count, so a
+dump you name by hand stays until you remove it. The 90-day copy is the GitHub artifact below.
+
 🟡 **A production D1 export briefly takes the live site's database away.** Cloudflare: "A
 running export will block other database requests" (D1 import/export docs, read 2026-10-24).
 Measured 2026-10-23: the local export started 11:50:14 UTC and was written 11 seconds later, and
