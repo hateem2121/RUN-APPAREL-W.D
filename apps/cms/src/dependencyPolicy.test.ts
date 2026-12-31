@@ -924,3 +924,18 @@ describe('pnpm-workspace.yaml overrides and allowBuilds', () => {
     expect(orphans).toEqual(['@sentry/cli'])
   })
 })
+
+// `glob@14` is overridden to 15 (2026-12-31, docs/DEPENDENCY-HOLDS.md). Version 15's ignore check
+// calls `isDirectory()` on what it is given, and `@sentry/bundler-plugins` 11.29.0 and 11.30.0 hand
+// it an object without one, but only when `sourcemaps.ignore` is set: the upload would throw, the
+// plugin's `errorHandler` would swallow it, and releases would ship with no source maps. It runs
+// only in a real release, so no build on a pull request would show it.
+describe('the glob 15 override', () => {
+  const config = readFileSync(join(REPO_ROOT, 'apps', 'viewer', 'vite.config.ts'), 'utf8')
+
+  it('the viewer gives Sentry no `sourcemaps.ignore`', () => {
+    const sourcemaps = /sourcemaps:\s*\{[^}]*\}/.exec(config)?.[0]
+    expect(sourcemaps).toContain('filesToDeleteAfterUpload')
+    expect(sourcemaps).not.toMatch(/\bignore\b/)
+  })
+})
