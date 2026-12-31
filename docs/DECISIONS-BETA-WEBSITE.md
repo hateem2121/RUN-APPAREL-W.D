@@ -2572,3 +2572,35 @@ the title was recommended, because D58 put the place in it after 10 buyer search
 the shorter one. **Look again mid-January** at the buyer searches: the internal links of 28 and 29
 December land in the same weeks, so a move cannot be put down to one of the two. **Undo:** revert
 this change.
+
+## 2026-12-31 — Loop's 11 suggestions of that day
+
+### D74 · The search knows plain colour words, and large text keeps to its place
+
+**Decision (owner, 31 Dec, question tool): fix 10 of Loop's 11 suggestions in one release; search by plain
+colour words; darken the page behind the "picture did not load" note and let a press outside close it;
+close the eleventh as not reproduced.** Each was measured on the live site first: 8 true, 2 partly true.
+
+- **Colour search:** "blue", "pink", "navy" and "black" found 0 of 60 garments, and "red" found 35 by
+  "tailored" and "tapered". The shown name now gives its measured colour (`apps/cms/src/lib/colourSearch.ts`
+  reads `colourNames.ts` backwards), in English and Russian, and a colour matches as a whole word. 🟡 **Never
+  put the shown names in the search:** "Basketball" is an orange and "Tennis Ball" a lime, so a search for a
+  sport would find clothes by their colour. Loop had asked for exactly that.
+- **The language note** takes the address's `?` and `#` along, so a buyer's quote list survives.
+- **Text at 200%:** the works' name on the home map stands under the map, the 3D hint wraps, and the
+  footer's question stacks (its limit is in em now). At the usual size nothing moved.
+- **High contrast:** the FAQ's plus and minus are characters.
+- **Admin:** a failed Retry can be ticked again, the form shows the row as it now is, and the two panels
+  keep one status line and the focus.
+- **Heartbeat:** the test that compared a list with itself reads the workflow.
+
+**Not reproduced:** "the menu bar hides the focused control": 0 hidden in 192 tries, Chromium and WebKit,
+forward and back; the same test saw a planted fault (`scroll-padding-top: 0`).
+
+**Left alone:** the quote picker on /contact still searches the shown names only.
+
+**Guard:** `apps/cms/src/lib/colourSearch.test.ts`, `apps/cms/src/lib/catalogFilter.test.ts`,
+`apps/cms/src/collections/uploadHooks.test.ts`, `apps/cms/src/adminScreens.test.ts`,
+`apps/cms/src/fields/TemplateRequestDecision.test.ts`, `apps/cms/src/heartbeatMonitor.test.ts`,
+`apps/cms/e2e/zoomAndContrast.spec.ts`, `apps/cms/e2e/languageNote.spec.ts` and
+`apps/viewer/e2e/hd-image.spec.ts`. Each new test failed on the old code.

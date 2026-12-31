@@ -13,6 +13,20 @@ export function normalizeCatalogText(input: string): string {
     .trim()
 }
 
+/**
+ * English colour words, matched as whole words: inside a word, "red" found 35 garments by "tailored"
+ * and "tapered" (live, 31 Dec 2026), and "tan" would find "standard". In the browser, so words only.
+ */
+export const COLOUR_WORDS: ReadonlySet<string> = new Set(
+  (
+    'white ivory bone cream beige sand khaki pebble grey gray ash slate charcoal black brown tan camel ' +
+    'chestnut mocha gold mustard butter citron yellow lime sage olive emerald green mint turquoise teal ' +
+    'aqua petrol blue sky denim navy cobalt indigo lilac lavender amethyst mauve plum purple violet ' +
+    'blush pink fuchsia magenta crimson scarlet red burgundy wine maroon rust terracotta coral salmon ' +
+    'tangerine peach orange'
+  ).split(' '),
+)
+
 /** What a buyer types for a word the catalogue uses. Never shown. */
 const ALSO_TYPED: Readonly<Record<string, string>> = {
   tights: 'leggings',

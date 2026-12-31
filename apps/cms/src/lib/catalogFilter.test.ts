@@ -45,6 +45,23 @@ describe('catalogFilter normalization and matching', () => {
     expect(matchesCatalogQuery(buildCatalogSearchText(makeProduct({})), 'leggings')).toBe(false)
   })
 
+  // Live, 31 Dec 2026: "red" found 35 garments, by "tailored", "tapered" and "engineered".
+  it('finds a colour as a whole word, from the names the card shows', () => {
+    const colours = [{ slug: 'sky', name: 'Bluebird Day', swatch: null, image: null }]
+    const tights = buildCatalogSearchText(
+      makeProduct({
+        category: 'Teamwear & Uniforms',
+        shortDescription: 'Tailored, tapered and engineered.',
+        colours,
+      }),
+    )
+    expect(matchesCatalogQuery(tights, 'blue')).toBe(true)
+    expect(matchesCatalogQuery(tights, 'синий')).toBe(false)
+    expect(matchesCatalogQuery(tights, 'голубой')).toBe(true)
+    expect(matchesCatalogQuery(tights, 'red')).toBe(false)
+    expect(matchesCatalogQuery(tights, 'tailored')).toBe(true)
+  })
+
   // Live, 30 Dec 2026: "football" found the 3 American football uniforms and none of the 12 soccer
   // products; легинсы, ветровка, велотрусы and кофта found 0 of 55 on /ru/products.
   it('finds soccer by the word football, and keeps American football to its own', () => {

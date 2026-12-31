@@ -1,4 +1,5 @@
 import { expect, type Page, test } from './offlineMedia'
+import { mapPoint, WORLD_MAP } from '../src/lib/worldMap'
 import { scriptsHaveRun } from './pageReady'
 
 /**
@@ -264,6 +265,123 @@ test('a reader’s own text spacing does not cut the chosen colour’s name', as
     .toBeLessThanOrEqual(0.5)
 })
 
+/** Live, 31 Dec 2026, each at 200% text: what ran over its neighbour or off the screen. */
+test.describe('at twice the text size', () => {
+  const ratio = (WORLD_MAP.height / WORLD_MAP.width) * 100
+  const sideways = (page: Page) =>
+    page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+
+  test('the works’ name stays on its card, clear of every country’s name', async ({
+    page,
+    browserName,
+  }) => {
+    await bigText(page, browserName)
+    await page.goto('/')
+    // The CMS's `worksCoordinates` draws the pin (FactsBento.tsx); this database holds none.
+    const { x, y } = mapPoint([32.41, 74.46])
+    await page.locator('.ship-map').evaluate(
+      (map, vars) => {
+        map.querySelector('.ship-map__pin')?.remove()
+        map.insertAdjacentHTML(
+          'beforeend',
+          `<a class="ship-map__pin" href="/inside-the-factory" style="${vars}"><span class="ship-map__dot"></span><span class="ship-map__name">Sialkot<span class="ship-map__arrow"> →</span></span></a>`,
+        )
+      },
+      `--pin-x:${x * 100}%;--pin-y:${y * 100}%;--pin-room:${(1 - x) * 100}cqi;--pin-top:${y * ratio}cqi;--pin-below:${(1 - y) * ratio}cqi`,
+    )
+    for (const width of [320, 390, 768, 900, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      const at = await page.evaluate(() => {
+        const box = (one: Element | null) => one?.getBoundingClientRect() ?? new DOMRect()
+        const name = box(document.querySelector('.ship-map__name'))
+        const half = box(document.querySelector('.works-slab__half'))
+        const land = box(document.querySelector('.ship-map__land'))
+        const pin = box(document.querySelector('.ship-map__pin'))
+        const line = box(document.querySelector('.works-slab__line'))
+        const under = name.top >= land.bottom
+        return {
+          past: name.right - half.right,
+          before: half.left - name.left,
+          intoTheLine: name.bottom - line.top,
+          names: [...document.querySelectorAll('.ship-map__labels text')].filter((text) => {
+            const b = text.getBoundingClientRect()
+            return (
+              under &&
+              b.width > 0 &&
+              b.right > name.left &&
+              b.left < name.right &&
+              b.bottom > name.top &&
+              b.top < name.bottom
+            )
+          }).length,
+          pinX: (pin.left + pin.width / 2 - land.left) / land.width,
+          pinY: (pin.top + pin.height / 2 - land.top) / land.height,
+        }
+      })
+      expect(at.past, `${width}: past its half`).toBeLessThanOrEqual(1)
+      expect(at.before, `${width}: before its half`).toBeLessThanOrEqual(1)
+      expect(at.intoTheLine, `${width}: into the words below`).toBeLessThanOrEqual(1)
+      expect(at.names, `${width}: over a country's name`).toBe(0)
+      expect(at.pinX).toBeCloseTo(x, 2)
+      expect(at.pinY).toBeCloseTo(y, 1)
+      expect(await sideways(page), `${width}: sideways`).toBeLessThanOrEqual(0)
+    }
+  })
+
+  test('the Russian “drag to turn” hint is whole on a phone', async ({ page, browserName }) => {
+    await bigText(page, browserName)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/ru')
+    // Drawn only once a 3D model is up (LiveGarment.tsx); its own words and class, in its own place.
+    const hint = await page
+      .locator('.live-garment')
+      .first()
+      .evaluate((garment) => {
+        garment.querySelector('.live-garment__hint')?.remove()
+        garment.insertAdjacentHTML(
+          'beforeend',
+          '<p class="live-garment__hint"><svg viewBox="0 0 14 14"></svg>Потяните, чтобы повернуть</p>',
+        )
+        const box = garment.querySelector('.live-garment__hint')?.getBoundingClientRect()
+        return { left: box?.left ?? -1, right: box?.right ?? 9999 }
+      })
+    expect(hint.left).toBeGreaterThanOrEqual(0)
+    expect(hint.right).toBeLessThanOrEqual(390)
+    expect(await sideways(page)).toBeLessThanOrEqual(0)
+  })
+
+  test('the footer’s question never shares a row with the clock it cannot fit beside', async ({
+    page,
+    browserName,
+  }) => {
+    await bigText(page, browserName)
+    await page.goto('/ru')
+    for (const width of [721, 768, 900, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      const [question, side] = await page.evaluate(() =>
+        ['.footer-q', '.footer-side'].map((one) => {
+          const box = document.querySelector(one)?.getBoundingClientRect()
+          return { top: box?.top ?? 0, bottom: box?.bottom ?? 0, width: box?.width ?? 0 }
+        }),
+      )
+      expect(question?.width, `${width}`).toBeGreaterThan(300)
+      expect(side?.top, `${width}`).toBeGreaterThanOrEqual(question?.bottom ?? Infinity)
+    }
+  })
+
+  test('at the usual size the clock stays beside the question from 721px', async ({ page }) => {
+    await page.goto('/ru')
+    await page.setViewportSize({ width: 721, height: 900 })
+    const columns = () =>
+      page
+        .locator('.footer-cta')
+        .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+    expect(await columns()).toBe(2)
+    await page.setViewportSize({ width: 720, height: 900 })
+    expect(await columns()).toBe(1)
+  })
+})
+
 test.describe('in high contrast', () => {
   for (const path of ['/', '/ru'])
     test(`${path}: the works’ link to the factory page is seen and takes the keyboard`, async ({
@@ -286,6 +404,15 @@ test.describe('in high contrast', () => {
       await link.focus()
       await expect(link).toBeFocused()
     })
+
+  test('an answer’s plus and minus are seen', async ({ page }) => {
+    await highContrast(page, '/faq/orders-and-samples')
+    const summary = page.locator('.faq-entry__more summary').first()
+    const sign = () => summary.evaluate((el) => getComputedStyle(el, '::before').content)
+    expect(await sign()).toContain('+')
+    await summary.click()
+    await expect.poll(sign).toContain('\u2212')
+  })
 
   test('the chosen colour looks different while the keyboard is on it', async ({ page }) => {
     await highContrast(page, '/')

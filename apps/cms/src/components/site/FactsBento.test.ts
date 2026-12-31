@@ -26,7 +26,10 @@ describe('FactsBento — where we ship | certification, then the ask', () => {
     const out = html('32.41° N · 74.46° E')
     // 74.46°E is 70.68% of the way across the strip; 32.41°N is 32.93% of the way down its crop
     // (75.9375°N to 56.25°S, src/lib/worldMap.ts).
-    expect(out).toContain('style="--pin-x:70.68%;--pin-y:32.93%"')
+    // The rest is the same place in the map's own width, for large text (site.css, `.ship-map__name`).
+    expect(out).toContain(
+      'style="--pin-x:70.68%;--pin-y:32.93%;--pin-room:29.32cqi;--pin-top:12.09cqi;--pin-below:24.63cqi"',
+    )
     expect(out).toMatch(/class="ship-map__name">Sialkot/)
     // Interactive link to /inside-the-factory (44x44px hit target), with accessible name.
     expect(out).toMatch(

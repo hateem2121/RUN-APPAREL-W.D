@@ -193,7 +193,10 @@
   justify-items: end;
 }
 
-@media (max-width: 720px) {
+/* 45em is 720px at the usual text size and 1440px at twice it. In px, a Russian reader at 200% kept
+   both columns: a 54px question under the clock at 721px (live, 31 Dec 2026). */
+
+@media (max-width: 45em) {
   .footer-cta {
     /*
      * `minmax(0, 1fr)`, NOT `1fr` (audit TY-11). A bare `1fr` keeps an AUTOMATIC minimum, so
@@ -282,13 +285,13 @@
 }
 
 /*
- * One column below 720px, so the promise may wrap when it genuinely cannot fit — at 200% text on a
+ * One column below 45em (above), so the promise may wrap when it genuinely cannot fit — at 200% text on a
  * phone (audit TY-11). At normal sizes it still fits on one row, so its ticks stay on the ends of
- * its own text (footer.spec.ts). After the rules above rather than inside the 720px block with the
+ * its own text (footer.spec.ts). After the rules above rather than inside that block with the
  * rest of the CTA's narrow layout, so a more specific selector never precedes a less specific one
  * (Biome's noDescendingSpecificity); `.footer-cta` keeps it to the promise line.
  */
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   .footer-cta .footer-dim {
     white-space: normal;
   }

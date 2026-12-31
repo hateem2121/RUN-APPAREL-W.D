@@ -52,6 +52,9 @@ const page = (on: string, words: string, ruOn: string, ruWords: string): PageDat
  */
 const GOOGLE_DETAILS = '2026-12-22T22:05:42+05:00'
 
+/** 31 Dec 2026: the factory map holds its name at large text; no word moved. */
+const LARGE_TEXT_MAP = '2026-12-31T14:43:59+05:00'
+
 /** The site check's words (2026-10-26): titles, em dashes, the factory and contact fixes. */
 const SITE_CHECK = '2026-10-26T16:22:42+05:00'
 
@@ -120,7 +123,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 24 Dec 2026, later: a real photo on the "Approval" step in place of an AI-made one.
   // 25 Dec 2026: №03's garment facts are in Russian on the Russian page; the English one keeps its words.
   // 31 Dec 2026: a shorter home title, in both languages.
-  '/': page(SHORTER_HOME_TITLE, 'fbd3d5e6ffb4', SHORTER_HOME_TITLE, '11c337d2da33'),
+  // The same day: the map's pin carries its place for large text too (markup only).
+  '/': page(LARGE_TEXT_MAP, '9df799c2d169', SHORTER_HOME_TITLE, '11c337d2da33'),
   // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
   // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
   // (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769, 2026-12-14T18:07:04+05:00), after in-page

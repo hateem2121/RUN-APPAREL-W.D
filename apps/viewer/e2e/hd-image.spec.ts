@@ -953,7 +953,23 @@ test.describe(() => {
           `Tab ${i + 1} left the note for a control behind it`,
         ).toBe(true)
       }
+      // Nothing behind it answers, so it is darker (31 Dec 2026): it was clear, and looked frozen.
+      expect(
+        await note.evaluate((el) => getComputedStyle(el, '::backdrop').backgroundColor),
+      ).toMatch(/0\.5\)$/)
       await page.keyboard.press('Escape')
+      await expect(note).toHaveCount(0)
+      await expect(opener).toBeFocused()
+
+      // A press inside the note's own edge keeps it; one on the darkened page closes it.
+      if (height < 800) return
+      await opener.click()
+      await expect(note).toBeVisible()
+      const at = await note.boundingBox()
+      if (!at) throw new Error('the note has no box')
+      await page.mouse.click(at.x + 4, at.y + 4)
+      await expect(note).toBeVisible()
+      await page.mouse.click(at.x + at.width / 2, at.y / 2)
       await expect(note).toHaveCount(0)
       await expect(opener).toBeFocused()
     })

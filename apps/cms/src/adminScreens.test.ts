@@ -174,5 +174,12 @@ describe('the colours found in a file', () => {
     const after = renderToStaticMarkup(createElement(Panel))
     expect(after).toMatch(/<button(?![^>]*disabled)[^>]*>Add the ticked colours/)
     expect(after).toContain('Added 2 colours.')
+
+    // The last one added: the list goes, the message stays where it was (31 Dec 2026).
+    form.fields = {}
+    state.next = [{}, 1]
+    const last = renderToStaticMarkup(createElement(Panel))
+    expect(last).not.toContain('<button')
+    expect(last).toMatch(/^<div><div class="field-description" role="status" tabindex="-1">Added 1/)
   })
 })

@@ -505,6 +505,48 @@ describe('RawUploads.afterChange — Retry only when it can work', () => {
     expect(update.mock.calls[0]?.[0]).toMatchObject({ data: { retry: false, status: 'queued' } })
   })
 
+  // The form shows what the hook returns: it gave back the ticked box and the old report (31 Dec 2026).
+  it.each([
+    ['queued again', { size: 1 }, 'failed', { retry: false, status: 'queued' }],
+    ['expired', null, 'failed', { retry: false, status: 'failed' }],
+    ['still running', { size: 1 }, 'processing', { retry: false, status: 'processing' }],
+  ])('hands the form the row as it now is: %s', async (_name, found, status, shown) => {
+    head.mockResolvedValue(found)
+    const returned = await rawAfterChange({
+      doc: row({ status }),
+      previousDoc: row({ status, retry: false }),
+      operation: 'update',
+      req: reqFor(),
+      context: {},
+    })
+    expect(returned).toMatchObject({ id: 9, ...shown })
+  })
+
+  it('a retry the queue refused can be tried again: the box is empty, in the row and on the form', async () => {
+    head.mockResolvedValue({ size: 1 })
+    send.mockRejectedValueOnce(new Error('queue is away'))
+    const returned = (await rawAfterChange({
+      doc: row({}),
+      previousDoc: row({ retry: false }),
+      operation: 'update',
+      req: reqFor(),
+      context: {},
+    })) as Record<string, unknown>
+    expect(firstUpdate().data).toMatchObject({ retry: false, status: 'failed' })
+    expect(returned).toMatchObject({ retry: false, status: 'failed' })
+    expect(returned.report).toContain('queue is away')
+
+    // The next tick, on that row, sends the job.
+    await rawAfterChange({
+      doc: { ...returned, retry: true },
+      previousDoc: returned,
+      operation: 'update',
+      req: reqFor(),
+      context: {},
+    })
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+
   it("tells the robot the file's exact key, per-upload folder included (1 Dec 2026)", async () => {
     // A browser upload since Payload 3.94: the robot used to read `prefix/filename` and would
     // have found nothing, the same miss as the arrival check.

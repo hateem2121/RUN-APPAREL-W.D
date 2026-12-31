@@ -28,6 +28,9 @@ import { CertMarkPopover } from './CertMarkPopover'
 import { WorksClockLine } from './FooterClock'
 import { ShipMapPlay } from './ShipMapPlay'
 
+/** The map's height, in hundredths of its width. */
+const MAP_RATIO = (WORLD_MAP.height / WORLD_MAP.width) * 100
+
 /** The area each mark is drawn at here: a 44px square's, a step up from the footer's 36. */
 const MARK_AREA_HERE = 44 * 44
 
@@ -198,6 +201,11 @@ export function FactsBento({
                   {
                     '--pin-x': `${(pin.x * 100).toFixed(2)}%`,
                     '--pin-y': `${(pin.y * 100).toFixed(2)}%`,
+                    // The same place in the map's own width, and the room right of it and under it, for
+                    // large text (site.css, `.ship-map__name`).
+                    '--pin-room': `${((1 - pin.x) * 100).toFixed(2)}cqi`,
+                    '--pin-top': `${(pin.y * MAP_RATIO).toFixed(2)}cqi`,
+                    '--pin-below': `${((1 - pin.y) * MAP_RATIO).toFixed(2)}cqi`,
                   } as CSSProperties
                 }
                 aria-label={
