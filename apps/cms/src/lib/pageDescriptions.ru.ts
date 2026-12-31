@@ -11,9 +11,8 @@ import { FACTS, STANDARD_MINIMUM } from './companyFacts'
 const FIRST_ORDER_MINIMUM =
   FACTS.find((entry) => entry.label.startsWith('Minimum order'))?.value ?? ''
 
-/** The English title's twin (owner, 2026-12-17, question tool: "Same as English"); 56 characters before the bar. */
-export const HOME_TITLE_RU =
-  'Производитель спортивной одежды СТМ в Сиалкоте, Пакистан | RUN APPAREL'
+/** The English title's twin (owner, 2026-12-17: "Same as English"; 2026-12-31: "in Sialkot" dropped from both). */
+export const HOME_TITLE_RU = 'Производитель спортивной одежды СТМ, Пакистан | RUN APPAREL'
 
 export const HOME_DESCRIPTION_RU =
   'RUN APPAREL — контрактное производство спортивной одежды оптом в Пакистане: форма, фитнес, верхняя одежда, аксессуары СТМ. ' +

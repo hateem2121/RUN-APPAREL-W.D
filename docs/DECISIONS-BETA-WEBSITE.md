@@ -2559,3 +2559,16 @@ have a weight range, not 63.
 `apps/cms/e2e/languageNote.spec.ts`, `apps/cms/e2e/garmentQuotePicker.spec.ts`,
 `apps/viewer/src/components/HdImageDialog.test.tsx` and `apps/viewer/e2e/hd-image.spec.ts`. Each new test ran on the old code first
 and failed there.
+
+## 2026-12-31 — the home title loses "in Sialkot"
+
+### D73 · A shorter home title in both languages — amends D58
+
+**Decision: the home title reads "Private Label Sportswear Manufacturer, Pakistan | RUN APPAREL" and
+its Russian twin "Производитель спортивной одежды СТМ, Пакистан | RUN APPAREL" (owner, 31 Dec,
+question tool).** Why: Bing Webmaster rated the 72-character title "too long" (High) that day. It is
+61 characters now, 47 before the bar. The plain line under the slogan still names Sialkot. Keeping
+the title was recommended, because D58 put the place in it after 10 buyer searches; the owner chose
+the shorter one. **Look again mid-January** at the buyer searches: the internal links of 28 and 29
+December land in the same weeks, so a move cannot be put down to one of the two. **Undo:** revert
+this change.
