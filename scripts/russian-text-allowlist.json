@@ -3203,5 +3203,20 @@
     "tool": "grammar",
     "word": "спинка-борцовка",
     "reason": "Racer back, the word the live spec line uses («Спинка-борцовка», Kinetic Splatter Sports Bra): «открытая спинка-борцовка освобождает лопатки». Read in its sentence 2026-12-30."
+  },
+  {
+    "tool": "speller",
+    "word": "бежевые",
+    "reason": "A correct form, listed beside its other genders in colourSearch.ts; only searched for, never shown (31 Dec 2026)."
+  },
+  {
+    "tool": "speller",
+    "word": "бирюзовое",
+    "reason": "A correct form, listed beside its other genders in colourSearch.ts; only searched for, never shown (31 Dec 2026)."
+  },
+  {
+    "tool": "grammar",
+    "word": "белый белая белое белые",
+    "reason": "A correct form, listed beside its other genders in colourSearch.ts; only searched for, never shown (31 Dec 2026)."
   }
 ]

@@ -7,7 +7,7 @@ import { COLOUR_WORDS } from './garmentSearch'
  *
  * ⚠️ NEVER SEARCH THE SHOWN NAMES THEMSELVES. They are sport words by design ("Basketball" is an
  * orange, "Tennis Ball" a lime, "Clay Court" a terracotta), so "basketball" would find orange clothes.
- * `colourNames.ts` is read backwards instead: the shown name gives the measured family it stands for.
+ * 'colourNames.ts' is read backwards instead: the shown name gives the measured family it stands for.
  */
 type PlainColour =
   | 'white'
@@ -90,7 +90,7 @@ const FAMILY_IS: Readonly<Record<string, readonly PlainColour[]>> = {
 
 /**
  * By lower-case word: every family, and the plain colours themselves. Built on the first call, never
- * at import: the filter bar shares `catalogFilter.ts`, and a visitor's browser needs none of this.
+ * at import: the filter bar shares 'catalogFilter.ts', and a visitor's browser needs none of this.
  */
 let known: ReadonlyMap<string, string> | undefined
 function wordsOf(word: string): string | undefined {
@@ -99,24 +99,22 @@ function wordsOf(word: string): string | undefined {
 }
 
 function buildWords(): ReadonlyMap<string, string> {
-  const forms = (stem: string) => `${stem}ый ${stem}ая ${stem}ое ${stem}ые`
-
   const plain: Record<PlainColour, string> = {
-    white: `white ${forms('бел')}`,
-    grey: `grey gray ${forms('сер')}`,
-    black: `black ${forms('черн')}`,
-    brown: `brown ${forms('коричнев')}`,
-    beige: `beige ${forms('бежев')}`,
-    yellow: `yellow ${forms('желт')}`,
-    orange: `orange ${forms('оранжев')}`,
-    red: `red ${forms('красн')}`,
-    darkRed: `red ${forms('красн')} ${forms('бордов')}`,
-    pink: `pink ${forms('розов')}`,
-    purple: `purple violet ${forms('фиолетов')}`,
+    white: 'white белый белая белое белые',
+    grey: 'grey gray серый серая серое серые',
+    black: 'black черный черная черное черные',
+    brown: 'brown коричневый коричневая коричневое коричневые',
+    beige: 'beige бежевый бежевая бежевое бежевые',
+    yellow: 'yellow желтый желтая желтое желтые',
+    orange: 'orange оранжевый оранжевая оранжевое оранжевые',
+    red: 'red красный красная красное красные',
+    darkRed: 'red красный красная красное красные бордовый бордовая бордовое бордовые',
+    pink: 'pink розовый розовая розовое розовые',
+    purple: 'purple violet фиолетовый фиолетовая фиолетовое фиолетовые',
     blue: 'blue синий синяя синее синие',
     lightBlue: 'blue голубой голубая голубое голубые',
-    turquoise: `blue green ${forms('бирюзов')}`,
-    green: `green ${forms('зелен')}`,
+    turquoise: 'blue green бирюзовый бирюзовая бирюзовое бирюзовые',
+    green: 'green зеленый зеленая зеленое зеленые',
   }
 
   const words = new Map<string, string>(Object.entries(plain))
