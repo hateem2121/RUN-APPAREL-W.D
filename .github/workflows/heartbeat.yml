@@ -128,6 +128,8 @@ jobs:
           #               a cancelled, timed out or skipped run "completed", and those measured
           #               nothing (uptime.yml hit its 10-minute limit on 28 Dec 2026 and sent
           #               no alert, yet counted as a check).
+          #   measured  — "did its `measure` job finish?" For lighthouse-live.yml, whose run ends
+          #               green without measuring when a release deployed nothing (31 Dec 2026).
           #
           # ⚠️ WITHOUT THIS, FIXING uptime.yml BREAKS heartbeat.yml. Until 2026-08-30
           # uptime.yml always concluded `success` even while its own assertions were
@@ -139,10 +141,9 @@ jobs:
           # that says the wrong thing during a real incident is this repo's
           # most-repeated recorded failure. uptime.yml owns "is the site up"; heartbeat
           # owns "is the watcher still watching".
-          # lighthouse-live.yml (added 2026-09-16) is watched for COMPLETION, like
-          # uptime.yml: failing is its job when a page regresses, so "no success" would
-          # be a false alarm. Known limit: it also runs after every CI run on main and
-          # its job is SKIPPED when CI failed; a skipped run does not count (since 30 Dec 2026).
+          # lighthouse-live.yml (added 2026-09-16) may fail like uptime.yml: that is its job
+          # when a page regresses, so "no success" would be a false alarm. It is watched by
+          # its `measure` job, never by the run: the run can end green with that job skipped.
           # r2-budget.yml is watched for COMPLETION for the same reason: failing is its
           # job when R2 would bill, and a month over the line must read as "usage is
           # high", never as "the check stopped running".
@@ -188,7 +189,7 @@ jobs:
           nightly-backup.yml:36:success:nightly
           diagnostics-digest.yml:192:success:weekly on Mondays
           perf-watch.yml:192:success:weekly on Mondays
-          lighthouse-live.yml:192:completed:weekly on Tuesdays, and after each deploy
+          lighthouse-live.yml:192:measured:weekly on Tuesdays, and after each deploy
           r2-budget.yml:192:completed:weekly on Mondays
           link-crawl.yml:192:success:weekly on Mondays (red = a broken link or a crawl that did not finish; open its latest run)
           required-checks.yml:36:completed:daily at 04:29 UTC, and after each ci.yml change on main
@@ -228,7 +229,18 @@ jobs:
             #
             # `mode: completed` asks the OTHER question — "did it finish a check?" — for
             # a workflow that is allowed to fail on purpose. See the WATCHED comment.
-            if [ "$mode" = completed ]; then
+            if [ "$mode" = measured ]; then
+              last=""
+              runs=$(gh run list --workflow "$file" --limit 40 --json databaseId,createdAt,conclusion \
+                       --jq '.[] | select(.conclusion == "success" or .conclusion == "failure") | "\(.databaseId) \(.createdAt)"' \
+                       2>/dev/null || echo "")
+              while read -r id created; do
+                [ -z "$id" ] && continue
+                job=$(gh api "repos/{owner}/{repo}/actions/runs/${id}/jobs" \
+                        --jq '.jobs[] | select(.name == "measure") | .conclusion' 2>/dev/null || echo "")
+                case "$job" in success | failure) last="$created"; break ;; esac
+              done <<<"$runs"
+            elif [ "$mode" = completed ]; then
               last=$(gh run list --workflow "$file" --limit 40 --json createdAt,conclusion \
                        --jq '[.[] | select(.conclusion == "success" or .conclusion == "failure")][0].createdAt // empty' \
                        2>/dev/null || echo "")
@@ -242,7 +254,7 @@ jobs:
             # completion would be simply false while it is correctly reporting an
             # outage.
             case "$mode" in
-              completed) verb="finished a check" ;;
+              completed | measured) verb="finished a check" ;;
               *) verb="succeeded" ;;
             esac
 

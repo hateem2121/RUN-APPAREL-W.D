@@ -65,10 +65,43 @@ permissions:
 cache-mode: read
 
 jobs:
+  # WHY (31 Dec 2026): a merge that changes nothing on the site still ends in a green CI run with
+  # `deploy` skipped, and the measurement ran anyway: about 13 minutes of visits to pages nobody
+  # had changed (after the releases of 25 and 30 Dec). `workflow_run` cannot see job results, so
+  # this job asks. It skips the measurement only when it READS `skipped`; no answer measures.
+  deployed:
+    name: Did that CI run deploy?
+    if: vars.DEPLOY_ENABLED == 'true' && github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    permissions:
+      actions: read # the triggering run's job list
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.ask.outputs.skip }}
+    steps:
+      - name: Network guard (Harden-Runner, watch mode)
+        uses: step-security/harden-runner@v2.24.0
+        with:
+          egress-policy: audit
+      - name: Read the deploy job of that run
+        id: ask
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          result=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs?per_page=100" \
+            --jq '.jobs[] | select(.name == "deploy") | .conclusion') || result=""
+          if [ "$result" = "skipped" ]; then
+            echo "skip=true" >>"$GITHUB_OUTPUT"
+            echo "CI run ${RUN_ID} deployed nothing to the site, so there is nothing new to measure."
+          fi
+
   measure:
+    needs: [deployed]
     # `workflow_run` also fires for CI runs that a pull request started, and `branches:`
     # matches the HEAD branch — which a fork may name `main`. Only a green PUSH counts.
-    if: vars.DEPLOY_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    # `!cancelled()`: without it, `deployed` being skipped (every timed and by-hand run) skips this too.
+    if: ${{ !cancelled() && needs.deployed.outputs.skip != 'true' && vars.DEPLOY_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')) }}
     # Nothing here deploys, and a newer deploy makes an older measurement moot. On the JOB, not
     # the workflow: a workflow-level group is joined before this `if:` is read, so on 2026-10-14
     # run 38552102412 — started by a CANCELLED CI run, its job then skipped — cancelled run

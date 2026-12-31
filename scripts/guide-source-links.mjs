@@ -12,6 +12,9 @@
  *   - 404, 410, any 5xx, a name that does not resolve, a bad TLS certificate, a timeout: BROKEN
  *     (lychee has already retried them);
  *   - 403 and 429: BLOCKED, never reported (a site refusing robots says nothing about the page);
+ *   - 503 behind a doi.org address: BLOCKED too. Since 27 Dec 2026 Springer and Nature answered
+ *     GitHub's runners 503 for 11 papers that all opened from the owner's Mac on 31 Dec, and the
+ *     issue (#1114) stayed open over nothing. A DOI that does not exist is still a 404 at doi.org;
  *   - a host in `blockedHosts` (config file, one reason each): never asked at all;
  *   - an address in `knownBroken` with an `until` date still in the future: accepted, listed apart,
  *     and reported again the day it expires.
@@ -124,7 +127,8 @@ function oneLine(text, max = 160) {
 /** A lychee result entry to a short reason, and whether it is a refusal rather than a break. */
 function judge(entry) {
   const code = entry?.status?.code
-  if (typeof code === 'number' && BLOCKED_CODES.includes(code)) {
+  const publisherBusy = code === 503 && onHost(entry.url, 'doi.org')
+  if (typeof code === 'number' && (BLOCKED_CODES.includes(code) || publisherBusy)) {
     return { kind: 'blocked', reason: `HTTP ${code}` }
   }
   if (typeof code === 'number') return { kind: 'broken', reason: `HTTP ${code}` }
@@ -224,7 +228,7 @@ export function issueBody(verdict, today) {
     '',
     ...lines,
     '',
-    `Not counted: ${verdict.blocked.length} answered 403 or 429 (a site refusing robots, not a dead page), and ${verdict.accepted.length} ${verdict.accepted.length === 1 ? 'is' : 'are'} accepted as broken until a date in \`${CONFIG_FILE}\`.`,
+    `Not counted: ${verdict.blocked.length} answered 403 or 429, or 503 behind doi.org (a site refusing robots, not a dead page), and ${verdict.accepted.length} ${verdict.accepted.length === 1 ? 'is' : 'are'} accepted as broken until a date in \`${CONFIG_FILE}\`.`,
     '',
     'For each one: open it in a browser. If it loads, say so here (a site that blocks robots belongs in',
     `\`blockedHosts\` of \`${CONFIG_FILE}\` with a reason). If it is gone, replace the source in`,
@@ -286,7 +290,7 @@ async function main(argv) {
       return 1
     }
     console.error(
-      `${verdict.total} checked: ${verdict.broken.length} broken, ${verdict.blocked.length} blocked (403/429), ${verdict.accepted.length} accepted until a date, ${verdict.recovered?.length ?? 0} answered on the second look`,
+      `${verdict.total} checked: ${verdict.broken.length} broken, ${verdict.blocked.length} blocked (403/429, DOI 503), ${verdict.accepted.length} accepted until a date, ${verdict.recovered?.length ?? 0} answered on the second look`,
     )
     for (const b of verdict.broken) console.error(`BROKEN ${b.url} — ${b.reason}`)
     process.stdout.write(`${issueBody(verdict, today)}${verdict.broken.length ? '\n' : ''}`)

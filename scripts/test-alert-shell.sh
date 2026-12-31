@@ -200,6 +200,13 @@ check_sh=$(awk '
 ' "$ROOT/.github/workflows/heartbeat.yml")
 cat >"$STUB/gh" <<'STUBEOF'
 #!/usr/bin/env bash
+if [ "$1" = "api" ]; then # the jobs of one run: the run's own result, unless FAKE_MEASURE says otherwise
+  id=${2%/jobs}; id=${id##*/}
+  job=$(jq -r --arg id "$id" --arg m "${FAKE_MEASURE:-}" \
+    '.[] | select(.databaseId == ($id | tonumber)) | if .databaseId == 2 and $m != "" then $m else .conclusion end' <<<"$FAKE_RUNS")
+  jq -r "$4" <<<"{\"jobs\":[{\"name\":\"measure\",\"conclusion\":\"$job\"}]}"
+  exit 0
+fi
 status="" filter=""
 while [ $# -gt 0 ]; do
   [ "$1" = "--status" ] && status="$2"
@@ -212,7 +219,7 @@ STUBEOF
 OLD=$(iso $((NOW - 864000))) # 10 days ago: past every budget
 heartbeat_case() { # $1 desc  $2 newest run's conclusion  $3 workflow  $4 ok|STALE
   local out
-  export FAKE_RUNS="[{\"conclusion\":\"$2\",\"createdAt\":\"$RECENT\"},{\"conclusion\":\"success\",\"createdAt\":\"$OLD\"}]"
+  export FAKE_RUNS="[{\"databaseId\":2,\"conclusion\":\"$2\",\"createdAt\":\"$RECENT\"},{\"databaseId\":1,\"conclusion\":\"success\",\"createdAt\":\"$OLD\"}]"
   out=$(GITHUB_OUTPUT="$STUB/out" bash -c "$check_sh" 2>&1)
   if grep -q "^$4 *$3 " <<<"$out"; then
     printf '  ok    %-44s %s\n' "$1" "$4"
@@ -227,6 +234,9 @@ done
 heartbeat_case "a failed run is a check (site down)" failure uptime.yml ok
 heartbeat_case "a successful run is a check" success uptime.yml ok
 heartbeat_case "success mode: a failed run does not count" failure nightly-backup.yml STALE
+heartbeat_case "a measured speed test is a check" success lighthouse-live.yml ok
+FAKE_MEASURE=skipped heartbeat_case "a green run that skipped measure is not" success lighthouse-live.yml STALE
+FAKE_MEASURE=failure heartbeat_case "a failed measurement is a check" success lighthouse-live.yml ok
 echo
 
 # ---------------------------------------------------------------------------
