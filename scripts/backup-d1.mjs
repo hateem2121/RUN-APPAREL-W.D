@@ -11,9 +11,11 @@
  * Dependency-free: uses the wrangler already installed in apps/cms. Requires
  * Cloudflare auth for --remote (wrangler login, or CLOUDFLARE_API_TOKEN).
  * Restore procedure: docs/BACKUP-RESTORE.md.
+ *
+ * A production export that worked then deletes this folder's own dumps older than 30 days.
  */
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, realpathSync } from 'node:fs'
+import { mkdirSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -48,6 +50,22 @@ export function redactPresignedUrls(text) {
       /X-Amz-|r2\.cloudflarestorage\.com/i.test(url) ? HIDDEN : url,
     )
     .replace(/X-Amz-(Signature|Credential|Security-Token)=[^\s&"'<>]+/gi, 'X-Amz-$1=<hidden>')
+}
+
+const KEEP_DAYS = 30
+
+/**
+ * Nothing removed these dumps until 2026-12-31: 202 of them held 1.7 GB, at 18 MB each. The longer
+ * history is the 90-day encrypted GitHub copy (docs/BACKUP-RESTORE.md). Only names this script
+ * stamps itself match, so a dump someone named by hand is kept until they remove it.
+ */
+function pruneOldDumps(dir) {
+  const old = readdirSync(dir).filter((name) => {
+    const day = name.match(/^run-apparel-viewer-db-(\d{4}-\d\d-\d\d)-\d\d-\d\d-\d\d\.sql$/)?.[1]
+    return day && Date.now() - Date.parse(day) > KEEP_DAYS * 86_400_000
+  })
+  for (const name of old) rmSync(join(dir, name))
+  return old
 }
 
 function main() {
@@ -104,6 +122,13 @@ function main() {
       return
     }
     console.log('[backup-d1] done.')
+    // Only once a new production dump is really on disk: the redaction test runs this script with
+    // `--local` and a fake runner that writes nothing, and must never cost a real backup.
+    if (mode === '--remote' && statSync(out, { throwIfNoEntry: false })?.size) {
+      const removed = pruneOldDumps(outDir)
+      if (removed.length)
+        console.log(`[backup-d1] removed ${removed.length} dump(s) older than ${KEEP_DAYS} days.`)
+    }
     return
   }
 

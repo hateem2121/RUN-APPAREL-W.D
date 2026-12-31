@@ -140,7 +140,7 @@ pixels tall, in the garment's folder.
 
 ### Where the files go
 
-One folder per garment in **3D Catalouge Products**, holding the CLO project (`.zprj`),
+One folder per garment in **My Drive/RUN Product Catalogue** (since 31 Dec 2026), holding the CLO project (`.zprj`),
 the export as **one** `.zip`, and the renders. Never two zips in one folder: the Mac
 processing script (`scripts/process-local.mjs`) refuses a folder with two, rather than
 guessing which one you meant.
