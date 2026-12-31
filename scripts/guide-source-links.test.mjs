@@ -139,6 +139,31 @@ test('NEGATIVE CONTROL, way 2: a 403, a 429 and an accepted address are NOT repo
   assert.equal(issueBody(verdict, TODAY), '')
 })
 
+test('a 503 is set aside only behind doi.org; a dead DOI and another host are still reported', () => {
+  const doi = 'https://doi.org/10.1186/s40691-026-00469-8'
+  const gone = 'https://doi.org/10.1186/no-such-paper'
+  const other = 'https://notdoi.org.example/page'
+  const sources = [doi, gone, other].map((url) => ({ url, guide: '/guides/g' }))
+  const verdict = classify(
+    report(
+      [
+        entry(doi, { text: 'Rejected status code: 503', code: 503 }),
+        entry(gone, { text: 'Rejected status code: 404 Not Found', code: 404 }),
+        entry(other, { text: 'Rejected status code: 503', code: 503 }),
+      ],
+      { total: 3 },
+    ),
+    sources,
+    {},
+    TODAY,
+  )
+  assert.deepEqual(
+    verdict.blocked.map((b) => b.url),
+    [doi],
+  )
+  assert.deepEqual(verdict.broken.map((b) => b.url).sort(), [gone, other].sort())
+})
+
 test('an accepted address is reported again the day after its date', () => {
   const config = { knownBroken: [{ url: u(2), until: '2026-11-15', reason: 'r' }] }
   const verdict = classify(

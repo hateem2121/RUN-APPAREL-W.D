@@ -8,7 +8,7 @@ name: Guide sources
 # were found only by a hand-run lychee, and an address that had lost its closing ")" had sat live,
 # answering 404. That hand run also showed the risk of a job like this: of 134 errors about 120 were
 # sites refusing robots (HTTP 403), not dead pages, and ftc.gov answers 404 to any script. So
-# scripts/guide-source-links.mjs never reports 403 or 429, and scripts/guide-source-links.config.json
+# scripts/guide-source-links.mjs never reports 403 or 429 (or a 503 behind doi.org), and scripts/guide-source-links.config.json
 # lists the hosts that are not asked at all (one reason each) and any source accepted as broken until
 # a date. A job that cried wolf would be ignored.
 #

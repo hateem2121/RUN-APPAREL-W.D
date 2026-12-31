@@ -262,8 +262,16 @@ describe('heartbeat WATCHED list', () => {
 
   it('uses a valid mode on every entry', () => {
     for (const entry of entries) {
-      expect(['success', 'completed'], `$entry.filehas mode "${entry.mode}"`).toContain(entry.mode)
+      expect(['success', 'completed', 'measured'], `$entry.filehas mode "${entry.mode}"`).toContain(
+        entry.mode,
+      )
     }
+  })
+
+  it('asks lighthouse-live.yml about its `measure` job, not the run (31 Dec 2026)', () => {
+    // A release that deployed nothing ends green with `measure` skipped, so the run's own
+    // result would let a measurement that never happens look healthy.
+    expect(entries.find((e) => e.file === 'lighthouse-live.yml')?.mode).toBe('measured')
   })
 
   it('asks whether uptime.yml RAN, not whether it passed', () => {

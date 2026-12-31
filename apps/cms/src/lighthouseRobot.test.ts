@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -957,6 +958,34 @@ describe('only a run that measures takes part in the cancel group', () => {
     expect(job).toMatch(
       /^ {4}concurrency:\n {6}group: lighthouse-live\n {6}cancel-in-progress: true$/m,
     )
+  })
+
+  it('a release that deployed nothing is not measured (31 Dec 2026)', () => {
+    const job = workflow.slice(workflow.indexOf('\n  measure:'))
+    expect(job).toMatch(/^ {4}needs: \[deployed\]$/m)
+    // `!cancelled()` or a timed run, where `deployed` is skipped, would be skipped with it.
+    expect(job).toMatch(
+      /^ {4}if: \$\{\{ !cancelled\(\) && needs\.deployed\.outputs\.skip != 'true'/m,
+    )
+  })
+
+  // The step's own shell, with a stub `gh` standing in for the job list of the CI run.
+  it.each([
+    ['skipped', 'echo skipped', 'skip=true\n'],
+    ['deployed', 'echo success', ''],
+    ['not found', 'true', ''],
+    ['unreadable', 'return 1', ''],
+  ])('the deploy job %s: only `skipped` skips the measurement', (_name, gh, written) => {
+    const script = workflow
+      .slice(workflow.indexOf('id: ask'), workflow.indexOf('\n  measure:'))
+      .split('run: |\n')[1]
+    const output = join(mkdtempSync(join(tmpdir(), 'lh-gate-')), 'out')
+    writeFileSync(output, '')
+    const run = spawnSync('bash', ['-e', '-c', `gh() { ${gh}; }\n${script}`], {
+      env: { ...process.env, GITHUB_OUTPUT: output, GITHUB_REPOSITORY: 'o/r', RUN_ID: '1' },
+    })
+    expect(run.status).toBe(0)
+    expect(readFileSync(output, 'utf8')).toBe(written)
   })
 
   it('a dispatch can name features to switch off, carried in the environment', () => {
