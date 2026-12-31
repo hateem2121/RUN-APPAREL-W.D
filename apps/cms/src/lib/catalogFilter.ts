@@ -4,8 +4,9 @@ import {
   translateGsmRu,
   translatePerformanceFeatureRu,
 } from '@run-apparel/shared'
+import { plainColourWords } from './colourSearch'
 import { FAMILY_NAMES_RU } from './families.ru'
-import { garmentSearchText, normalizeCatalogText } from './garmentSearch'
+import { COLOUR_WORDS, garmentSearchText, normalizeCatalogText } from './garmentSearch'
 import { GARMENT_TYPE_RU } from './garmentTypes.ru'
 import { RU_CATALOG_FILTER } from './i18n/islandWords'
 import { russianDescription } from './productDescriptions.ru'
@@ -140,6 +141,10 @@ export function buildCatalogSearchText(product: ProductCard): string {
       sportRu,
       audienceEn,
       audienceRu,
+      plainColourWords(
+        product.colours.map((colour) => colour.nameEn ?? colour.name),
+        product.category ?? '',
+      ),
     ]
       .filter(Boolean)
       .join(' '),
@@ -157,12 +162,16 @@ export function buildCatalogCardMeta(product: ProductCard): CatalogCardMeta {
   }
 }
 
-/** Returns true when every whitespace-separated token in `query` appears in `searchText`. */
+/** Returns true when every whitespace-separated token in `query` appears in `searchText`: a colour as a whole word. */
 export function matchesCatalogQuery(searchText: string, query: string): boolean {
   const normalized = normalizeCatalogText(query)
   if (!normalized) return true
   const tokens = normalized.split(' ')
-  return tokens.every((token) => searchText.includes(token))
+  return tokens.every((token) =>
+    COLOUR_WORDS.has(token)
+      ? searchText.split(/[^a-z]+/).includes(token)
+      : searchText.includes(token),
+  )
 }
 
 /**

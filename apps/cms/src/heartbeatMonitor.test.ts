@@ -256,8 +256,15 @@ describe('heartbeat WATCHED list', () => {
     ).toEqual([])
   })
 
-  it.each(['success', 'completed'])('accepts only known gh --status values (%s)', (mode) => {
-    expect(['success', 'completed']).toContain(mode)
+  // Every mode but `success` needs its own branch in the loop: without one it falls through to
+  // `gh run list --status <mode>`, whose error is hidden, and the workflow reads as stopped for ever.
+  // Until 31 Dec 2026 this test compared a list with itself, and breaking the `measured` branch passed.
+  it('the loop has a branch for every mode a workflow is watched by', () => {
+    const loop = readFileSync(join(WORKFLOW_DIR, 'heartbeat.yml'), 'utf8')
+    const modes = [...new Set(entries.map((e) => e.mode))].filter((mode) => mode !== 'success')
+    expect(modes).toContain('measured')
+    for (const mode of modes)
+      expect(loop).toMatch(new RegExp(`if \\[ "\\$mode" = ${mode} \\]; then`))
   })
 
   it('uses a valid mode on every entry', () => {

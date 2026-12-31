@@ -3908,8 +3908,9 @@ summary.spec-item__row:focus-visible {
   align-items: flex-start;
 }
 
+/* Darker behind, because nothing there answers: clear, the page looked frozen (31 Dec 2026). */
 .hd-image-failed::backdrop {
-  background: none;
+  background: color-mix(in srgb, var(--ink) 50%, transparent);
 }
 
 .hd-image-failed__body {

@@ -191,6 +191,19 @@ test.describe('a browser that asks for Russian first, on an English page', () =>
     await expect(note(page)).toHaveCount(0)
   })
 
+  // It opened the bare page: a buyer's quote list lives in the address's `#` (live, 31 Dec 2026).
+  test("the note's link takes the address's own parts along, as they are when it is pressed", async ({
+    page,
+  }) => {
+    await open(page, '/contact?from=test')
+    await touchThePage(page)
+    const link = note(page).getByRole('link')
+    await expect(link).toBeVisible()
+    await page.evaluate(() => window.history.replaceState(null, '', '#quote=n001:wine'))
+    await link.click()
+    await expect(page).toHaveURL(/\/ru\/contact\?from=test#quote=n001:wine$/)
+  })
+
   // Neither the bar nor the phone menu has had a language link since 2026-11-18 (owner), and the
   // English footer has none: on an English page the note is the only offer of Russian.
   for (const width of [1440, 375]) {

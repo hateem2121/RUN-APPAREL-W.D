@@ -72,7 +72,13 @@ export function LanguageNote() {
           className="btn btn--ghost language-note__action"
           href={twinOf(pathname, page)}
           hrefLang={words.lang}
-          onClick={() => controller.current?.followLink()}
+          onClick={(event) => {
+            // The address as it is NOW: the quote list lives in its `#` and changes without a render
+            // (lib/quoteList.ts), and the plain twin dropped it (live, 31 Dec 2026).
+            const { search, hash } = window.location
+            event.currentTarget.href = `${twinOf(pathname, page)}${search}${hash}`
+            controller.current?.followLink()
+          }}
         >
           {words.action}
         </a>

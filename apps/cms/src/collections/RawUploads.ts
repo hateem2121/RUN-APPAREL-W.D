@@ -230,7 +230,7 @@ export const RawUploads: CollectionConfig = {
           req.payload.logger.info(
             `Retry ignored on raw upload ${doc.id}: it is already ${String(previousDoc?.status)}.`,
           )
-          return doc
+          return { ...doc, retry: false }
         }
 
         try {
@@ -254,17 +254,22 @@ export const RawUploads: CollectionConfig = {
           if (isRetry && bindings?.R2_INGEST) {
             const head = await bindings.R2_INGEST.head(rawKey).catch(() => null)
             if (!head) {
+              const written = {
+                retry: false,
+                status: 'failed',
+                report: EXPIRED_UPLOAD_REPORT,
+              } as const
               await req.payload.update({
                 collection: 'raw-uploads',
                 id: doc.id,
-                data: { retry: false, status: 'failed', report: EXPIRED_UPLOAD_REPORT },
+                data: written,
                 context: { skipShrinkEnqueue: true },
                 req,
               })
               req.payload.logger.warn(
                 `Retry refused on raw upload ${doc.id}: "${rawKey}" has expired from the ingest bucket.`,
               )
-              return doc
+              return { ...doc, ...written }
             }
           }
 
@@ -315,15 +320,19 @@ export const RawUploads: CollectionConfig = {
           )
 
           // Un-tick the box and put the record back to "Queued" so the owner sees
-          // it move. `skipShrinkEnqueue` stops this write re-entering the hook.
+          // it move. `skipShrinkEnqueue` stops this write re-entering the hook. What is returned is
+          // what the admin form shows after the save: the old `doc` kept the tick and the old report
+          // on the screen (31 Dec 2026).
           if (isRetry) {
+            const written = { retry: false, status: 'queued', report: 'Trying again…' } as const
             await req.payload.update({
               collection: 'raw-uploads',
               id: doc.id,
-              data: { retry: false, status: 'queued', report: 'Trying again…' },
+              data: written,
               context: { skipShrinkEnqueue: true },
               req,
             })
+            return { ...doc, ...written }
           }
         } catch (error) {
           const detail = error instanceof Error ? error.message : String(error)
@@ -340,18 +349,23 @@ export const RawUploads: CollectionConfig = {
           // Deliberately not rethrown: the document and its 350 MB upload are
           // valid and must survive. Marking it failed is what makes the state
           // visible and the Retry tick-box meaningful.
+          //
+          // The tick is taken off too: `retryDecision` acts only on a box that was empty before, so
+          // one left on made every later Retry do nothing (31 Dec 2026).
           if (doc?.id != null) {
+            const written = {
+              retry: false,
+              status: 'failed',
+              report:
+                'Your file uploaded correctly, but it could not be handed to the shrink robot, ' +
+                'so nothing is processing it. Tick "Retry" to try again. If it keeps happening, ' +
+                `tell your developer this:\n${detail}`,
+            } as const
             await req.payload
               .update({
                 collection: 'raw-uploads',
                 id: doc.id,
-                data: {
-                  status: 'failed',
-                  report:
-                    'Your file uploaded correctly, but it could not be handed to the shrink robot, ' +
-                    'so nothing is processing it. Tick "Retry" to try again. If it keeps happening, ' +
-                    `tell your developer this:\n${detail}`,
-                },
+                data: written,
                 context: { skipShrinkEnqueue: true },
                 req,
               })
@@ -361,6 +375,7 @@ export const RawUploads: CollectionConfig = {
                     `${updateError instanceof Error ? updateError.message : String(updateError)}`,
                 )
               })
+            return { ...doc, ...written }
           }
         }
         return doc

@@ -88,12 +88,21 @@ function DialogFailedNote({ onClose }: { onClose: () => void }) {
     onClose()
   }
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard has Escape (`onCancel`) and Close
     <dialog
       ref={note}
       className="notice hd-image-failed"
       role="alertdialog"
       aria-labelledby="hd-image-failed-words"
       onCancel={close}
+      onClick={(event) => {
+        // A press on the darkened page counts as the dialog's own: close on one outside its box.
+        // Enter or Space on a button is a click at 0,0, but its target is the button.
+        const box = event.currentTarget.getBoundingClientRect()
+        const { clientX: x, clientY: y } = event
+        const outside = x < box.left || x > box.right || y < box.top || y > box.bottom
+        if (event.target === event.currentTarget && outside) close()
+      }}
     >
       <span className="label">{words().noteLabel}</span>
       <div className="hd-image-failed__body">

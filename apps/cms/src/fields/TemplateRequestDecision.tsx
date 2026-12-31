@@ -3,7 +3,7 @@
 import { Button, useAuth, useDocumentInfo, useFormFields } from '@payloadcms/ui'
 import { useRouter } from 'next/navigation'
 import type { UIFieldClientComponent } from 'payload'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 /**
  * The owner's decision on a template request (owner, 11 Dec 2026: "Treat it as a request that comes
@@ -29,36 +29,27 @@ export const TemplateRequestDecision: UIFieldClientComponent = () => {
   }))
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const status = useRef<HTMLParagraphElement>(null)
 
   if (!id) return null
 
   // `unsure`: the email service did not answer in time, so it may have gone (`templateRequest.ts`).
   const unsure = fields.status === 'unsure'
-  if (fields.status !== 'requested' && !unsure) {
-    const said =
-      fields.status === 'sent'
-        ? `Sent${fields.decidedBy ? ` by ${fields.decidedBy}` : ''}${fields.decidedAt ? ` on ${new Date(fields.decidedAt).toLocaleString()}` : ''}.`
-        : fields.status === 'sending'
-          ? `Being sent now. If this has not changed to Sent after a minute and a reload, the send stopped part-way: check the Resend log for ${fields.email ?? 'this address'} and write to them yourself if it is not there. Nothing will be sent twice.`
-          : fields.status === 'declined'
-            ? `Declined${fields.decidedBy ? ` by ${fields.decidedBy}` : ''}${fields.decidedAt ? ` on ${new Date(fields.decidedAt).toLocaleString()}` : ''}. ${fields.sendError?.includes('may have been delivered') ? `Nothing more was sent, but an earlier attempt may have reached them (${fields.sendError}).` : 'Nothing was sent.'}`
-            : 'Downloaded at once, before requests (11 Dec 2026). Nothing to decide.'
-    return (
-      <div className="field-type" style={{ marginBottom: 16 }}>
-        <p style={{ margin: 0, fontWeight: 600 }}>{said}</p>
-      </div>
-    )
-  }
-
-  if (!isAdmin) {
-    return (
-      <div className="field-type" style={{ marginBottom: 16 }}>
-        <p style={{ margin: 0, fontWeight: 600 }}>
-          Waiting for a decision. Only an admin can approve or decline it.
-        </p>
-      </div>
-    )
-  }
+  const decided = fields.status !== 'requested' && !unsure
+  const canDecide = !decided && isAdmin
+  const said = !decided
+    ? !isAdmin
+      ? 'Waiting for a decision. Only an admin can approve or decline it.'
+      : unsure
+        ? `May have been sent: the email service did not answer in time. Check the Resend log for ${fields.email ?? 'this address'} before you press either button.`
+        : 'Waiting for your decision.'
+    : fields.status === 'sent'
+      ? `Sent${fields.decidedBy ? ` by ${fields.decidedBy}` : ''}${fields.decidedAt ? ` on ${new Date(fields.decidedAt).toLocaleString()}` : ''}.`
+      : fields.status === 'sending'
+        ? `Being sent now. If this has not changed to Sent after a minute and a reload, the send stopped part-way: check the Resend log for ${fields.email ?? 'this address'} and write to them yourself if it is not there. Nothing will be sent twice.`
+        : fields.status === 'declined'
+          ? `Declined${fields.decidedBy ? ` by ${fields.decidedBy}` : ''}${fields.decidedAt ? ` on ${new Date(fields.decidedAt).toLocaleString()}` : ''}. ${fields.sendError?.includes('may have been delivered') ? `Nothing more was sent, but an earlier attempt may have reached them (${fields.sendError}).` : 'Nothing was sent.'}`
+          : 'Downloaded at once, before requests (11 Dec 2026). Nothing to decide.'
 
   async function decide(action: 'approve' | 'decline') {
     const question =
@@ -91,25 +82,33 @@ export const TemplateRequestDecision: UIFieldClientComponent = () => {
       setMessage('The request did not reach the server. Check the connection and try again.')
     } finally {
       setBusy(false)
+      // The pressed button is switched off while it works, then leaves the page.
+      status.current?.focus()
     }
   }
 
   return (
     <div className="field-type" style={{ marginBottom: 16 }}>
-      <p style={{ margin: '0 0 8px', fontWeight: 600 }}>
-        {unsure
-          ? `May have been sent: the email service did not answer in time. Check the Resend log for ${fields.email ?? 'this address'} before you press either button.`
-          : 'Waiting for your decision.'}
+      {/* One element in every state, so a screen reader hears "Waiting" become "Sent" (31 Dec 2026). */}
+      <p
+        role="status"
+        ref={status}
+        tabIndex={-1}
+        style={{ margin: canDecide ? '0 0 8px' : 0, fontWeight: 600 }}
+      >
+        {said}
       </p>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <Button buttonStyle="primary" disabled={busy} onClick={() => decide('approve')}>
-          Approve and send
-        </Button>
-        <Button buttonStyle="secondary" disabled={busy} onClick={() => decide('decline')}>
-          Decline
-        </Button>
-      </div>
-      {message || fields.sendError ? (
+      {canDecide ? (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <Button buttonStyle="primary" disabled={busy} onClick={() => decide('approve')}>
+            Approve and send
+          </Button>
+          <Button buttonStyle="secondary" disabled={busy} onClick={() => decide('decline')}>
+            Decline
+          </Button>
+        </div>
+      ) : null}
+      {canDecide && (message || fields.sendError) ? (
         <p className="field-description" role="alert" style={{ marginTop: 8 }}>
           {message ?? `Last attempt: ${fields.sendError}`}
         </p>
