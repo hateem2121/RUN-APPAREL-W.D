@@ -316,6 +316,77 @@ test.describe('multi-garment quote picker', () => {
     await expect(picker.locator('[role="status"]')).toContainText('N001 removed.')
   })
 
+  /*
+   * 1 Jan 2027: at the tenth garment the search box and "Add" switched themselves off under the
+   * keyboard, and the focus fell to the top of the page (WCAG 2.4.3). They stay focusable and do
+   * nothing. This database has five pairs, so the page is handed a longer list for the limit.
+   */
+  const tenPairs = (page: Page) =>
+    page.route(/\/contact(\?|$)/, async (route) => {
+      const response = await route.fetch()
+      const body = (await response.text()).replace(
+        /(\\"catalog\\":\[.*?\\"colours\\":\[)(\{[^{}]*\})/,
+        (_, before, one) =>
+          before +
+          Array.from({ length: 8 }, (_, i) =>
+            one.replace(/\\"slug\\":\\"[^"\\]+/, `\\"slug\\":\\"extra-${i}`),
+          ).join() +
+          `,${one}`,
+      )
+      await route.fulfill({ response, body })
+    })
+
+  for (const way of ['Enter in the search', 'the Add button', 'an option in the list'])
+    test(`the tenth garment, by ${way}, leaves the focus where it was`, async ({ page }) => {
+      await tenPairs(page)
+      await page.goto('/contact')
+      await scriptsHaveRun(page)
+      const search = page.locator('.garment-picker__search')
+      const add = page.locator('.garment-picker__add-btn')
+      const rows = page.locator('.garment-picker__row')
+      const addOne = async () => {
+        if (way === 'the Add button') {
+          await add.focus()
+          return page.keyboard.press('Enter')
+        }
+        await search.focus()
+        await search.press('ArrowDown')
+        if (way === 'Enter in the search') return search.press('Enter')
+        return page.locator('#garment-option-0').click()
+      }
+      for (let count = 1; count <= 10; count += 1) {
+        await addOne()
+        await expect(rows).toHaveCount(count)
+      }
+      const kept = way === 'the Add button' ? add : search
+      await expect(kept).toBeFocused()
+      await expect(kept).toHaveAttribute('aria-disabled', 'true')
+      // A second press, or typing, changes nothing: an eleventh is not added and the tenth stays.
+      await page.keyboard.press('Enter')
+      await page.keyboard.type('n')
+      await expect(rows).toHaveCount(10)
+      await expect(search).toHaveValue('')
+      await expect(page.locator('.garment-picker__popup--search')).toHaveCount(0)
+      await expect(kept).toBeFocused()
+
+      // Taking one out opens the list again.
+      await page.locator('.garment-picker__remove').first().click()
+      await expect(search).not.toHaveAttribute('aria-disabled')
+      await search.fill('n001')
+      await expect(page.locator('#garment-option-0')).toBeVisible()
+    })
+
+  test('adding the last colour there is leaves the focus on the Add button', async ({ page }) => {
+    await page.goto('/contact?garments=n001:wine,n001:blush,n001:butter,n001:lime#inquiry')
+    await scriptsHaveRun(page)
+    const add = page.locator('.garment-picker__add-btn')
+    await add.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.garment-picker__row')).toHaveCount(5)
+    await expect(add).toBeFocused()
+    await expect(add).toHaveAttribute('aria-disabled', 'true')
+  })
+
   // 30 Dec 2026: Tab closed the list and Shift+Tab left it open, over the page, in all three engines.
   for (const key of ['Tab', 'Shift+Tab'])
     test(`${key} out of the search closes its list`, async ({ page }) => {

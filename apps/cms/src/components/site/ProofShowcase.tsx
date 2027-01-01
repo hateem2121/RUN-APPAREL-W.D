@@ -73,6 +73,7 @@ export function ProofShowcase({
 }) {
   // Russian section (2026-11-15): the page's language from its address, no words as props.
   const ru = useLocale() === 'ru'
+  const captionId = useId()
   const [chosen, setChosen] = useState(0)
   const colours = product?.colours ?? []
   const colour = colours[chosen] ?? colours[0]
@@ -186,7 +187,8 @@ export function ProofShowcase({
     <>
       <div className="proof__copy">{children}</div>
       {product ? (
-        <figure className="proof__figure">
+        // Named by id: a <figcaption> means nothing inside the link (1 Jan 2027).
+        <figure className="proof__figure" aria-labelledby={captionId}>
           <a className="proof__link" href={`${garmentPages}/${product.slug}/${colour?.slug ?? ''}`}>
             <span className="proof__frame" ref={frame}>
               {/* The leaving picture keeps its key, so it stays the very element already drawn:
@@ -206,9 +208,9 @@ export function ProofShowcase({
               {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: a canvas has no tabindex and takes no focus (as LiveGarment.tsx's). */}
               <canvas className="dye-layer" ref={stillDye} aria-hidden="true" />
             </span>
-            <figcaption className="proof__caption" translate="no">
+            <div id={captionId} className="proof__caption" translate="no">
               {label}
-            </figcaption>
+            </div>
             {cue}
           </a>
           {/*

@@ -541,7 +541,9 @@ export function GarmentQuotePicker({
               autoComplete="off"
               className="inquiry-form__input garment-picker__search"
               value={query}
-              disabled={atLimit}
+              // Never `disabled`: it drops the focus of the keyboard that just added the tenth (1 Jan 2027).
+              readOnly={atLimit}
+              aria-disabled={atLimit || undefined}
               role="combobox"
               aria-expanded={pickerOpen && !atLimit}
               aria-controls="garment-picker-listbox"
@@ -622,7 +624,7 @@ export function GarmentQuotePicker({
         <button
           type="button"
           className="btn btn--ghost garment-picker__add-btn"
-          disabled={atLimit || availableMatches.length === 0}
+          aria-disabled={atLimit || availableMatches.length === 0 || undefined}
           onClick={addMatch}
         >
           {copy.addButton}
