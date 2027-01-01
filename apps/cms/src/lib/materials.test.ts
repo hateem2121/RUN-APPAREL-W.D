@@ -67,12 +67,9 @@ describe('the samples of a page', () => {
     ])
   })
 
-  it('counts each "digital" garment under the method the owner named, never under both', () => {
-    const ids = (words: string) => samplesOf([garment(words)]).map((sample) => sample.id)
-    expect(ids('Digital printing')).toEqual(['sublimation'])
-    expect(ids('Mesh straps under a full digital print.')).toEqual(
-      ['screen-printing', 'mesh'].sort(),
-    )
+  it('counts "digital printing" as sublimation (owner, 1 Jan 2027)', () => {
+    const samples = samplesOf([garment('Digital printing')])
+    expect(samples.map((sample) => sample.id)).toEqual(['sublimation'])
   })
 
   it('leaves no material of a range out, and cuts only where it is told to', () => {

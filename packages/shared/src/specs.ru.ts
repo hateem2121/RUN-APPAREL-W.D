@@ -146,7 +146,7 @@ const PERFORMANCE_FEATURES_RU: Readonly<Record<string, string>> = {
   '1.2 mm cowhide leather': 'Натуральная коровья кожа 1,2\u00a0мм',
   'multi-point adjustable storm hood': 'Штормовой капюшон с многоточечной регулировкой',
   'waterproof utility zippers': 'Водонепроницаемые молнии',
-  'adjustable velcro cuffs': 'Регулируемые манжеты на липучке',
+  'adjustable hook-and-loop cuffs': 'Регулируемые манжеты на липучке',
   '3d articulated shoulder panels': 'Анатомические плечевые вставки',
   'insulated taffeta lining': 'Утеплённая подкладка из тафты',
   'reinforced knee panels': 'Усиленные вставки на коленях',
@@ -205,7 +205,7 @@ const PERFORMANCE_FEATURES_RU: Readonly<Record<string, string>> = {
   'compression architecture': 'Компрессионная конструкция',
   'high-rise ergonomic waistband': 'Высокий эргономичный пояс',
   'hydrophobic fiber technology': 'Гидрофобные волокна',
-  'puri knit fabric': 'Плотный эластичный трикотаж',
+  'purl knit fabric': 'Трикотаж с изнаночными петлями',
   'shape and opacity retention': 'Сохранение формы и непрозрачности',
   // Running shirt, sweatshirt, training tops
   'quarter-zip airflow regulation': 'Короткая молния для вентиляции',

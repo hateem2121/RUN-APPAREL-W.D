@@ -964,7 +964,6 @@ describe('casual wear & sports accessories alignment + wave-1 product-line pages
         'Sublimated Windbreaker Jacket',
         'Soccer Jersey',
         "Men's American Football Uniform",
-        "Women's Cycling Skinsuit",
       ],
       '/low-moq-sportswear-manufacturer': [
         'High-Support Sports Bra',
@@ -990,6 +989,14 @@ describe('casual wear & sports accessories alignment + wave-1 product-line pages
   })
 
   // 25 Dec 2026: "soccer ball" was added to the English low-MOQ rule only, so the Russian page left out Kaizen.
+  it('leaves the skin-suit off the sublimation page: it is screen printed (owner, 1 Jan 2027)', () => {
+    for (const pages of [FAMILY_PAGES, FAMILY_PAGES_RU]) {
+      const page = pages.find(({ path }) => path === '/custom-sublimation-sportswear-manufacturer')
+      expect(page?.productLine?.words.test("Women's Cycling Skinsuit")).toBe(false)
+      expect(JSON.stringify(page)).not.toMatch(/skin-?suit|велокомбинезон/i)
+    }
+  })
+
   it('picks the same products in both languages', () => {
     const rules = (pages: readonly (typeof FAMILY_PAGES)[number][]) =>
       Object.fromEntries(pages.map((page) => [page.path, String(page.productLine?.words)]))

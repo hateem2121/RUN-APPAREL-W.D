@@ -88,12 +88,11 @@ const MATERIALS: readonly Material[] = [
     found: /spacer/i,
     guide: FABRICS,
   },
-  // One garment's CMS words say "puri"; the owner's own picture is named purl (1 Jan 2027).
   {
     id: 'purl-knit',
     photo: true,
     names: { en: 'Purl knit', ru: 'Трикотаж с изнаночными петлями' },
-    found: /\bpur[li] knit/i,
+    found: /purl knit/i,
     guide: FABRICS,
   },
   {
@@ -140,13 +139,12 @@ const MATERIALS: readonly Material[] = [
     guide: FABRICS,
   },
   // Printing and decoration.
-  // Two garments say "digital": the sweatshirt's "digital printing" is sublimation, and the skin-suit's "full
-  // digital print" is screen printing (owner, 1 Jan 2027). Goes when their CMS words name the method.
+  // The sweatshirt's "digital printing" is sublimation (owner, 1 Jan 2027).
   { id: 'sublimation', photo: true, found: /sublimat|digital printing/i, guide: PRINTING },
   {
     id: 'screen-printing',
     photo: true,
-    found: /screen[- ]print|full digital print\b/i,
+    found: /screen[- ]print/i,
     guide: PRINTING,
   },
   { id: 'dtf', photo: true, found: /\bDTF\b/, guide: PRINTING },
@@ -263,7 +261,7 @@ const MATERIALS: readonly Material[] = [
     id: 'hook-and-loop',
     photo: true,
     names: { en: 'Hook-and-loop', ru: 'Застёжка-липучка' },
-    found: /hook-and-loop|velcro/i,
+    found: /hook-and-loop/i,
     guide: TRIMS,
   },
   // The fibers the cloth is made of.

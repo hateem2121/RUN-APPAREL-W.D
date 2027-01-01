@@ -183,9 +183,9 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   ),
   '/custom-sublimation-sportswear-manufacturer': page(
     SAMPLE_CARD,
-    'ee62d463a0b3',
+    '587624bf34df',
     SAMPLE_CARD,
-    'd824aec4f871',
+    '869761463f19',
   ),
   '/low-moq-sportswear-manufacturer': page(
     SAMPLE_CARD,

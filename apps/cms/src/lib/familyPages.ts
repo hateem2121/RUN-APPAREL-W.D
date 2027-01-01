@@ -569,7 +569,7 @@ const SUBLIMATION_QUESTIONS: readonly FamilyPageQuestion[] = [
   {
     question: 'Which fabrics work best for all-over sublimation printing?',
     answer:
-      'Polyester and polyester-spandex performance fabrics hold all-over sublimation sharply without cracking or peeling, including soccer jerseys, cycling skinsuits, raglan tees and sublimated windbreakers.',
+      'Polyester and polyester-spandex performance fabrics hold all-over sublimation sharply without cracking or peeling, including soccer jerseys, raglan tees and sublimated windbreakers.',
   },
   {
     question: 'Can sublimation be combined with embroidery or heat transfer names?',
@@ -1204,7 +1204,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     path: '/custom-sublimation-sportswear-manufacturer',
     familySlug: 'teamwear-uniforms',
     title: 'Custom Sublimation Sportswear Manufacturer',
-    description: `In-house sublimation printing for custom jerseys, skinsuits and sportswear made in Pakistan, from ${STANDARD_MINIMUM} pieces per style or a ${MINIMUM}-piece test run.`,
+    description: `In-house sublimation printing for custom jerseys and sportswear made in Pakistan, from ${STANDARD_MINIMUM} pieces per style or a ${MINIMUM}-piece test run.`,
     eyebrow: `[ Sublimation Sportswear · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
     heading: 'Custom sublimation sportswear and jerseys,',
     headingAccent: 'made in Pakistan.',
@@ -1217,7 +1217,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       },
       {
         group: 'Cycling and race kit',
-        garments: 'Sublimated skinsuits and performance tops built from sponsor sheets.',
+        garments: 'Sublimated performance tops built from sponsor sheets.',
       },
       { group: 'Outerwear and polos', garments: 'Sublimated windbreakers and tonal polo shirts.' },
       {
@@ -1255,7 +1255,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     ],
     closingHeading: 'Have artwork that covers the whole garment?',
     productLine: {
-      words: /\b(?:sublimat\w*|jersey|skinsuit|polo shirt|american football)\b/i,
+      words: /\b(?:sublimat\w*|jersey|polo shirt|american football)\b/i,
       crossFamily: true,
     },
   },

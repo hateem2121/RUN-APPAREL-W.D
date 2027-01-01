@@ -137,9 +137,9 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
         titleEn: 'ADD YOUR BRAND',
         titleRu: STEP_TITLE_RU.brand,
         bodyEn:
-          "The suit takes a full digital print, so sponsor blocks, national colors and gradients cross panels and seams without a join. Artwork is mapped to pattern pieces before printing, so a sponsor's mark never lands on a curve or a seam allowance.",
+          "The suit is screen printed with your sponsor blocks, national colors and logos. Artwork is mapped to pattern pieces before printing, so a sponsor's mark never lands on a curve or a seam allowance.",
         bodyRu:
-          'Комбинезон принимает сплошную цифровую печать: спонсорские блоки, национальные цвета и градиенты переходят через панели и швы без разрыва. Макет раскладывается по деталям кроя до печати, чтобы логотип спонсора не попадал на изгиб или припуск шва.',
+          'Спонсорские блоки, национальные цвета и логотипы наносим на комбинезон шелкографией. Макет раскладывается по деталям кроя до печати, чтобы логотип спонсора не попадал на изгиб или припуск шва.',
       },
       {
         titleEn: 'SAMPLE, APPROVE, PRODUCE',
@@ -289,7 +289,7 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
         titleEn: 'LOCK THE SPECIFICATION',
         titleRu: STEP_TITLE_RU.lock,
         bodyEn:
-          'We fix the 1.2 mm cowhide, the tactical engineered fit, the thermal-regulating inner lining, and the 3D articulated shoulder panels that keep the arms mobile in a stiff hide. Waterproof utility zippers and adjustable velcro cuffs are specified as named components, not substituted at production.',
+          'We fix the 1.2 mm cowhide, the tactical engineered fit, the thermal-regulating inner lining, and the 3D articulated shoulder panels that keep the arms mobile in a stiff hide. Waterproof utility zippers and adjustable hook-and-loop cuffs are specified as named components, not substituted at production.',
         bodyRu:
           'Фиксируем коровью кожу 1,2 мм, тактический инженерный крой, терморегулирующую подкладку и объёмные 3D-плечевые панели, сохраняющие подвижность рук в плотной коже. Водонепроницаемые молнии и регулируемые манжеты на липучках фиксируются по позициям и не заменяются в серии.',
       },
@@ -1513,8 +1513,8 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
   },
   'r-cat': {
     intro: {
-      en: "Women's yoga tights built on a compression architecture, with a high-rise ergonomic waistband and a puri knit that holds its shape and opacity. We make custom yoga and training tights for private-label brands. 50 pieces is enough for a first order.",
-      ru: 'Женские леггинсы для йоги на компрессионной архитектуре, с высоким эргономичным поясом и трикотажем пури, который держит форму и непрозрачность. Мы шьём кастомные леггинсы для йоги и тренировок для private-label-брендов. Для первого заказа достаточно 50 штук.',
+      en: "Women's yoga tights built on a compression architecture, with a high-rise ergonomic waistband and a purl knit that holds its shape and opacity. We make custom yoga and training tights for private-label brands. 50 pieces is enough for a first order.",
+      ru: 'Женские леггинсы для йоги на компрессионной архитектуре, с высоким эргономичным поясом и трикотажем с изнаночными петлями, который держит форму и непрозрачность. Мы шьём кастомные леггинсы для йоги и тренировок для private-label-брендов. Для первого заказа достаточно 50 штук.',
     },
     steps: [
       {
@@ -1529,9 +1529,9 @@ export const PRODUCT_CUSTOMISATION_RU: Readonly<Record<string, ProductCustomisat
         titleEn: 'LOCK THE SPECIFICATION',
         titleRu: STEP_TITLE_RU.lock,
         bodyEn:
-          'We fix the 90% nylon / 10% spandex puri knit at 160–240 GSM, the compression architecture, the high-rise ergonomic waistband, the hydrophobic fibers and the skinny fit.',
+          'We fix the 90% nylon / 10% spandex purl knit at 160–240 GSM, the compression architecture, the high-rise ergonomic waistband, the hydrophobic fibers and the skinny fit.',
         bodyRu:
-          'Фиксируем трикотаж пури 90% нейлон / 10% спандекс 160–240 GSM, компрессионную архитектуру, высокий эргономичный пояс, гидрофобные волокна и облегающую посадку.',
+          'Фиксируем трикотаж с изнаночными петлями, 90% нейлон / 10% спандекс 160–240 GSM, компрессионную архитектуру, высокий эргономичный пояс, гидрофобные волокна и облегающую посадку.',
       },
       {
         titleEn: 'ADD YOUR BRAND',

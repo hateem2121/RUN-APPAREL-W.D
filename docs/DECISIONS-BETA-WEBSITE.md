@@ -2647,7 +2647,10 @@ tidied the text, "too plain, too much text", "still too long or empty", "still r
 - **Placement print and moisture-wicking are drawn in the same hand**, for the glossary and, for the print, its
   section of the printing guide (`GUIDE_MATERIALS`); neither adds a tile to a buyer page.
 - **"Digital printing" on the Indigo Flow sweatshirt is sublimation, and the X-Milo Pro skin-suit's "full digital
-  print" is screen printing** (owner, 1 January 2027), so each is counted there.
+  print" is screen printing** (owner, 1 January 2027), so each is counted there. The skin-suit's own words
+  say so since that night, and no longer claim that a print crosses seams "without a join"; "puri knit" on R-CAT became
+  purl, and "velcro" on R-ATJ and R-KMJ became hook-and-loop (his answers). The sublimation page no longer shows that suit, and no longer says
+  we make sublimated skinsuits.
 - **The new Russian words go live before a native reader has read them**, and are corrected after (same day).
 - **Every card says what the garment is for** (`apps/cms/src/lib/garmentKind.ts`).
 - **Folded, not removed:** the range's words, every question, the guides a sample does not open and the FAQ
