@@ -17,8 +17,8 @@ export const PRODUCT_DESCRIPTIONS_RU: Readonly<
   Record<string, { readonly en: string; readonly ru: string }>
 > = {
   rxps: {
-    en: 'A women’s performance cycling skinsuit in a nylon knit that stretches four ways. Pro compression spandex, a chamois pad in several densities and breathable mesh bib straps all sit under a full digital print. Silicone leg grippers, flatlock stitching and shaped panels hold you comfortably in an aero race position over long distances.',
-    ru: 'Женский стартовый велокомбинезон из нейлонового трикотажа, который тянется в четырёх направлениях. Профессиональный компрессионный спандекс, памперс разной плотности и дышащие сетчатые лямки — всё под сплошной цифровой печатью. Силиконовые грипперы на штанинах, плоские швы (флэтлок) и анатомические панели удобно держат в аэродинамичной гоночной посадке на длинных дистанциях.',
+    en: 'A women’s performance cycling skinsuit in a nylon knit that stretches four ways. Pro compression spandex, a chamois pad in several densities and breathable mesh bib straps all sit under a full screen print. Silicone leg grippers, flatlock stitching and shaped panels hold you comfortably in an aero race position over long distances.',
+    ru: 'Женский стартовый велокомбинезон из нейлонового трикотажа, который тянется в четырёх направлениях. Профессиональный компрессионный спандекс, памперс разной плотности и дышащие сетчатые лямки — всё под сплошной шелкографией. Силиконовые грипперы на штанинах, плоские швы (флэтлок) и анатомические панели удобно держат в аэродинамичной гоночной посадке на длинных дистанциях.',
   },
   'r-xmp': {
     en: 'Men’s performance cycling bib shorts for road, MTB and endurance riding. Pro compression spandex holds a chamois pad in several densities and breathable mesh bib straps, and the whole garment takes a full sublimation print. Silicone leg grippers, flatlock stitching and shaped panels keep everything in place over long distances.',
@@ -121,7 +121,7 @@ export const PRODUCT_DESCRIPTIONS_RU: Readonly<
     ru: 'Мужское поло с короткой молнией из премиального тек-пике пауэр-трикотажа, с современным воротником blade и планкой с полуавтоматическим замком молнии. Разрезы по низу и усиленные плечевые швы сочетаются с отводом влаги без запаха и растяжением в четырёх направлениях. Готово к сублимации или вышивке на заказ — для гольфа, командных поездок и офиса в свободном стиле.',
   },
   'r-kmj': {
-    en: 'A men’s technical jacket in an advanced hydro-repellent softshell with a structural scuba hood and integrated visor. A breathable core ventilation system, matte finish waterproof zippers and adjustable velcro cuffs with a shock-cord hem give full control over the weather. A moisture-wicking thermal lining, reinforced bonded seams and 3D articulated sleeves make it high-performance outerwear for training, urban commuting and element protection.',
+    en: 'A men’s technical jacket in an advanced hydro-repellent softshell with a structural scuba hood and integrated visor. A breathable core ventilation system, matte finish waterproof zippers and adjustable hook-and-loop cuffs with a shock-cord hem give full control over the weather. A moisture-wicking thermal lining, reinforced bonded seams and 3D articulated sleeves make it high-performance outerwear for training, urban commuting and element protection.',
     ru: 'Мужская техническая куртка из водоотталкивающего софтшелла с жёстким капюшоном-скуба и встроенным козырьком. Дышащая система вентиляции корпуса, матовые водонепроницаемые молнии, регулируемые манжеты на липучках и низ с кулиской дают полный контроль над погодой. Влагоотводящая термоподкладка, усиленные клеевые швы и анатомические 3D-рукава — высокотехнологичная верхняя одежда для тренировок, поездок по городу и защиты от непогоды.',
   },
   'r-alj': {
@@ -157,8 +157,8 @@ export const PRODUCT_DESCRIPTIONS_RU: Readonly<
     ru: 'Мужской средний слой с молнией до середины груди, начёсанным термофлисом внутри и воротником-стойкой. Качественная молния регулирует вентиляцию, а манжеты и низ из рибаны держат форму. Тепло с отводом влаги и прочная двойная строчка — незаменимый пуловер для разминок на командных тренировках, восстановления у бровки и поездок.',
   },
   'r-cat': {
-    en: 'Women’s yoga tights built on a compression architecture that gives targeted muscle support to reduce fatigue during prolonged holds, with a high-rise ergonomic waistband for zero-distraction coverage. Hydrophobic fiber technology creates a moisture-transport system that expels sweat rather than absorbing it, and the puri knit fabric retains its shape and opacity through hot yoga or high-impact conditioning.',
-    ru: 'Женские тайтсы для йоги с компрессионной конструкцией: точечная поддержка мышц снижает усталость в долгих статичных позах, а высокий эргономичный пояс надёжно закрывает и не отвлекает. Гидрофобные волокна выводят пот наружу, а не впитывают его, а трикотаж «пури» сохраняет форму и непрозрачность и в горячей йоге, и на интенсивных тренировках.',
+    en: 'Women’s yoga tights built on a compression architecture that gives targeted muscle support to reduce fatigue during prolonged holds, with a high-rise ergonomic waistband for zero-distraction coverage. Hydrophobic fiber technology creates a moisture-transport system that expels sweat rather than absorbing it, and the purl knit fabric retains its shape and opacity through hot yoga or high-impact conditioning.',
+    ru: 'Женские тайтсы для йоги с компрессионной конструкцией: точечная поддержка мышц снижает усталость в долгих статичных позах, а высокий эргономичный пояс надёжно закрывает и не отвлекает. Гидрофобные волокна выводят пот наружу, а не впитывают его, а трикотаж с изнаночными петлями сохраняет форму и непрозрачность и в горячей йоге, и на интенсивных тренировках.',
   },
   'r-fft': {
     en: 'Designed for high-level training sessions, scrimmages and drills, where teams need quick, temporary differentiation between players for tactical reasons. The aero liner mesh keeps players from overheating, and adjustable sides give a more tailored and secure fit than a traditional loose-fitting bib.',

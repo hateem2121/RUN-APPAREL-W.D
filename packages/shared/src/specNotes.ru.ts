@@ -135,7 +135,7 @@ export const FEATURE_NOTES_RU: Record<string, string> = {
   'multi-point adjustable storm hood':
     'Штормовой капюшон регулируется в нескольких точках и плотно прилегает.',
   'waterproof utility zippers': 'Молнии, которые не пропускают дождь.',
-  'adjustable velcro cuffs': 'Хлястики на липучке затягивают манжеты от ветра и дождя.',
+  'adjustable hook-and-loop cuffs': 'Хлястики на липучке затягивают манжеты от ветра и дождя.',
   '3d articulated shoulder panels':
     'Фигурные плечевые вставки позволяют свободно поднимать руки и тянуться.',
   'insulated taffeta lining': 'Гладкая подкладка из тафты с утеплителем внутри, для тепла.',
@@ -204,7 +204,7 @@ export const FEATURE_NOTES_RU: Record<string, string> = {
   'compression architecture': 'Плотная поддержка, заложенная в самом трикотаже.',
   'high-rise ergonomic waistband': 'Высокий анатомический пояс, который не смещается при движении.',
   'hydrophobic fiber technology': 'Волокна, которые отталкивают пот, а не впитывают его.',
-  'puri knit fabric': 'Трикотаж, который держит форму и не просвечивает даже на горячей йоге.',
+  'purl knit fabric': 'Трикотаж, который держит форму и не просвечивает даже на горячей йоге.',
   'shape and opacity retention': NOT_SEE_THROUGH,
   // R-PRS, R-IFS, R-HFJ, R-AFP (running shirt, sweatshirt, training tops)
   'quarter-zip airflow regulation':

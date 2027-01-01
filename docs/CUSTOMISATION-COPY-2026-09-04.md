@@ -87,7 +87,7 @@ decoration method the product actually specifies:
 
 | Garment | Decoration method, from its own spec |
 |---|---|
-| X-MILO PRO SKIN-SUIT | full digital print |
+| X-MILO PRO SKIN-SUIT | full screen print |
 | X-MILO PRO BIB | full sublimation print |
 | APEX FLEX PULLOVER | DTF print |
 | AERO-TECH WINDBREAKER | full sublimation print |
@@ -140,7 +140,7 @@ after MOQ, so that is the next-biggest gap — see the end of this file.
 |---|---|---|
 | 1 | START WHERE YOU ARE | A tech pack, a sponsor layout, a sample to be matched, or a race calendar and a deadline. You do not need a finished design to begin — most skinsuit programs start from a sponsor sheet, and our team builds the pattern and print layout around it. |
 | 2 | LOCK THE SPECIFICATION | We fix the four-way stretch nylon knit at 160–220 GSM, the race fit, chamois density for your riders' distances, and the mesh bib strap and gripper specification. Once agreed, that specification is the standard every unit is measured against — not a starting point that drifts in production. |
-| 3 | ADD YOUR BRAND | The suit takes a full digital print, so sponsor blocks, national colors and gradients cross panels and seams without a join. Artwork is mapped to pattern pieces before printing, so a sponsor's mark never lands on a curve or a seam allowance. |
+| 3 | ADD YOUR BRAND | The suit is screen printed with your sponsor blocks, national colors and logos. Artwork is mapped to pattern pieces before printing, so a sponsor's mark never lands on a curve or a seam allowance. |
 | 4 | SAMPLE, APPROVE, PRODUCE | You receive a development suit to ride in, not just to inspect. Fit and print placement are corrected against your feedback, you approve a reference sample, and production is manufactured to that approved standard. |
 
 ---
@@ -213,7 +213,7 @@ after MOQ, so that is the next-biggest gap — see the end of this file.
 | # | Title | Body |
 |---|---|---|
 | 1 | START WHERE YOU ARE | Reference jackets, a tech pack, hardware samples, or a written specification. Leather rewards precision and punishes revision, so the more reference you bring, the closer the first development piece lands and the fewer hides are spent getting there. |
-| 2 | LOCK THE SPECIFICATION | We fix the 1.2 mm cowhide, the tactical engineered fit, the thermal-regulating inner lining, and the 3D articulated shoulder panels that keep the arms mobile in a stiff hide. Waterproof utility zippers and adjustable velcro cuffs are specified as named components, not substituted at production. |
+| 2 | LOCK THE SPECIFICATION | We fix the 1.2 mm cowhide, the tactical engineered fit, the thermal-regulating inner lining, and the 3D articulated shoulder panels that keep the arms mobile in a stiff hide. Waterproof utility zippers and adjustable hook-and-loop cuffs are specified as named components, not substituted at production. |
 | 3 | ADD YOUR BRAND | Your mark is screen-printed onto the hide, which holds a crisp edge on leather where a heat transfer would not survive the surface. Branding continues into the build itself — the multi-point storm hood, panel splits, stitching color and metal or embossed hardware all carry identity. |
 | 4 | SAMPLE, APPROVE, PRODUCE | You approve a development jacket in the real hide, never a substitute material. Hood adjustment and cuff travel are the usual corrections; once approved, that jacket is the standard production is measured against. |
 
@@ -790,14 +790,14 @@ it now names the garment's own fabric and weight. The intro and step 2 of `r-srs
 **Intro**
 
 > Women's yoga tights built on a compression architecture, with a high-rise ergonomic
-> waistband and a puri knit that holds its shape and opacity. We make custom yoga and
+> waistband and a purl knit that holds its shape and opacity. We make custom yoga and
 > training tights for private-label brands.
 > 50 pieces is enough for a first order.
 
 | # | Title | Body |
 |---|---|---|
 | 1 | START WHERE YOU ARE | A brand palette, a pair you want matched, or the level of compression you are after. Compression is agreed first, because it defines the garment. |
-| 2 | LOCK THE SPECIFICATION | We fix the 90% nylon / 10% spandex puri knit at 160–240 GSM, the compression architecture, the high-rise ergonomic waistband, the hydrophobic fibers and the skinny fit. |
+| 2 | LOCK THE SPECIFICATION | We fix the 90% nylon / 10% spandex purl knit at 160–240 GSM, the compression architecture, the high-rise ergonomic waistband, the hydrophobic fibers and the skinny fit. |
 | 3 | ADD YOUR BRAND | The waistband carries your mark, where it sits flat and stays visible. The decoration method is agreed at specification. |
 | 4 | SAMPLE, APPROVE, PRODUCE | A development pair is tested in a hot session and washed, to check shape and opacity retention. You approve the reference pair and production is made to it. |
 

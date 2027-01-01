@@ -113,7 +113,8 @@ export const FEATURE_NOTES: Record<string, string> = {
   '1.2 mm cowhide leather': 'Real cowhide, 1.2 mm thick: tough, yet light enough to move in.',
   'multi-point adjustable storm hood': 'A weather hood you tighten at several points to fit close.',
   'waterproof utility zippers': 'Zippers that keep the rain out.',
-  'adjustable velcro cuffs': 'Hook-and-loop tabs that tighten the cuffs against wind and rain.',
+  'adjustable hook-and-loop cuffs':
+    'Hook-and-loop tabs that tighten the cuffs against wind and rain.',
   '3d articulated shoulder panels': 'Shaped shoulder panels that let you lift and reach freely.',
   /*
    * The Metro-Shield Suit's corrected lining (owner, 2026-11-06): a taffeta lining with 40–60 GSM
@@ -185,7 +186,7 @@ export const FEATURE_NOTES: Record<string, string> = {
   'compression architecture': 'A firm, supportive hold built into the knit.',
   'high-rise ergonomic waistband': 'A tall, shaped waistband that stays in place as you move.',
   'hydrophobic fiber technology': 'Fibers that push sweat away instead of soaking it up.',
-  'puri knit fabric': 'A knit that holds its shape and is not see-through, even in hot yoga.',
+  'purl knit fabric': 'A knit that holds its shape and is not see-through, even in hot yoga.',
   'shape and opacity retention': NOT_SEE_THROUGH,
   // R-PRS, R-IFS, R-HFJ, R-AFP (running shirt, sweatshirt, training tops)
   'quarter-zip airflow regulation': 'A quarter-length zip you open to let air in as you heat up.',
