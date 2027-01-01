@@ -77,7 +77,7 @@ export const PRODUCT_LINE_PAGES: readonly ProductLinePage[] = [
   },
   {
     category: 'Teamwear & Uniforms',
-    words: /\b(?:sublimat\w*|jersey|skinsuit|polo shirt|american football)\b/i,
+    words: /\b(?:sublimat\w*|jersey|polo shirt|american football)\b/i,
     path: '/custom-sublimation-sportswear-manufacturer',
     label: 'Custom sublimation sportswear and jerseys',
   },

@@ -360,7 +360,7 @@ const SUBLIMATION_QUESTIONS: readonly FamilyPageQuestion[] = [
   {
     question: 'Какие ткани лучше всего подходят для сплошной сублимации?',
     answer:
-      'Полиэстер и функциональные смеси полиэстера со спандексом держат сплошную сублимационную печать чётко, без растрескивания и отслаивания — включая футбольные джерси, велокомбинезоны, футболки реглан и ветровки.',
+      'Полиэстер и функциональные смеси полиэстера со спандексом держат сплошную сублимационную печать чётко, без растрескивания и отслаивания — включая футбольные джерси, футболки реглан и ветровки.',
   },
   {
     question: 'Можно ли сочетать сублимацию с вышивкой или нанесением номеров?',
@@ -971,7 +971,7 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
     path: '/custom-sublimation-sportswear-manufacturer',
     familySlug: 'teamwear-uniforms',
     title: 'Сублимационная печать на спортивной одежде',
-    description: `Собственная сублимационная печать на джерси, велокомбинезонах и спортивной одежде СТМ в Пакистане. От ${STANDARD_MINIMUM} шт., первый заказ — ${MINIMUM} шт.`,
+    description: `Собственная сублимационная печать на джерси и спортивной одежде СТМ в Пакистане. От ${STANDARD_MINIMUM} шт., первый заказ — ${MINIMUM} шт.`,
     eyebrow: `[ Сублимационная печать · От ${STANDARD_MINIMUM} изделий на модель · пробная партия ${MINIMUM} ]`,
     heading: 'Спортивная одежда с сублимацией,',
     headingAccent: 'пошив в Пакистане.',
@@ -984,7 +984,7 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
       },
       {
         group: 'Велоформа и стартовые костюмы',
-        garments: 'Сублимированные велокомбинезоны и спортивные топы по спонсорскому листу.',
+        garments: 'Сублимированные спортивные топы по спонсорскому листу.',
       },
       { group: 'Ветровки и поло', garments: 'Ветровки с сублимационной печатью и поло тон в тон.' },
       {
@@ -1022,7 +1022,7 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
     ],
     closingHeading: 'Есть макет со сплошным принтом?',
     productLine: {
-      words: /\b(?:sublimat\w*|jersey|skinsuit|polo shirt|american football)\b/i,
+      words: /\b(?:sublimat\w*|jersey|polo shirt|american football)\b/i,
       crossFamily: true,
     },
   },
