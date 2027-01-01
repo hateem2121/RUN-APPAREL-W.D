@@ -357,6 +357,17 @@ test.describe('№03 — the colours, a growing pill (D43)', () => {
     })
   }
 
+  // 1 Jan 2027: the caption was a <figcaption> inside the link, where HTML gives it no meaning, so the
+  // figure had no name. axe passes that.
+  test('the figure is named by the caption under the garment', async ({ page }) => {
+    await openHome(page, 390, 844)
+    const caption = await page.locator('.proof__caption').innerText()
+    await expect(page.locator('.proof__figure')).toHaveAccessibleName(
+      new RegExp(`^${caption}$`, 'i'),
+    )
+    await expect(page.locator('.proof__link figcaption')).toHaveCount(0)
+  })
+
   for (const scheme of ['light', 'dark'] as const) {
     test(`${scheme}: axe finds no contrast or naming fault in №03`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })

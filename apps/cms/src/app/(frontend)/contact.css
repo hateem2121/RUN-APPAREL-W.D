@@ -757,7 +757,8 @@ address.contact-block__value {
   padding-inline: 16px;
 }
 
-.garment-picker__add-btn:disabled {
+.garment-picker__search[aria-disabled="true"],
+.garment-picker__add-btn[aria-disabled="true"] {
   opacity: 0.55;
   cursor: not-allowed;
 }
