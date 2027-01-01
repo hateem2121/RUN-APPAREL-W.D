@@ -76,7 +76,8 @@ describe('contextual <main> trust links and /about 7-category coverage', () => {
     }
   })
 
-  it('gives each trust target at least 3 contextual <main> inbound links in EN and RU', async () => {
+  // Two since D75 (31 Dec 2026): the buyer pages leave these links to the footer directly below them.
+  it('gives each trust target at least 2 contextual <main> inbound links in EN and RU', async () => {
     const enPages: Array<{ path: string; html: string }> = []
     const ruPages: Array<{ path: string; html: string }> = []
 
@@ -162,13 +163,13 @@ describe('contextual <main> trust links and /about 7-category coverage', () => {
       const enCount = enPages.filter(
         (page) => page.path !== target && new Set(extractHrefs(page.html)).has(target),
       ).length
-      expect(enCount, `EN inbound <main> links to ${target}`).toBeGreaterThanOrEqual(3)
+      expect(enCount, `EN inbound <main> links to ${target}`).toBeGreaterThanOrEqual(2)
 
       const ruTarget = `/ru${target}`
       const ruCount = ruPages.filter(
         (page) => page.path !== ruTarget && new Set(extractHrefs(page.html)).has(ruTarget),
       ).length
-      expect(ruCount, `RU inbound <main> links to ${ruTarget}`).toBeGreaterThanOrEqual(3)
+      expect(ruCount, `RU inbound <main> links to ${ruTarget}`).toBeGreaterThanOrEqual(2)
     }
 
     // Audit: no Russian <main> page should link to an unlocalized English route that has a Russian twin.

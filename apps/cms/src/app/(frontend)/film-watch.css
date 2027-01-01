@@ -1,0 +1,12 @@
+/*
+ * The end of a film's page (FilmWatchPage.tsx): the film's part and the closing met as about 150px
+ * of nothing, so both sides of the line between them are 48px (owner, 31 Dec 2026). `:root` and
+ * `:not()` outrank site.css's hero and section paddings, whichever stylesheet arrives last.
+ */
+:root .site-hero.film-watch:not(.site-hero--photo) {
+  padding-block-end: 48px;
+}
+
+:root .site-section.film-watch__closing {
+  padding-block-start: 48px;
+}

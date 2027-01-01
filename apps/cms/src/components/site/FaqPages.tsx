@@ -1,8 +1,8 @@
 import '../../app/(frontend)/faq-most.css'
+import '../../app/(frontend)/faq.css'
 import { buildContextualWhatsAppUrl, DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
 import {
-  FAQ_BUYER_PAGES,
   FAQ_GUIDES,
   FAQ_INDEX,
   FAQ_TOPIC_LEDE,
@@ -13,9 +13,8 @@ import {
   faqVisibleAnswer,
 } from '../../lib/faqs'
 import { FAQ_INDEX_RU, FAQ_TOPIC_LEDE_RU, FAQ_TOPICS_RU } from '../../lib/faqs.ru'
-import { FAMILY_PAGES } from '../../lib/familyPages'
-import { GUIDES, GUIDES_INDEX } from '../../lib/guides'
-import { buyerPageRu, guideAtRu } from '../../lib/i18n/ruNames'
+import { GUIDES } from '../../lib/guides'
+import { guideAtRu } from '../../lib/i18n/ruNames'
 import { t } from '../../lib/i18n/ui'
 import { subjectHref } from '../../lib/inquiryForm'
 import type { Locale } from '../../lib/locale'
@@ -30,9 +29,12 @@ import { HeadlineFonts } from './HeadlineFonts'
  * `lib/faqs.ts`).
  *
  * ⚠️ BUILT AFTER THE OWNER TURNED DOWN A TEMPLATED PAGE (careers, 2026-10-07: "too much empty
- * space on left … looks AI generated"). So no page here is heading-left, list-right: a topic page
- * keeps its questions in a column that stays in view beside the answers, and the hub sets its
- * most-asked questions as a ruled table across the page and its topics as a typographic index.
+ * space on left … looks AI generated"). So no page here is heading-left, list-right: a topic page and
+ * the hub's most-asked questions are one ruled table across the page, each answer beside its question,
+ * and the hub's topics are a typographic index.
+ *
+ * ⚠️ THE LINKS THE FOOTER REPEATS ARE LEFT TO IT (D75, 31 Dec 2026): every buyer page, all the guides, the
+ * FAQ and the products stood here again directly above it.
  *
  * ⚠️ THE QUESTION DATA IS THE VISIBLE PAGE, WORD FOR WORD (`faqVisibleAnswer`): the direct answer,
  * then the detail inside a native <details>, which Find-in-page and crawlers read closed (G13).
@@ -61,22 +63,6 @@ function relatedGuidesFor(path: string, locale: Locale = 'en') {
     if (!guide) throw new Error(`FaqPages.tsx names a guide that does not exist: ${href}`)
     return { href, name: locale === 'ru' ? guideAtRu(href).title : guide.title }
   })
-}
-
-function buyerPageLink(href: string, locale: Locale) {
-  const page = FAMILY_PAGES.find((entry) => entry.path === href)
-  if (!page) throw new Error(`FaqPages.tsx names a buyer page that does not exist: ${href}`)
-  if (locale === 'ru') {
-    const ruPage = buyerPageRu(href)
-    if (!ruPage) throw new Error(`FaqPages.tsx has no Russian buyer page for: ${href}`)
-    return { href: ruPage.href, name: ruPage.name }
-  }
-  return { href: page.path, name: page.heading.replace(/,\s*$/, '') }
-}
-
-/** The commercial buyer pages a topic sends a reader on to (`FAQ_BUYER_PAGES`), as links. */
-function relatedBuyerPagesFor(path: string, locale: Locale = 'en') {
-  return (FAQ_BUYER_PAGES[path] ?? []).map((href) => buyerPageLink(href, locale))
 }
 
 function FaqHero({
@@ -126,14 +112,14 @@ export function faqInquiryHref(topicPath?: string): string {
   return subjectHref('Request a quote')
 }
 
-/** The site's closing block, then the links on: the same words every guide ends with. */
+/** The site's closing block, then a topic's links on, across the page under it. */
 function FaqClosing({
-  groups,
+  groups = [],
   locale,
   inquiryHref,
   whatsappHref,
 }: {
-  groups: { id: string; title: string; links: { href: string; name: string }[] }[]
+  groups?: { id: string; title: string; links: { href: string; name: string }[] }[]
   locale: Locale
   inquiryHref: string
   whatsappHref: string
@@ -141,8 +127,9 @@ function FaqClosing({
   return (
     <section className="site-section" data-site-reveal>
       <div className="site-container">
-        <SiteClosing locale={locale} inquiryHref={inquiryHref} whatsappHref={whatsappHref}>
-          <nav className="see-also company-closing__more" aria-labelledby="more-to-read">
+        <SiteClosing locale={locale} inquiryHref={inquiryHref} whatsappHref={whatsappHref} />
+        {groups.length > 0 ? (
+          <nav className="see-also faq-more" aria-labelledby="more-to-read">
             <p className="subhead" id="more-to-read">
               {t(locale, 'More to read')}
             </p>
@@ -163,7 +150,7 @@ function FaqClosing({
               ))}
             </div>
           </nav>
-        </SiteClosing>
+        ) : null}
       </div>
     </section>
   )
@@ -235,20 +222,23 @@ export function FaqTopicPage({
         locale={locale}
       />
 
-      <section className="site-section">
+      <section className="site-section faq-section">
         <div className="site-container faq-layout">
-          {/* The questions, in view beside the answers on a wide screen; first on a phone. */}
+          {/* Folded: every question stands in the left column below, and on a phone the list pushed the
+              first answer a screen down. */}
           <nav className="faq-layout__index" aria-labelledby="on-this-page">
-            <p className="mono faq-layout__label" id="on-this-page">
-              {t(locale, 'On this page')}
-            </p>
-            <ol>
-              {topic.entries.map((entry) => (
-                <li key={entry.id}>
-                  <a href={`#${entry.id}`}>{entry.question}</a>
-                </li>
-              ))}
-            </ol>
+            <details>
+              <summary className="mono faq-layout__label" id="on-this-page">
+                {t(locale, 'On this page')}
+              </summary>
+              <ol>
+                {topic.entries.map((entry) => (
+                  <li key={entry.id}>
+                    <a href={`#${entry.id}`}>{entry.question}</a>
+                  </li>
+                ))}
+              </ol>
+            </details>
           </nav>
           <ol className="faq-layout__answers">
             {topic.entries.map((entry) => (
@@ -269,17 +259,9 @@ export function FaqTopicPage({
             links: relatedGuidesFor(topic.path, locale),
           },
           {
-            id: 'faq-garments',
-            title: t(locale, 'What we make'),
-            links: relatedBuyerPagesFor(topic.path, locale),
-          },
-          {
             id: 'more-questions',
             title: index.title,
-            links: [
-              ...others.map((entry) => ({ href: entry.path, name: topicName(entry) })),
-              { href: index.path, name: t(locale, 'All questions') },
-            ],
+            links: others.map((entry) => ({ href: entry.path, name: topicName(entry) })),
           },
         ]}
       />
@@ -380,26 +362,7 @@ export function FaqHubPage({
         </div>
       </section>
 
-      <FaqClosing
-        locale={locale}
-        inquiryHref={faqInquiryHref()}
-        whatsappHref={whatsappHref}
-        groups={[
-          {
-            id: 'faq-guides',
-            title: t(locale, 'Buyer guides'),
-            links: [{ href: GUIDES_INDEX.path, name: t(locale, 'All guides') }],
-          },
-          {
-            id: 'faq-garments',
-            title: t(locale, 'What we make'),
-            links: [
-              ...FAMILY_PAGES.map((page) => buyerPageLink(page.path, locale)),
-              { href: '/products', name: t(locale, 'See products in 3D') },
-            ],
-          },
-        ]}
-      />
+      <FaqClosing locale={locale} inquiryHref={faqInquiryHref()} whatsappHref={whatsappHref} />
     </>
   )
 }

@@ -136,3 +136,64 @@ test.describe('twice-size text: every long page, phone to small laptop', () => {
       expect(await sideways(page), 'the check cannot see it').toBeGreaterThan(1)
     })
 })
+
+/**
+ * The title and the footer's question stayed 69px and 52px at 1280px while the text around them doubled
+ * (Loop, 1 Jan 2027). They grow now, by nothing at the usual size, and no word is cut (D76).
+ */
+test.describe('the title and the footer’s question grow with the text', () => {
+  const PLANT = '.site-hero .display--hero, .footer-q { font-size: 69px !important }'
+  for (const path of [
+    '/',
+    '/ru',
+    '/contact',
+    '/ru/contact',
+    '/custom-sports-accessories-manufacturer',
+  ])
+    test(path, async ({ page }) => {
+      await page.goto(path)
+      const read = () =>
+        page.evaluate(async () => {
+          await document.fonts.ready
+          return ['.site-hero .display--hero', '.footer-q'].map((selector) => {
+            const heading = document.querySelector(selector) as HTMLElement
+            const split: string[] = []
+            const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT)
+            for (let node = walker.nextNode(); node; node = walker.nextNode())
+              for (const word of (node.textContent ?? '').matchAll(/[^\s\u00ad-]+/g)) {
+                const range = document.createRange()
+                range.setStart(node, word.index)
+                range.setEnd(node, word.index + word[0].length)
+                const tops = [...range.getClientRects()].map((box) => Math.round(box.top))
+                if (Math.max(...tops) - Math.min(...tops) > 8) split.push(word[0])
+              }
+            return { size: Number.parseFloat(getComputedStyle(heading).fontSize), split }
+          })
+        })
+      for (const width of [320, 390, 600, 768, 1280, 1920]) {
+        await page.setViewportSize({ width, height: 900 })
+        const [title, question] = await read()
+        const double = await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+        const [bigTitle, bigQuestion] = await read()
+        expect(bigTitle?.split, `${width}: the title`).toEqual([])
+        expect(bigQuestion?.split, `${width}: the question`).toEqual([])
+        expect(bigTitle?.size, `${width}: the title`).toBeGreaterThanOrEqual(title?.size ?? 0)
+        if (width === 1280) expect(bigTitle?.size).toBeGreaterThan((title?.size ?? 0) * 1.2)
+        if (width >= 390 && width < 1920)
+          expect(bigQuestion?.size, `${width}: the question`).toBeGreaterThan(
+            (question?.size ?? 0) * 1.2,
+          )
+        await double.evaluate((style) => (style as HTMLStyleElement).remove())
+      }
+    })
+
+  test('NEGATIVE CONTROL: a title held at one size is seen', async ({ page }) => {
+    await page.goto('/')
+    await page.addStyleTag({ content: PLANT })
+    const size = () =>
+      page.locator('.site-hero .display--hero').evaluate((el) => getComputedStyle(el).fontSize)
+    const before = await size()
+    await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    expect(await size()).toBe(before)
+  })
+})

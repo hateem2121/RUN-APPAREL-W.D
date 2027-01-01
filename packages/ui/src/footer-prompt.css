@@ -227,7 +227,15 @@
   font-family: var(--font-display);
   font-weight: 800;
   font-stretch: 122%;
-  font-size: clamp(27px, 4.3vw, 52px);
+  /* Grows with the reader's own text size, by nothing at the usual 16px, and never so far that a word
+     splits (owner, 1 Jan 2027; D76). In px and vw alone it stayed 52px at 200% text. */
+  font-size: clamp(
+    min(1.6875rem, 9.6vw),
+    4.3vw +
+    1.5 *
+    (1rem - 16px),
+    min(3.25rem, max(52px, 9.6vw))
+  );
   line-height: 1;
   letter-spacing: var(--tracking-display-sm);
   text-wrap: balance;
@@ -437,7 +445,7 @@
  */
 @media (min-width: 720px) and (max-width: 1279px) {
   .footer-q {
-    font-size: clamp(27px, 2.8vw, 52px);
+    font-size: clamp(min(1.6875rem, 9.6vw), 2.8vw + 1.5 * (1rem - 16px), 3.25rem);
   }
 
   .footer-cta {

@@ -1,3 +1,4 @@
+import '../../app/(frontend)/guides.css'
 import { getProductCards, getSiteSettings } from '../../lib/content'
 import type { Locale } from '../../lib/locale'
 import { guideAtForLocale } from '../../lib/routeMetadata'
@@ -17,6 +18,9 @@ export type TemplateGuideSearchParams = Promise<{
 
 /**
  * Shared server shells for buyer guide routes (English and Russian).
+ *
+ * The guides' own stylesheets are imported here and not in `GuidePage.tsx`, which the policy, community
+ * and case study pages also load for its `Block`. The sample tiles bring their own (`SampleBoard.tsx`).
  *
  * Keep this module free of any static import of `LiveGarment` or `@google/model-viewer` so
  * `GuideLiveGarment.test.ts` continues to guarantee zero 3D loader code in guide bundles.

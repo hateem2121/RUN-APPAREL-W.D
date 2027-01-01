@@ -1,3 +1,4 @@
+import type { CSSProperties, ReactNode } from 'react'
 import type { ProductCard } from '../../lib/content'
 import type { Family } from '../../lib/families'
 import type { Locale } from '../../lib/locale'
@@ -18,25 +19,52 @@ import { TicketDismiss } from './TicketDismiss'
  *
  * Buttons only where they divide the list: two sports or more with garments on the page. A garment
  * of no sport (its type names none) is under "All" only.
+ *
+ * FIVE ACROSS FROM 1440px WHERE THAT SAVES A ROW (D75, owner, 31 Dec 2026): the five balls stand in one
+ * row, not three and two. Every other list keeps four there, as /products does (`gridColumns`).
+ *
+ * `note` closes an unfinished last row with words of use to a buyer (`.garment-note`, family.css); it
+ * steps aside while one sport is shown, and a full row draws none (`lastRowHasRoom`).
  */
+/** Columns from 1440px: five when that saves a row, else four. */
+export const gridColumns = (count: number): 4 | 5 =>
+  Math.ceil(count / 5) < Math.ceil(count / 4) ? 5 : 4
+
+/** Whether the last row at 1440px has an empty place for a note. */
+export const lastRowHasRoom = (count: number): boolean => count % gridColumns(count) !== 0
+
+/** The places left on the last row of `columns`; a full row gives the note a row of its own. */
+const placesLeft = (count: number, columns: number): number => columns - (count % columns)
+
 export function GarmentGrid({
   family,
   garments,
   locale = 'en',
   divide = true,
+  note,
 }: {
   family: Family
   garments: readonly ProductCard[]
   locale?: Locale
   /** False on a product line page (the football kit page, 2026-12-06): one sport, no buttons. */
   divide?: boolean
+  note?: ReactNode
 }) {
   const sports = divide ? sportsFor(family) : []
   const places = sportPlaces(garments, sports)
   const counts = sportCounts(places, sports)
   const divided = counts.length >= 2
+  const total = garments.length
   const grid = (
-    <ul className="product-grid">
+    <ul
+      className={[
+        'product-grid product-grid--family',
+        gridColumns(total) === 5 ? 'product-grid--five' : '',
+        total === 4 ? 'product-grid--four' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       {garments.map((product, index) => (
         // `index + 1`: these cards start below the first screen, so none loads eagerly.
         <ProductCardItem
@@ -48,6 +76,21 @@ export function GarmentGrid({
           locale={locale}
         />
       ))}
+      {note && lastRowHasRoom(total) ? (
+        <li
+          className="garment-note"
+          style={
+            {
+              '--places-2': placesLeft(total, 2),
+              '--places-3': placesLeft(total, 3),
+              '--places-wide': placesLeft(total, gridColumns(total)),
+              '--places-5': placesLeft(total, 5),
+            } as CSSProperties
+          }
+        >
+          {note}
+        </li>
+      ) : null}
     </ul>
   )
   // Escape closes an open product ticket (polish D3b); this is a buyer page's one list.

@@ -40,7 +40,7 @@ describe('public/_headers', () => {
   })
 
   it('keeps a photo for a week, then shows the saved copy while it checks for a newer one', () => {
-    for (const folder of ['factory', 'families', 'standards', 'film']) {
+    for (const folder of ['factory', 'families', 'materials', 'standards', 'film']) {
       const rule = rules.find((entry) => entry.path === `/${folder}/*`)
       expect(rule?.headers['cache-control'], folder).toBe(
         'public, max-age=604800, stale-while-revalidate=2592000',

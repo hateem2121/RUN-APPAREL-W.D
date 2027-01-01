@@ -3168,6 +3168,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             kind: 'list',
             items: [
               'Shell and lining. Our Metro-Shield Suit pairs a textured woven polyester shell with a polyester taffeta lining. Both fabrics are described in our fabrics guide.',
+              // The owner makes it (1 Jan 2027).
+              'Pongee lining. A light, soft woven polyester, used to line down jackets.',
             ],
             links: [
               { phrase: 'Metro-Shield Suit', href: '/products/r-mss' },

@@ -1,8 +1,6 @@
-import { FAMILY_NAMES_RU } from '../families.ru'
 import { FAMILY_PAGES_RU } from '../familyPages.ru'
 import type { FaqTopic } from '../faqs'
-import { FAQ_INDEX_RU, FAQ_TOPICS_RU } from '../faqs.ru'
-import { GLOSSARY_INDEX_RU } from '../glossary.ru'
+import { FAQ_TOPICS_RU } from '../faqs.ru'
 import { LIBRARY_GUIDES_RU } from '../guideLibrary.ru'
 import type { Guide } from '../guides'
 import { GUIDES_INDEX_RU, GUIDES_RU } from '../guides.ru'
@@ -31,12 +29,6 @@ export function guideAtRu(path: string): Guide {
 
 export { GUIDES_INDEX_RU }
 
-export function familyNameRu(englishName: string): string {
-  const name = FAMILY_NAMES_RU[englishName]
-  if (!name) throw new Error(`No Russian name for the family ${englishName}`)
-  return name
-}
-
 /** A buyer page as a link: its Russian heading without the trailing comma, and its description. */
 export function buyerPageRu(path: string | undefined) {
   const page = path ? FAMILY_PAGES_RU.find((entry) => entry.path === path) : undefined
@@ -59,9 +51,6 @@ export function faqTopicAtRu(path: string): FaqTopic {
 export function faqTopicTitleRu(path: string): string {
   return faqTopicAtRu(path).title
 }
-
-export const FAQ_INDEX_PATH = FAQ_INDEX_RU.path
-export const GLOSSARY_TITLE_RU = GLOSSARY_INDEX_RU.title
 
 /**
  * The legal line under a guide's rules, in Russian. `checked` is the English date the guide

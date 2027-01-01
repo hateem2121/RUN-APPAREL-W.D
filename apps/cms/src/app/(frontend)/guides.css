@@ -1,0 +1,163 @@
+/*
+ * The buyer guides' own layout (D75, owner, 31 Dec 2026: "many empty spaces that just make the page
+ * longer"). Imported by `GuideRoute.tsx` and `GuideCard.tsx` alone, so no other page loads it. Every rule
+ * starts from a class only a guide draws, because a stylesheet stays on when a visitor taps to another page.
+ * A phone keeps the 64px between sections the owner liked (28 Nov 2026, `e2e/emptySpace.spec.ts`).
+ */
+
+.site-hero:has(.guide-intro),
+.site-hero:has(+ .template-shelf) {
+  padding-block-end: 64px;
+}
+
+/* `family.css` lowers a buyer page's photo stage, which holds one sentence, and stays on after a tap from
+   there to here. A guide's holds a whole section and keeps its height (`photo-stage.css`, `e2e/photoStageNarrow.spec.ts`). */
+@media (width >= 900px) {
+  .site-hero:has(.guide-intro) ~ .photo-stage.photo-stage {
+    min-height: clamp(520px, 100svh, 960px);
+  }
+
+  .site-section.guide-part {
+    padding-block: clamp(32px, 2.8vw, 40px);
+  }
+}
+
+/* On the 2px scale where the browser can round (the note above `--site-gutter`'s rounding, tokens.css). */
+@supports (width: round(1px, 2px)) {
+  @media (width >= 900px) {
+    .site-section.guide-part {
+      padding-block: round(clamp(32px, 2.8vw, 40px), 2px);
+    }
+  }
+}
+
+/* A guide has up to 19 sections: a heading is a signpost there, not a poster. */
+.guide-part .prose--guide .display--section {
+  font-size: clamp(1.375rem, 1.9vw, 3.5rem);
+  line-height: 1.08;
+}
+
+/* With the smaller heading the words take the larger share here too; a photo keeps its half. */
+@media (900px <= width < 1280px) {
+  .guide-part .prose--guide.spread:not(:has(> .spread__head)) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+/* ---- two short sections in a row; an odd last one lies across the row, its words beside its heading. */
+
+.guide-cell + .guide-cell {
+  margin-block-start: 24px;
+  padding-block-start: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.guide-cell .spread__body > :first-child {
+  margin-block-start: 12px;
+}
+
+@media (width >= 900px) {
+  .guide-pairs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 64px;
+  }
+
+  .guide-cell + .guide-cell {
+    margin-block-start: 0;
+  }
+
+  .guide-cell:nth-child(2) {
+    padding-block-start: 0;
+    border-top: 0;
+  }
+
+  .guide-cell:last-child:nth-child(odd) {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .guide-cell:last-child:nth-child(odd) .spread__body > :first-child {
+    margin-block-start: 0;
+  }
+}
+
+/* ---- long words, long lists and the sources in two columns, only where each column has 18em: one on a
+   phone, and one again when the reader's text is twice the size. */
+
+.guide-columns,
+.guide-part .spread__body:not(.guide-columns) > .prose__list:has(> :nth-child(4)),
+.guide-part .guide-sources {
+  columns: 2 18em;
+  column-gap: 64px;
+}
+
+.guide-columns > p,
+.guide-part :is(.prose__list, .guide-sources) > li {
+  break-inside: avoid;
+}
+
+/* The space over the first paragraph moves to the box, or the second column would start higher. */
+.guide-columns > :first-child {
+  margin-block-start: 0;
+}
+
+@media (width < 900px) {
+  .guide-columns {
+    margin-block-start: 16px;
+  }
+}
+
+/* The sources need the whole row for two columns here; from 1280px two thirds of it is enough. */
+@media (900px <= width < 1280px) {
+  .guide-part .prose--guide.spread.spread--sources {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 16px;
+  }
+}
+
+/* ---- the materials a section names (`SampleTile`, the look is `samples.css`'s). */
+
+.guide-samples {
+  column-span: all;
+  margin-block-end: 8px;
+}
+
+@media (width >= 700px) {
+  /* Seven or eight would leave a second row of one or two. */
+  .guide-samples:has(> :nth-child(7)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---- what to read next, in one row. */
+
+@media (width >= 900px) {
+  .guide-next {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    column-gap: 24px;
+  }
+}
+
+/* ---- the guides index: four to a row, and a group of five as three and two, so no row ends empty. */
+
+@media (width >= 1280px) {
+  .guide-topics .guide-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .guide-topics .guide-grid:has(> :nth-child(5):last-child) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .guide-topics .guide-grid:has(> :nth-child(5):last-child) > li {
+    grid-column: span 2;
+  }
+
+  .guide-topics .guide-grid:has(> :nth-child(5):last-child) > li:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}

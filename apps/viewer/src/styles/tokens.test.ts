@@ -664,10 +664,16 @@ describe('raw values in component stylesheets', () => {
       selector: '.fit-heading > .fit-words',
       value: 'min(1em, calc(100cqi / (var(--fit-letters, 14) * 0.9)))',
     },
+    // A guide's section headings are signposts over up to 19 parts (D75, 31 Dec 2026).
+    {
+      file: 'guides.css',
+      selector: '.guide-part .prose--guide .display--section',
+      value: 'clamp(1.375rem, 1.9vw, 3.5rem)',
+    },
     {
       file: 'products.css',
       selector: '.display.display--hero.hero-family--wide-word',
-      value: '8.6vw',
+      value: 'clamp(min(2.125rem, 8.6vw), 5.4vw + 1.5 * (1rem - 16px), min(4.5rem, 8.6vw))',
     },
     { file: 'base.css', selector: '.display--hero', value: 'clamp(2.125rem, 5.4vw, 4.5rem)' },
     {
@@ -683,14 +689,23 @@ describe('raw values in component stylesheets', () => {
     {
       file: 'site.css',
       selector: '.site-hero .display--hero',
-      value: 'clamp(min(2.125rem, 9.6vw), 5.4vw, 4.5rem)',
+      value: 'clamp(min(2.125rem, 9.6vw), 5.4vw + 1.5 * (1rem - 16px), min(4.5rem, 9.6vw))',
     },
     // The footer's rules moved from site.css to the shared footer.css on 2026-10-02 (VA-31); the
     // question's, with the rest of the website-only prompt, to footer-prompt.css (polish D1).
-    { file: 'footer-prompt.css', selector: '.footer-q', value: 'clamp(27px, 4.3vw, 52px)' },
+    {
+      file: 'footer-prompt.css',
+      selector: '.footer-q',
+      value:
+        'clamp(min(1.6875rem, 9.6vw), 4.3vw + 1.5 * (1rem - 16px), min(3.25rem, max(52px, 9.6vw)))',
+    },
     // Home page audit, 2026-10-17 (the owner: "fit every size"): on a tablet the question is
     // smaller, so the footer is one screen with the real facts (footer-prompt.css).
-    { file: 'footer-prompt.css', selector: '.footer-q', value: 'clamp(27px, 2.8vw, 52px)' },
+    {
+      file: 'footer-prompt.css',
+      selector: '.footer-q',
+      value: 'clamp(min(1.6875rem, 9.6vw), 2.8vw + 1.5 * (1rem - 16px), 3.25rem)',
+    },
     // VA-12 (2026-10-02): from 1920px the hero and the section headline keep growing, each in a
     // `@media (min-width: 1920px)` rule that starts at its old ceiling (72px, 46px) and stops at
     // 144px and 92px at 3840px. The five above are untouched; these three are added, and
@@ -761,7 +776,11 @@ describe('raw values in component stylesheets', () => {
     const found: Array<{ at: string; file: string; selector: string; value: string }> = []
     for (const { name, source } of components()) {
       for (const match of source.matchAll(DECL('font-size'))) {
-        const value = (match[1] ?? '').trim()
+        // The formatter may set a long value on several lines.
+        const value = (match[1] ?? '')
+          .trim()
+          .replace(/\s+/g, ' ')
+          .replace(/\( | \)/g, (edge) => edge.trim())
         if (isTokenised(value)) continue
         const line = source.slice(0, match.index).split('\n').length
         found.push({

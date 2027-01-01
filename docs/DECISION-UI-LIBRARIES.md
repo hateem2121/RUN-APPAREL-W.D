@@ -80,6 +80,8 @@ that (0 of 2 links reachable with scripting off, measured 2026-09-05). The HTML 
 measured opening, closing on Escape and on a tap outside, and navigating with scripting off in
 Chromium, WebKit and Firefox (2026-09-23). It also needs no dependency.
 
+The buyer pages' samples open the same way (D75, 31 Dec 2026), for the same reason.
+
 The rule stands for anything whose correctness still lives in script: a dialog that traps
 focus, a select, a combobox.
 

@@ -13,7 +13,7 @@ export function TemplateShelf({ locale = 'en' }: { locale?: Locale }) {
   const ru = locale === 'ru'
   return (
     <section
-      className="site-section template-shelf"
+      className="site-section guide-part template-shelf"
       aria-labelledby="free-templates"
       data-site-reveal
     >

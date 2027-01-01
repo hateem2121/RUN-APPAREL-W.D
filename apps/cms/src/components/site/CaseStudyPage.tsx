@@ -30,6 +30,7 @@ import { cardImage } from '../../lib/cardImage'
 import type { ProductCard } from '../../lib/projectPublic'
 import { HeroGarment } from './HeroGarment'
 import { ProductPoster } from './ProductPoster'
+import '../../app/(frontend)/case-studies.css'
 
 /**
  * The case studies (PLAN.md D9, Task 5.3): the hub at `/case-studies` and one case study at
@@ -60,6 +61,33 @@ export function CaseStudyIndex({
     path: ru ? `/ru${CASE_STUDIES_PATH}` : CASE_STUDIES_PATH,
   })
   const trail = [{ name: hub.title, path: CASE_STUDIES_PATH }]
+  /* Three questions, each answered first (C9, owner approved 2026-11-06), with an anchor each so a
+     buyer can be sent to one. After the cases, three across on a computer (owner, 31 Dec 2026). */
+  const questions = (
+    <section className="site-section" data-site-reveal>
+      <div className="site-container case-questions">
+        {hub.questions.map((question) => (
+          <div className="prose prose--guide" key={question.id}>
+            <h2 id={question.id} className="product-card__name prose__heading">
+              {question.heading}
+            </h2>
+            <p>{question.answer}</p>
+            <ul className="prose__list">
+              {question.points.map((point) => (
+                <li key={point}>
+                  <LinkedWords
+                    text={point}
+                    links={question.links.filter((link) => point.includes(link.phrase))}
+                    locale={locale}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
   return (
     <>
       <JsonLd data={breadcrumbTrailJsonLd(trail, locale)} />
@@ -85,33 +113,6 @@ export function CaseStudyIndex({
         </div>
       </section>
 
-      {/* Three questions, each answered first (C9, owner approved 2026-11-06), before and after the
-          first case study: the heading in its half, the answer and its points beside it, as a
-          guide's section is drawn, with an anchor each so a buyer can be sent to one. */}
-      {hub.questions.map((question) => (
-        <section className="site-section" data-site-reveal key={question.id}>
-          <div className="site-container prose prose--guide spread">
-            <h2 id={question.id} className="display display--section">
-              {question.heading}
-            </h2>
-            <div className="spread__body">
-              <p>{question.answer}</p>
-              <ul className="prose__list">
-                {question.points.map((point) => (
-                  <li key={point}>
-                    <LinkedWords
-                      text={point}
-                      links={question.links.filter((link) => point.includes(link.phrase))}
-                      locale={locale}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
-      ))}
-
       {studies.length > 0 ? (
         <>
           <section className="site-section" data-site-reveal>
@@ -132,6 +133,7 @@ export function CaseStudyIndex({
               </ul>
             </div>
           </section>
+          {questions}
           <section className="site-section" data-site-reveal>
             <div className="site-container">
               <SiteClosing
@@ -143,27 +145,30 @@ export function CaseStudyIndex({
           </section>
         </>
       ) : (
-        <section className="site-section" data-site-reveal>
-          <div className="site-container case-first">
-            <ol className="journal-topics">
-              {hub.includes.map((part) => (
-                <li className="journal-topics__item" key={part}>
-                  {part}
-                </li>
-              ))}
-            </ol>
-            <div className="section-head case-first__ask">
-              <h2 className="display display--section">{hub.firstStory}</h2>
-              <div className="section-head__words">
-                <div className="site-actions">
-                  <Link className="btn btn--primary" href={subjectHref('Request a quote')}>
-                    {ru ? t('ru', 'Start a conversation') : FAMILY_PAGE_ACTION}
-                  </Link>
+        <>
+          {questions}
+          <section className="site-section" data-site-reveal>
+            <div className="site-container case-first">
+              <ol className="journal-topics">
+                {hub.includes.map((part) => (
+                  <li className="journal-topics__item" key={part}>
+                    {part}
+                  </li>
+                ))}
+              </ol>
+              <div className="section-head case-first__ask">
+                <h2 className="display display--section">{hub.firstStory}</h2>
+                <div className="section-head__words">
+                  <div className="site-actions">
+                    <Link className="btn btn--primary" href={subjectHref('Request a quote')}>
+                      {ru ? t('ru', 'Start a conversation') : FAMILY_PAGE_ACTION}
+                    </Link>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </>
       )}
     </>
   )

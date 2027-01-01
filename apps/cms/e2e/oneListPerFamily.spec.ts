@@ -1,8 +1,6 @@
-import { PRODUCT_LINE_PAGES } from '@run-apparel/shared'
-import { FACTORY_PAGE } from '../src/lib/aboutPages'
 import { FAMILIES } from '../src/lib/families'
 import { wholePhoto } from '../src/lib/factoryPhotos'
-import { FAMILY_PAGES, familyHref, orderPhotoSlug } from '../src/lib/familyPages'
+import { FAMILY_PAGES, orderPhotoSlug } from '../src/lib/familyPages'
 import { expect, type Page, test } from './offlineMedia'
 
 /**
@@ -262,29 +260,10 @@ test.describe('a buyer page is its family’s list, and copies nothing but one w
         exact: true,
       })
       await expect(guide).toHaveAttribute('href', '/guides/how-a-private-label-order-works')
-      // The factory page, where every order's checks are told, by its own approved title (2026-11-05).
-      await expect(
-        browser.getByRole('link', { name: FACTORY_PAGE.title, exact: true }),
-      ).toHaveAttribute('href', FACTORY_PAGE.path)
       // It sends nobody to a filter address, its own or another family's.
       await expect(browser.locator('a[href*="family="]')).toHaveCount(0)
-      // The other ranges it names lead to their own lists. (Its FAQ topics, #851, are a group of
-      // their own and lead only to /faq/<topic> pages: checked below.)
-      const others = await browser
-        .locator('nav[aria-labelledby="other-ranges"] a.filter-chip')
-        .evaluateAll((links) => links.map((link) => link.getAttribute('href')))
-      const allowedOtherRanges = [
-        ...FAMILIES.map((family) => familyHref(family)),
-        ...PRODUCT_LINE_PAGES.map((line) => line.path),
-        '/products',
-      ]
-      for (const href of others) {
-        expect(allowedOtherRanges, `${href}`).toContain(href)
-      }
-      const faqLinks = await browser
-        .locator('nav[aria-labelledby="faq-topics"] a.filter-chip')
-        .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''))
-      for (const href of faqLinks) expect(href, 'an FAQ topic chip').toMatch(/^\/faq\/[a-z-]+$/)
+      // The other ranges and the factory are the footer's alone since D75: no list of them here.
+      await expect(browser.locator('#other-ranges, #faq-topics')).toHaveCount(0)
     })
   }
 })

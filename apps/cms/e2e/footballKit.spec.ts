@@ -29,7 +29,7 @@ const SIZES = [
 
 /** A "What we make" line: its link, or null when it is words. */
 async function makesLine(page: Page, group: string): Promise<string | null> {
-  const heading = page.locator('.spread__body h3', { hasText: new RegExp(`^${group}$`) })
+  const heading = page.locator('.makes h4', { hasText: new RegExp(`^${group}$`) })
   await expect(heading, `no "${group}" line`).toHaveCount(1)
   return heading.evaluate((element) => element.closest('a')?.getAttribute('href') ?? null)
 }
@@ -81,7 +81,7 @@ for (const size of SIZES) {
     })
 
     test('opens on the label, the headline and the one way in', async ({ page }) => {
-      await expect(page.locator('.site-hero .label')).toHaveText('[ Football Kit · From 20 kits ]')
+      await expect(page.locator('.site-hero .label')).toHaveText('[ Football Kit ]')
       await expect(page.locator('h1')).toHaveText('Custom football kits, made in Pakistan.')
       await expect(page.locator('.site-hero .btn--primary')).toHaveText('Start a conversation')
       await expect(page.locator('.site-hero .btn--primary')).toHaveAttribute(
@@ -89,6 +89,8 @@ for (const size of SIZES) {
         '/contact#inquiry-family-teamwear-uniforms',
       )
       await expect(page.locator('.site-hero .site-lede')).toContainText('soccer kits')
+      // The minimum left the label (D75) because the first sentence and the table both say it.
+      await expect(page.locator('.site-hero .guide-table')).toContainText('20 kits')
     })
 
     /*
@@ -99,9 +101,7 @@ for (const size of SIZES) {
      */
     test('opens the ball page, and says the socks come from partner makers', async ({ page }) => {
       expect(await makesLine(page, 'Match balls')).toBe('/custom-soccer-ball-manufacturer')
-      await expect(page.locator('.spread__body', { hasText: 'Socks' })).toContainText(
-        'partner makers',
-      )
+      await expect(page.locator('.makes')).toContainText('partner makers')
     })
 
     test('lists the team kits guide and the Dutch club case study, each with its reason', async ({
@@ -132,7 +132,9 @@ test.describe('the pages that lead to it', () => {
     await page.goto('/custom-teamwear-manufacturer')
     await scriptsHaveRun(page)
     expect(await makesLine(page, 'Soccer')).toBe(PATH)
-    await page.locator('.spread__body a.makes-link', { hasText: 'Soccer' }).click()
+    // The range's words are the first fold (D75).
+    await page.getByText('What we make for teams').click()
+    await page.locator('.makes a.makes-link', { hasText: 'Soccer' }).click()
     await expect(page).toHaveURL(new RegExp(`${PATH}$`))
     await expect(page.locator('h1')).toContainText('Custom football kits')
   })
@@ -151,7 +153,7 @@ test.describe('the pages that lead to it', () => {
     expect(await makesLine(page, 'Football kits')).toBe(PATH)
   })
 
-  test('the team kits guide names it first under Read next', async ({ page }) => {
+  test('the team kits guide links it', async ({ page }) => {
     await page.goto('/guides/how-to-order-team-kits')
     await expect(page.locator(`main a[href="${PATH}"]`).first()).toBeVisible()
   })

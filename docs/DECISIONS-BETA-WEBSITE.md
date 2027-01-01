@@ -2604,3 +2604,85 @@ forward and back; the same test saw a planted fault (`scroll-padding-top: 0`).
 `apps/cms/src/fields/TemplateRequestDecision.test.ts`, `apps/cms/src/heartbeatMonitor.test.ts`,
 `apps/cms/e2e/zoomAndContrast.spec.ts`, `apps/cms/e2e/languageNote.spec.ts` and
 `apps/viewer/e2e/hd-image.spec.ts`. Each new test failed on the old code.
+
+## 2026-12-31 — the buyer pages are rebuilt around what the garments are made of
+
+### D75 · Garments, then a sample card, then words
+
+**Decision (owner, 31 Dec, question tool): "Sample card" for all 12 buyer pages in both languages.** The
+owner's words: "there is also many empty spaces that just make the page longer", and of two drafts that only
+tidied the text, "too plain, too much text", "still too long or empty", "still repeats itself".
+
+- **The sample card** (`apps/cms/src/components/site/SampleBoard.tsx`) shows each fabric, fiber, print, seam and
+  trim the page's own garments name, with a count ("7 of 9 products") read from the CMS text. The list is
+  `apps/cms/src/lib/materials.ts`; a sample opens in the browser's own popover, with no script.
+  The three pages drawn from all five ranges (hoodies, sublimation, small orders) show their 18 most used.
+- **Pictures:** only ones that may be shown without naming anyone, and no source or credit is printed (owner,
+  31 Dec, later that day). 🟡 A picture found through Google is not free because it can be found. 🟡 **Nothing goes live until every material has a
+  correct photo** ("Wait for all photos"): `PHOTO_GAPS` is the factory's shot list, and its tiles say
+  "Photo needed".
+- **1 January 2027:** the owner supplied pictures with permission and wants only those with no mark, brand or
+  name in them. 18 gaps were filled, 3 pictures replaced, and the rest added for the glossary and the guides
+  alone (`GUIDE_MATERIALS`, never counted on a buyer page). The owner then sent waffle (the first
+  one was not our fabric), jacquard and organic cotton. He then sent what the
+  guides' text names too (merino, lyocell, viscose, hemp, textured woven polyester, a drawcord whose pattern is woven
+  in, coverstitch); the lockstitch and the snap are drawn (his answer), the snap with our logo. Four he makes and the
+  site did not name got a sentence each: hidden print, thermochromic print, slub cotton jersey, pongee lining. The
+  ball guide shows the latex, the butyl and the wound bladder, and the ball page the wound one, because all five
+  balls have it; the trims guide shows coil, molded and metal zippers, a puller and reflective tape; the fibers guide
+  polypropylene. PVC and TPU ball covers stay words (his answer, the same day): they look like the PU one, and our five balls are PU.
+  The valve is our own Orbx ball.
+  Last, the materials only a garment's own text names: power, spacer and purl knit, sherpa, quilting, synthetic fill,
+  garment wash, piping, EVA foam, chamois pad and ball foam, and the silicone leg gripper, drawn because the photo
+  spelled another brand's letters. Those, textured woven polyester and the high-density print are counted on the buyer pages. "Puri knit" on R-CAT is purl (the owner's own name for its picture). R-ET's plain drawcord
+  is not counted, because our drawcord picture shows patterned ones.
+- **Fits are drawn, not photographed** (owner, 1 January 2027): nine shapes in `apps/cms/src/lib/fits.ts`, one
+  body in one pose, so the space around it is the fit. They stand under the materials on a buyer page, counted
+  from the garments' own fit words, and all nine where the pattern guide explains ease. Redrawn the same day
+  as engraved plates (owner: "the new illustrations are better"). The pale cloth is the space between body and
+  garment. **Marks, one meaning each** (owner picked light marks, fuller ones on tapered and moisture-wicking):
+  a solid arrow is a push or a movement, a two-headed arrow is space, a broken line is a place to compare
+  with. No words in a picture, because the site is in two languages. **Our logo is on every garment** (owner), on
+  the chest or the thigh, its shape unchanged. 🟡 It makes a copy easy to recognize; it does not stop one.
+- **Placement print and moisture-wicking are drawn in the same hand**, for the glossary and, for the print, its
+  section of the printing guide (`GUIDE_MATERIALS`); neither adds a tile to a buyer page.
+- **"Digital printing" on the Indigo Flow sweatshirt is sublimation, and the X-Milo Pro skin-suit's "full digital
+  print" is screen printing** (owner, 1 January 2027), so each is counted there.
+- **The new Russian words go live before a native reader has read them**, and are corrected after (same day).
+- **Every card says what the garment is for** (`apps/cms/src/lib/garmentKind.ts`).
+- **Folded, not removed:** the range's words, every question, the guides a sample does not open and the FAQ
+  topics. One question, a 3D reference of the buyer's own design, is told beside the garments where their last
+  row has room.
+- **Gone:** the links the footer repeats directly below, and "Ask about this garment" under each card on
+  phones (computers keep it).
+- **The other pages, same day:** the guides lose the "Tell us what you're making" box in the middle (the one at
+  the end stays), set short sections side by side and show the materials they name; the glossary shows its
+  materials; an FAQ answer stands beside its question; the case studies come before their questions; careers,
+  community, press and the FAQ drop the closing links the footer repeats.
+- **Privacy changed in layout only, not one word** (`apps/cms/src/privacyText.test.ts` holds both languages).
+- **The minimum order leaves the label**, because the first sentence and the table both say it.
+
+**Measured** the same way on both sides that day by a throwaway script (page height after a full scroll in
+Chromium, the live footer's height on both), with the 60 live garments, 12 pages, 2 languages: 25 to 39%
+shorter on a phone (390px), 28 to 41% on an upright tablet (768px), 33 to 46% on a computer (1440px).
+Again on 1 January 2027 with the fits and the last pictures: English 25.4 to 35.8% on a phone and 28.5 to 41.9% on
+a computer, Russian 25.2 to 37.1% and 29.3 to 42.8%. The jackets page's tall hoodie photo gave way to the wide one of
+the sewing floor, or the last pictures would have left that page at 24.4%. The small
+orders and sublimation pages leave the fits out, or they would miss the owner's 25%.
+
+**Not decided here:** the footer, which stays the same on every page (17 October 2026).
+
+**Guard:** `apps/cms/e2e/familyLength.spec.ts` and `apps/cms/src/lib/materials.test.ts`.
+
+### D76 · Large text: headlines grow, and never split a word
+
+**Decision (owner, 1 January 2027, question tool): "Yes, grow, never split".** With the browser's text at 200% the
+page's words doubled and its title and the footer's question stayed the size they were (Loop, 1 January 2027).
+
+- The title and the question add `1.5 * (1rem - 16px)`: nothing at the usual text size. Each stops where its
+  longest word fills the screen, so a phone's title hardly grows.
+- Loop's own two fixes were not used: on phones they cut words in half, and they changed the usual size too.
+- On the home page's map "SIALKOT" stood across "JAPAN" at 125 to 200% text; it now stands under the map there.
+
+**Guard:** "the title and the footer's question grow" in `apps/cms/e2e/bigText.spec.ts`, and the works' name in
+`apps/cms/e2e/zoomAndContrast.spec.ts`.

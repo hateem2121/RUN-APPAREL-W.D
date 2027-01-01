@@ -1,6 +1,8 @@
 import '../company.css'
+import '../privacy.css'
 import type { Metadata } from 'next'
 import { ConsentChange } from '../../../components/site/ConsentChange'
+import { LegalParts } from '../../../components/site/LegalParts'
 import { OnThisPage, type PageSection } from '../../../components/site/OnThisPage'
 import { getSiteSettings } from '../../../lib/content'
 import { buildMetadata } from '../../../lib/seo'
@@ -190,323 +192,331 @@ export default async function PrivacyPage() {
       </section>
 
       <section className="site-section" data-site-reveal>
-        <div className="site-container legal">
+        <div className="site-container legal legal--beside">
           <OnThisPage sections={SECTIONS} />
           <div className="prose legal__body">
-            {heading('who-we-are')}
-            <p>
-              {settings.companyName}, {formatAddress()}.
-            </p>
+            <LegalParts>
+              {heading('who-we-are')}
+              <p>
+                {settings.companyName}, {formatAddress()}.
+              </p>
 
-            {heading('what-we-collect')}
-            <p>
-              <strong>When you visit.</strong> Our hosting provider, Cloudflare, processes your IP
-              address, the page you asked for and your browser type in order to serve the site and
-              protect it from abuse. Cloudflare also keeps a log of these requests, and Stitch Loop,
-              a Google tool, can read it. We use Cloudflare Web Analytics, which counts visits
-              without cookies and without identifying you.
-            </p>
-            {/* Turnstile, owner 2026-11-11 (lib/turnstile.ts). Cloudflare requires this link for its
+              {heading('what-we-collect')}
+              <p>
+                <strong>When you visit.</strong> Our hosting provider, Cloudflare, processes your IP
+                address, the page you asked for and your browser type in order to serve the site and
+                protect it from abuse. Cloudflare also keeps a log of these requests, and Stitch
+                Loop, a Google tool, can read it. We use Cloudflare Web Analytics, which counts
+                visits without cookies and without identifying you.
+              </p>
+              {/* Turnstile, owner 2026-11-11 (lib/turnstile.ts). Cloudflare requires this link for its
                 invisible mode. e2e/privacyClaims.spec.ts pins these words. */}
-            <p>
-              <strong>When you start filling in the contact form.</strong> Cloudflare Turnstile
-              checks, in the background, that a person and not a program is sending it. It loads
-              only then, never on a plain visit. Cloudflare explains what it processes in its{' '}
-              <a href="https://www.cloudflare.com/turnstile-privacy-policy/">
-                Turnstile privacy addendum
-              </a>
-              .
-            </p>
-            <p id="cookies">
-              <strong>If you accept the cookie question.</strong> Five more services start, and only
-              then. Google Analytics, from Google, sets cookies named <code>_ga</code> so that it
-              can tell us how many people visit, which pages they read, whether they tap our
-              WhatsApp, phone, email or video-call booking link and where on the page, whether they
-              turn a garment in 3D or ask us about it, which country they are in and which website
-              sent them. We have switched off its advertising features. Apollo, a service based in
-              the United States, stores an identifier in your browser and tells us which companies
-              visited, by matching your connection to a company. We use it to recognize companies,
-              not people, and our pages block the part of it that identifies individuals. PostHog, a
-              service based in the United States, stores an identifier in your browser and records
-              how you use our pages (where you click, scroll and move the pointer) as a replay we
-              can watch, so that we can see which parts of our pages are hard to use. Anything you
-              type into a form is hidden in your browser before the recording leaves it, and we
-              never tell PostHog who you are. Ahrefs, a service based in Singapore, counts which
-              pages are read without cookies and without keeping your IP address, and stores nothing
-              in your browser. Meta, the company behind Facebook and Instagram, stores identifiers
-              in your browser through its Meta Pixel and can match your visit to your Facebook or
-              Instagram account. They are two cookies that belong to this site and last 90 days:{' '}
-              <code>_fbp</code>, and <code>_fbc</code> if you arrived from one of our Facebook or
-              Instagram ads. It tells us when a visit, an inquiry or a tap on our WhatsApp, phone,
-              email or video-call booking link follows one of our Facebook or Instagram ads, and it
-              uses your visit to measure our ads and to show you our ads. It receives your IP
-              address, your browser type and the pages you visit. We do not send Meta your name,
-              your email address or what you type into our forms. You can stop Meta using this for
-              ads by declining here, in your Facebook or Instagram ad settings, or at{' '}
-              <a className="prose__link" href="https://www.aboutads.info/choices/">
-                aboutads.info/choices
-              </a>{' '}
-              or{' '}
-              <a className="prose__link" href="https://www.youronlinechoices.eu/">
-                youronlinechoices.eu
-              </a>
-              . If you decline, or never answer, none of these services is loaded and nothing is
-              stored.
-            </p>
-            {/* Global Privacy Control, owner 2026-12-09: these words approved word for word that day,
+              <p>
+                <strong>When you start filling in the contact form.</strong> Cloudflare Turnstile
+                checks, in the background, that a person and not a program is sending it. It loads
+                only then, never on a plain visit. Cloudflare explains what it processes in its{' '}
+                <a href="https://www.cloudflare.com/turnstile-privacy-policy/">
+                  Turnstile privacy addendum
+                </a>
+                .
+              </p>
+              <p id="cookies">
+                <strong>If you accept the cookie question.</strong> Five more services start, and
+                only then. Google Analytics, from Google, sets cookies named <code>_ga</code> so
+                that it can tell us how many people visit, which pages they read, whether they tap
+                our WhatsApp, phone, email or video-call booking link and where on the page, whether
+                they turn a garment in 3D or ask us about it, which country they are in and which
+                website sent them. We have switched off its advertising features. Apollo, a service
+                based in the United States, stores an identifier in your browser and tells us which
+                companies visited, by matching your connection to a company. We use it to recognize
+                companies, not people, and our pages block the part of it that identifies
+                individuals. PostHog, a service based in the United States, stores an identifier in
+                your browser and records how you use our pages (where you click, scroll and move the
+                pointer) as a replay we can watch, so that we can see which parts of our pages are
+                hard to use. Anything you type into a form is hidden in your browser before the
+                recording leaves it, and we never tell PostHog who you are. Ahrefs, a service based
+                in Singapore, counts which pages are read without cookies and without keeping your
+                IP address, and stores nothing in your browser. Meta, the company behind Facebook
+                and Instagram, stores identifiers in your browser through its Meta Pixel and can
+                match your visit to your Facebook or Instagram account. They are two cookies that
+                belong to this site and last 90 days: <code>_fbp</code>, and <code>_fbc</code> if
+                you arrived from one of our Facebook or Instagram ads. It tells us when a visit, an
+                inquiry or a tap on our WhatsApp, phone, email or video-call booking link follows
+                one of our Facebook or Instagram ads, and it uses your visit to measure our ads and
+                to show you our ads. It receives your IP address, your browser type and the pages
+                you visit. We do not send Meta your name, your email address or what you type into
+                our forms. You can stop Meta using this for ads by declining here, in your Facebook
+                or Instagram ad settings, or at{' '}
+                <a className="prose__link" href="https://www.aboutads.info/choices/">
+                  aboutads.info/choices
+                </a>{' '}
+                or{' '}
+                <a className="prose__link" href="https://www.youronlinechoices.eu/">
+                  youronlinechoices.eu
+                </a>
+                . If you decline, or never answer, none of these services is loaded and nothing is
+                stored.
+              </p>
+              {/* Global Privacy Control, owner 2026-12-09: these words approved word for word that day,
                 held to the code by `effectiveConsent` / `questionAvailable` (packages/shared/src/
                 consent.ts) and pinned by e2e/privacyClaims.spec.ts. The space in "in&nbsp;your" does
                 not break (same words): Chromium and Firefox wrapped "…switch that setting off in" onto
                 one 76-character line, one past the 75 that e2e/legibility.spec.ts allows (#616). The
                 break was AFTER "in", so gluing "off in" moved nothing; this one sends "in" down
                 (longest line 73 in both, WebKit 68, at 768/1180/1440px, measured 9 Dec 2026). */}
-            <p id="gpc">
-              If your browser sends Global Privacy Control and you have not accepted the cookie
-              question, we treat it as declining: the question is not shown, none of these services
-              is loaded, and anything they stored in your browser for this site is removed. To
-              accept, switch that setting off in&nbsp;your browser.
-            </p>
-            <p>
-              You can change your mind at any time. Declining after accepting removes what these
-              services stored in your browser for this site. What Meta keeps on its own side is
-              governed by its policy and your Facebook or Instagram settings.
-            </p>
-            <p>
-              <ConsentChange />
-            </p>
-            <p>
-              <strong>When you open a document we share with you.</strong> Our catalog and company
-              profile open from private links. When one is opened, we record the day and time; the
-              approximate location (country, region and city), its time zone, and the name of the
-              network your connection comes from; your type of device, system, browser and language;
-              the website you came from; how far you scrolled; the time between your first and last
-              activity on it that day; and whether you downloaded the file. We do not record your IP
-              address. To count how many different people opened a document each day, we use a code
-              made from your connection and a secret that is replaced and deleted every day, so it
-              cannot be traced back to you or linked across days. If your browser sends a Global
-              Privacy Control signal, we count the visit and record nothing else.
-            </p>
-            <p>
-              <strong>When something breaks.</strong> Our 3D reference pages report technical faults
-              to Sentry, a service based in the United States, so that we can fix them. A report
-              contains the error and the page it happened on. Your IP address reaches Sentry with
-              the report, as it does with any connection, but Sentry is set not to store it. A
-              report does not include your name, cookies or anything you type. Stitch Loop, a Google
-              tool we use to fix problems on our pages, can read what PostHog and Sentry collect.
-            </p>
-            <p>
-              <strong>When you contact us.</strong> If you email us, message us on WhatsApp or send
-              an inquiry through this site, we keep what you send — your name, company, contact
-              details and the inquiry itself — so that we can reply, and so that we can fulfill your
-              order if we go on to work together. An inquiry sent through this site can also include
-              your job title, country, phone number, a subject, any files you attach, the page you
-              sent it from and, if you accepted the cookie question, the page you arrived on, the
-              page you were on before our contact page, and the website or campaign that sent you.
-              Attached files are stored privately with Cloudflare, never at a public address, and
-              only our team can open them. If you book a call through our booking page, what you
-              enter there is collected by Apollo, a service based in the United States, which passes
-              it to us so that we can hold the call.
-            </p>
+              <p id="gpc">
+                If your browser sends Global Privacy Control and you have not accepted the cookie
+                question, we treat it as declining: the question is not shown, none of these
+                services is loaded, and anything they stored in your browser for this site is
+                removed. To accept, switch that setting off in&nbsp;your browser.
+              </p>
+              <p>
+                You can change your mind at any time. Declining after accepting removes what these
+                services stored in your browser for this site. What Meta keeps on its own side is
+                governed by its policy and your Facebook or Instagram settings.
+              </p>
+              <p>
+                <ConsentChange />
+              </p>
+              <p>
+                <strong>When you open a document we share with you.</strong> Our catalog and company
+                profile open from private links. When one is opened, we record the day and time; the
+                approximate location (country, region and city), its time zone, and the name of the
+                network your connection comes from; your type of device, system, browser and
+                language; the website you came from; how far you scrolled; the time between your
+                first and last activity on it that day; and whether you downloaded the file. We do
+                not record your IP address. To count how many different people opened a document
+                each day, we use a code made from your connection and a secret that is replaced and
+                deleted every day, so it cannot be traced back to you or linked across days. If your
+                browser sends a Global Privacy Control signal, we count the visit and record nothing
+                else.
+              </p>
+              <p>
+                <strong>When something breaks.</strong> Our 3D reference pages report technical
+                faults to Sentry, a service based in the United States, so that we can fix them. A
+                report contains the error and the page it happened on. Your IP address reaches
+                Sentry with the report, as it does with any connection, but Sentry is set not to
+                store it. A report does not include your name, cookies or anything you type. Stitch
+                Loop, a Google tool we use to fix problems on our pages, can read what PostHog and
+                Sentry collect.
+              </p>
+              <p>
+                <strong>When you contact us.</strong> If you email us, message us on WhatsApp or
+                send an inquiry through this site, we keep what you send — your name, company,
+                contact details and the inquiry itself — so that we can reply, and so that we can
+                fulfill your order if we go on to work together. An inquiry sent through this site
+                can also include your job title, country, phone number, a subject, any files you
+                attach, the page you sent it from and, if you accepted the cookie question, the page
+                you arrived on, the page you were on before our contact page, and the website or
+                campaign that sent you. Attached files are stored privately with Cloudflare, never
+                at a public address, and only our team can open them. If you book a call through our
+                booking page, what you enter there is collected by Apollo, a service based in the
+                United States, which passes it to us so that we can hold the call.
+              </p>
 
-            {/*
-             * UK and EU GDPR Article 14 (details not collected from the person) and Article 21 (the
-             * right to object), from the owner's brief of 2026-10-07; every fact is the owner's. Two
-             * things are left out on purpose until the owner confirms them in writing: any safeguard for the
-             * transfers abroad, and "no tracking in our emails" (some are sent through Apollo, and
-             * whether its open and click tracking is off is not yet checked).
-             */}
-            {heading('outreach')}
-            <p>
-              {settings.companyName}, {formatAddress()}, sometimes emails people at other businesses
-              who have not written to us first, to offer sportswear and apparel manufacturing.
-            </p>
-            <p>
-              <strong>What we hold about you.</strong> Your name, job title, work email address,
-              company, country and city. Where available, also your seniority, department, LinkedIn
-              page address and work phone number.
-            </p>
-            <p>
-              <strong>Where we got it.</strong> Mostly from Apollo (apollo.io), a business contact
-              directory. Some comes from your company’s own website, from public open data (Wikidata
-              and OpenStreetMap) and, for UK companies, from the Companies House register.
-            </p>
-            <p>
-              <strong>Why we are allowed to.</strong> Our legitimate interest in offering
-              manufacturing to businesses whose work fits it. We only write to you about your
-              professional role.
-            </p>
-            <p>
-              <strong>What we send.</strong> We send up to four short emails. If you reply, the
-              conversation continues as a normal business inquiry.
-            </p>
-            <p>
-              <strong>How we choose whom to write to.</strong> By job title and by the company’s
-              industry. No decision with legal or similarly significant effects on you is made
-              automatically.
-            </p>
-            <p>
-              <strong>Who helps us.</strong> Apollo, based in the United States, supplies contact
-              details and sends some of our emails. Twilio SendGrid, based in the United States,
-              delivers our emails. Hostinger hosts our mailboxes. Our customer records are kept in
-              our own system, on our own computer in Pakistan, reached securely through Cloudflare.
-              This means your details are handled outside the EU and the UK, including in Pakistan
-              and the United States.
-            </p>
-            <p>
-              <strong>How long we keep it.</strong> If you never reply, we keep your details for 2
-              years after our last email, then remove them. If you ask us to stop, we keep only your
-              email address on a do-not-contact list, for as long as needed so that we never email
-              you again.
-            </p>
-            {/* Article 21: "clearly and separately from any other information" (ICO). Its own
+              {/*
+               * UK and EU GDPR Article 14 (details not collected from the person) and Article 21 (the
+               * right to object), from the owner's brief of 2026-10-07; every fact is the owner's. Two
+               * things are left out on purpose until the owner confirms them in writing: any safeguard for the
+               * transfers abroad, and "no tracking in our emails" (some are sent through Apollo, and
+               * whether its open and click tracking is off is not yet checked).
+               */}
+              {heading('outreach')}
+              <p>
+                {settings.companyName}, {formatAddress()}, sometimes emails people at other
+                businesses who have not written to us first, to offer sportswear and apparel
+                manufacturing.
+              </p>
+              <p>
+                <strong>What we hold about you.</strong> Your name, job title, work email address,
+                company, country and city. Where available, also your seniority, department,
+                LinkedIn page address and work phone number.
+              </p>
+              <p>
+                <strong>Where we got it.</strong> Mostly from Apollo (apollo.io), a business contact
+                directory. Some comes from your company’s own website, from public open data
+                (Wikidata and OpenStreetMap) and, for UK companies, from the Companies House
+                register.
+              </p>
+              <p>
+                <strong>Why we are allowed to.</strong> Our legitimate interest in offering
+                manufacturing to businesses whose work fits it. We only write to you about your
+                professional role.
+              </p>
+              <p>
+                <strong>What we send.</strong> We send up to four short emails. If you reply, the
+                conversation continues as a normal business inquiry.
+              </p>
+              <p>
+                <strong>How we choose whom to write to.</strong> By job title and by the company’s
+                industry. No decision with legal or similarly significant effects on you is made
+                automatically.
+              </p>
+              <p>
+                <strong>Who helps us.</strong> Apollo, based in the United States, supplies contact
+                details and sends some of our emails. Twilio SendGrid, based in the United States,
+                delivers our emails. Hostinger hosts our mailboxes. Our customer records are kept in
+                our own system, on our own computer in Pakistan, reached securely through
+                Cloudflare. This means your details are handled outside the EU and the UK, including
+                in Pakistan and the United States.
+              </p>
+              <p>
+                <strong>How long we keep it.</strong> If you never reply, we keep your details for 2
+                years after our last email, then remove them. If you ask us to stop, we keep only
+                your email address on a do-not-contact list, for as long as needed so that we never
+                email you again.
+              </p>
+              {/* Article 21: "clearly and separately from any other information" (ICO). Its own
                 paragraph, in the owner's exact words, ruled apart (`.legal__object`). */}
-            <p className="legal__object">
-              <strong>You can tell us to stop at any time.</strong> Reply to any of our emails, or
-              write to{' '}
-              <a className="prose__link" href={`mailto:${PRIVACY_EMAIL}`}>
-                {PRIVACY_EMAIL}
-              </a>
-              , and we will never email you again.
-            </p>
-            <p>
-              {/* Worded to break short: the first wording ran to 76 characters at 768px (legibility
+              <p className="legal__object">
+                <strong>You can tell us to stop at any time.</strong> Reply to any of our emails, or
+                write to{' '}
+                <a className="prose__link" href={`mailto:${PRIVACY_EMAIL}`}>
+                  {PRIVACY_EMAIL}
+                </a>
+                , and we will never email you again.
+              </p>
+              <p>
+                {/* Worded to break short: the first wording ran to 76 characters at 768px (legibility
                   e2e), measured in the browser before this one (71). */}
-              <strong>Your other rights.</strong> Ask us for a copy of what we hold about you, or
-              ask us to correct it, delete it or limit how we use it. You can also ask to receive it
-              in a portable form. Write to{' '}
-              <a className="prose__link" href={`mailto:${PRIVACY_EMAIL}`}>
-                {PRIVACY_EMAIL}
-              </a>
-              .
-            </p>
-            <p>
-              {/* The Information Commission since 30 September 2026: the Data (Use and Access) Act
+                <strong>Your other rights.</strong> Ask us for a copy of what we hold about you, or
+                ask us to correct it, delete it or limit how we use it. You can also ask to receive
+                it in a portable form. Write to{' '}
+                <a className="prose__link" href={`mailto:${PRIVACY_EMAIL}`}>
+                  {PRIVACY_EMAIL}
+                </a>
+                .
+              </p>
+              <p>
+                {/* The Information Commission since 30 September 2026: the Data (Use and Access) Act
                   2025, section 118, abolished the office of Information Commissioner on that day (SI
                   2026/1015, legislation.gov.uk, read 2026-11-05). Its site is still ico.org.uk. */}
-              <strong>Complaints.</strong> You may complain to the data protection authority in your
-              country. In the UK that is the Information Commission (
-              <a className="prose__link" href="https://ico.org.uk">
-                ico.org.uk
-              </a>
-              ).
-            </p>
+                <strong>Complaints.</strong> You may complain to the data protection authority in
+                your country. In the UK that is the Information Commission (
+                <a className="prose__link" href="https://ico.org.uk">
+                  ico.org.uk
+                </a>
+                ).
+              </p>
 
-            {heading('job-applications')}
-            <p>
-              <strong>When you apply for a job.</strong> If you apply through the form on our
-              careers page, we keep what you send — your name, phone number and the work you do,
-              and, if you add them, your email address, years of experience, a note and one CV — so
-              that our HR team can consider you for work with us and contact you about it.
-            </p>
-            <p>
-              <strong>Your CV</strong> is stored privately with Cloudflare, never at a public
-              address, and only our team can open it. When you send an application, Resend delivers
-              a notification to our HR team.
-            </p>
-            <p>
-              <strong>Why we are allowed to.</strong> To consider your application and take the
-              steps you ask for before any job offer.
-            </p>
-            <p>
-              <strong>How long we keep it.</strong> We keep your application, and any CV, for up to
-              12 months, then delete it. If you would like it deleted sooner, email us and we will.
-            </p>
+              {heading('job-applications')}
+              <p>
+                <strong>When you apply for a job.</strong> If you apply through the form on our
+                careers page, we keep what you send — your name, phone number and the work you do,
+                and, if you add them, your email address, years of experience, a note and one CV —
+                so that our HR team can consider you for work with us and contact you about it.
+              </p>
+              <p>
+                <strong>Your CV</strong> is stored privately with Cloudflare, never at a public
+                address, and only our team can open it. When you send an application, Resend
+                delivers a notification to our HR team.
+              </p>
+              <p>
+                <strong>Why we are allowed to.</strong> To consider your application and take the
+                steps you ask for before any job offer.
+              </p>
+              <p>
+                <strong>How long we keep it.</strong> We keep your application, and any CV, for up
+                to 12 months, then delete it. If you would like it deleted sooner, email us and we
+                will.
+              </p>
 
-            {/*
-             * The tech pack template's download form (C1; the owner approved these words and chose
-             * each legal setting on 2026-11-06: legitimate interests, 2 years from the last contact,
-             * subscribers kept until they stop, "nothing else" covering email, WhatsApp and phone,
-             * Resend and Hostinger). The form's line beside its button links `#template-downloads`.
-             * The mailbox is the Site Settings email, the address the download route sends the notice
-             * to (`download/route.ts`), so this sentence names where the notice really goes.
-             */}
-            {heading('template-downloads')}
-            <p>
-              <strong>When you request a template.</strong> To request one of our free templates
-              (the tech pack, the size chart and grading template, the costing sheet or the factory
-              checklist), you give us your name, company email address, company and country, and, if
-              you choose, your WhatsApp number and job title. The first four are required; without
-              them, we cannot consider your request.
-            </p>
-            <p>
-              <strong>What we do with them.</strong> We keep your details in our website&rsquo;s
-              system and email them to our {settings.email} mailbox and to M. Hateem Jamshaid, our
-              Business Development Director. We review each request; if we approve it, we email you
-              the template, and if not, we do not write to you.
-            </p>
-            <p>
-              <strong>Why we are allowed to.</strong> Our legitimate interest in answering your
-              request for a template and knowing which businesses ask for one.
-            </p>
-            <p>
-              <strong>Updates, only if you ask.</strong> A second box, which starts unticked, lets
-              you ask for occasional updates from us. We send them only if you tick it, and we keep
-              a record that you did. Every update carries a link to stop them, and you can withdraw
-              your consent at any time by writing to{' '}
-              <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>. If you leave the box
-              unticked, we send you nothing but the template, if we approve it, and we do not email,
-              message or call you unless you write to us first.
-            </p>
-            <p>
-              <strong>How long we keep them.</strong> Your details are kept for 2 years from our
-              last contact with you. If you tick the updates box, we keep your email address and the
-              record of your yes until you stop the updates. If you stop the updates, we keep just
-              your email address, so that no update reaches you again.
-            </p>
-            <p>
-              <strong>Where they go.</strong> Our website&rsquo;s system runs on Cloudflare. Resend
-              delivers the request&rsquo;s notice to us and the template&rsquo;s email to you,
-              Hostinger hosts our mailboxes, and Google hosts the copy sent to M. Hateem Jamshaid.
-              We work in Pakistan, and Cloudflare processes data in places including the United
-              States, so your details leave the European Union and the UK.
-            </p>
+              {/*
+               * The tech pack template's download form (C1; the owner approved these words and chose
+               * each legal setting on 2026-11-06: legitimate interests, 2 years from the last contact,
+               * subscribers kept until they stop, "nothing else" covering email, WhatsApp and phone,
+               * Resend and Hostinger). The form's line beside its button links `#template-downloads`.
+               * The mailbox is the Site Settings email, the address the download route sends the notice
+               * to (`download/route.ts`), so this sentence names where the notice really goes.
+               */}
+              {heading('template-downloads')}
+              <p>
+                <strong>When you request a template.</strong> To request one of our free templates
+                (the tech pack, the size chart and grading template, the costing sheet or the
+                factory checklist), you give us your name, company email address, company and
+                country, and, if you choose, your WhatsApp number and job title. The first four are
+                required; without them, we cannot consider your request.
+              </p>
+              <p>
+                <strong>What we do with them.</strong> We keep your details in our website&rsquo;s
+                system and email them to our {settings.email} mailbox and to M. Hateem Jamshaid, our
+                Business Development Director. We review each request; if we approve it, we email
+                you the template, and if not, we do not write to you.
+              </p>
+              <p>
+                <strong>Why we are allowed to.</strong> Our legitimate interest in answering your
+                request for a template and knowing which businesses ask for one.
+              </p>
+              <p>
+                <strong>Updates, only if you ask.</strong> A second box, which starts unticked, lets
+                you ask for occasional updates from us. We send them only if you tick it, and we
+                keep a record that you did. Every update carries a link to stop them, and you can
+                withdraw your consent at any time by writing to{' '}
+                <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>. If you leave the box
+                unticked, we send you nothing but the template, if we approve it, and we do not
+                email, message or call you unless you write to us first.
+              </p>
+              <p>
+                <strong>How long we keep them.</strong> Your details are kept for 2 years from our
+                last contact with you. If you tick the updates box, we keep your email address and
+                the record of your yes until you stop the updates. If you stop the updates, we keep
+                just your email address, so that no update reaches you again.
+              </p>
+              <p>
+                <strong>Where they go.</strong> Our website&rsquo;s system runs on Cloudflare.
+                Resend delivers the request&rsquo;s notice to us and the template&rsquo;s email to
+                you, Hostinger hosts our mailboxes, and Google hosts the copy sent to M. Hateem
+                Jamshaid. We work in Pakistan, and Cloudflare processes data in places including the
+                United States, so your details leave the European Union and the UK.
+              </p>
 
-            {heading('why-we-are-allowed')}
-            <p>
-              To run and secure the website, to see how the documents we share are used, and to
-              answer business inquiries — our legitimate interests — and to perform a contract where
-              one follows. Google Analytics, Apollo, PostHog, Ahrefs and Meta run only with your
-              consent, which you can withdraw above.
-            </p>
+              {heading('why-we-are-allowed')}
+              <p>
+                To run and secure the website, to see how the documents we share are used, and to
+                answer business inquiries — our legitimate interests — and to perform a contract
+                where one follows. Google Analytics, Apollo, PostHog, Ahrefs and Meta run only with
+                your consent, which you can withdraw above.
+              </p>
 
-            {heading('how-long-we-keep-it')}
-            <p>
-              Inquiry correspondence, including any files you attached, for as long as our business
-              relationship needs it; when we delete an inquiry, its files are deleted with it.
-              Technical logs and error reports are kept briefly by our providers and then deleted.
-              How long Google keeps what Stitch Loop reads is set by Google. Records of visits to
-              our shared documents for 12 months, after which they are deleted automatically. Google
-              Analytics keeps visit data for 14 months. PostHog keeps recordings for 30 days and
-              other visit data for up to seven years. Meta keeps what it receives under its own
-              privacy policy (
-              <a className="prose__link" href="https://www.facebook.com/privacy/policy/">
-                facebook.com/privacy/policy
-              </a>
-              ).
-            </p>
+              {heading('how-long-we-keep-it')}
+              <p>
+                Inquiry correspondence, including any files you attached, for as long as our
+                business relationship needs it; when we delete an inquiry, its files are deleted
+                with it. Technical logs and error reports are kept briefly by our providers and then
+                deleted. How long Google keeps what Stitch Loop reads is set by Google. Records of
+                visits to our shared documents for 12 months, after which they are deleted
+                automatically. Google Analytics keeps visit data for 14 months. PostHog keeps
+                recordings for 30 days and other visit data for up to seven years. Meta keeps what
+                it receives under its own privacy policy (
+                <a className="prose__link" href="https://www.facebook.com/privacy/policy/">
+                  facebook.com/privacy/policy
+                </a>
+                ).
+              </p>
 
-            {heading('where-it-goes')}
-            <p>
-              Cloudflare, Sentry and Resend (which delivers our inquiry notifications to us, and the
-              templates we send) process data outside Pakistan, including in the United States and
-              the European Union, under their standard contractual protections. So do Google,
-              PostHog and Ahrefs (in Singapore) if you accepted the cookie question, and Apollo if
-              you accepted it or booked a call through it. Through Stitch Loop, Google can also read
-              what Sentry collects and Cloudflare’s request log, whatever your cookie answer. We do
-              not sell your data. If you accept the cookie question, Meta also receives your visit,
-              to measure our Facebook and Instagram ads and to show you our ads; if you decline,
-              nothing is shared for advertising.
-            </p>
+              {heading('where-it-goes')}
+              <p>
+                Cloudflare, Sentry and Resend (which delivers our inquiry notifications to us, and
+                the templates we send) process data outside Pakistan, including in the United States
+                and the European Union, under their standard contractual protections. So do Google,
+                PostHog and Ahrefs (in Singapore) if you accepted the cookie question, and Apollo if
+                you accepted it or booked a call through it. Through Stitch Loop, Google can also
+                read what Sentry collects and Cloudflare’s request log, whatever your cookie answer.
+                We do not sell your data. If you accept the cookie question, Meta also receives your
+                visit, to measure our Facebook and Instagram ads and to show you our ads; if you
+                decline, nothing is shared for advertising.
+              </p>
 
-            {heading('your-rights')}
-            <p>
-              You may ask us for a copy of what we hold about you, ask us to correct or delete it,
-              or object to our processing. Email{' '}
-              <a className="prose__link" href={`mailto:${PRIVACY_EMAIL}`}>
-                {PRIVACY_EMAIL}
-              </a>{' '}
-              and we will reply within 24 hours.
-            </p>
+              {heading('your-rights')}
+              <p>
+                You may ask us for a copy of what we hold about you, ask us to correct or delete it,
+                or object to our processing. Email{' '}
+                <a className="prose__link" href={`mailto:${PRIVACY_EMAIL}`}>
+                  {PRIVACY_EMAIL}
+                </a>{' '}
+                and we will reply within 24 hours.
+              </p>
+            </LegalParts>
           </div>
         </div>
       </section>

@@ -151,6 +151,8 @@ const REAL_INSPECTION_PHOTO = '2026-12-24T15:07:20+05:00'
 const GUIDE_SEO_LINKS = '2026-12-29T11:06:52+05:00'
 /** Inline links to the six specialty buyer pages and two replaced EU source URLs (owner, 29 Dec 2026). */
 const BUYER_LINKS_AND_EU_SOURCES = '2026-12-29T12:46:10+05:00'
+/** Two prints that change, slub jersey and pongee lining, which the owner makes (1 Jan 2027). */
+const MORE_MATERIALS = '2027-01-01T17:20:27+05:00'
 /*
  * The words' fingerprints, as `bylines.test.ts` computes them. Filled from that test's failure
  * output the first time (the same way every date here is measured, never guessed); the test then
@@ -199,18 +201,18 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/garment-printing-methods': byline(
     AUTHORS.production,
     GUIDES_2,
-    BUYER_LINKS_AND_EU_SOURCES,
-    'ca35044930fd',
-    BUYER_LINKS_AND_EU_SOURCES,
-    '20e0f429f473',
+    MORE_MATERIALS,
+    '1994f655a69a',
+    MORE_MATERIALS,
+    '66fa4cf6edf7',
   ),
   '/guides/sportswear-fabrics-and-weights': byline(
     AUTHORS.production,
     GUIDES_2,
-    BUYER_LINKS_AND_EU_SOURCES,
-    '12f5750d1e81',
-    BUYER_LINKS_AND_EU_SOURCES,
-    '9c36b9b55d48',
+    MORE_MATERIALS,
+    '9141d00e83fe',
+    MORE_MATERIALS,
+    'bff2e4a5d129',
   ),
   '/guides/private-label-packaging': byline(
     AUTHORS.merchandiser,
@@ -323,10 +325,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/outerwear-and-waterproof-fabrics': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_ANSWERS,
-    '6906ce968a30',
-    RU_GUIDE_ANSWERS,
-    '157971158caa',
+    MORE_MATERIALS,
+    '1711b6eaf534',
+    MORE_MATERIALS,
+    '8b722475b59c',
   ),
   '/guides/dyeing-and-color-matching': byline(
     AUTHORS.production,

@@ -523,15 +523,17 @@
  * 0.44 x width + 45 (186 / 199 / 215 at 360 / 390 / 430). The old 120px and bare 0.44 left each
  * waiting card ~70px short, its Ask button spilled past the grid's end, and the product-line links
  * that now follow the grid sat on it: Lighthouse live's target-size failed /products desktop 5/5.
+ * RE-MEASURED 1 Jan 2027: the type line on every card (D75) made the words 219px and the ticket's 82px at
+ * 360px; the Russian words 236px. The larger is kept: a card reserved too short lies over the next button.
  */
 .product-card:has(> .product-card__figure[data-far]) {
   content-visibility: auto;
-  contain-intrinsic-block-size: auto calc(var(--card-w) * 0.44 + 45px);
+  contain-intrinsic-block-size: auto calc(var(--card-w) * 0.44 + 82px);
 }
 
 @media (min-width: 560px) {
   .product-card:has(> .product-card__figure[data-far]) {
-    contain-intrinsic-block-size: auto calc(var(--card-w) * 1.25 + 190px);
+    contain-intrinsic-block-size: auto calc(var(--card-w) * 1.25 + 236px);
   }
 }
 
@@ -2033,9 +2035,10 @@ button.product-card__ask:disabled {
   }
 }
 
-@media (width < 420px) {
+/* Up to 1920px, where the shared headline takes over and has the room (site.css). */
+@media (width < 1920px) {
   .display.display--hero.hero-family--wide-word {
-    font-size: 8.6vw;
+    font-size: clamp(min(2.125rem, 8.6vw), 5.4vw + 1.5 * (1rem - 16px), min(4.5rem, 8.6vw));
   }
 }
 
@@ -2048,4 +2051,13 @@ button.product-card__ask:disabled {
   .site-empty {
     break-inside: avoid;
   }
+}
+
+/* What the garment is and what it is for, under its name on every card and at every width (owner,
+   31 Dec 2026; the words are `lib/garmentKind.ts`). */
+.product-card__type {
+  margin: 4px 0 0;
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  color: var(--muted);
 }

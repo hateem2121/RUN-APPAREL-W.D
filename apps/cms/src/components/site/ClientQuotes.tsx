@@ -30,11 +30,14 @@ export function ClientQuotes({
   quotes,
   locale = 'en',
   compact = false,
+  tight = false,
 }: {
   quotes: readonly ClientQuote[]
   locale?: Locale
   /** When true, omits the outer `.site-section` / `.site-container` so it nests inside `.inquiry-layout`. */
   compact?: boolean
+  /** A buyer page's closer spacing, and on a phone the quotes side by side to swipe (family.css). */
+  tight?: boolean
 }) {
   if (quotes.length === 0) return null
   const ru = locale === 'ru'
@@ -83,7 +86,10 @@ export function ClientQuotes({
   }
 
   return (
-    <section className="site-section" data-site-reveal>
+    <section
+      className={tight ? 'site-section site-section--tight' : 'site-section'}
+      data-site-reveal
+    >
       <div className="site-container">
         <p className="subhead">{heading}</p>
         {list}

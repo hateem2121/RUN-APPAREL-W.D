@@ -1,4 +1,3 @@
-import type { ContactPlace } from '@run-apparel/shared'
 import { ExternalContactLink } from './ExternalContactLink'
 import { IntentLink as Link } from './IntentLink'
 import type { ReactNode } from 'react'
@@ -26,8 +25,8 @@ export type SiteClosingCategoryLink = {
  * each had a hand-typed copy until 2026-10-24, and a reword had to be made five times.
  *
  * `children` is drawn inside the column of words, under the button: the company pages' "More
- * about us" and the FAQ pages' "More to read" finish the column the button starts. A page whose
- * links sit under the whole block (the guides') draws them after `<SiteClosing />` instead.
+ * about us" finishes the column the button starts. A page whose links sit under the whole block (the
+ * guides', the FAQ's) draws them after `<SiteClosing />` instead.
  */
 export function SiteClosing({
   children,
@@ -36,7 +35,6 @@ export function SiteClosing({
   inquiryHref = CONTACT_INQUIRY_HREF,
   categoryLink = null,
   whatsappHref,
-  whatsappPlace = 'closing',
 }: {
   children?: ReactNode
   /** The page's language (Russian section, 2026-11-15). */
@@ -56,8 +54,6 @@ export function SiteClosing({
   categoryLink?: SiteClosingCategoryLink | null
   /** Optional ghost WhatsApp button shown beside the primary CTA. */
   whatsappHref?: string
-  /** Allow-listed `data-contact-place` slug for the WhatsApp CTA (defaults to `'closing'`). */
-  whatsappPlace?: ContactPlace
 }) {
   const sample = requestSample ? (
     <Link className="btn btn--ghost" href={subjectHref('Samples')}>
@@ -73,7 +69,7 @@ export function SiteClosing({
     <ExternalContactLink
       className="btn btn--ghost"
       href={whatsappHref}
-      place={whatsappPlace}
+      place="closing"
       locale={locale}
     >
       {t(locale, 'WhatsApp us')}

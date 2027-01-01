@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { stripUntilStable } from '../../../../../scripts/strip-until-stable.mjs'
 import { type Guide, type GuideTool, GUIDES, GUIDES_INDEX, guideAt } from '../../lib/guides'
+import { GUIDE_SAMPLES } from '../../lib/guideLayout'
 import { toolHeading } from '../../lib/guideTools'
 import { guideAtRu } from '../../lib/i18n/ruNames'
 import type { Locale } from '../../lib/locale'
@@ -319,4 +320,16 @@ describe('a number and its unit stay on one line (2026-11-24)', () => {
     expect(JSON.stringify(guide)).toMatch(/\d GSM/)
     expect(render(guide)).toMatch(new RegExp(`\\d${NBSP}GSM`))
   })
+})
+
+// The reflective tape was listed for a section with a whole photo behind it, which drew no samples, and
+// `guideLayout.test.ts` was green, because it never draws the page (1 Jan 2027).
+describe.each(['en', 'ru'] as const)('the pictures a guide lists (%s)', (locale) => {
+  for (const path of new Set(Object.keys(GUIDE_SAMPLES).map((key) => key.split('#')[0] ?? '')))
+    it(`${path} draws every one`, () => {
+      const html = render(locale === 'ru' ? guideAtRu(path) : guideAt(path), locale)
+      for (const [key, ids] of Object.entries(GUIDE_SAMPLES))
+        if (key.startsWith(`${path}#`))
+          for (const id of ids) expect(html, key).toContain(`/materials/${id}-320.webp`)
+    })
 })

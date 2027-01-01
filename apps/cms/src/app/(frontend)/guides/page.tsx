@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { SiteClosing } from '../../../components/site/ArticleParts'
 import { GuideCard } from '../../../components/site/GuideCard'
-import { GuideLinks, guideTemplateId } from '../../../components/site/GuidePage'
+import { guideTemplateId } from '../../../components/site/GuidePage'
 import { JsonLd } from '../../../components/site/JsonLd'
 import { TemplateShelf } from '../../../components/site/TemplateShelf'
 import { GUIDES_INDEX } from '../../../lib/guides'
@@ -16,8 +16,8 @@ import { breadcrumbJsonLd, guidesCollectionJsonLd } from '../../../lib/structure
  *
  * ⚠️ EACH GUIDE APPEARS ONCE (visual audit VA-47, 2026-10-02): as a card that is one link. The
  * index used to list every guide twice, as a card with a button and again as a chip in the list
- * at the foot of the page. The foot of the page now carries only the links the cards do not
- * repeat, the four buyer pages; the guide pages themselves still list their sibling guides.
+ * at the foot of the page. The buyer pages listed there went too (D75, 31 Dec 2026): the footer
+ * directly below lists all twelve.
  *
  * No database read of its own, but still rendered per request like every other page here:
  * the layout reads the site settings, and `(frontend)/page.tsx` records why that cannot be
@@ -54,7 +54,7 @@ export default function GuidesPage() {
 
       {/* Five groups under the owner's names (28 Nov 2026, `lib/guideTopics.ts`), in one section:
           30 identical boxes in one block made a buyer read every title to find one. */}
-      <section className="site-section" data-site-reveal>
+      <section className="site-section guide-part" data-site-reveal>
         <div className="site-container guide-topics">
           {topics.map((topic) => (
             <section key={topic.name} className="guide-topic" aria-labelledby={topicId(topic.name)}>
@@ -76,10 +76,9 @@ export default function GuidesPage() {
         </div>
       </section>
 
-      <section className="site-section" data-site-reveal>
+      <section className="site-section guide-part" data-site-reveal>
         <div className="site-container">
           <SiteClosing locale="en" requestSample />
-          <GuideLinks current={GUIDES_INDEX.path} guides={false} />
         </div>
       </section>
     </>

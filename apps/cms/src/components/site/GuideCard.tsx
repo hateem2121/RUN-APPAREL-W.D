@@ -1,3 +1,4 @@
+import '../../app/(frontend)/guides.css'
 import { IntentLink as Link } from './IntentLink'
 import type { Guide } from '../../lib/guides'
 import { t } from '../../lib/i18n/ui'

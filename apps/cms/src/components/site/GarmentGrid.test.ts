@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { FAMILIES } from '../../lib/families'
 import type { ProductCard } from '../../lib/projectPublic'
-import { GarmentGrid } from './GarmentGrid'
+import { GarmentGrid, gridColumns, lastRowHasRoom } from './GarmentGrid'
 
 /**
  * Polish S7: the Teamwear page's sport buttons, as the server draws them. They work with no script
@@ -101,7 +101,7 @@ describe('the Teamwear page draws a button per sport (polish S7)', () => {
 
   it('the buttons and the list share the scope site.css reads', () => {
     expect(html).toMatch(
-      /^<div class="sport-scope"><fieldset class="sport-filter">.*<ul class="product-grid">/,
+      /^<div class="sport-scope"><fieldset class="sport-filter">.*<ul class="product-grid product-grid--family/,
     )
   })
 })
@@ -112,7 +112,7 @@ describe('no buttons where they would divide nothing', () => {
       card('n001', "Men's Training Tee"),
       card('n002', 'Soccer Jersey'),
     ])
-    expect(html).toMatch(/^<ul class="product-grid">/)
+    expect(html).toMatch(/^<ul class="product-grid product-grid--family/)
     expect(radios(html)).toEqual([])
     expect(html).not.toContain('data-sport')
   })
@@ -134,5 +134,24 @@ describe('the filter is HTML and CSS, never a script', () => {
     const source = readFileSync(new URL('./GarmentGrid.tsx', import.meta.url), 'utf8')
     expect(source).not.toMatch(/^['"]use client['"]/m)
     expect(source).not.toMatch(/\buse(State|Effect|Ref)\b|onChange=|onClick=/)
+  })
+})
+
+describe('five across only where it saves a row, and a note only where the last row has room (D75)', () => {
+  it.each([
+    // [garments, columns, room]: the live counts of the 12 pages on 31 Dec 2026.
+    [3, 4, true],
+    [4, 4, false],
+    [5, 5, false],
+    [7, 4, true],
+    [8, 4, false],
+    [9, 5, true],
+    [13, 5, true],
+    [15, 5, false],
+    [23, 5, true],
+    [30, 5, false],
+  ])('%i garments stand %i across', (count, columns, room) => {
+    expect(gridColumns(count)).toBe(columns)
+    expect(lastRowHasRoom(count)).toBe(room)
   })
 })

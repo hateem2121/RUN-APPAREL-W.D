@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { FamilyLanding } from './components/site/FamilyLanding'
 import { FAMILIES } from './lib/families'
+import { faqTopicsForBuyerPage } from './lib/faqs'
 import { FAMILY_PAGES, makesHref } from './lib/familyPages'
 import { FAMILY_PAGES_RU } from './lib/familyPages.ru'
 import { EMPTY_FOOTER, type ProductCard, type PublicSiteSettings } from './lib/projectPublic'
@@ -72,21 +73,21 @@ describe('a line naming one garment opens that garment', () => {
     const outerwear = familyName('outerwear')
     const html = makesSection([card('r-alj', outerwear), card('r-pps', outerwear, 'maroon')])
     expect(html).toMatch(
-      /<a class="makes-link" href="https:\/\/wear-run\.com\/products\/r-pps\/maroon"><h3[^>]*>Fleece<\/h3><p>Sherpa fleece jackets\.<\/p><\/a>/,
+      /<a class="makes-link" href="https:\/\/wear-run\.com\/products\/r-pps\/maroon"><h4[^>]*>Fleece<\/h4><p>Sherpa fleece jackets\.<\/p><\/a>/,
     )
   })
 
   it('falls back to the cards below when the page does not list that garment', () => {
     const html = makesSection([card('r-alj', familyName('outerwear'))])
     expect(html).not.toContain('/products/r-pps/')
-    expect(html).toMatch(/<a class="makes-link" href="#garments"><h3[^>]*>Fleece<\/h3>/)
+    expect(html).toMatch(/<a class="makes-link" href="#garments"><h4[^>]*>Fleece<\/h4>/)
   })
 })
 
 describe('a line naming several garments jumps to the cards below', () => {
   it('"Softshell" jumps to #garments', () => {
     const html = makesSection([card('r-alj', familyName('outerwear'))])
-    expect(html).toMatch(/<a class="makes-link" href="#garments"><h3[^>]*>Softshell<\/h3>/)
+    expect(html).toMatch(/<a class="makes-link" href="#garments"><h4[^>]*>Softshell<\/h4>/)
   })
 
   it('draws no link at all when the page draws no garments, and uses distinct static classes', () => {
@@ -112,10 +113,10 @@ describe('a line naming several garments jumps to the cards below', () => {
       html.match(/<section[^>]*>(?:(?!<\/section>)[\s\S])*What we make[\s\S]*?<\/section>/)?.[0] ??
       ''
     expect(section).toMatch(
-      /<a class="makes-link" href="#garments"><h3 class="product-card__name prose__heading">Match shirts<\/h3>/,
+      /<a class="makes-link" href="#garments"><h4 class="product-card__name prose__heading">Match shirts<\/h4>/,
     )
     expect(section).toMatch(
-      /<div class="makes-static"><h3 class="makes-static__heading prose__heading">Shorts<\/h3>/,
+      /<div class="makes-static"><h4 class="makes-static__heading prose__heading">Shorts<\/h4>/,
     )
   })
 })
@@ -232,25 +233,21 @@ describe('a line on a Russian page opens the Russian page', () => {
     expect(html).not.toMatch(/class="makes-link" href="\/custom-football-kit-manufacturer"/)
   })
 
-  it('renders matching FAQ topic links alongside /faq on EN and RU buyer pages', () => {
-    const enPage = pageAt('/custom-activewear-manufacturer')
-    const enHtml = renderToStaticMarkup(
-      createElement(FamilyLanding, { page: enPage, products: [], settings }),
-    )
-    expect(enHtml).toContain('href="/faq"')
-    expect(enHtml).toContain('More questions by topic')
-    expect(enHtml).toContain('href="/faq/orders-and-samples"')
-    expect(enHtml).toContain('href="/faq/quality-and-certifications"')
-    expect(enHtml).toContain('href="/faq/fabrics-and-printing"')
-    expect(enHtml).toContain('href="/faq/working-with-us"')
-
-    const ruPage = FAMILY_PAGES_RU.find((entry) => entry.path === '/custom-activewear-manufacturer')
-    if (!ruPage) throw new Error('no Russian activewear page')
-    const ruHtml = renderToStaticMarkup(
-      createElement(FamilyLanding, { page: ruPage, products: [], settings, locale: 'ru' }),
-    )
-    expect(ruHtml).toContain('Вопросы по темам')
-    expect(ruHtml).toContain('заказы и образцы')
-    expect(ruHtml).toContain('качество и сертификаты')
+  it('links the FAQ once, and its topics for the range once each in the last fold (D75)', () => {
+    for (const [pages, locale] of [
+      [FAMILY_PAGES, 'en'],
+      [FAMILY_PAGES_RU, 'ru'],
+    ] as const) {
+      for (const page of pages) {
+        const html = renderToStaticMarkup(
+          createElement(FamilyLanding, { page, products: [], settings, locale }),
+        )
+        const links = [...html.matchAll(/href="(\/faq[^"]*)"/g)].map((match) => match[1])
+        expect(links, `${locale} ${page.path}`).toEqual([
+          '/faq',
+          ...faqTopicsForBuyerPage(page.path),
+        ])
+      }
+    }
   })
 })

@@ -182,7 +182,7 @@ export {
   weightNote,
   specNote,
 } from './specNotes.ts'
-export { specGroupLabelRu, specGroupsRu } from './specNotes.ru.ts'
+export { specGroupLabelRu, specGroupsRu, specNoteRu } from './specNotes.ru.ts'
 export {
   hasEnglishWords,
   translateCustomisationIntroRu,

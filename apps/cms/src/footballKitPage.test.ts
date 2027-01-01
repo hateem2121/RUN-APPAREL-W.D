@@ -83,7 +83,9 @@ const draw = (page: (typeof FAMILY_PAGES)[number], locale: 'en' | 'ru' = 'en') =
 
 /** The names of the garments the page's card grid lists, in order. */
 const gridNames = (html: string) => {
-  const grid = html.match(/<section class="site-section" id="garments"[\s\S]*?<\/section>/)?.[0]
+  const grid = html.match(
+    /<section class="[^"]*family-garments" id="garments"[\s\S]*?<\/section>/,
+  )?.[0]
   return LIVE_TEAMWEAR.map(([name]) => name).filter((name) => grid?.includes(name))
 }
 

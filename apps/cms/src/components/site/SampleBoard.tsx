@@ -1,0 +1,148 @@
+import '../../app/(frontend)/samples.css'
+import { t } from '../../lib/i18n/ui'
+import type { Locale } from '../../lib/locale'
+import type { Sample } from '../../lib/materials'
+import { IntentLink as Link } from './IntentLink'
+
+/**
+ * The sample card on a buyer page: what its garments are made of, seen and not described (D75).
+ *
+ * ⚠️ NO SCRIPT. A sample opens in the browser's own popover, declared in the server's HTML, as the phone
+ * menu is (docs/DECISION-UI-LIBRARIES.md, "The first exception"): it opens before the page's scripts run,
+ * closes on Escape and on a tap outside, and gives focus back. The large picture is `loading="lazy"`
+ * inside a closed popover, so it is asked for only when its sample opens.
+ */
+export function SampleBoard({
+  samples,
+  fits = [],
+  total,
+  guideTitle,
+  locale = 'en',
+}: {
+  samples: readonly Sample[]
+  /** How its garments sit, drawn (`fits.ts`); one that none of them has is left out. */
+  fits?: readonly Sample[]
+  /** The garments counted: "7 of 9". */
+  total: number
+  guideTitle: (path: string) => string
+  locale?: Locale
+}) {
+  const worn = fits.filter((fit) => fit.count > 0)
+  if (samples.length + worn.length === 0) return null
+  const ru = locale === 'ru'
+  const tiles = (list: readonly Sample[]) => (
+    <ul className="samples">
+      {list.map((sample) => (
+        <SampleTile
+          key={sample.id}
+          sample={sample}
+          count={
+            ru ? `${sample.count} из ${total} изделий` : `${sample.count} of ${total} products`
+          }
+          guideTitle={guideTitle(sample.guide)}
+          locale={locale}
+        />
+      ))}
+    </ul>
+  )
+  return (
+    <section className="site-section site-section--tight" data-site-reveal>
+      <div className="site-container">
+        <div className="section-head">
+          <h2 className="display display--section">
+            {ru ? (
+              <>
+                Из чего <span className="serif-accent">это&nbsp;сделано.</span>
+              </>
+            ) : (
+              <>
+                What they are <span className="serif-accent">made&nbsp;of.</span>
+              </>
+            )}
+          </h2>
+          <p className="site-lede">
+            {t(
+              locale,
+              'Materials and methods named on the products above. Tap one to see it large.',
+            )}
+          </p>
+        </div>
+        {tiles(samples)}
+        {worn.length > 0 ? (
+          <>
+            <h3 className="samples__title">{t(locale, 'How they fit')}</h3>
+            {tiles(worn)}
+          </>
+        ) : null}
+      </div>
+    </section>
+  )
+}
+
+/** One sample and the card it opens, on a buyer page and in a guide (`GuidePage.tsx`). */
+export function SampleTile({
+  sample,
+  count,
+  guideTitle,
+  locale,
+}: {
+  sample: Sample
+  /** "7 of 9 products"; a guide counts no garments. */
+  count?: string
+  /** The words of the link to the sample's guide; none on that guide itself. */
+  guideTitle?: string
+  locale: Locale
+}) {
+  const id = `sample-${sample.id}`
+  const picture = (width: number) =>
+    sample.photo ? (
+      // biome-ignore lint/performance/noImgElement: pre-built files; next/image cannot resize on Workers (PhotoStage.tsx)
+      <img
+        className="sample__picture"
+        src={`/materials/${sample.id}-${width}.webp`}
+        width={width}
+        height={width}
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />
+    ) : (
+      <span className="sample__picture sample__gap">{t(locale, 'Photo needed')}</span>
+    )
+  return (
+    <li>
+      <button type="button" className="sample" popoverTarget={id}>
+        {picture(320)}
+        <span className="sample__name">{sample.name}</span>
+        {count ? <span className="sample__count">{count}</span> : null}
+      </button>
+      <div
+        className="sample-card"
+        id={id}
+        popover="auto"
+        role="dialog"
+        aria-labelledby={`${id}-name`}
+      >
+        {picture(640)}
+        <h3 className="sample-card__name" id={`${id}-name`}>
+          {sample.name}
+        </h3>
+        {count ? <p>{count}</p> : null}
+        {sample.words ? <p>{sample.words}</p> : null}
+        {guideTitle ? (
+          <Link className="prose__link" href={sample.guide}>
+            {guideTitle}
+          </Link>
+        ) : null}
+        <button
+          type="button"
+          className="btn btn--ghost"
+          popoverTarget={id}
+          popoverTargetAction="hide"
+        >
+          {t(locale, 'Close')}
+        </button>
+      </div>
+    </li>
+  )
+}

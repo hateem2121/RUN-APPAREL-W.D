@@ -6,15 +6,15 @@ import {
   RU_GARMENT_PATH_PREFIX,
   resizedCardImage,
 } from '@run-apparel/shared'
-import { FAQ_INDEX, faqTopicAt, faqTopicForGuide } from '../../lib/faqs'
-import { GLOSSARY_INDEX } from '../../lib/glossary'
+import { faqTopicAt, faqTopicForGuide } from '../../lib/faqs'
 import { IntentLink as Link } from './IntentLink'
 import { type CSSProperties, Fragment, type ReactNode } from 'react'
 import { FACTORY_PHOTOS, factoryPhotoImage, wholePhoto } from '../../lib/factoryPhotos'
 import { ruPhoto } from '../../lib/factoryPhotos.ru'
 import { GARMENT_TYPE_RU } from '../../lib/garmentTypes.ru'
-import { FAMILY_PAGES, familyOf } from '../../lib/familyPages'
+import { FAMILY_PAGES } from '../../lib/familyPages'
 import { withGlossaryLinks } from '../../lib/glossaryLinks'
+import { guideSamples, sectionRows, sectionShape } from '../../lib/guideLayout'
 import {
   GUIDES_INDEX,
   type Guide,
@@ -31,18 +31,11 @@ import {
   READ_NEXT_PAGE,
 } from '../../lib/guides'
 import { CSV_FILE_NAME, CSV_PATH } from '../../lib/buyerQuestions'
-import {
-  buyerPageRu,
-  FAQ_INDEX_PATH,
-  faqTopicTitleRu,
-  familyNameRu,
-  GLOSSARY_TITLE_RU,
-  guideAtRu,
-  legalLineRu,
-} from '../../lib/i18n/ruNames'
+import { buyerPageRu, faqTopicTitleRu, guideAtRu, legalLineRu } from '../../lib/i18n/ruNames'
 import { t } from '../../lib/i18n/ui'
 import { formatPostDate } from '../../lib/journal'
 import type { Locale } from '../../lib/locale'
+import type { Sample } from '../../lib/materials'
 import { FLOOR_HEADINGS, FloorCall } from './FloorCall'
 import type { ProductCard } from '../../lib/projectPublic'
 import { toolHeading, toolJumpLabel } from '../../lib/guideTools'
@@ -71,6 +64,7 @@ import { GuideDiagramBlock } from './GuideDiagrams'
 import { GuideTable, isShortToken, isWideTable } from './GuideTable'
 import { OrderSteps } from './OrderSteps'
 import { PhotoStage } from './PhotoStage'
+import { SampleTile } from './SampleBoard'
 import { HeadlineFonts } from './HeadlineFonts'
 
 /** A block's React key: its own first words, so a list of blocks keys without an index. */
@@ -543,36 +537,6 @@ function SectionPhoto({ slug, locale }: { slug: string; locale: Locale }) {
   return <FactoryFigure photo={photo} {...factoryPhotoImage(photo)} sizes={HALF_COLUMN_SIZES} />
 }
 
-/** One group of links at the end of a page, under its own heading; `why` is drawn under a link. */
-function LinkGroup({
-  id,
-  title,
-  level,
-  links,
-}: {
-  id: string
-  title: string
-  level: 'h2' | 'h3'
-  links: readonly { href: string; name: string; why?: string }[]
-}) {
-  const Heading = level
-  return (
-    <div className="see-also__group">
-      <Heading className="product-card__name" id={id}>
-        {title}
-      </Heading>
-      <ul className="see-also__list">
-        {links.map((link) => (
-          <li key={link.href}>
-            <Link href={link.href}>{link.name}</Link>
-            {link.why ? <p className="see-also__why">{link.why}</p> : null}
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
 /**
  * The reference garments that show this guide's subject (`GuideGarments`, guides.ts; the owner's
  * picks, 2026-10-08): each garment's name linked to its default colour, and under it its type and
@@ -616,7 +580,7 @@ function GuideGarmentsSection({
   })
   if (links.length === 0) return null
   return (
-    <section className="site-section" data-site-reveal>
+    <section className="site-section guide-part" data-site-reveal>
       <div className="site-container prose prose--guide spread">
         <h2 className="display display--section">{garments.heading}</h2>
         <div className="spread__body">
@@ -651,26 +615,6 @@ function GuideGarmentsSection({
   )
 }
 
-/**
- * The other guides and the buyer pages, in two groups, each under its own heading (polish X22).
- *
- * ⚠️ NOT ONE CLOUD OF CHIPS. The audit of 3 October 2026: "links to other guides and to product
- * families sit together in one cloud of 12 small 'filter' chips under the quote button". The chips
- * were `/products`' filter chips, so they also looked like filters. Now each group is a list of
- * plain links, drawn as "On this page" draws its links on the legal pages (44px rows), side by
- * side from 900px. The headings are words the site already uses for the same pages: "Buyer guides"
- * (the guides' own index) and "What we make" (the home page's №02, and the footer's group of the
- * same four pages). Every link that was a chip is still here.
- *
- * ⚠️ STILL A GROUP OF ITS OWN UNDER "More to read" (polish X2, 2026-10-04). Measured 0px between
- * "Get a free quote" and the first chip, on a phone and a computer, and the two rows read as one.
- * The visible title is also the navigation's name (`e2e/composition.spec.ts` reads it).
- *
- * `guides={false}` leaves the guides out: the index shows every guide as a card already, so the
- * same seven as links was the repetition VA-47 removed (2026-10-02). There the one group left is
- * the navigation itself, named by its own `h2` (the cards above it are `h2`s), with no "More to
- * read" over it: four buyer pages are not reading.
- */
 /** How a source's date reads under it: "Read October 8, 2026", "Published August 11, 2026". */
 const SOURCE_DATE = { read: 'Read', published: 'Published', updated: 'Updated' } as const
 
@@ -691,8 +635,8 @@ function sourceDate(locale: Locale, kind: GuideSource['kind']): string {
  */
 function GuideSources({ sources, locale }: { sources: readonly GuideSource[]; locale: Locale }) {
   return (
-    <section className="site-section" data-site-reveal>
-      <div className="site-container prose prose--guide spread">
+    <section className="site-section guide-part" data-site-reveal>
+      <div className="site-container prose prose--guide spread spread--sources">
         <h2 className="display display--section" id={SOURCES_ID}>
           {t(locale, 'Sources')}
         </h2>
@@ -724,9 +668,9 @@ function GuideSources({ sources, locale }: { sources: readonly GuideSource[]; lo
 }
 
 /**
- * A buyer page as a "Read next" link (`READ_NEXT_PAGE`): its own heading without the trailing
- * comma ("Custom soccer balls,") as the words, its own description as the reason (owner,
- * 2026-11-15: no new words).
+ * A buyer page as a guide names it, on a button (`READ_NEXT_PAGE`) and in a link's card: its own heading
+ * without the trailing comma ("Custom soccer balls,"), and its own description (owner, 2026-11-15: no
+ * new words).
  */
 function buyerPageAt(path: string | undefined) {
   const page = path ? FAMILY_PAGES.find((entry) => entry.path === path) : undefined
@@ -734,89 +678,40 @@ function buyerPageAt(path: string | undefined) {
   return { href: page.path, name: page.heading.replace(/,\s*$/, ''), why: page.description }
 }
 
-export function GuideLinks({
-  current,
-  guides = true,
-  locale = 'en',
-}: {
-  current: string
-  guides?: boolean
-  /** The page's language (Russian section, 2026-11-15): Russian names, English paths. */
-  locale?: Locale
-}) {
+/**
+ * What to read after a guide: 2–3 guides, each with its own approved description as the reason (owner,
+ * 2026-10-08; `READ_NEXT` says which), and the guide's own FAQ topic.
+ *
+ * ⚠️ NOTHING THE FOOTER REPEATS DIRECTLY BELOW (D75, owner, 31 Dec 2026). Until then 15 of the 18 to 21
+ * links here stood again in the footer under them: the twelve buyer pages, all guides, all questions and
+ * the glossary. The guide's own buyer page is still the button beside "Start a conversation".
+ */
+function GuideLinks({ current, locale = 'en' }: { current: string; locale?: Locale }) {
   const ru = locale === 'ru'
-  const buyerPages = FAMILY_PAGES.map((page) => {
-    if (page.productLine) {
-      const entry = (ru ? buyerPageRu : buyerPageAt)(page.path)
-      return { href: page.path, name: entry?.name ?? page.heading.replace(/,\s*$/, '') }
-    }
-    const family = familyOf(page)
-    return { href: page.path, name: ru ? familyNameRu(family.name) : family.name }
-  })
-  if (!guides) {
-    return (
-      <nav className="see-also" aria-labelledby="what-we-make">
-        <LinkGroup
-          id="what-we-make"
-          title={t(locale, 'What we make')}
-          level="h2"
-          links={buyerPages}
-        />
-      </nav>
-    )
-  }
-  // The guide's FAQ topic and the glossary (PLAN.md Task 3.4, shown to the owner 2026-10-07).
   const topic = faqTopicForGuide(current)
-  const answers = [
-    ...(topic
-      ? [{ href: topic, name: ru ? faqTopicTitleRu(topic) : faqTopicAt(topic).title }]
-      : []),
-    { href: ru ? FAQ_INDEX_PATH : FAQ_INDEX.path, name: t(locale, 'All questions') },
-    { href: GLOSSARY_INDEX.path, name: ru ? GLOSSARY_TITLE_RU : GLOSSARY_INDEX.title },
-  ]
-  /*
-   * 2–3 guides to read next, each with its own approved description as the reason (owner,
-   * 2026-10-08), where every other guide used to be listed with none. `READ_NEXT` says which.
-   */
-  const lead = (ru ? buyerPageRu : buyerPageAt)(READ_NEXT_PAGE[current])
-  const readNext = [
-    ...(lead ? [lead] : []),
-    ...(READ_NEXT[current] ?? []).map((path) => {
-      const next = ru ? guideAtRu(path) : guideAt(path)
-      return { href: next.path, name: next.title, why: next.description }
-    }),
-    { href: GUIDES_INDEX.path, name: t(locale, 'All guides') },
-  ]
   return (
     <nav className="see-also" aria-labelledby="more-to-read">
       <p className="subhead" id="more-to-read">
         {t(locale, 'More to read')}
       </p>
-      <div className="see-also__groups">
-        <LinkGroup id="read-next" title={t(locale, 'Read next')} level="h3" links={readNext} />
-        <LinkGroup
-          id="more-families"
-          title={t(locale, 'What we make')}
-          level="h3"
-          links={buyerPages}
-        />
-        <LinkGroup id="more-answers" title={t(locale, 'Answers')} level="h3" links={answers} />
-      </div>
+      <ul className="see-also__list guide-next">
+        {(READ_NEXT[current] ?? []).map((path) => {
+          const next = ru ? guideAtRu(path) : guideAt(path)
+          return (
+            <li key={path}>
+              <Link href={path}>{next.title}</Link>
+              <p className="see-also__why">{next.description}</p>
+            </li>
+          )
+        })}
+        {topic ? (
+          <li>
+            <Link href={topic}>{ru ? faqTopicTitleRu(topic) : faqTopicAt(topic).title}</Link>
+          </li>
+        ) : null}
+      </ul>
     </nav>
   )
-}
-
-/**
- * Minimum number of sections a buyer guide needs before rendering the mid-guide CTA band:
- * at 4+ sections, `midGuideAfterIndex` places the band after section 2 (index 1), leaving at least
- * 2 sections before the bottom `SiteClosing` so the primary buttons keep viewport separation
- * (`e2e/copy.spec.ts`, CT-08) while reaching readers well above the midpoint of long guides.
- */
-export const MID_GUIDE_MIN_SECTIONS = 4
-
-/** 0-based section index after which the mid-guide CTA band renders, or -1 if omitted. */
-export function midGuideAfterIndex(sectionCount: number): number {
-  return sectionCount >= MID_GUIDE_MIN_SECTIONS ? 1 : -1
 }
 
 /**
@@ -836,37 +731,32 @@ export function guideClosingContext(
   return { inquiryHref, categoryLink }
 }
 
-/**
- * Inline mid-guide conversion band rendered after section 2 on buyer guides with 4+ sections.
- * Reuses `SiteClosing` so English and Russian copy stay in one source of truth (`ArticleParts.tsx`)
- * and both `Start a conversation` and `Request a sample` (`subjectHref('Samples')`) appear mid-read.
- */
-function GuideMidCta({
+/** The materials a section names, seen (D75): the buyer pages' sample tiles, with no count to give here. */
+function GuideSamples({
+  samples,
+  path,
   locale,
-  whatsappHref,
-  inquiryHref,
-  categoryLink,
 }: {
+  samples: readonly Sample[]
+  path: string
   locale: Locale
-  whatsappHref: string
-  inquiryHref: string
-  categoryLink: SiteClosingCategoryLink | null
 }) {
+  if (samples.length === 0) return null
   return (
-    <section className="site-section guide-mid-cta" data-site-reveal>
-      <div className="site-container">
-        <div className="guide-mid-cta__panel">
-          <SiteClosing
-            locale={locale}
-            requestSample
-            inquiryHref={inquiryHref}
-            categoryLink={categoryLink}
-            whatsappHref={whatsappHref}
-            whatsappPlace="mid-guide"
-          />
-        </div>
-      </div>
-    </section>
+    <ul className="samples guide-samples">
+      {samples.map((sample) => (
+        <SampleTile
+          key={sample.id}
+          sample={sample}
+          guideTitle={
+            sample.guide === path
+              ? undefined
+              : (locale === 'ru' ? guideAtRu : guideAt)(sample.guide).title
+          }
+          locale={locale}
+        />
+      ))}
+    </ul>
   )
 }
 
@@ -890,7 +780,7 @@ function GuideTemplateCallout({ templateId, locale }: { templateId: TemplateId; 
   const title = ru ? entry.titleRu : entry.title
   const summary = ru ? entry.summaryRu : entry.summary
   return (
-    <section className="site-section guide-template-callout" data-site-reveal>
+    <section className="site-section guide-part guide-template-callout" data-site-reveal>
       <div className="site-container">
         <div className="guide-template-callout__panel">
           <div className="guide-template-callout__copy">
@@ -956,7 +846,7 @@ export function GuidePage({
   const templateId = guideTemplateId(guide)
   const recommendedTemplateId = templateId ? null : recommendedTemplateFor(guide.path)
   const toolId = guideToolId(guide)
-  const midAfter = midGuideAfterIndex(guide.sections.length)
+  const sections = withGlossaryLinks(guide.sections, locale)
   const { inquiryHref, categoryLink } = guideClosingContext(guide.path, locale)
   const whatsappHref = buildContextualWhatsAppUrl(
     whatsappNumber ?? DEFAULT_SITE_SETTINGS.whatsappNumber,
@@ -977,6 +867,42 @@ export function GuidePage({
     }),
     ...(guide.sources ? [{ id: SOURCES_ID, title: t(locale, 'Sources') }] : []),
   ]
+  const headingOf = (index: number) => {
+    const words = sections[index]?.heading ?? ''
+    return (
+      <h2 className={`display display--section${fitSuffix(words)}`} id={ids[index]}>
+        <FitWords text={words}>
+          <WholeWords text={words} />
+        </FitWords>
+      </h2>
+    )
+  }
+  const bodyOf = (index: number) => {
+    const section = sections[index]
+    if (!section) return null
+    return (
+      <>
+        {legalBlocksShown(section.blocks, legalDate).map((block) => (
+          <Block
+            key={blockKey(block)}
+            block={block}
+            cards={cards}
+            notice={notice}
+            verifiedSubmission={verifiedSubmission}
+            locale={locale}
+            whatsappNumber={whatsappNumber}
+          />
+        ))}
+        {/* Under every "On our floor", the floor offered live (owner, 2026-12-10; `FloorCall.tsx`). */}
+        {FLOOR_HEADINGS.has(section.heading) ? <FloorCall locale={locale} /> : null}
+      </>
+    )
+  }
+  const garmentsAfter = (index: number) =>
+    guide.garments && guide.garments.after === sections[index]?.heading ? (
+      <GuideGarmentsSection garments={guide.garments} cards={cards} locale={locale} />
+    ) : null
+  const samplesIn = (index: number) => guideSamples(guide.path, ids[index] ?? '', index, locale)
   return (
     <>
       <JsonLd data={guideBreadcrumbJsonLd(guide, locale)} />
@@ -1054,53 +980,33 @@ export function GuidePage({
       ) : null}
 
       {/* Each section's heading on the left and its words on the right from 900px (`.spread`,
-          polish D1): the words keep their 50ch measure, and the heading fills the half beside them.
-          A section with a photo puts it under its heading, in that half (polish X22); on a phone
-          it comes between the heading and the words, as the markup has it. */}
-      {withGlossaryLinks(guide.sections, locale).map((section, index) => {
-        const heading = (
-          <h2 className={`display display--section${fitSuffix(section.heading)}`} id={ids[index]}>
-            <FitWords text={section.heading}>
-              <WholeWords text={section.heading} />
-            </FitWords>
-          </h2>
-        )
-        const garments =
-          guide.garments?.after === section.heading ? (
-            <GuideGarmentsSection garments={guide.garments} cards={cards} locale={locale} />
-          ) : null
-        const midCta =
-          index === midAfter ? (
-            <GuideMidCta
-              locale={locale}
-              whatsappHref={whatsappHref}
-              inquiryHref={inquiryHref}
-              categoryLink={categoryLink}
-            />
-          ) : null
-        // The section's words, built once for whichever layout draws them below (the photo stage or
-        // the spread): the two layouts each typed this map until 29 Nov 2026, when the copied-code
-        // check found the pair.
-        const blocks = legalBlocksShown(section.blocks, legalDate).map((block) => (
-          <Block
-            key={blockKey(block)}
-            block={block}
-            cards={cards}
-            notice={notice}
-            verifiedSubmission={verifiedSubmission}
-            locale={locale}
-            whatsappNumber={whatsappNumber}
-          />
-        ))
-        // Under every "On our floor", the floor offered live (owner, 2026-12-10; `FloorCall.tsx`).
-        const body = FLOOR_HEADINGS.has(section.heading) ? (
-          <>
-            {blocks}
-            <FloorCall locale={locale} />
-          </>
-        ) : (
-          blocks
-        )
+          polish D1). A section with a photo puts it under its heading, in that half (polish X22); on a
+          phone it comes between the heading and the words, as the markup has it. A run of short
+          sections stands two in a row (D75, `sectionRows`). */}
+      {sectionRows(guide, ids).map((row) => {
+        if (row.length > 1) {
+          return (
+            <Fragment key={ids[row[0] ?? 0]}>
+              <div className="site-section guide-part" data-site-reveal>
+                <div className="site-container guide-pairs">
+                  {row.map((index) => (
+                    <section className="guide-cell prose prose--guide" key={ids[index]}>
+                      {headingOf(index)}
+                      <div className="spread__body">{bodyOf(index)}</div>
+                    </section>
+                  ))}
+                </div>
+              </div>
+              {garmentsAfter(row.at(-1) ?? 0)}
+            </Fragment>
+          )
+        }
+        const index = row[0] ?? 0
+        const section = sections[index]
+        if (!section) return null
+        const heading = headingOf(index)
+        const body = bodyOf(index)
+        const garments = garmentsAfter(index)
         /*
          * A section with a whole photo (the owner's rule of 2026-11-05: a new picture is never cut and
          * is the whole background of its screen): the photo fills the stage and the section's heading
@@ -1115,10 +1021,10 @@ export function GuidePage({
                 }
               >
                 {heading}
+                <GuideSamples samples={samplesIn(index)} path={guide.path} locale={locale} />
                 {body}
               </PhotoStage>
               {garments}
-              {midCta}
             </Fragment>
           )
         }
@@ -1138,13 +1044,12 @@ export function GuidePage({
                 <OrderSteps locale={locale} />
               </section>
               {garments}
-              {midCta}
             </Fragment>
           )
         }
         return (
           <Fragment key={section.heading}>
-            <section className="site-section" data-site-reveal>
+            <section className="site-section guide-part" data-site-reveal>
               <div className="site-container prose prose--guide spread">
                 {section.photo ? (
                   <div className="spread__head">
@@ -1164,18 +1069,26 @@ export function GuidePage({
                 ) : (
                   heading
                 )}
-                <div className="spread__body">{body}</div>
+                <div
+                  className={
+                    sectionShape(section) === 'columns'
+                      ? 'spread__body guide-columns'
+                      : 'spread__body'
+                  }
+                >
+                  <GuideSamples samples={samplesIn(index)} path={guide.path} locale={locale} />
+                  {body}
+                </div>
               </div>
             </section>
             {garments}
-            {midCta}
           </Fragment>
         )
       })}
 
       {guide.sources ? <GuideSources sources={guide.sources} locale={locale} /> : null}
 
-      <section className="site-section" data-site-reveal>
+      <section className="site-section guide-part" data-site-reveal>
         <div className="site-container">
           <SiteClosing
             locale={locale}

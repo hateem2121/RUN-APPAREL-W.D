@@ -78,7 +78,7 @@ for (const [path, size] of [
   ['/guides/sportswear-fabrics-and-weights', '200%'],
   ['/custom-teamwear-manufacturer', '200%'],
 ] as const)
-  test(`${path} at 1280x720, text ${size}: a stage holds all its words, and is a screen high at least`, async ({
+  test(`${path} at 1280x720, text ${size}: a stage holds all its words, and keeps its height`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 720 })
@@ -99,7 +99,10 @@ for (const [path, size] of [
     )
     expect(stages.length).toBeGreaterThan(0)
     for (const stage of stages) {
-      expect(stage.height).toBeGreaterThanOrEqual(720)
+      // A buyer page's stage is two thirds of a screen (D75): it tells one sentence.
+      expect(stage.height).toBeGreaterThanOrEqual(
+        path.startsWith('/guides') || path.startsWith('/ru/guides') ? 720 : 475,
+      )
       expect(stage.above, 'the heading is cut').toBeGreaterThanOrEqual(28)
       // Where the panel always stood: 6% of the screen from the foot, 5% from the side.
       expect(stage.below).toBeCloseTo(43.2, 0)

@@ -38,6 +38,9 @@ const SITE =
   css('apps', 'cms', 'src', 'app', '(frontend)', 'shared-section-nav.css') +
   css('apps', 'cms', 'src', 'app', '(frontend)', 'contact.css') +
   css('apps', 'cms', 'src', 'app', '(frontend)', 'editorial.css') +
+  css('apps', 'cms', 'src', 'app', '(frontend)', 'guides.css') +
+  css('apps', 'cms', 'src', 'app', '(frontend)', 'faq.css') +
+  css('apps', 'cms', 'src', 'app', '(frontend)', 'glossary.css') +
   css('apps', 'cms', 'src', 'app', '(frontend)', 'guide-table.css') +
   css('apps', 'cms', 'src', 'app', '(frontend)', 'photo-stage.css') +
   css('apps', 'cms', 'src', 'app', '(frontend)', 'company.css') +

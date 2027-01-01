@@ -83,6 +83,28 @@ test.describe('X4 — the legal pages name their parts, and list them', () => {
     })
   }
 
+  test('on a wide computer each privacy heading stands beside its text', async ({ page }) => {
+    const beside = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.legal__body > h2')].map((h) => {
+          const a = h.getBoundingClientRect()
+          const b = (h.nextElementSibling as Element).getBoundingClientRect()
+          return b.left >= a.right && Math.abs(b.top - a.top) < 2
+        }),
+      )
+    for (const path of ['/privacy', '/ru/privacy']) {
+      await page.setViewportSize({ width: 1280, height: 900 })
+      await page.goto(path)
+      await settle(page)
+      const rows = await beside()
+      expect(rows.length).toBeGreaterThanOrEqual(5)
+      expect(rows.every(Boolean), `${path}: ${rows.join()}`).toBe(true)
+      // NEGATIVE CONTROL: without the grid every heading is above its text.
+      await page.addStyleTag({ content: '.legal__body { display: block !important; }' })
+      expect((await beside()).some(Boolean)).toBe(false)
+    }
+  })
+
   test('on a computer the list is beside the text and stays in view; on a phone it is above it', async ({
     page,
   }) => {

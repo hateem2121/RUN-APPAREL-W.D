@@ -2,15 +2,18 @@ import {
   DEFAULT_SITE_SETTINGS,
   PRODUCT_LINE_LABELS_RU,
   PRODUCT_LINE_PAGES,
+  SITE_FOOTER_LINKS,
+  SITE_FOOTER_MADE,
 } from '@run-apparel/shared'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { SITE_FOOTER_LEARN } from '../../../../../packages/shared/src/siteFooter'
 import type { ProductCard, PublicSiteSettings } from '../../lib/content'
 import { FAMILIES } from '../../lib/families'
 import { FAMILY_PAGES, familyPageFor } from '../../lib/familyPages'
 import { FAMILY_PAGES_RU } from '../../lib/familyPages.ru'
-import { FAQ_BUYER_PAGES, FAQ_TOPICS } from '../../lib/faqs'
+import { FAQ_GUIDES, FAQ_TOPICS } from '../../lib/faqs'
 import { FAQ_TOPICS_RU } from '../../lib/faqs.ru'
 import { buyerPageRu } from '../../lib/i18n/ruNames'
 import { EMPTY_FOOTER } from '../../lib/projectPublic'
@@ -45,37 +48,31 @@ const ACTIVE_PRODUCTS: ProductCard[] = FAMILIES.map((family, i) => ({
 }))
 
 describe('commercial buyer-page internal links across FAQ, glossary, and range bars', () => {
-  it('FaqHubPage links all 7 commercial buyer pages alongside /products in EN and RU', () => {
-    const enHtml = renderToStaticMarkup(FaqHubPage({ locale: 'en' }))
-    const ruHtml = renderToStaticMarkup(FaqHubPage({ locale: 'ru' }))
-    for (const page of FAMILY_PAGES) {
-      expect(enHtml, `EN /faq missing ${page.path}`).toContain(`href="${page.path}"`)
-      expect(enHtml).toContain(page.heading.replace(/,\s*$/, ''))
-      const ruPage = buyerPageRu(page.path)
-      expect(ruPage, `missing RU buyer page for ${page.path}`).not.toBeNull()
-      expect(ruHtml, `RU /faq missing ${page.path}`).toContain(`href="${page.path}"`)
-      expect(ruHtml).toContain(ruPage?.name)
-    }
-    expect(enHtml).toContain('href="/products"')
-    expect(ruHtml).toContain('href="/products"')
-  })
-
-  it('each FaqTopicPage renders its mapped buyer pages in "What we make" in EN and RU', () => {
-    for (let i = 0; i < FAQ_TOPICS.length; i += 1) {
-      const enTopic = FAQ_TOPICS[i]
-      const ruTopic = FAQ_TOPICS_RU[i]
-      if (!enTopic || !ruTopic) continue
-      const enHtml = renderToStaticMarkup(
-        createElement(FaqTopicPage, { topic: enTopic, locale: 'en' }),
-      )
-      const ruHtml = renderToStaticMarkup(
-        createElement(FaqTopicPage, { topic: ruTopic, locale: 'ru' }),
-      )
-      expect(enHtml).toContain('What we make')
-      expect(ruHtml).toContain('Что мы производим')
-      for (const path of FAQ_BUYER_PAGES[enTopic.path] ?? []) {
-        expect(enHtml, `EN ${enTopic.path} missing ${path}`).toContain(`href="${path}"`)
-        expect(ruHtml, `RU ${ruTopic.path} missing ${path}`).toContain(`href="${path}"`)
+  /*
+   * D75 (31 Dec 2026): the FAQ pages closed on the buyer pages, all the guides, the FAQ and the products,
+   * and each stood again in the footer directly below. What only these pages link stays: a topic's own
+   * guides and the other topics.
+   */
+  it('the FAQ pages end without a link the footer repeats below, and keep the others', () => {
+    const inFooter = [...SITE_FOOTER_MADE, ...SITE_FOOTER_LEARN, ...SITE_FOOTER_LINKS].map(
+      (link) => link.href,
+    )
+    for (const locale of ['en', 'ru'] as const) {
+      const topics = locale === 'ru' ? FAQ_TOPICS_RU : FAQ_TOPICS
+      const closingLinks = (html: string) => {
+        const closing = html.slice(html.lastIndexOf('<section'))
+        return [...closing.matchAll(/href="(\/[^"]*)"/g)].map((match) => match[1] ?? '')
+      }
+      const hub = closingLinks(renderToStaticMarkup(FaqHubPage({ locale })))
+      expect(hub).toEqual([expect.stringMatching(/^\/contact#inquiry/)])
+      for (const topic of topics) {
+        const links = closingLinks(
+          renderToStaticMarkup(createElement(FaqTopicPage, { topic, locale })),
+        )
+        expect(links.filter((href) => inFooter.includes(href))).toEqual([])
+        for (const guide of FAQ_GUIDES[topic.path] ?? []) expect(links).toContain(guide)
+        for (const other of topics)
+          expect(links.includes(other.path), other.path).toBe(other.path !== topic.path)
       }
     }
   })
@@ -92,51 +89,31 @@ describe('commercial buyer-page internal links across FAQ, glossary, and range b
     }
   })
 
-  it('FamilyLanding "Other ranges" bar includes all other active families and both product-line pages in EN and RU', () => {
-    for (let i = 0; i < FAMILY_PAGES.length; i += 1) {
-      const enPage = FAMILY_PAGES[i]
-      const ruPage = FAMILY_PAGES_RU[i]
-      if (!enPage || !ruPage) continue
-      const enHtml = renderToStaticMarkup(
-        createElement(FamilyLanding, {
-          page: enPage,
-          products: ACTIVE_PRODUCTS,
-          settings: TEST_SETTINGS,
-          locale: 'en',
-        }),
-      )
-      const ruHtml = renderToStaticMarkup(
-        createElement(FamilyLanding, {
-          page: ruPage,
-          products: ACTIVE_PRODUCTS,
-          settings: TEST_SETTINGS,
-          locale: 'ru',
-        }),
-      )
-      const enOtherRanges = enHtml.slice(enHtml.indexOf('id="other-ranges"'))
-      const ruOtherRanges = ruHtml.slice(ruHtml.indexOf('id="other-ranges"'))
-
-      expect(enOtherRanges, `EN ${enPage.path} must not link to itself`).not.toContain(
-        `href="${enPage.path}"`,
-      )
-      expect(ruOtherRanges, `RU ${ruPage.path} must not link to itself`).not.toContain(
-        `href="${ruPage.path}"`,
-      )
-
-      for (const target of FAMILY_PAGES) {
-        if (target.path === enPage.path) continue
-        expect(enOtherRanges, `EN ${enPage.path} missing ${target.path}`).toContain(
-          `href="${target.path}"`,
+  /*
+   * D75 (owner, 31 Dec 2026): 16 of the 19 to 24 links that closed a buyer page stood again in the footer
+   * directly below. The footer is the one place that lists every range, so it must list them all.
+   */
+  it('a buyer page leaves the other ranges to the footer, which lists every one of them', () => {
+    const inFooter = new Set(SITE_FOOTER_MADE.map((link) => link.href))
+    for (const page of FAMILY_PAGES) expect(inFooter, page.path).toContain(page.path)
+    for (const [pages, locale] of [
+      [FAMILY_PAGES, 'en'],
+      [FAMILY_PAGES_RU, 'ru'],
+    ] as const) {
+      for (const page of pages) {
+        const html = renderToStaticMarkup(
+          createElement(FamilyLanding, {
+            page,
+            products: ACTIVE_PRODUCTS,
+            settings: TEST_SETTINGS,
+            locale,
+          }),
         )
-        expect(ruOtherRanges, `RU ${ruPage.path} missing ${target.path}`).toContain(
-          `href="${target.path}"`,
-        )
-      }
-
-      for (const line of PRODUCT_LINE_PAGES) {
-        if (line.path === enPage.path) continue
-        expect(enOtherRanges).toContain(line.label)
-        expect(ruOtherRanges).toContain(PRODUCT_LINE_LABELS_RU[line.path])
+        const own = new Set(page.makes.map((entry) => entry.href))
+        const others = [...html.matchAll(/href="(?:\/ru)?(\/[a-z-]+-manufacturer)"/g)]
+          .map((match) => match[1])
+          .filter((href) => !own.has(href))
+        expect(others, `${locale} ${page.path}`).toEqual([])
       }
     }
   })

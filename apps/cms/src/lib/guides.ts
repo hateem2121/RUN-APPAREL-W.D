@@ -995,6 +995,16 @@ export const GUIDES: readonly Guide[] = [
         ],
       },
       {
+        // The owner makes both (1 Jan 2027).
+        heading: 'Prints that change',
+        blocks: [
+          {
+            kind: 'text',
+            text: 'A hidden print shows its pattern when the fabric gets wet. A thermochromic print changes color with heat. We make both.',
+          },
+        ],
+      },
+      {
         heading: 'Which method for your garment',
         blocks: [
           /*
@@ -1608,7 +1618,7 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         // The garment pages' own notes on these materials (`specNotes.ts`), as the owner approved them.
-        heading: 'Five more materials we use',
+        heading: 'More materials we use',
         blocks: [
           {
             kind: 'list',
@@ -1620,6 +1630,8 @@ export const GUIDES: readonly Guide[] = [
               'Textured woven polyester: an outer-shell fabric, light, tough and wind-resistant.',
               'Taffeta is a smooth, light woven lining that slides easily over other clothes.',
               'Cowhide is hard-wearing, keeps the wind out and softens with wear.',
+              // The owner makes it (1 Jan 2027).
+              'Slub cotton jersey is knitted from yarn that is thicker in places, so fine lines show across it.',
             ],
           },
         ],
@@ -3812,12 +3824,12 @@ export const GUIDES: readonly Guide[] = [
 ]
 
 /**
- * A buyer page that goes FIRST under a guide's "Read next", above its 2–3 guides (owner, 2026-11-15).
+ * The buyer page a guide leads to: its buttons at the top and the end (until D75, 31 Dec 2026, also the
+ * first link under "Read next"; owner, 2026-11-15).
  * Started with the soccer-ball page (2 links from the whole site on 2026-11-15, Screaming Frog, 274
  * pages) and the football kit page (2026-12-06); expanded on 2026-12-12 to every commercial-topic
  * guide so organic guide readers and internal link equity reach all 7 commercial buyer pages. Each
- * link carries that page's own heading and description (`buyerPageAt` / `buyerPageRu`), so it adds
- * no new claim. `guides.test.ts` checks each is a real buyer page and every buyer page is covered.
+ * button carries that page's own heading (`buyerPageAt` / `buyerPageRu`), so it adds no new claim. `guides.test.ts` checks each is a real buyer page and every buyer page is covered.
  */
 export const READ_NEXT_PAGE: Readonly<Record<string, string>> = {
   '/guides/how-a-private-label-order-works': '/custom-activewear-manufacturer',

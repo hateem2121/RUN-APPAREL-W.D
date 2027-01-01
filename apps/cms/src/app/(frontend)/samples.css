@@ -1,0 +1,146 @@
+/*
+ * The samples of `SampleBoard.tsx`, on a buyer page and in a guide (D75): every sample the same size, its
+ * name and one figure, and the card it opens.
+ * Its own file, so a guide loads these rules and not the buyer pages' whole layout.
+ */
+
+.samples {
+  display: grid;
+  /* Three across on a phone, six on a computer; fewer when the reader's own text is large. */
+  grid-template-columns: repeat(auto-fill, minmax(max(28%, 5.3rem), 1fr));
+  gap: 16px 10px;
+  margin-block: 24px 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The fits under the materials, in the same card (`fits.ts`). */
+.samples__title {
+  margin: 24px 0 0;
+  font-size: var(--text-card-title);
+  color: var(--heading);
+}
+
+.samples > li {
+  max-width: none;
+  margin: 0;
+}
+
+.sample {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 4px;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.sample__picture {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+}
+
+/* No correct picture yet: said plainly, never filled with a wrong one (`PHOTO_GAPS`). */
+.sample__gap {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border: 1px dashed var(--line-control);
+  font-size: var(--text-xs);
+  text-align: center;
+  color: var(--muted);
+}
+
+.sample__name {
+  margin-block-start: 6px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  color: var(--heading);
+}
+
+.sample__count {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sample:hover .sample__name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (width >= 700px) {
+  .samples {
+    grid-template-columns: repeat(auto-fill, minmax(max(14.2%, 5.3rem), 1fr));
+    gap: 24px 16px;
+  }
+}
+
+.sample-card {
+  position: fixed;
+  inset: 0;
+  inline-size: min(440px, calc(100vw - 32px));
+  block-size: fit-content;
+  max-block-size: calc(100svh - 32px);
+  margin: auto;
+  padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Only an open one is laid out, or `display` would show every closed popover. */
+.sample-card:popover-open {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.sample-card::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.sample-card p {
+  margin: 0;
+}
+
+.sample-card__name {
+  margin: 8px 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-card-title);
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.sample-card a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+}
+
+/* On paper nothing opens, and the board says it all. */
+@media print {
+  .sample-card {
+    display: none;
+  }
+}

@@ -71,7 +71,7 @@ test.describe('privacy page — when we write to you first', () => {
 
   test('data requests go to privacy@, and the section names its sources', async ({ page }) => {
     await page.goto('/privacy')
-    const rights = page.locator('h2#your-rights + p')
+    const rights = page.locator('h2#your-rights + .legal__text')
     await expect(rights.locator('a[href="mailto:privacy@wear-run.com"]')).toHaveCount(1)
     // Not the buyers' address, the Site Settings email (inquiry@ since 2026-10-11).
     await expect(rights).not.toContainText('inquiry@wear-run.com')

@@ -365,7 +365,8 @@ test.describe('twice-size text on a guide', () => {
     const spill = await sideways(
       page,
       '/guides/shipping-and-import-duties',
-      390,
+      // 320, not 390, since D75 set these headings smaller.
+      320,
       '.whole-word { white-space: nowrap !important }',
     )
     expect(spill).toBeGreaterThan(1)
@@ -741,3 +742,22 @@ test.describe('template guide hero jump link and calculator quote CTA', () => {
     }
   })
 })
+
+// «Световозвращающая» is long enough to shrink with its column, and on a photo's panel that column was 0px
+// wide: the heading was in the page and could not be seen, on a phone and on a computer (1 Jan 2027).
+for (const width of [390, 1440])
+  test(`${width}px: every section heading of the Russian trims guide can be seen`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/ru/guides/apparel-trims')
+    const tall = await page.locator('main h2').evaluateAll((all) =>
+      all.map((h2) => {
+        const words = document.createRange()
+        words.selectNodeContents(h2)
+        return [h2.textContent, words.getBoundingClientRect().width] as const
+      }),
+    )
+    expect(tall.length).toBeGreaterThan(5)
+    expect(tall.filter(([, wide]) => wide < 40)).toEqual([])
+  })

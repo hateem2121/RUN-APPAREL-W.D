@@ -335,12 +335,13 @@ test.describe('the product cards’ swipe gallery keeps a margin around the garm
     }
   }
 
-  test('the box keeps its shape (4:5, square on a phone) and a slide is still the strip’s whole width', async ({
+  test('the box keeps its shape (4:5, about square on a phone) and a slide is still the strip’s whole width', async ({
     page,
   }) => {
-    for (const [width, ratio] of [
-      [1440, 0.8],
-      [390, 1],
+    for (const [width, ratio, slack] of [
+      [1440, 0.8, 0.02],
+      // The line that says what the garment is (D75) can make a phone's ticket a little taller.
+      [390, 1, 0.16],
     ] as const) {
       await openProducts(page, width)
       const measured = await page
@@ -359,7 +360,7 @@ test.describe('the product cards’ swipe gallery keeps a margin around the garm
       expect(
         Math.abs(measured.ratio - ratio),
         `${width}px: the figure is ${measured.ratio}`,
-      ).toBeLessThan(0.02)
+      ).toBeLessThan(slack)
       for (const slide of measured.slides) {
         expect(
           Math.abs(slide - measured.strip),
