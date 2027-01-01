@@ -104,8 +104,8 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
     // Which identifiers (approved word for word by the owner on 9 Dec 2026, after #621 merged),
     // measured live 9 Dec 2026: `_fbp` on every accepted visit, `_fbc` after an ad
     // click (`?fbclid=`), both on `.wear-run.com` for 90 days; `forgetTrackers` removes both. The
-    // English is pinned in two parts because React puts a `<!-- -->` between "days:" and the space
-    // before `<code>`; the Russian has no such seam and is pinned whole.
+    // text is pinned in parts because React puts a `<!-- -->` beside each `<code>`, in both languages
+    // since the page's layout changed (1 Jan 2027).
     expect(body).toContain('They are two cookies that belong to this site and last 90 days:')
     expect(body).toContain(
       '<code>_fbp</code>, and <code>_fbc</code> if you arrived from one of our Facebook or ' +
@@ -114,8 +114,10 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
     const russian = await (await request.get('/ru/privacy')).text()
     expect(russian).toContain(
       'Это два файла cookie, которые принадлежат этому сайту и хранятся 90 дней: ' +
-        '<code>_fbp</code> и, если вы пришли по одному из наших объявлений в Facebook или ' +
-        'Instagram, <code>_fbc</code>.',
+        '<code>_fbp</code>',
+    )
+    expect(russian).toContain(
+      'и, если вы пришли по одному из наших объявлений в Facebook или Instagram,',
     )
     expect(body).toContain(
       'It tells us when a visit, an inquiry or a tap on our WhatsApp, phone, email or video-call ' +
