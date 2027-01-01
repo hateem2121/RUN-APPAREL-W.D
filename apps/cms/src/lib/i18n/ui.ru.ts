@@ -38,24 +38,17 @@ export const UI_RU: Readonly<Record<string, string>> = {
   Published: 'Опубликовано',
   Updated: 'Обновлено',
   'More to read': 'Что ещё почитать',
-  'Read next': 'Читать дальше',
   // Over a guide's short answer (owner, 25 Dec 2026).
   'In short': 'Коротко',
-  'What we make': 'Что мы производим',
-  Answers: 'Ответы',
-  'All questions': 'Все вопросы',
-  'All guides': 'Все руководства',
   'How an order works': 'Как проходит заказ',
   'See products in 3D': 'Смотреть изделия в 3D',
   'Every garment below has its own 3D page. Turn it, zoom in and check the print, the fabric composition, the weight and the fit. Share the link with your team before anyone pays for a sample.':
     'У каждого изделия ниже есть своя 3D-страница. Поверните его, приблизьте и проверьте принт, состав ткани, плотность и посадку. Отправьте ссылку команде до того, как кто-то оплатит образец.',
   'Questions buyers ask': 'Вопросы заказчиков',
   'More answers in the FAQ': 'Другие ответы — в разделе «Вопросы и ответы»',
-  'More questions by topic': 'Вопросы по темам',
   'Send the styles, quantities and specs you have. A sketch is enough to start. We reply within 24 hours, and the quote is free and commits you to nothing.':
     'Пришлите то, что уже есть: модели, объёмы, ТЗ. Для начала достаточно эскиза. Ответим в течение 24 часов; расчёт бесплатный и ни к чему вас не обязывает.',
   Email: 'Написать на',
-  'Other ranges': 'Другие направления',
   'Dedicated product lines': 'Отдельные линейки продукции',
   Sport: 'Вид спорта',
   All: 'Все',
@@ -106,6 +99,14 @@ export const UI_RU: Readonly<Record<string, string>> = {
     'Один стандарт — это одна фабрика, одни и те же мастера и одни допуски. Изделия каждого направления ниже кроят, шьют и отделывают на одном производстве, по одной спецификации, будь то сто изделий или сто тысяч.',
   'We can build a 3D reference of your garment on request, before a sample is cut.':
     'По запросу мы сделаем 3D-модель вашего изделия ещё до раскроя образца.',
+  'Materials and methods named on the products above. Tap one to see it large.':
+    'Материалы и технологии, указанные для изделий выше. Нажмите, чтобы рассмотреть крупно.',
+  'How they fit': 'Посадка изделий',
+  Close: 'Закрыть',
+  'Photo needed': 'Нужно фото',
+  'Guides and answers for this range': 'Руководства и ответы по этой категории',
+  'Your own design in 3D': 'Ваш дизайн в 3D',
+  'How a 3D reference works': 'Что показывает 3D-модель',
   'Confirmed capacity, not marketing. If any of these matters to your program, ask and we will put it in writing.':
     'Подтверждённые мощности, а не маркетинг. Если какая-то из этих цифр важна для вашего проекта, спросите — мы подтвердим её в письменном виде.',
   'Ask about': 'Запрос по разделу',

@@ -39,7 +39,12 @@ import type { ProductCard } from './projectPublic'
  * `familyPages.test.ts` fails when the two lists differ.
  */
 
-export type FamilyPageQuestion = { question: string; answer: string }
+export type FamilyPageQuestion = {
+  question: string
+  answer: string
+  /** The 3D reference of the buyer's own design: said beside the garments where their last row has room. */
+  ownDesign?: true
+}
 
 /**
  * One line of "What we make". `garment` is the slug of the ONE garment the line names, when the
@@ -168,8 +173,8 @@ export const FAMILY_PAGE_ACTION = 'Start a conversation'
 
 /*
  * ⚠️ FOUR OF THE SIX QUESTIONS EVERY PAGE SHARED WERE SAID TWICE (owner, 2026-10-26, site check:
- * "nothing said twice on one page"). The minimum and the sample time are in the label and the
- * opening paragraph; "can the garments carry our own brand" is the opening paragraph's "under your
+ * "nothing said twice on one page"). The minimum and the sample time are in the opening
+ * paragraph and the table (the minimum left the label on 31 Dec 2026, D75); "can the garments carry our own brand" is the opening paragraph's "under your
  * own label"; "what do you need to quote" is the closing band's "A sketch is enough to start". So
  * those four went, and each page asks its own questions instead. Two shared ones stay: they say
  * something the page does not.
@@ -196,7 +201,7 @@ const SHARED_QUESTIONS: readonly FamilyPageQuestion[] = [
 const EXPORT_DUTY_QUESTION: FamilyPageQuestion = {
   question: 'Who pays import duty on orders from Pakistan?',
   answer:
-    'Under EXW, FCA, FOB, CFR, CIF and DAP, you pay import duty when the goods arrive in your country. Under DDP, we pay it and include it in the price. See our guide Pakistan vs China vs Turkey for Sportswear (/guides/pakistan-vs-china-vs-turkey) for official duty rates in six markets.',
+    'Under EXW, FCA, FOB, CFR, CIF and DAP, you pay import duty when the goods arrive in your country. Under DDP, we pay it and include it in the price. See our guide Pakistan vs China vs Turkey for Sportswear for official duty rates in six markets.',
 }
 
 /** The same two questions for pages that show balls: a ball is no garment (owner, 2026-11-01; low-MOQ 2026-12-24). */
@@ -214,6 +219,7 @@ const ACCESSORY_SHARED_QUESTIONS: readonly FamilyPageQuestion[] = SHARED_QUESTIO
 const CLOTHING_QUESTIONS: readonly FamilyPageQuestion[] = [
   {
     question: 'Can you build a 3D reference of our own design?',
+    ownDesign: true,
     answer: 'Yes. We can build a 3D reference of your garment on request, before a sample is cut.',
   },
   {
@@ -325,7 +331,7 @@ const ACTIVEWEAR_QUESTIONS: readonly FamilyPageQuestion[] = [
     // Grounded in /guides/pakistan-vs-china-vs-turkey (official EU, UK and US tariff sources).
     question: 'What import duties apply to activewear made in Pakistan?',
     answer:
-      'Activewear made in Sialkot, Pakistan enters the EU at 0% duty under GSP+ with a statement of origin, and the UK at 0% under the DCTS scheme with an origin declaration or Form A. US orders pay the general apparel rate of 7% to 32% plus a 10% Section 301 duty. See our guide Pakistan vs China vs Turkey for Sportswear (/guides/pakistan-vs-china-vs-turkey) for official rates in six markets.',
+      'Activewear made in Sialkot, Pakistan enters the EU at 0% duty under GSP+ with a statement of origin, and the UK at 0% under the DCTS scheme with an origin declaration or Form A. US orders pay the general apparel rate of 7% to 32% plus a 10% Section 301 duty. See our guide Pakistan vs China vs Turkey for Sportswear for official rates in six markets.',
   },
   {
     // Grounded in /faq/shipping-and-importing (shipping modes, Incoterms and export documents).
@@ -632,10 +638,6 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
         ['First-order test run', `${MINIMUM} pieces per style`],
         ['Sample turnaround', `Usually ${SAMPLE_DAYS} working days`],
         [
-          'Product range',
-          'Soccer, American football, tennis, pickleball, cycling, training and water sports',
-        ],
-        [
           'Personalization',
           'Individual player names and numbers count toward one minimum; 3D reference on request',
         ],
@@ -708,10 +710,6 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
           `Usually ${SAMPLE_DAYS} working days; bulk starts after sample sign-off`,
         ],
         [
-          'Product range',
-          'Training tops, running shirts, compression and yoga tights, sports bras, sets and tracksuits',
-        ],
-        [
           'Printing & fabrics',
           'DTF, screen printing and digital printing; recycled polyester and nylon-spandex blends',
         ],
@@ -760,10 +758,6 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
         [
           'Sample turnaround',
           `Usually ${SAMPLE_DAYS} working days; lab dip or strike-off before bulk for Pantone colors`,
-        ],
-        [
-          'Product range',
-          'Softshell jackets and commuter suits, printed windbreakers, sherpa fleece and leather utility jackets',
         ],
         [
           'Quality & preview',
@@ -828,10 +822,6 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
           `Usually ${SAMPLE_DAYS} working days; sample fee credited back against bulk`,
         ],
         [
-          'Product range',
-          'Hoodies, tracksuits, half-zip polos, fleece pullovers, oversized and heavyweight tees, streetwear',
-        ],
-        [
           'Finishes & washes',
           'Screen printing, puff print, and acid or enzyme washes; 3D reference on request',
         ],
@@ -872,19 +862,13 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       },
       { group: 'Bags and backpacks', garments: 'Team and training bags.', plain: true },
       { group: 'Caps and headwear', garments: 'Caps and other headwear.', plain: true },
-      { group: 'Socks and gloves', garments: '', plain: true },
+      { group: 'Socks and gloves', garments: 'With your logo and colors.', plain: true },
     ],
     specTable: {
       caption: 'Sports accessories specifications at a glance',
       columns: ['Specification', 'Details'],
       rows: [
         ['Minimum order', `From ${MINIMUM} pieces per style`],
-        [
-          'Product range',
-          'Size 5 soccer balls (Kaizen, MaxFly, KURA, ORBX, TORO), team and training bags, caps and headwear, socks and gloves',
-        ],
-        ['Production basis', 'Made to order under your own label; no stock designs'],
-        ['3D preview', 'Five soccer balls available to inspect in 3D before sampling'],
         [
           'Shipping & terms',
           'Worldwide from Sialkot, Pakistan (EXW, FCA on request, FOB, CFR, CIF, DAP, DDP)',
@@ -935,14 +919,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       columns: ['Specification', 'Details'],
       rows: [
         ['Minimum order', `From ${MINIMUM} pieces per style`],
-        [
-          'Reference models',
-          'Five size 5 balls (Kaizen, MaxFly, KURA, ORBX, TORO), 12 to 32 panels',
-        ],
-        [
-          'Custom options',
-          'Your logo, custom colors, full-panel artwork, and other covers, foam, bladders or sizes',
-        ],
+        ['Reference models', 'Five size 5 balls, 12 to 32 panels'],
         ['Licensing note', 'Made to order under your label; none carries a FIFA mark'],
         [
           'Shipping & terms',
@@ -1034,10 +1011,6 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
         ],
         ['Sample turnaround', `Usually ${SAMPLE_DAYS} working days`],
         [
-          'Product range',
-          'Match shirts, training raglan tees and bibs, shorts, goalkeeper kit and matching balls',
-        ],
-        [
           'Personalization',
           'Individual player names and numbers count toward the same minimum; 3D reference on request',
         ],
@@ -1093,10 +1066,6 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
           `${STANDARD_MINIMUM} pieces per style (${MINIMUM}-piece test run for a first order), split across sizes`,
         ],
         ['Sample turnaround', `Typically ${SAMPLE_DAYS} working days`],
-        [
-          'Product range',
-          'Men’s and women’s game and practice jerseys, coordinated full uniform sets with padded trousers',
-        ],
         [
           'Personalization & fit',
           'Individual player names, numbers, and custom panel layouts; 3D reference on request',
@@ -1154,10 +1123,6 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
         ],
         ['Sample turnaround', `Typically ${SAMPLE_DAYS} working days`],
         [
-          'Product range',
-          'Compression yoga and training tights, soft-stretch studio leggings, high-support sports bras',
-        ],
-        [
           'Construction & branding',
           'Nylon-spandex blends, flatlock seams, custom sizing, woven labels and heat transfers; 3D reference on request',
         ],
@@ -1213,10 +1178,6 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
           `${STANDARD_MINIMUM} pieces per style (${MINIMUM}-piece test run for a first order), split across sizes`,
         ],
         ['Sample turnaround', `Typically ${SAMPLE_DAYS} working days`],
-        [
-          'Product range',
-          'Cropped and heavyweight hoodies, organic cotton and performance tracksuits, half-zip and sherpa fleece',
-        ],
         [
           'Finishes & washes',
           'Screen printing, puff print, and acid or enzyme washes; 3D reference on request',
@@ -1274,10 +1235,6 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
           `${STANDARD_MINIMUM} pieces per style (${MINIMUM}-piece test run for a first order), split across sizes`,
         ],
         ['Sample turnaround', `Typically ${SAMPLE_DAYS} working days`],
-        [
-          'Product range',
-          'All-over sublimated team jerseys, cycling skinsuits, performance tops, windbreakers and polo shirts',
-        ],
         [
           'In-house decoration',
           'Full-coverage sublimation printing and precision embroidery on one factory floor; 3D preview on request',
@@ -1349,10 +1306,6 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
         ['Soccer balls and accessories', `From ${MINIMUM} pieces per style`],
         ['Sample turnaround', `Typically ${SAMPLE_DAYS} working days`],
         [
-          'Product range',
-          'Activewear, leggings and sports bras, hoodies and tracksuits, teamwear, and outerwear',
-        ],
-        [
           'Shipping & terms',
           'Worldwide from Sialkot, Pakistan (EXW, FCA on request, FOB, CFR, CIF, DAP, DDP)',
         ],
@@ -1382,26 +1335,25 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
 /**
  * The guides a buyer page lists beside the order guide, by address (`guides.ts` holds their words).
  *
- * Printing and fabrics on every page (owner, 2026-10-08). The country comparison on every page and
- * the start-up cost guide on the activewear page joined on 2026-10-23 (owner's yes): a crawl that
- * day found 2 internal links to each, against 8–9 for the others, and a page few pages link to is
- * one Google reads rarely.
+ * Printing and fabrics on every page (owner, 2026-10-08). The start-up cost guide on the activewear
+ * page joined on 2026-10-23 (owner's yes): a page few pages link to is one Google reads rarely. The
+ * country comparison joined with it and left this list on 2026-12-31 (D75, nothing linked twice):
+ * every page's import duty answer names it, and that name is the link (`COUNTRY_GUIDE_PATH`).
  */
 const RANGE_GUIDE_PATHS = [
   '/guides/garment-printing-methods',
   '/guides/sportswear-fabrics-and-weights',
-  '/guides/pakistan-vs-china-vs-turkey',
 ] as const
 
+/** The guide the duty answers name; the page turns its title in an answer into the link. */
+export const COUNTRY_GUIDE_PATH = '/guides/pakistan-vs-china-vs-turkey'
+
 /**
- * The printing and fabric guides speak of cloth, so the ball page keeps the country guide, and since
- * 2026-11-05 the soccer-ball guide (wave 1 of the buyer library): the one page that explains the
- * builds, sizes and FIFA marks this page sells.
+ * The printing and fabric guides speak of cloth, so the ball page lists the soccer-ball guide alone
+ * (2026-11-05, wave 1 of the buyer library): the one page that explains the builds, sizes and FIFA
+ * marks this page sells.
  */
-const BALL_GUIDE_PATHS = [
-  '/guides/how-soccer-balls-are-made',
-  '/guides/pakistan-vs-china-vs-turkey',
-] as const
+const BALL_GUIDE_PATHS = ['/guides/how-soccer-balls-are-made'] as const
 
 const FAMILY_GUIDE_PATHS: Readonly<Record<string, readonly string[]>> = {
   'teamwear-uniforms': [
@@ -1435,9 +1387,9 @@ const FAMILY_GUIDE_PATHS: Readonly<Record<string, readonly string[]>> = {
 }
 
 /**
- * A product line page's guides, by address. The soccer ball page keeps the two about balls; the
+ * A product line page's guides, by address. The soccer ball page keeps the one about balls; the
  * football kit page (owner's plan, 2026-12-06) speaks of cloth, so it lists the team kits guide first
- * (colors, numbers, names and sizes for a squad), then the printing, fabrics and country guides.
+ * (colors, numbers, names and sizes for a squad), then the printing and fabrics guides.
  */
 const LINE_GUIDE_PATHS: Readonly<Record<string, readonly string[]>> = {
   '/custom-soccer-ball-manufacturer': BALL_GUIDE_PATHS,
@@ -1484,12 +1436,13 @@ const LINE_GUIDE_PATHS: Readonly<Record<string, readonly string[]>> = {
  *
  * Three of the four were swapped on 2026-12-09 (owner, "Build all of it"), when garment photos
  * came: a print on a sweatshirt for teamwear, a sports top stretched for sportswear, finished
- * sweatshirts for casual wear. Outerwear keeps its room photo: no outerwear garment photo yet.
+ * sweatshirts for casual wear. Outerwear keeps a room photo, since 2027-01-01 a wide
+ * one: no outerwear garment photo without words printed in it yet.
  */
 export const ORDER_PHOTO_BY_FAMILY: Readonly<Record<string, string>> = {
   'teamwear-uniforms': 'whole-print-sweatshirt',
   sportswear: 'whole-stretch',
-  outerwear: 'whole-hand-inspection',
+  outerwear: 'whole-stitching',
   'casual-wear': 'whole-finished-hoodies',
 }
 

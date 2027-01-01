@@ -848,8 +848,9 @@ html {
  * `e2e/composition.spec.ts` ("no heading splits a word") fails if any heading on the site splits
  * a word again.
  */
+/* The `1rem - 16px` is the reader's own text size: nothing at the usual one (D76). */
 .site-hero .display--hero {
-  font-size: clamp(min(2.125rem, 9.6vw), 5.4vw, 4.5rem);
+  font-size: clamp(min(2.125rem, 9.6vw), 5.4vw + 1.5 * (1rem - 16px), min(4.5rem, 9.6vw));
 }
 
 /*
@@ -1803,7 +1804,13 @@ a.contact-block__value:active {
  * 31 Dec 2026). There it stands on its own line under the map, as far right as fits. In rem, so only
  * the text setting brings it in: a 320px screen's map is 14.5rem at the usual size.
  */
-@container (width < 14.4rem) {
+/*
+ * Each later range is a wider set of country names (lib/shipMap.ts): at 125 to 200% text "SIALKOT" stood
+ * across "JAPAN" there (live, 1 Jan 2027).
+ */
+@container (width < 14.4rem) or ((width >= 300px) and (width < 16rem)) or (
+  (width >= 520px) and (width < 27rem)
+) {
   .ship-map__land {
     margin-block-end: 2.5rem;
   }
@@ -2136,13 +2143,9 @@ a.contact-block__value:active {
 }
 
 /*
- * ⚠️ AT THE END OF A GUIDE, TWO GROUPS UNDER THEIR OWN HEADINGS, NOT ONE CLOUD OF CHIPS (polish
- * X22). The audit of 3 October 2026 found the other guides and the four families "together in one
- * cloud of 12 small 'filter' chips", the chips `/products` filters with. Each group is now a list of
- * plain links, "Buyer guides" and "What we make" (`GuidePage.tsx` says where the words come from),
- * drawn as "On this page" draws its links (`.legal__toc a`, below), and side by side from 900px in
- * the halves a guide's sections use (`.spread`). On the guides index the one group left is the whole
- * navigation.
+ * Groups of plain links, each under its own heading and side by side from 900px (the policies index and
+ * the FAQ). Until D75 (31 Dec 2026) a guide and the guides index ended with them too; the footer has
+ * those links.
  */
 .see-also__groups {
   display: grid;
@@ -2155,7 +2158,7 @@ a.contact-block__value:active {
 }
 
 @media (min-width: 900px) {
-  /* One row of however many groups there are: a guide ends with three since its "Answers" (2026-10-07). */
+  /* One row of however many groups there are. */
   .see-also__groups {
     grid-template-columns: none;
     grid-auto-flow: column;
@@ -2270,8 +2273,7 @@ a.contact-block__value:active {
  * `overscroll-behavior-x: contain` stops a swipe past the last chip turning into the browser's Back.
  * 4px of padding above and below keeps the 2px focus ring + 2px offset from being clipped by the
  * scroller. From 560px the chips wrap, as they always did. Only /products' own row (its jump bar
- * since polish S8) carries `filter-bar--scroll`: a buyer page's "Other ranges" list shares
- * `.filter-bar` and was not part of the finding.
+ * since polish S8) carries `filter-bar--scroll`.
  */
 @media (max-width: 559px) {
   .filter-bar--scroll {
@@ -5061,7 +5063,8 @@ a.contact-block__value:active {
 
 .client-quotes__words {
   margin: 0;
-  max-width: var(--site-measure);
+  /* The quotes' serif is narrower than its own `ch`: at the full measure a line ran to 86 characters. */
+  max-width: calc(var(--site-measure) * 0.86);
 }
 
 /* A real 44px row (navbar.spec.ts measures every link on the page), in the words' own size. */

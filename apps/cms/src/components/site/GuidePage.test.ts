@@ -1,5 +1,6 @@
 import { faqTopicAt, faqTopicForGuide } from '../../lib/faqs'
 import { GLOSSARY_INDEX } from '../../lib/glossary'
+import { CHROME_EN } from '@run-apparel/shared'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { stripUntilStable } from '../../../../../scripts/strip-until-stable.mjs'
@@ -21,7 +22,7 @@ import {
 import { LIBRARY_GUIDES_RU } from '../../lib/guideLibrary.ru'
 import { recommendedTemplateFor } from '../../lib/guideTopics'
 import { GUIDES_RU } from '../../lib/guides.ru'
-import { faqTopicTitleRu, GLOSSARY_TITLE_RU, guideAtRu, legalLineRu } from '../../lib/i18n/ruNames'
+import { faqTopicTitleRu, guideAtRu, legalLineRu } from '../../lib/i18n/ruNames'
 import { toolJumpLabel } from '../../lib/guideTools'
 import { TEMPLATE_CATALOG, TEMPLATE_IDS } from '../../lib/templateCatalog'
 import { TEMPLATE_NAMES_RU } from '../../lib/templateRequest.ru'
@@ -42,8 +43,6 @@ import {
   isWideTable,
   LinkedWords,
   longestWord,
-  MID_GUIDE_MIN_SECTIONS,
-  midGuideAfterIndex,
   sectionIds,
   WholeWords,
   wordEm,
@@ -280,94 +279,49 @@ describe('no guide photo is fetched early (2026-11-24; one was, 2026-10-24)', ()
 })
 
 /**
- * The links at the end of a guide (polish X22). The audit: "links to other guides and to product
- * families sit together in one cloud of 12 small 'filter' chips under the quote button". Now two
- * groups, each with its own heading, and every link that was there before is still there. A third,
- * "Answers" (the guide's FAQ topic, all the questions, the glossary), joined on 2026-10-07.
+ * The end of a guide (D75, owner, 31 Dec 2026): what to read next, and nothing the footer repeats
+ * directly below. What would have to break for this to fail: a guide or its FAQ topic lost from the end,
+ * a footer link put back, or the footer losing one of the links that were dropped here because it has them.
  */
-describe('the end of a guide: three labelled groups, every link kept (polish X22, Task 3.4)', () => {
-  const familyPaths = FAMILY_PAGES.map((page) => page.path)
+describe('the end of a guide links what the footer does not (D75)', () => {
+  const FOOTER = new Set([...CHROME_EN.made, ...CHROME_EN.learn].map((link) => link.href))
+  const endOf = (html: string) =>
+    [
+      ...(
+        /<nav class="see-also" aria-labelledby="more-to-read">([\s\S]*?)<\/nav>/.exec(html)?.[1] ??
+        ''
+      ).matchAll(/href="([^"]*)"/g),
+    ].map((match) => match[1] ?? '')
 
-  /** The `<nav>` named "More to read", its group headings, and each group's link targets. */
-  function endOf(html: string) {
-    const nav = /<nav class="see-also" aria-labelledby="more-to-read">([\s\S]*?)<\/nav>/.exec(
-      html,
-    )?.[1]
-    if (!nav) return null
-    const groups = [...nav.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>([\s\S]*?)<\/ul>/g)].map(
-      (match) => ({
-        title: text(match[1] ?? ''),
-        hrefs: [...(match[2] ?? '').matchAll(/href="([^"]*)"/g)].map((href) => href[1] ?? ''),
-      }),
-    )
-    return { groups, chips: /filter-chip/.test(nav), all: [...nav.matchAll(/href="/g)].length }
-  }
-
-  /** Everything wrong with one guide's end links, as sentences. */
-  function problemsWith(guide: Guide, html: string): string[] {
-    const end = endOf(html)
-    if (!end) return ['no "More to read" navigation']
-    const problems: string[] = []
-    if (end.chips) problems.push('still drawn as filter chips')
-    const titles = end.groups.map((group) => group.title)
-    if (titles.join(' | ') !== 'Read next | What we make | Answers') {
-      problems.push(`groups "${titles.join(' | ')}"`)
-    }
-    // 2–3 guides with reasons, then all of them (owner, 2026-10-08), where every guide was listed;
-    // a buyer page first where `READ_NEXT_PAGE` names one (owner, 2026-11-15).
-    const lead = READ_NEXT_PAGE[guide.path]
-    const guides = [...(lead ? [lead] : []), ...(READ_NEXT[guide.path] ?? []), GUIDES_INDEX.path]
-    if (end.groups[0]?.hrefs.join(' ') !== guides.join(' ')) {
-      problems.push(`the guides group links ${end.groups[0]?.hrefs.join(' ')}`)
-    }
-    if (end.groups[1]?.hrefs.join(' ') !== familyPaths.join(' ')) {
-      problems.push(`the families group links ${end.groups[1]?.hrefs.join(' ')}`)
-    }
-    const answers = [faqTopicForGuide(guide.path) ?? '(no topic)', '/faq', '/glossary']
-    if (end.groups[2]?.hrefs.join(' ') !== answers.join(' ')) {
-      problems.push(`the answers group links ${end.groups[2]?.hrefs.join(' ')}`)
-    }
-    if (end.all !== guides.length + familyPaths.length + answers.length) {
-      problems.push(
-        `${end.all} links where ${guides.length + familyPaths.length + answers.length} were`,
-      )
-    }
-    return problems
-  }
+  it('the footer has every link that was dropped', () => {
+    for (const path of [
+      ...FAMILY_PAGES.map((page) => page.path),
+      GUIDES_INDEX.path,
+      '/faq',
+      GLOSSARY_INDEX.path,
+    ])
+      expect(FOOTER, path).toContain(path)
+  })
 
   for (const guide of GUIDES) {
-    it(`${guide.path}: the other guides and the families, each under its heading`, () => {
-      expect(familyPaths.length, 'no family pages to look for').toBeGreaterThan(0)
-      expect(problemsWith(guide, render(guide))).toEqual([])
+    it(`${guide.path}: its next guides and its FAQ topic, in both languages`, () => {
+      const topic = faqTopicForGuide(guide.path)
+      const wanted = [...(READ_NEXT[guide.path] ?? []), ...(topic ? [topic] : [])]
+      expect(wanted.length).toBeGreaterThan(1)
+      for (const html of [
+        render(guide),
+        renderToStaticMarkup(
+          createElement(GuidePage, { guide: guideAtRu(guide.path), locale: 'ru' }),
+        ),
+      ]) {
+        expect(endOf(html)).toEqual(wanted)
+        expect(endOf(html).filter((href) => FOOTER.has(href))).toEqual([])
+        // The guide's own buyer page is still one tap away: a button at the top and at the end.
+        const lead = READ_NEXT_PAGE[guide.path]
+        if (lead) expect(html.split(`class="btn btn--ghost" href="${lead}"`)).toHaveLength(3)
+      }
     })
   }
-
-  // NEGATIVE CONTROL: the end of a guide before X22, one row of chips under one title,
-  // and dropping a productLine page from "What we make".
-  it('sees the old chip cloud and a missing productLine page in What we make', () => {
-    const guide = guideAt('/guides/garment-printing-methods')
-    const old = `<nav class="see-also" aria-labelledby="more-to-read"><p class="subhead" id="more-to-read">More to read</p><div class="filter-bar filter-bar--titles">${[
-      ...GUIDES.filter((entry) => entry.path !== guide.path).map((entry) => entry.path),
-      GUIDES_INDEX.path,
-      ...familyPaths,
-    ]
-      .map((path) => `<a class="filter-chip" href="${path}">x</a>`)
-      .join('')}</div></nav>`
-    const problems = problemsWith(guide, old)
-    expect(problems).toContain('still drawn as filter chips')
-    expect(problems).toContain('groups ""')
-
-    const rendered = render(guide)
-    expect(problemsWith(guide, rendered)).toEqual([])
-    const withoutBall = rendered.replace(
-      /<li><a href="\/custom-soccer-ball-manufacturer">[^<]*<\/a><\/li>/,
-      '',
-    )
-    expect(withoutBall, 'the planted missing productLine page did not land').not.toBe(rendered)
-    expect(problemsWith(guide, withoutBall).some((p) => p.startsWith('the families group'))).toBe(
-      true,
-    )
-  })
 })
 
 /**
@@ -392,25 +346,6 @@ describe('read-next reasons and reference garments (2026-10-08)', () => {
       updatedAt: null,
       ...over,
     }) as ProductCard
-
-  /*
-   * The soccer-ball page had 2 links from the whole site (Screaming Frog, 2026-11-15), because every
-   * site-wide list is built from the five families and that page is a product line. The owner
-   * approved it first under the soccer guide's "Read next", in its own heading's words, with its own
-   * description as the reason (2026-11-15), so the link adds no new claim.
-   */
-  it('puts the soccer-ball page first under the soccer guide’s Read next, in its own words', () => {
-    const html = render(guideAt('/guides/how-soccer-balls-are-made'))
-    expect(html).toContain('"@type":"HowTo"')
-    expect(html).toContain('"@type":"HowToStep"')
-    const group = /<h3\b[^>]*id="read-next"[^>]*>[\s\S]*?<\/h3>([\s\S]*?)<\/ul>/.exec(html)?.[1]
-    const first = /<li\b[^>]*>([\s\S]*?)<\/li>/.exec(group ?? '')?.[1] ?? ''
-    expect(first).toContain('href="/custom-soccer-ball-manufacturer"')
-    expect(text(first)).toContain('Custom soccer balls')
-    const ball = FAMILY_PAGES.find((page) => page.path === '/custom-soccer-ball-manufacturer')
-    expect(ball, 'the soccer-ball page left FAMILY_PAGES').toBeDefined()
-    expect(text(first)).toContain(text(ball?.description ?? '(none)'))
-  })
 
   it('draws each read-next guide’s own description under its link', () => {
     const guide = guideAt('/guides/minimum-order-and-samples')
@@ -871,57 +806,31 @@ describe('29 Nov 2026 mutation audit: what a reader of a guide gets', () => {
     renderToStaticMarkup(createElement(GuidePage, { guide, cards, locale }))
   const CYRILLIC = /[Ѐ-ӿ]/
 
-  /** The "More to read" navigation: its heading, and each group's title and links as a reader sees them. */
+  /** The "More to read" navigation: its heading and its links as a reader sees them. */
   function endLinks(html: string) {
     const nav = /<nav class="see-also"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? ''
     return {
       heading: text(/<p class="subhead" id="more-to-read">([\s\S]*?)<\/p>/.exec(nav)?.[1] ?? ''),
-      groups: [...nav.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3><ul[^>]*>([\s\S]*?)<\/ul>/g)].map(
-        (m) => ({
-          title: text(m[1] ?? ''),
-          links: [...(m[2] ?? '').matchAll(/<a href="([^"]*)">([\s\S]*?)<\/a>/g)].map((a) => ({
-            href: a[1] ?? '',
-            name: text(a[2] ?? ''),
-          })),
-        }),
-      ),
+      names: [...nav.matchAll(/<a href="[^"]*">([\s\S]*?)<\/a>/g)].map((a) => text(a[1] ?? '')),
     }
   }
 
-  // A buyer who scrolls to the end of an English guide must be able to read where each link goes.
-  // If a label went blank, the link would be an empty box that no one could choose.
-  it('names every end link in English, the glossary and the FAQ topic included', () => {
+  // A buyer who scrolls to the end of a guide must be able to read where each link goes, in the page's
+  // language: a blank label would be an empty box that no one could choose.
+  it('names every end link in the page’s language, the FAQ topic included', () => {
     const path = '/guides/how-soccer-balls-are-made'
-    const end = endLinks(render(guideAt(path)))
     const topic = faqTopicForGuide(path) ?? ''
-    expect(end.heading).toBe('More to read')
-    expect(end.groups.map((g) => g.title)).toEqual(['Read next', 'What we make', 'Answers'])
-    expect(end.groups[0]?.links.at(-1)).toEqual({ href: '/guides', name: 'All guides' })
-    expect(end.groups[2]?.links.map((l) => l.name)).toEqual([
-      faqTopicAt(topic).title,
-      'All questions',
-      GLOSSARY_INDEX.title,
-    ])
-  })
-
-  // A Russian buyer must not meet English labels at the end of a Russian guide: the heading, the
-  // buyer page first under "Read next", the FAQ topic and the glossary are all in Russian.
-  it('names every end link in Russian on a Russian guide', () => {
-    const path = '/guides/how-soccer-balls-are-made'
-    const end = endLinks(renderIn(guideAtRu(path), 'ru'))
-    const topic = faqTopicForGuide(path) ?? ''
-    expect(end.heading).toBe('Что ещё почитать')
-    expect(end.groups.map((g) => g.title)).toEqual(['Читать дальше', 'Что мы производим', 'Ответы'])
-    expect(end.groups[0]?.links[0]).toEqual({
-      href: '/custom-soccer-ball-manufacturer',
-      name: 'Футбольные мячи на заказ',
+    const next = READ_NEXT[path] ?? []
+    expect(endLinks(render(guideAt(path)))).toEqual({
+      heading: 'More to read',
+      names: [...next.map((to) => guideAt(to).title), faqTopicAt(topic).title],
     })
-    expect(end.groups[0]?.links.at(-1)?.name).toBe('Все руководства')
-    expect(end.groups[1]?.links.map((l) => l.href)).toEqual(FAMILY_PAGES.map((page) => page.path))
-    for (const link of end.groups[1]?.links ?? []) expect(link.name).toMatch(CYRILLIC)
-    const answers = end.groups[2]?.links.map((l) => l.name)
-    expect(answers).toEqual([faqTopicTitleRu(topic), 'Все вопросы', GLOSSARY_TITLE_RU])
-    for (const name of answers ?? []) expect(name).toMatch(CYRILLIC)
+    const ru = endLinks(renderIn(guideAtRu(path), 'ru'))
+    expect(ru).toEqual({
+      heading: 'Что ещё почитать',
+      names: [...next.map((to) => guideAtRu(to).title), faqTopicTitleRu(topic)],
+    })
+    for (const name of ru.names) expect(name).toMatch(CYRILLIC)
   })
 
   // A Russian garment card or reference list names the garment's type in Russian; a type the
@@ -1083,95 +992,40 @@ describe('29 Nov 2026 mutation audit: what a reader of a guide gets', () => {
   }, 20_000) // renders every EN guide + 8 RU guides via renderToStaticMarkup: 347 ms alone, > 5 s under parallel `pnpm -r test:coverage`
 })
 
-describe('mid-guide CTA band on guides with 4+ sections', () => {
+describe('a guide asks at its top and at its end, never in the middle (owner, 31 Dec 2026)', () => {
   const renderIn = (guide: Guide, locale: 'en' | 'ru') =>
     renderToStaticMarkup(createElement(GuidePage, { guide, cards: [], locale }))
 
-  it('places the mid-guide CTA band after section 2 (index 1) when 4+ sections exist', () => {
-    expect(MID_GUIDE_MIN_SECTIONS).toBe(4)
-    expect(midGuideAfterIndex(3)).toBe(-1)
-    expect(midGuideAfterIndex(4)).toBe(1)
-    expect(midGuideAfterIndex(5)).toBe(1)
-    expect(midGuideAfterIndex(7)).toBe(1)
-    expect(midGuideAfterIndex(10)).toBe(1)
-  })
-
-  it('renders the mid-guide CTA band with Start a conversation and Request a sample on every 4+ section guide (en and ru)', () => {
-    const sets: readonly [readonly Guide[], 'en' | 'ru', string, string][] = [
-      [GUIDES, 'en', 'Start a conversation', 'Request a sample'],
-      [[...GUIDES_RU, ...LIBRARY_GUIDES_RU], 'ru', 'Обсудить проект', 'Запросить образец'],
-    ]
-    for (const [guides, locale, primaryLabel, sampleLabel] of sets) {
-      for (const guide of guides) {
+  it('draws the contact box once, after the last section, on every guide (en and ru)', () => {
+    for (const locale of ['en', 'ru'] as const) {
+      for (const { path } of GUIDES) {
+        const guide = locale === 'ru' ? guideAtRu(path) : guideAt(path)
         const html = renderIn(guide, locale)
-        const { inquiryHref, categoryLink } = guideClosingContext(guide.path, locale)
-        const midMatch =
-          /<section class="site-section guide-mid-cta"[^>]*>([\s\S]*?)<\/section>/.exec(html)
-        if (guide.sections.length >= MID_GUIDE_MIN_SECTIONS) {
-          expect(midMatch, `${locale} ${guide.path} missing mid-guide CTA`).not.toBeNull()
-          const midHtml = midMatch?.[1] ?? ''
-          expect(midHtml).toContain(
-            `class="btn btn--primary" href="${inquiryHref}">${primaryLabel}</a>`,
-          )
-          expect(midHtml).toContain(
-            `class="btn btn--ghost" href="/contact#inquiry-subject-samples">${sampleLabel}</a>`,
-          )
-          expect(midHtml).toContain('data-contact-place="mid-guide"')
-          if (categoryLink) {
-            expect(midHtml).toContain(
-              `class="btn btn--ghost" href="${categoryLink.href}">${categoryLink.label}</a>`,
-            )
-          }
-          // Mid-guide CTA sits after section 2 and before the last section.
-          const ids = sectionIds(guide)
-          const midId = ids[midGuideAfterIndex(guide.sections.length)] ?? ''
-          const lastId = ids.at(-1) ?? ''
-          expect(html.indexOf('guide-mid-cta')).toBeGreaterThan(html.indexOf(`id="${midId}"`))
-          expect(html.indexOf('guide-mid-cta')).toBeLessThan(html.indexOf(`id="${lastId}"`))
-        } else {
-          expect(midMatch, `${locale} ${guide.path} should omit mid-guide CTA`).toBeNull()
-        }
+        const boxes = html.split('<div class="section-head">')
+        expect(boxes, `${locale} ${path}`).toHaveLength(2)
+        expect(boxes[0], `${locale} ${path}`).toContain(`id="${sectionIds(guide).at(-1)}"`)
+        expect(html).not.toContain('data-contact-place="mid-guide"')
       }
     }
-  }, 20_000) // renders every EN + RU guide via renderToStaticMarkup: 755 ms alone, > 5 s under parallel `pnpm -r test:coverage`
+  }, 20_000)
 
-  it('links /guides/how-soccer-balls-are-made hero, mid-guide and closing CTAs to sports-accessories and the soccer ball category page (en and ru)', () => {
-    const enHtml = renderIn(guideAt('/guides/how-soccer-balls-are-made'), 'en')
-    expect(
-      enHtml.split('class="btn btn--primary" href="/contact#inquiry-family-sports-accessories"')
-        .length - 1,
-    ).toBe(3)
-    expect(
-      enHtml.split(
-        'class="btn btn--ghost" href="/custom-soccer-ball-manufacturer">Custom soccer balls</a>',
-      ).length - 1,
-    ).toBe(3)
-
-    const ruHtml = renderIn(guideAtRu('/guides/how-soccer-balls-are-made'), 'ru')
-    expect(
-      ruHtml.split('class="btn btn--primary" href="/contact#inquiry-family-sports-accessories"')
-        .length - 1,
-    ).toBe(3)
-    expect(
-      ruHtml.split(
-        'class="btn btn--ghost" href="/custom-soccer-ball-manufacturer">Футбольные мячи на заказ</a>',
-      ).length - 1,
-    ).toBe(3)
+  it('links the soccer ball guide’s hero and closing to the soccer ball page (en and ru)', () => {
+    for (const [html, label] of [
+      [renderIn(guideAt('/guides/how-soccer-balls-are-made'), 'en'), 'Custom soccer balls'],
+      [renderIn(guideAtRu('/guides/how-soccer-balls-are-made'), 'ru'), 'Футбольные мячи на заказ'],
+    ] as const) {
+      expect(
+        html.split('class="btn btn--primary" href="/contact#inquiry-family-sports-accessories"'),
+      ).toHaveLength(3)
+      expect(
+        html.split(`class="btn btn--ghost" href="/custom-soccer-ball-manufacturer">${label}</a>`),
+      ).toHaveLength(3)
+    }
   })
 
   it('falls back to /contact#inquiry with no category link on editorial guides without a buyer page', () => {
     const ctx = guideClosingContext('/guides/how-we-write-our-guides', 'en')
     expect(ctx).toEqual({ inquiryHref: '/contact#inquiry', categoryLink: null })
-  })
-
-  // NEGATIVE CONTROL: a guide with fewer than 4 sections omits the mid-guide CTA band.
-  it('omits the mid-guide CTA band on a guide with fewer than 4 sections', () => {
-    const base = guideAt('/guides/sportswear-fabrics-and-weights')
-    const shortGuide: Guide = { ...base, sections: base.sections.slice(0, 3) }
-    const html = renderIn(shortGuide, 'en')
-    expect(html).not.toContain('guide-mid-cta')
-    // Bottom SiteClosing still renders once with Request a sample.
-    expect(html.split('href="/contact#inquiry-subject-samples"').length - 1).toBe(1)
   })
 })
 

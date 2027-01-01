@@ -234,7 +234,6 @@ describe('ExternalContactLink regression guard across CMS components', () => {
     )
     expect(guideHtml).toContain('href="https://wa.me/447700900123?text=')
     expect(guideHtml).toContain('data-contact-place="template"')
-    expect(guideHtml).toContain('data-contact-place="mid-guide"')
     expect(guideHtml).toContain('data-contact-place="closing"')
   })
 

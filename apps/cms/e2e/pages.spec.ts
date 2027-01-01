@@ -617,7 +617,7 @@ test.describe('the product gallery', () => {
  * VA-47 (visual audit 2026-10-02): the guides index listed every guide twice, as a card with its
  * own "Read this guide" button and again as a chip at the foot of the same page: 14 links to 7
  * pages. Each guide is now ONE card whose heading is the link, stretched over the card by
- * `.guide-card__link::after` (site.css); the foot keeps only the buyer pages.
+ * `.guide-card__link::after` (site.css); the buyer pages are the footer's alone since D75.
  * `guides/page.test.ts` reads the same promises from the markup; this reads them as a visitor
  * meets them. Reduced motion is emulated, as every layout suite here does, so the page's entrance
  * is not mid-flight when a box is measured.
@@ -687,17 +687,13 @@ test.describe('the guides index lists each guide once (VA-47)', () => {
     await expect(page).toHaveURL(new RegExp(`${middle.path}$`))
   })
 
-  // Named by its own heading since polish X22 (it was "More to read"; four buyer pages are not reading).
-  // Expanded 2026-12-12 to include all seven buyer pages (the five family pages plus the two product-line pages).
-  test('the foot of the page links the buyer pages and no guide', async ({ page }) => {
+  // D75 (owner, 31 Dec 2026): the twelve buyer pages stood here and again in the footer right below.
+  test('the buyer pages are linked once, in the footer', async ({ page }) => {
     await page.goto('/guides')
-    const foot = page.getByRole('navigation', { name: 'What we make' })
-    await expect(foot.getByRole('heading', { level: 2, name: 'What we make' })).toBeVisible()
-    await expect(foot.locator('a')).toHaveCount(FAMILY_PAGE_SOURCES.length)
     for (const path of FAMILY_PAGE_SOURCES) {
-      await expect(foot.locator(`a[href="${path}"]`)).toHaveCount(1)
+      await expect(page.locator(`main a[href="${path}"]`)).toHaveCount(0)
+      await expect(page.locator(`footer a[href="${path}"]`)).toHaveCount(1)
     }
-    for (const guide of GUIDES) await expect(foot.locator(`a[href="${guide.path}"]`)).toHaveCount(0)
   })
 })
 

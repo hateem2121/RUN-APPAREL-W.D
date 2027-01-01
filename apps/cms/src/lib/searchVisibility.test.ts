@@ -524,7 +524,7 @@ describe('CMS page images in the sitemap', () => {
       slug,
       category,
       garmentType,
-      updatedAt: `2027-01-0${day}T00:00:00.000Z`,
+      updatedAt: `2099-01-0${day}T00:00:00.000Z`,
       colours: [{ slug: 'wine', image: { url: `https://media.wear-run.com/${slug}.webp` } }],
     })
     const garments = [
@@ -546,12 +546,12 @@ describe('CMS page images in the sitemap', () => {
         expect(entry?.images, url).toEqual(
           shown.map((slug) => `https://media.wear-run.com/${slug}.webp`),
         )
-        expect(entry?.lastModified, url).toEqual(new Date(`2027-01-0${day}T00:00:00.000Z`))
+        expect(entry?.lastModified, url).toEqual(new Date(`2099-01-0${day}T00:00:00.000Z`))
       }
     // The family's own page still has every garment of the family, and its factory photo.
     const family = entries.find((each) => each.url === `${origin}/custom-teamwear-manufacturer`)
     expect(family?.images).toHaveLength(4)
-    expect(family?.lastModified).toEqual(new Date('2027-01-03T00:00:00.000Z'))
+    expect(family?.lastModified).toEqual(new Date('2099-01-03T00:00:00.000Z'))
   })
 
   it('lists the pictures a page shows, each once and safe in XML, and never a share card', () => {

@@ -18,7 +18,7 @@ export type TrustLink = {
 }
 
 /**
- * Contextual `<main>` trust links shared by the commercial landing pages, `/products`, `/about`,
+ * Contextual `<main>` trust links shared by `/products`, `/about`
  * and `/inside-the-factory`. Every label is read from the target page's own approved copy, and
  * `IntentLink` localizes each path to `/ru/*` on Russian pages.
  */

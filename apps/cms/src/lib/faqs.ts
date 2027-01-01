@@ -503,9 +503,9 @@ const WORKING: FaqTopic = {
 
 /**
  * Which buyer guides each topic sends a reader on to (D5's "Related guides"), and so which topic
- * each guide's "Answers" points back at (Task 3.4). One table, read both ways, so a guide and its
+ * each guide links at its end (Task 3.4). One table, read both ways, so a guide and its
  * topic cannot disagree. The plan's split (D5): the order guide and the 3D guide answer to
- * "Working with us", listed first so their "Answers" link goes there; the minimum guide to orders
+ * "Working with us", listed first so that is the topic they link; the minimum guide to orders
  * and samples.
  */
 export const FAQ_GUIDES: Readonly<Record<string, readonly string[]>> = {
@@ -563,14 +563,14 @@ export const FAQ_GUIDES: Readonly<Record<string, readonly string[]>> = {
   ],
 }
 
-/** The first topic that names a guide: where that guide's "Answers" link goes. */
+/** The first topic that names a guide: the FAQ topic that guide links at its end. */
 export function faqTopicForGuide(guidePath: string): string | undefined {
   return Object.keys(FAQ_GUIDES).find((topic) => FAQ_GUIDES[topic]?.includes(guidePath))
 }
 
 /**
- * Which commercial buyer pages each FAQ topic sends a reader on to, covering all 12 buyer pages
- * across the 5 topics so readers can move straight from a sourcing answer to the matching range.
+ * Which buyer pages each FAQ topic belongs to, all 12 across the 5 topics. A buyer page links its topics
+ * from here (`faqTopicsForBuyerPage`); the topics no longer list the pages, which the footer has (D75).
  */
 export const FAQ_BUYER_PAGES: Readonly<Record<string, readonly string[]>> = {
   '/faq/orders-and-samples': [

@@ -1,3 +1,4 @@
+import '../../app/(frontend)/glossary.css'
 import { buildContextualWhatsAppUrl, DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
 import { FAMILY_PAGES } from '../../lib/familyPages'
@@ -10,10 +11,12 @@ import {
   termsIn,
 } from '../../lib/glossary'
 import { GLOSSARY_CATEGORIES_RU, GLOSSARY_INDEX_RU, GLOSSARY_TERMS_RU } from '../../lib/glossary.ru'
+import { fitSamples } from '../../lib/fits'
 import { GUIDES } from '../../lib/guides'
 import { buyerPageRu, faqTopicAtRu, guideAtRu } from '../../lib/i18n/ruNames'
 import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
+import { ALL_MATERIALS, type Sample } from '../../lib/materials'
 import { breadcrumbTrailJsonLd, definedTermSetJsonLd } from '../../lib/structuredData'
 import { SiteClosing } from './ArticleParts'
 import { Breadcrumb } from './Breadcrumb'
@@ -28,7 +31,70 @@ import { HeadlineFonts } from './HeadlineFonts'
  * Each category is a ruled grid across the page, as the careers page sets its benefits (the
  * owner turned down heading-left, list-right on 2026-10-07). The A–Z row stays in view while the
  * page scrolls, so any letter is one press away.
+ *
+ * Since D75 (31 Dec 2026) a term the picture library shows has its picture beside its name, and a page that
+ * three or more terms of a group lead to is linked once, at the head of the group: the fabrics guide stood
+ * 14 times on this page.
  */
+
+/** The picture library by glossary id; a term with no entry (GSM, MOQ) has no picture. */
+const PICTURES = new Map<string, Pick<Sample, 'photo'>>(
+  [...ALL_MATERIALS, ...fitSamples([])].map((each) => [each.id, each]),
+)
+
+/** A page linked by this many terms of one group is linked at the group's head instead. */
+const SHARED_BY = 3
+
+function sharedLinks(terms: readonly GlossaryTerm[]): string[] {
+  const all = terms.flatMap((term) => term.seeAlso)
+  return [...new Set(all)].filter(
+    (path) => all.filter((other) => other === path).length >= SHARED_BY,
+  )
+}
+
+function TermPicture({ id, locale }: { id: string; locale: Locale }) {
+  const material = PICTURES.get(id)
+  if (!material) return null
+  return (
+    <dd className="glossary-term__picture">
+      {material.photo ? (
+        // biome-ignore lint/performance/noImgElement: pre-built files; next/image cannot resize on Workers (PhotoStage.tsx)
+        <img
+          src={`/materials/${id}-320.webp`}
+          width={320}
+          height={320}
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      ) : (
+        <span className="glossary-term__gap">{t(locale, 'Photo needed')}</span>
+      )}
+    </dd>
+  )
+}
+
+/** Links to other pages of the site, each by that page's own title. */
+function MoreLinks({
+  paths,
+  locale,
+  className = 'glossary-term__more',
+}: {
+  paths: readonly string[]
+  locale: Locale
+  className?: string
+}) {
+  if (paths.length === 0) return null
+  return (
+    <ul className={className}>
+      {paths.map((path) => (
+        <li key={path}>
+          <Link href={path}>{linkName(path, locale)}</Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 /** A "Read more" link's words: the page's own title. */
 function linkName(path: string, locale: Locale): string {
@@ -165,38 +231,43 @@ export function GlossaryPage({
         </div>
       </nav>
 
-      {GLOSSARY_CATEGORIES.map((category) => (
-        <section className="site-section glossary-group" data-glossary-group key={category}>
-          <div className="site-container">
-            <h2 className="display display--section">{categoryName(category)}</h2>
-            <dl className="glossary-terms">
-              {termsIn(category).map((term) => (
-                <div
-                  className="glossary-term"
-                  data-glossary-term
-                  data-glossary-letter={letterOf(term)}
-                  id={term.id}
-                  key={term.id}
-                >
-                  <dt className="glossary-term__name">{term.name}</dt>
-                  <dd className="glossary-term__definition">
-                    <p>{term.definition}</p>
-                    {term.seeAlso.length > 0 ? (
-                      <ul className="glossary-term__more">
-                        {term.seeAlso.map((path) => (
-                          <li key={path}>
-                            <Link href={path}>{linkName(path, locale)}</Link>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </section>
-      ))}
+      {GLOSSARY_CATEGORIES.map((category) => {
+        const group = termsIn(category)
+        const shared = sharedLinks(group)
+        return (
+          <section className="site-section glossary-group" data-glossary-group key={category}>
+            <div className="site-container">
+              <h2 className="display display--section">{categoryName(category)}</h2>
+              <MoreLinks
+                paths={shared}
+                locale={locale}
+                className="glossary-term__more glossary-group__shared"
+              />
+              <dl className="glossary-terms">
+                {group.map((term) => (
+                  <div
+                    className="glossary-term"
+                    data-glossary-term
+                    data-glossary-letter={letterOf(term)}
+                    id={term.id}
+                    key={term.id}
+                  >
+                    <dt className="glossary-term__name">{term.name}</dt>
+                    <TermPicture id={term.id} locale={locale} />
+                    <dd className="glossary-term__definition">
+                      <p>{term.definition}</p>
+                      <MoreLinks
+                        paths={term.seeAlso.filter((path) => !shared.includes(path))}
+                        locale={locale}
+                      />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </section>
+        )
+      })}
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">

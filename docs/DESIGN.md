@@ -304,18 +304,23 @@ not do — swapping the import silently flattens every headline back to normal w
                   line-height 0.92 · colour --heading · text-wrap balance
 .display--hero    clamp(34px, 5.4vw, 72px) · --tracking-display-lg · colour --headline
 .display--section clamp(26px, 4vw, 46px)  · --tracking-display-sm
-.footer-q         clamp(27px, 4.3vw, 52px) · --tracking-display-sm · the site footer's question
+.footer-q         clamp(27px, 4.3vw, 52px) at the usual text size · --tracking-display-sm · the site footer's question
 .about-floor__fact .display min(clamp(26px, 4vw, 46px), 20cqi) · one of today's numbers on /about (2026-12-24)
+.guide-part .prose--guide .display--section clamp(22px, 1.9vw, 56px) · a guide's section headings, over up to 19 parts (2026-12-31, D75)
 ```
+
+**These three grow with the reader's own text size** (owner, 1 January 2027: "Yes, grow, never split"; D76): the
+site's hero, its long-word variant and `.footer-q` add `1.5 * (1rem - 16px)`, which is nothing at the usual 16px,
+and stop where their longest word fills the screen.
 
 These ranges, and the narrower variants below, are the only `clamp()` font sizes the
 stylesheets may use: `apps/viewer/src/styles/tokens.test.ts` (TY-03) lists each one by
 selector and fails on any other, or on one of them that this file stops naming.
 
-**One headline scales with the screen.** Below 420px `.display.display--hero.hero-family--wide-word` is `8.6vw`, so "ACCESSORIES," stays whole. **A guide heading with a very long word fits it.** `.fit-heading > .fit-words` is `min(1em, calc(100cqi / (var(--fit-letters, 14) * 0.9)))`: a heading whose longest word has 11 or more letters keeps its size until that word would not fit its own column, then shrinks just enough (`FitWords` in GuidePage.tsx, measured 2026-11-06).
+**One headline scales with the screen.** `.display.display--hero.hero-family--wide-word` is never wider than `8.6vw` below 1920px, so "ACCESSORIES," stays whole. **A guide heading with a very long word fits it.** `.fit-heading > .fit-words` is `min(1em, calc(100cqi / (var(--fit-letters, 14) * 0.9)))`: a heading whose longest word has 11 or more letters keeps its size until that word would not fit its own column, then shrinks just enough (`FitWords` in GuidePage.tsx, measured 2026-11-06).
 
 **The marketing site lowers the hero floor on the narrowest phones (owner decision
-2026-09-11).** Its `.site-hero .display--hero` is `clamp(min(34px, 9.6vw), 5.4vw, 72px)`:
+2026-09-11).** Its `.site-hero .display--hero` is `clamp(min(34px, 9.6vw), 5.4vw, 72px)` at the usual text size:
 30.72px at 320px, 32.64px at 340px, and unchanged from 355px up. (9.6, not the 9.8 first
 measured on macOS: CI's Linux Chromium draws "production." 280.38px wide at 31.36px, and it
 split there.) At the 34px floor "PRODUCTION." is
@@ -697,7 +702,7 @@ on the heading's last line, and words with buttons start level with the heading 
 on below it. Three fifths, not half, because a heading's last two words are joined
 by a no-break space (TY-12) and in half a column at 1024px "YOU'RE MAKING." no longer fit. A list
 under a heading takes halves, the heading at the top of the left one and the entries in the right,
-where running text needs the room (`.spread`: the category pages' lists and the guides' sections).
+where running text needs the room (`.spread`: the guides' sections).
 From 1280px a guide's sections take a third and two thirds instead (owner's choice "C", 28 Nov 2026):
 the heading in the narrow third, staying in view under the bar while its words scroll past, and a run
 of small entries (`.guide-point`) two across in the wider part; the guide's intro and "On this page"
@@ -711,11 +716,11 @@ below its last line (it was 158px). Two sections' paddings meet with only a fain
 which a reader does not see as a break, so 120 + 120 read as one 240-290px empty band, 19 times down
 one guide. The owner: emptiness like that "does not look good at all". The target, from his best pages
 (products, home): no empty band over about 160px at 1440px (`apps/cms/e2e/emptySpace.spec.ts` allows 200px
-measured in the DOM), with phones exactly as roomy as before (64px). The photo heroes, the six buyer
-pages' heroes and the split heroes keep 158px. A page of plain text cannot reach the audit's 25% of
+measured in the DOM), with phones exactly as roomy as before (64px). The photo heroes and the split heroes
+keep 158px; a buyer page's hero ends after 40px, and 56px from 900px (`family.css`, D75). A page of plain text cannot reach the audit's 25% of
 blank rows, because the space between lines counts as blank (46-51% inside a block of text); the owner
 chose "no big gaps" as the measure there (28 Nov 2026). The guides index groups its guides under five
-topic headings (`apps/cms/src/lib/guideTopics.ts`, the owner's words) three to a row from 1280px, and the policies
+topic headings (`apps/cms/src/lib/guideTopics.ts`, the owner's words) four to a row from 1280px, a group of five as three and two (D75), and the policies
 index puts its three lists side by side in one section.
 
 ### Long pages name their parts: privacy and terms
@@ -725,7 +730,8 @@ card title's type (`.prose__heading`), not the small code-style label it was, sm
 words under it. "On this page" (`OnThisPage.tsx`) lists them as plain links to each heading: from
 900px beside the text, in the same 3:2 split as a section's head, and sticky below the bar, so the
 right half of a computer's page is no longer empty; on a phone above the text, its links in a
-wrapping row. It works with no script and does not mark the part in view, which in October 2026
+wrapping row. From 1280px the privacy notice gives the list a 220px column and sets each heading beside
+its text, long text in two columns (`privacy.css`, D75). It works with no script and does not mark the part in view, which in October 2026
 still needs a script to tell a screen reader. `apps/cms/e2e/legalPages.spec.ts` holds the headings, the
 list and both layouts.
 
@@ -739,10 +745,10 @@ the words. Only where the section's own words name what the photo shows ("Screen
 printing guide's "Which method for your garment" opens with the site's first table (`.guide-table`):
 a caption, a header per column, the method as each row's header, every cell the guide's own words
 (the test checks each against its point). Two columns of short words, so it stays a real table on a
-320px phone, with no `display` changed on any part of it. At the end of a guide, the other guides and
-the four families are two lists of plain links under "Buyer guides" and "What we make", drawn as "On
-this page" draws its links (44px rows) and side by side from 900px, no longer one cloud of filter
-chips. `apps/cms/e2e/guides.spec.ts` measures all three.
+320px phone, with no `display` changed on any part of it. A guide ends with the two or three guides to
+read next and its own FAQ topic; the lists of every guide and every buyer page went, because the footer
+below repeats them (D75). Short sections stand side by side, and a section that names materials shows
+them (`apps/cms/src/lib/guideLayout.ts`). `apps/cms/e2e/guides.spec.ts` measures all three.
 
 ### Breakpoints
 
@@ -908,6 +914,8 @@ geometry.
 - **The keyboard rings are drawn inside the ticket (F1)**: the picture's 2-4px inside the picture; the
   name's by the name band's `::after`, round the band and the opened part; the dots keep 6px under
   them for theirs.
+- **What it is for**: a line under the name gives the garment's type and its sport or purpose
+  (`apps/cms/src/lib/garmentKind.ts`, D75).
 - **No neighbour fade** on product grids: forty cards fading as a pointer crossed them would flicker.
 
 `apps/cms/e2e/productTickets.spec.ts` holds all of it in a browser, the rings and the notches in
@@ -915,7 +923,9 @@ pixels.
 
 ### The product grid: one ticket a row on a phone, and never one alone
 
-`/products` and the buyer pages share `.product-grid`. Visual audit VA-42 (owner's choice
+`/products` and the buyer pages share `.product-grid`; the table below is `/products`. A buyer page may
+go wider sooner (`family.css`, D75): three across from 720px where no card would be left alone, four
+garments in one row from 1200px, and five across from 1440px (`GarmentGrid.tsx` decides which). Visual audit VA-42 (owner's choice
 2026-10-02) found `/products` 30,363px long on a 390px phone, 36 screens with no garment on the
 first one, and at 1440px the 40 cards leaving one alone on the last row. Decision D1 stands: one
 long page, every garment in the document. Since the owner's call of 2026-10-02 the fourth column
@@ -1060,9 +1070,15 @@ card's heading is the only link, named by the guide's title, and its `::after` i
 card (`site.css`, `.guide-card__link`), so a click or tap anywhere on it opens the guide. Nothing
 interactive sits inside it, and the card hovers with a 4px lift and an accent edge on a mouse and on
 keyboard focus, the press on touch. (The family cards used to do the same; since polish D3 they open
-instead, below.) The foot of the page keeps only the
-four buyer pages, under their own heading, "What we make", since polish X22; each guide page still
-lists its sibling guides.
+instead, below.) No list of buyer pages stands at the foot: the site's footer has it (D75).
+
+### The sample card: materials and fits in pictures (D75, 31 December 2026)
+
+Under a buyer page's garments stands a board of square pictures (`SampleBoard.tsx`, `samples.css`): each
+fabric, fiber, print, seam and trim the garments name, with its count, then the fits, drawn by hand
+with arrows (`apps/cms/src/lib/fits.ts`). A picture opens large in the browser's own popover, with no script. The same
+pictures stand beside a glossary term and under a guide's section. Words that only some buyers need (the
+range, the questions) are folded, not removed.
 
 ### The works slab: where we ship, and the marks (polish X7)
 

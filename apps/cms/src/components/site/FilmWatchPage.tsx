@@ -19,6 +19,7 @@ import { FilmWatchPlayer } from './FilmWatchPlayer'
 import { HeadlineFonts } from './HeadlineFonts'
 import { IntentLink as Link } from './IntentLink'
 import { JsonLd } from './JsonLd'
+import '../../app/(frontend)/film-watch.css'
 
 /**
  * One soccer ball's 360° film on a page of its own (owner, 11 Dec 2026; why and the words in
@@ -132,7 +133,7 @@ export function FilmWatchPage({
         </div>
       </section>
 
-      <section className="site-section" data-site-reveal>
+      <section className="site-section film-watch__closing" data-site-reveal>
         <div className="site-container">
           <SiteClosing locale={locale} whatsappHref={whatsappHref} />
         </div>

@@ -2,6 +2,7 @@ import { nameSegments } from '../../lib/cardName'
 import type { CatalogCardMeta } from '../../lib/catalogFilter'
 import type { ProductCard } from '../../lib/content'
 import { FAMILY_NAMES_RU } from '../../lib/families.ru'
+import { garmentKind } from '../../lib/garmentKind'
 import { resolveLocalizedText } from '../../lib/i18n/langAttr'
 import type { Locale } from '../../lib/locale'
 import { russianDescription } from '../../lib/productDescriptions.ru'
@@ -72,6 +73,7 @@ export function ProductCardItem({
     product.shortDescription ?? '',
     russianDescription(product.slug, product.shortDescription),
   )
+  const kind = garmentKind(product, locale)
   return (
     <li
       className="product-card"
@@ -105,6 +107,13 @@ export function ProductCardItem({
               ),
             )}
           </Heading>
+          {/* What it is and what it is for, always in sight (owner, 31 Dec 2026): a name such as
+              "MINECUT MOTION" does not say it is a tennis dress. */}
+          {kind.text ? (
+            <p className="product-card__type" lang={kind.lang}>
+              {kind.text}
+            </p>
+          ) : null}
           {/* The ticket's opening part (polish D3b, X9): out of sight until the card opens, and
               on a phone always (M1), but a screen reader reads it in the link's name either way.
               What the garment is, then the way in, as the D3 demo ordered them. */}
@@ -113,7 +122,9 @@ export function ProductCardItem({
                 group names every colour to a screen reader (CardGallery.tsx). */}
             <p className="product-card__meta">
               <span translate="no">{product.productCode}</span>
-              {category.text ? <span lang={category.lang}>· {category.text}</span> : null}
+              {category.text && !kind.namesRange ? (
+                <span lang={category.lang}>· {category.text}</span>
+              ) : null}
             </p>
             {description.text ? (
               <p className="product-card__desc" lang={description.lang}>

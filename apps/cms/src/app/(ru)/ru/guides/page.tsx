@@ -3,7 +3,7 @@
 import type { Metadata } from 'next'
 import { SiteClosing } from '../../../../components/site/ArticleParts'
 import { GuideCard } from '../../../../components/site/GuideCard'
-import { GuideLinks, guideTemplateId } from '../../../../components/site/GuidePage'
+import { guideTemplateId } from '../../../../components/site/GuidePage'
 import { HeadlineFonts } from '../../../../components/site/HeadlineFonts'
 import { JsonLd } from '../../../../components/site/JsonLd'
 import { TemplateShelf } from '../../../../components/site/TemplateShelf'
@@ -50,7 +50,7 @@ export default function RussianGuidesPage() {
 
       <TemplateShelf locale="ru" />
 
-      <section className="site-section" data-site-reveal>
+      <section className="site-section guide-part" data-site-reveal>
         <div className="site-container guide-topics">
           {/* The English index's five groups (lib/guideTopics.ts), named in Russian. */}
           {topics.map((topic) => (
@@ -74,10 +74,9 @@ export default function RussianGuidesPage() {
         </div>
       </section>
 
-      <section className="site-section" data-site-reveal>
+      <section className="site-section guide-part" data-site-reveal>
         <div className="site-container">
           <SiteClosing locale="ru" requestSample />
-          <GuideLinks current={GUIDES_INDEX_RU.path} guides={false} locale="ru" />
         </div>
       </section>
     </>

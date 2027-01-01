@@ -773,7 +773,8 @@ test.describe('D11 — a body-text box held at its width cap is the same width i
     ['/guides/garment-printing-methods', 1280, ['p']],
     // 1440, not 1024, since polish X4: from 900px the text is three fifths of the page beside
     // "On this page", and at 1024px that column (514px) is narrower than the cap (535px).
-    ['/privacy', 1440, ['p']],
+    // Its text stands beside its heading since D75, narrower than the cap: the lede is what is held.
+    ['/privacy', 1440, ['p.site-lede']],
   ] as const) {
     test(`${path} at ${width}px`, async ({ page }) => {
       const delivered = await readBoxes(page, path, width, 'delivered')

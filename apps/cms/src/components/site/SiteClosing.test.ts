@@ -114,13 +114,35 @@ describe('SiteClosing draws the heading, the lede and one primary button', () =>
   })
 })
 
+describe('a company page’s closing repeats nothing the footer lists (owner, 31 Dec 2026)', () => {
+  const page = (links: { href: string; name: string }[]) =>
+    renderToStaticMarkup(createElement(CompanyClosing, { links }))
+
+  it('keeps a link the footer lacks and drops one it repeats', () => {
+    const html = page([
+      { href: '/community', name: 'Community' },
+      { href: '/policies/equal-opportunity', name: 'Equal opportunity' },
+      { href: '/', name: 'Who we are' },
+    ])
+    expect(html).toContain('href="/policies/equal-opportunity"')
+    expect(html).toContain('href="/"')
+    expect(html).not.toContain('href="/community"')
+  })
+
+  it('draws no empty group when the footer lists them all', () => {
+    expect(page([{ href: '/journal', name: 'Journal' }])).not.toContain('More about us')
+  })
+})
+
 describe('every page that ends on the closing block draws its heading', () => {
   const pages: [string, () => string, number, string, number?][] = [
     [
       'a company page (CompanyClosing)',
       () =>
         renderToStaticMarkup(
-          createElement(CompanyClosing, { links: [{ href: '/about', name: 'About' }] } as never),
+          createElement(CompanyClosing, {
+            links: [{ href: '/policies/equal-opportunity', name: 'Equal opportunity' }],
+          } as never),
         ),
       1,
       '/contact#inquiry',
@@ -139,14 +161,14 @@ describe('every page that ends on the closing block draws its heading', () => {
       '/contact#inquiry',
     ],
     [
-      'a guide (hero CTA + mid-guide CTA + bottom closing)',
+      'a guide (hero CTA + bottom closing)',
       () =>
         renderToStaticMarkup(
           createElement(GuidePage, { guide: guideAt('/guides/minimum-order-and-samples') }),
         ),
-      2,
+      1,
       guideClosingContext('/guides/minimum-order-and-samples').inquiryHref,
-      3,
+      2,
     ],
   ]
 
@@ -229,10 +251,10 @@ describe('every page that ends on the closing block draws its heading', () => {
     )
   })
 
-  it('marks the mid-guide CTA WhatsApp link as mid-guide and the bottom closing link as closing', () => {
+  it('marks the guide’s one WhatsApp link as the closing’s', () => {
     const guide = pages[4]?.[1]() ?? ''
-    expect(guide).toContain('data-contact-place="mid-guide"')
     expect(guide).toContain('data-contact-place="closing"')
+    expect(guide).not.toContain('data-contact-place="mid-guide"')
   })
 
   it('keeps the links where each page had them: under the button, or under the whole block', () => {
@@ -242,9 +264,9 @@ describe('every page that ends on the closing block draws its heading', () => {
     )
     const faq = pages[1]?.[1]() ?? ''
     expect(faq).toMatch(
-      /<div class="site-actions">[\s\S]*<\/div><nav class="see-also company-closing__more" aria-labelledby="more-to-read">/,
+      /<\/div><\/div><\/div><nav class="see-also faq-more" aria-labelledby="more-to-read">/,
     )
-    // The guides' links come after the whole block, not inside its column of words.
+    // The FAQ's and the guides' links come after the whole block, not inside its column of words.
     const guide = pages[4]?.[1]() ?? ''
     expect(guide).toMatch(
       /<\/div><\/div><\/div><nav class="see-also" aria-labelledby="more-to-read">/,

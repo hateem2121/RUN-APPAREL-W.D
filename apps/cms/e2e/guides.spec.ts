@@ -6,7 +6,8 @@ import { hintedWidth } from './sizesHint'
  * Polish X22 (audit of 3 October 2026: "Guides are walls of text"), drawn. The words and the markup
  * are unit-tested (`src/components/site/GuidePage.test.ts`, `src/lib/guides.test.ts`); this measures
  * what a browser makes of them: the printing guide's table on a 320px phone, each factory photo in
- * the half beside the words, the links at the end in two groups, and the guides index's cards.
+ * the half beside the words, the short sections two in a row, the material samples, the links at the end,
+ * and the guides index's cards.
  *
  * ⚠️ WITH REDUCED MOTION, as every layout suite here: a section's entrance moves it 24px while it
  * arrives (`data-site-reveal`), and a factory photo's drift scales it 1.12 times while it scrolls
@@ -278,56 +279,166 @@ test.describe('X22 — a factory photo in the heading’s half, beside the words
   }
 })
 
-/** The two groups at the end of a guide: where each sits, and any link under the 44px floor. */
-const endGroups = (page: Page) =>
+/** The links at the end of a guide: how many share the first row, and any under the 44px floor. */
+const endLinks = (page: Page) =>
   page.evaluate(() => {
-    const groups = [...document.querySelectorAll<HTMLElement>('main .see-also__group')]
+    const rows = [...document.querySelectorAll<HTMLElement>('main .guide-next > li')].map((row) =>
+      row.getBoundingClientRect(),
+    )
     return {
-      titles: groups.map((group) => group.querySelector('h3')?.textContent?.trim() ?? ''),
-      boxes: groups.map((group) => {
-        const box = group.getBoundingClientRect()
-        return { top: box.top, bottom: box.bottom, left: box.left, right: box.right }
-      }),
+      links: rows.length,
+      inFirstRow: rows.filter((row) => Math.abs(row.top - (rows[0]?.top ?? 0)) <= 0.5).length,
       // 43.95, not 44: `navbar.spec.ts` measured 3.1e-5px lost to floating point at fractional tops.
       small: [...document.querySelectorAll<HTMLElement>('main .see-also__list a')]
         .filter((link) => link.getBoundingClientRect().height < 43.95)
         .map((link) => link.textContent?.trim() ?? ''),
-      links: document.querySelectorAll('main .see-also__list a').length,
     }
   })
 
-/*
- * Three groups since 2026-10-07 (PLAN.md Task 3.4): "Answers" — the guide's FAQ topic, all the
- * questions and the glossary — joins the two of polish X22, in the same row.
- */
-test.describe('X22 — the end of a guide: three labelled groups', () => {
-  test('at 1440px side by side, every link 44px tall', async ({ page }) => {
+test.describe('the end of a guide: one row, and nothing the footer repeats (D75)', () => {
+  test('at 1440px side by side, every link 44px tall, none of them in the footer', async ({
+    page,
+  }) => {
     await open(page, PRINTING, 1440)
-    const end = await endGroups(page)
-    // "Read next" since 2026-10-08: 2–3 guides with reasons, where every other guide was listed.
-    expect(end.titles).toEqual(['Read next', 'What we make', 'Answers'])
-    const [guides, families, answers] = end.boxes
-    expect(Math.abs((guides?.top ?? 0) - (families?.top ?? 99))).toBeLessThanOrEqual(0.5)
-    expect(Math.abs((families?.top ?? 0) - (answers?.top ?? 99))).toBeLessThanOrEqual(0.5)
-    expect((families?.left ?? 0) - (guides?.right ?? 0)).toBeGreaterThanOrEqual(63.5)
-    expect((answers?.left ?? 0) - (families?.right ?? 0)).toBeGreaterThanOrEqual(63.5)
-    // 3 to read next + all guides, 4 ranges, 3 answers; garment links come on top where seeded.
-    expect(end.links).toBeGreaterThanOrEqual(11)
+    const end = await endLinks(page)
+    expect(end.links).toBeGreaterThanOrEqual(3)
+    expect(end.inFirstRow).toBe(end.links)
     expect(end.small).toEqual([])
+    const twice = await page.evaluate(() => {
+      const paths = (selector: string) =>
+        [...document.querySelectorAll<HTMLAnchorElement>(selector)].map((link) => link.pathname)
+      const footer = new Set(paths('footer a'))
+      return { footer: footer.size, twice: paths('.guide-next a').filter((p) => footer.has(p)) }
+    })
+    expect(twice.footer, 'no footer was read').toBeGreaterThan(10)
+    expect(twice.twice).toEqual([])
   })
 
   test('at 390px one above the other, every link 44px tall', async ({ page }) => {
     await open(page, PRINTING, 390)
-    const end = await endGroups(page)
-    const [guides, families] = end.boxes
-    expect((families?.top ?? 0) - (guides?.bottom ?? 0)).toBeGreaterThan(0)
+    const end = await endLinks(page)
+    expect(end.inFirstRow).toBe(1)
     expect(end.small).toEqual([])
   })
 
   test('NEGATIVE CONTROL: links without their 44px rows are caught', async ({ page }) => {
     await open(page, PRINTING, 390, '.see-also__list a { min-height: 0 !important; }')
-    expect((await endGroups(page)).small.length).toBeGreaterThan(0)
+    expect((await endLinks(page)).small.length).toBeGreaterThan(0)
   })
+})
+
+/**
+ * D75 (owner, 31 Dec 2026: "many empty spaces that just make the page longer"). What would have to break: a
+ * short section taking a whole row again, long words back in one narrow column, or either running off a
+ * small phone. The minimum-order guide has the most short sections (19 parts), the compliance guide the
+ * longest words and sources.
+ */
+test.describe('a guide uses its width (D75)', () => {
+  const MINIMUM = '/guides/minimum-order-and-samples'
+  const LONG = '/guides/sportswear-compliance-by-market'
+
+  const pairs = (page: Page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('main .guide-pairs')].map((row) => {
+        const cells = [...row.children].map((cell) => cell.getBoundingClientRect())
+        return {
+          cells: cells.length,
+          besideFirst: Math.abs((cells[1]?.top ?? 0) - (cells[0]?.top ?? 99)) <= 0.5,
+          // An odd last section lies across the whole row: from the first's left to the second's right.
+          lastEndsAt: Math.abs((cells.at(-1)?.right ?? 0) - (cells[1]?.right ?? 99)) <= 0.5,
+        }
+      }),
+    )
+  /** How many columns a box's own pieces really stand in, read from where they start. */
+  const columnsOf = (page: Page, selector: string) =>
+    page.evaluate(
+      (wanted) =>
+        [...document.querySelectorAll<HTMLElement>(wanted)].map(
+          (box) =>
+            new Set(
+              // A list's words start 24px in from its column; a source's date line is no column.
+              [...box.querySelectorAll(':scope > p, :scope > li, .prose__list > li')].map((el) =>
+                Math.round(
+                  (el.getClientRects()[0]?.left ?? 0) - (el.closest('.prose__list') ? 24 : 0),
+                ),
+              ),
+            ).size,
+        ),
+      selector,
+    )
+
+  for (const path of [MINIMUM, `/ru${MINIMUM}`])
+    test(`${path}: short sections stand two in a row on a computer, one on a phone`, async ({
+      page,
+    }) => {
+      await open(page, path, 1440)
+      const wide = await pairs(page)
+      expect(wide.length).toBeGreaterThan(0)
+      for (const row of wide) expect(row).toMatchObject({ besideFirst: true, lastEndsAt: true })
+      await page.setViewportSize({ width: 320, height: 568 })
+      for (const row of await pairs(page)) expect(row.besideFirst).toBe(false)
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      ).toBeLessThanOrEqual(0)
+    })
+
+  test('long words and the sources run in two columns on a computer, one on a phone', async ({
+    page,
+  }) => {
+    for (const [width, columns] of [
+      [1440, 2],
+      [390, 1],
+    ] as const) {
+      await open(page, LONG, width)
+      for (const selector of ['main .guide-columns', 'main .guide-sources']) {
+        const seen = await columnsOf(page, selector)
+        expect(seen.length, `${selector} is not on the page`).toBeGreaterThan(0)
+        expect(Math.max(...seen), `${selector} at ${width}px`).toBeGreaterThanOrEqual(columns)
+        if (columns === 1) expect(Math.max(...seen), selector).toBe(1)
+      }
+    }
+  })
+
+  test('NEGATIVE CONTROL: sections one under another, and one column, are caught', async ({
+    page,
+  }) => {
+    await open(page, MINIMUM, 1440, '.guide-pairs { display: block !important }')
+    expect((await pairs(page)).some((row) => row.besideFirst)).toBe(false)
+    await open(page, LONG, 1440, '.guide-sources { columns: 1 !important }')
+    expect(await columnsOf(page, 'main .guide-sources')).toEqual([1])
+  })
+})
+
+test.describe('the materials a guide names, with scripting off, on the smallest phone (D75)', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 568 } })
+
+  for (const [path, name, close] of [
+    ['/guides/sportswear-fabrics-and-weights', 'Interlock', 'Close'],
+    ['/ru/guides/sportswear-fabrics-and-weights', 'Интерлок', 'Закрыть'],
+  ] as const)
+    test(`${path}: a sample opens inside the screen, names nobody, and closes`, async ({
+      page,
+    }) => {
+      await page.goto(path)
+      const card = page.locator('#sample-interlock')
+      await expect(card).toBeHidden()
+      const tile = page.locator('button.sample[popovertarget="sample-interlock"]')
+      await expect(tile).toContainText(name)
+      expect((await tile.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(43.95)
+      await tile.click()
+      await expect(card).toBeVisible()
+      const box = await card.boundingBox()
+      expect(box?.x).toBeGreaterThanOrEqual(0)
+      expect(box?.y).toBeGreaterThanOrEqual(0)
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(320)
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(568)
+      // No source or credit is shown (owner, 31 Dec 2026): the card links nowhere off this site.
+      await expect(card.locator('a[href^="http"]')).toHaveCount(0)
+      await card.getByRole('button', { name: close }).click()
+      await expect(card).toBeHidden()
+    })
 })
 
 test.describe('X22 — the guides index uses the width', () => {
@@ -346,18 +457,19 @@ test.describe('X22 — the guides index uses the width', () => {
     })
 
   for (const width of [1280, 1440, 1920]) {
-    test(`at ${width}px the cards fill the column, and the families have a heading`, async ({
-      page,
-    }) => {
+    test(`at ${width}px the cards fill the column, and every row to its end`, async ({ page }) => {
       await open(page, '/guides', width)
       expect(await gridGap(page), 'the cards leave part of the column empty').toBeLessThanOrEqual(
         0.5,
       )
-      await expect(
-        page
-          .getByRole('navigation', { name: 'What we make' })
-          .getByRole('heading', { level: 2, name: 'What we make' }),
-      ).toBeVisible()
+      const short = await page.evaluate(
+        () =>
+          [...document.querySelectorAll<HTMLElement>('main .guide-grid')].filter((grid) => {
+            const last = grid.lastElementChild?.getBoundingClientRect().right ?? 0
+            return Math.abs(grid.getBoundingClientRect().right - last) > 1
+          }).length,
+      )
+      expect(short, 'groups whose last row ends empty').toBe(0)
     })
   }
 
@@ -367,7 +479,7 @@ test.describe('X22 — the guides index uses the width', () => {
   })
 })
 
-test.describe('mid-guide CTA band and 3-column GSM table stacking (2026-12-12)', () => {
+test.describe('the closing’s buttons and 3-column GSM table stacking (2026-12-12)', () => {
   const FABRICS_EN = '/guides/sportswear-fabrics-and-weights'
   const FABRICS_RU = '/ru/guides/sportswear-fabrics-and-weights'
 
@@ -469,12 +581,12 @@ test.describe('mid-guide CTA band and 3-column GSM table stacking (2026-12-12)',
     [FABRICS_EN, 'Start a conversation', 'Request a sample', '/contact#inquiry-subject-samples'],
     [FABRICS_RU, 'Обсудить проект', 'Запросить образец', '/ru/contact#inquiry-subject-samples'],
   ] as const) {
-    test(`${path}: mid-guide CTA renders with 44px targets and opens Samples on contact form`, async ({
+    test(`${path}: one contact box, at the end, with 44px targets, opens Samples on contact form`, async ({
       page,
     }) => {
       await open(page, path, 390)
-      const band = page.locator('section.guide-mid-cta')
-      await expect(band).toBeVisible()
+      const band = page.locator('main .section-head')
+      await expect(band).toHaveCount(1)
       const primary = band.getByRole('link', { name: primaryName })
       const sample = band.getByRole('link', { name: sampleName })
       await expect(primary).toBeVisible()

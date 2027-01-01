@@ -350,11 +350,12 @@ test.describe('Mobile contact bar focus clearance (WCAG 2.2 SC 2.4.11 & 2.4.7)',
     ['just now', 0],
     ['a while ago', 800],
   ] as const) {
-    test(`/faq: the bar comes back over a link focused ${when}`, async ({ page }) => {
+    test(`an FAQ topic: the bar comes back over a link focused ${when}`, async ({ page }) => {
       await page.setViewportSize(MOBILE_390)
-      await page.goto('/faq')
+      // A topic page since 31 Dec 2026: the hub ends on its buttons, with no link under them (D75).
+      await page.goto('/faq/orders-and-samples')
       await scriptsHaveRun(page)
-      const link = page.getByRole('main').getByRole('link', { name: 'See products in 3D' })
+      const link = page.locator('main .faq-more a').last()
       const button = page.locator('main .site-actions .btn--primary').last()
       const place = async () => ({
         link: (await link.boundingBox()) ?? { y: 0, height: 0 },

@@ -70,12 +70,17 @@ const css = () =>
   stripComments(read(FRONTEND, 'site.css')) +
   stripComments(read(FRONTEND, 'about-factory.css')) +
   stripComments(read(FRONTEND, 'products.css')) +
+  stripComments(read(FRONTEND, 'family.css')) +
+  stripComments(read(FRONTEND, 'samples.css')) +
+  stripComments(read(FRONTEND, 'guides.css')) +
   stripComments(read(FRONTEND, 'shared-article-parts.css')) +
   stripComments(read(FRONTEND, 'shared-inquiry-form.css')) +
   stripComments(read(FRONTEND, 'shared-contact-blocks.css')) +
   stripComments(read(FRONTEND, 'shared-section-nav.css')) +
   stripComments(read(FRONTEND, 'contact.css')) +
   stripComments(read(FRONTEND, 'editorial.css')) +
+  stripComments(read(FRONTEND, 'faq.css')) +
+  stripComments(read(FRONTEND, 'glossary.css')) +
   stripComments(read(FRONTEND, 'guide-table.css')) +
   stripComments(read(FRONTEND, 'photo-stage.css')) +
   stripComments(read(FRONTEND, 'company.css'))

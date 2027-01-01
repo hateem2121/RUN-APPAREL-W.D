@@ -1,22 +1,18 @@
 import '../../app/(frontend)/faq-most.css'
 import '../../app/(frontend)/products.css'
-import {
-  buildContextualWhatsAppUrl,
-  PRODUCT_LINE_LABELS_RU,
-  PRODUCT_LINE_PAGES,
-} from '@run-apparel/shared'
+import '../../app/(frontend)/family.css'
+import { buildContextualWhatsAppUrl } from '@run-apparel/shared'
+import type { ReactNode } from 'react'
 import { IntentLink as Link } from './IntentLink'
 import type { ClientQuote, ProductCard, PublicSiteSettings } from '../../lib/content'
-import { FACTORY_PAGE } from '../../lib/aboutPages'
-import { FACTORY_PAGE_RU } from '../../lib/aboutPages.ru'
 import { wholePhoto } from '../../lib/factoryPhotos'
 import { ruPhoto } from '../../lib/factoryPhotos.ru'
-import { FAMILIES, familyPictures } from '../../lib/families'
+import { familyPictures } from '../../lib/families'
 import { FAMILY_NAMES_RU, FAMILY_PHOTO_ALT_RU } from '../../lib/families.ru'
 import {
+  COUNTRY_GUIDE_PATH,
   FAMILY_PAGE_ACTION,
   type FamilyPage,
-  familyHref,
   familyOf,
   garmentsOn,
   makesHref,
@@ -30,6 +26,8 @@ import { localHref } from '../../lib/i18n/localHref'
 import { faqTopicAtRu, guideAtRu } from '../../lib/i18n/ruNames'
 import { t } from '../../lib/i18n/ui'
 import { type Locale, ruPath } from '../../lib/locale'
+import { fitSamples } from '../../lib/fits'
+import { samplesOf } from '../../lib/materials'
 import { garmentPagesFor } from '../../lib/seo'
 import {
   breadcrumbJsonLd,
@@ -38,16 +36,22 @@ import {
   serviceJsonLd,
   webPageJsonLd,
 } from '../../lib/structuredData'
-import { trustLinksFor } from '../../lib/trustLinks'
-import { LinkList } from './ArticleParts'
+import { sportsFor } from '../../lib/sports'
 import { ClientQuotes } from './ClientQuotes'
 import { ExternalContactLink } from './ExternalContactLink'
 import { FamilyHeroPicture } from './FamilyHeroPicture'
-import { GarmentGrid } from './GarmentGrid'
+import { GarmentGrid, lastRowHasRoom } from './GarmentGrid'
 import { GuideTable } from './GuideTable'
 import { JsonLd } from './JsonLd'
 import { PhotoStage } from './PhotoStage'
+import { SampleBoard } from './SampleBoard'
 import { HeadlineFonts } from './HeadlineFonts'
+
+/** Drawn from all five ranges, and about small orders or printing: the fits would only make them longer. */
+const NOT_ABOUT_FIT: ReadonlySet<string> = new Set([
+  '/low-moq-sportswear-manufacturer',
+  '/custom-sublimation-sportswear-manufacturer',
+])
 
 /** The guide that tells how an order works, once, for every buyer page (polish S4). */
 const ORDER_GUIDE = guideAt('/guides/how-a-private-label-order-works')
@@ -63,10 +67,10 @@ const BALL_PICTURE_RU = { ...BALL_PICTURE, alt: 'Оранжевый футбол
  *
  * Every word comes from `lib/familyPages.ts`, which the owner approved; this file only
  * lays it out. It is built from pieces the site already has (the hero, the garment cards,
- * the numbers, the factory pictures), so it adds one CSS rule and no new look.
+ * the numbers, the factory pictures); its own layout is `family.css`.
  *
  * ⚠️ THE ORDER IS THE ARGUMENT, top to bottom: who we are and the minimum (so a buyer can
- * leave at once if it does not fit), what is made, the garments themselves, how an order
+ * leave at once if it does not fit), the garments themselves, what they are made of, how an order
  * works, the questions, the way in. A search engine and a skimming buyer both read the top and
  * sample the rest, so the first paragraph has to be complete on its own.
  *
@@ -98,6 +102,17 @@ const BALL_PICTURE_RU = { ...BALL_PICTURE, alt: 'Оранжевый футбол
  * garment lives in the hero section"), and a garment with a 3D model turns over it once the visitor
  * moves (`HeroGarment.tsx` says why at the first movement and not at load).
  *
+ * ⚠️ NOTHING IS LINKED OR SAID TWICE (D75, owner, 31 Dec 2026: "there is also many empty spaces that just
+ * make the page longer", then "removing duplicities"). Of the 19 to 24 links that closed this page, 16 stood
+ * again in the footer directly below, so the other ranges and "More to read" are the footer's alone; a
+ * guide the page links elsewhere (the duty answer, a client's quote) is not listed
+ * again. The specification table stands beside the picture, where half the hero was empty.
+ *
+ * ⚠️ GARMENTS, THEN WHAT THEY ARE MADE OF, THEN WORDS (D75, the owner's choice "Sample card"). Two drafts
+ * that only tidied the words were turned down: "too plain, too much text". What was a list of the range, a
+ * list of guides and FAQ topics, and a page of open answers, is one row of folds.
+ * `e2e/familyLength.spec.ts` holds the lengths.
+ *
  * Renders the page without a garment grid when the family has no card to show (a database
  * wobble returns none): the words still stand, and no empty box is drawn.
  */
@@ -126,7 +141,6 @@ export function FamilyLanding({
   const ru = locale === 'ru'
   const guide = ru ? guideAtRu : guideAt
   const orderGuide = ru ? guideAtRu(ORDER_GUIDE.path) : ORDER_GUIDE
-  const factoryPage = ru ? FACTORY_PAGE_RU : FACTORY_PAGE
   const familyName = (name: string) => (ru ? (FAMILY_NAMES_RU[name] ?? name) : name)
   const family = familyOf(page)
   const line = page.productLine
@@ -165,12 +179,27 @@ export function FamilyLanding({
     (found.url === shown.colours[0]?.image?.url || found.url === shown.posterUrl)
       ? { model: shown.model, label: `${shown.productCode} ${shown.productName}` }
       : null
-  const others = FAMILIES.filter(
-    (entry) =>
-      familyHref(entry) !== page.path &&
-      products.some((product) => product.category === entry.name),
-  )
-  const otherLines = PRODUCT_LINE_PAGES.filter((entry) => entry.path !== page.path)
+  // The buyer's own design in 3D is said beside the garments where their last row has room, and then
+  // it is no question below. `faqJsonLd` holds the questions the page shows and no other.
+  const ownDesign =
+    garments.length > 0 && lastRowHasRoom(garments.length)
+      ? page.questions.find((entry) => entry.ownDesign)
+      : undefined
+  const questions = page.questions.filter((entry) => entry !== ownDesign)
+  const countryGuide = guide(COUNTRY_GUIDE_PATH)
+  const answerOf = (answer: string) => {
+    const [before, after] = answer.split(countryGuide.title)
+    if (after === undefined) return answer
+    return (
+      <>
+        {before}
+        <Link className="prose__link" href={countryGuide.path}>
+          {countryGuide.title}
+        </Link>
+        {after}
+      </>
+    )
+  }
 
   // The order block's parts, drawn on paper or over a whole photo (2026-11-05).
   const orderHeading = <h2 className="display display--section">{page.stepsHeading}</h2>
@@ -189,31 +218,74 @@ export function FamilyLanding({
           : ORDER_GUIDE.title}
     </Link>
   )
-  const orderList = (
-    <ul className="see-also__list">
-      {/* Each guide with its own approved description as the reason to open it. */}
-      {rangeGuidePaths(page)
-        .map(guide)
-        .map((guide) => (
-          <li key={guide.path}>
-            <Link href={guide.path}>{guide.title}</Link>
-            <p className="see-also__why">{guide.description}</p>
-          </li>
-        ))}
+  // Every material of a range; a page drawn from all five ranges shows the 18 most used.
+  const samples = samplesOf(garments, locale, line?.crossFamily ? 18 : undefined)
+  const fits = NOT_ABOUT_FIT.has(page.path) ? [] : fitSamples(garments, locale)
+  // What to read next, in the last fold: the guides no sample opens (the buyers' own questions among them),
+  // nor the order block's own button, then the FAQ topics this range asks about. The footer has the guides' and the FAQ's front doors only.
+  const reading = [
+    ...[...rangeGuidePaths(page), '/guides/what-sportswear-buyers-ask']
+      .filter(
+        (path) =>
+          path !== ORDER_GUIDE.path &&
+          ![...samples, ...fits].some((sample) => sample.count > 0 && sample.guide === path),
+      )
+      .map(guide),
+    ...faqTopicsForBuyerPage(page.path).map(ru ? faqTopicAtRu : faqTopicAt),
+  ]
+  const caseStudy =
+    page.caseStudy && !quotes.some((quote) => quote.path === page.caseStudy?.path)
+      ? page.caseStudy
+      : null
+  const readingList = (
+    <ul className="see-also__list family-guides">
+      {/* Each page with its own approved description as the reason to open it. */}
+      {reading.map((entry) => (
+        <li key={entry.path}>
+          <Link href={entry.path}>{entry.title}</Link>
+          <p className="see-also__why">{entry.description}</p>
+        </li>
+      ))}
       {/* A case study the page names (the football kit page): a plain <a>, because case studies are
-          English only and IntentLink would send the Russian page to a /ru address that has none. */}
-      {page.caseStudy ? (
+          English only and IntentLink would send the Russian page to a /ru address that has none. Only
+          while the client's quote, which links it too, is not on the page. */}
+      {caseStudy ? (
         <li>
-          <a href={page.caseStudy.path}>{page.caseStudy.title}</a>
-          <p className="see-also__why">{page.caseStudy.why}</p>
+          <a href={caseStudy.path}>{caseStudy.title}</a>
+          <p className="see-also__why">{caseStudy.why}</p>
         </li>
       ) : null}
-      {/* How every order is checked: the factory page, with its own approved description. */}
-      <li>
-        <Link href={factoryPage.path}>{factoryPage.title}</Link>
-        <p className="see-also__why">{factoryPage.description}</p>
-      </li>
     </ul>
+  )
+
+  // Each line is one link, heading and words together (`makesHref` says where it leads, and why).
+  // A plain <a> (it can lead to a 3D garment page, another Worker), so it gets the Russian twin here,
+  // as IntentLink gives every other link: the language audit of 2026-11-15 found
+  // /ru/custom-sports-accessories-manufacturer linking the English ball page.
+  const makes = page.makes.map((entry) => {
+    const found = makesHref(entry, garments, garmentPagesFor(locale))
+    const href = found && ru ? localHref(found, ruPath('/')) : found
+    return href ? (
+      <a key={entry.group} className="makes-link" href={href}>
+        <h4 className="product-card__name prose__heading">{entry.group}</h4>
+        {entry.garments ? <p>{entry.garments}</p> : null}
+      </a>
+    ) : (
+      <div key={entry.group} className="makes-static">
+        <h4 className="makes-static__heading prose__heading">{entry.group}</h4>
+        {entry.garments ? <p>{entry.garments}</p> : null}
+      </div>
+    )
+  })
+  // Native <details>: works without script, and Find in page and crawlers read it closed (as the FAQ's
+  // own, `FaqPages.tsx`). None shares a `name`, so a buyer can keep several open and compare.
+  const fold = (heading: string, body: ReactNode) => (
+    <details className="faq-fold" key={heading}>
+      <summary>
+        <h3 className="faq-most__question">{heading}</h3>
+      </summary>
+      <div className="faq-most__answer">{body}</div>
+    </details>
   )
 
   const inquiryHref = familyInquiryHref(family.slug)
@@ -247,12 +319,19 @@ export function FamilyLanding({
     </>
   )
 
+  // Beside the picture, under the words; on a phone after the picture (D75).
+  const specTable = page.specTable ? (
+    <div className="hero-spec">
+      <GuideTable table={page.specTable} />
+    </div>
+  ) : null
+
   return (
     <>
       <JsonLd data={webPageJsonLd(page, locale, { mainEntityFragment: 'service' })} />
       <JsonLd data={serviceJsonLd(page, ru ? familyName(family.name) : family.name, locale)} />
       <JsonLd data={breadcrumbJsonLd(page, locale)} />
-      <JsonLd data={faqJsonLd(page.questions, locale, page.path)} />
+      <JsonLd data={faqJsonLd(questions, locale, page.path)} />
       {garments.length > 0 ? (
         <JsonLd
           data={productListJsonLd(
@@ -269,7 +348,9 @@ export function FamilyLanding({
       <section className="site-hero">
         <div className="blueprint site-hero__grid" aria-hidden="true" />
         <div className="site-container">
-          <p className="label">{page.eyebrow}</p>
+          {/* The range alone: the minimum order stands in the first sentence and the table (D75). The link
+              picture prints the full label, where neither is in sight (`shareImages.ts`). */}
+          <p className="label">{page.eyebrow.replace(/ · .* \]$/, ' ]')}</p>
           {/* `hero-family`: this headline never swaps fonts mid-visit (site.css, 2026-10-01).
               `display--long`: 45-53 characters, so a phone sets it with more air (base.css, VA-45). */}
           <HeadlineFonts locale={locale} />
@@ -282,45 +363,23 @@ export function FamilyLanding({
             <div className="family-hero__body">
               <div>{words}</div>
               <FamilyHeroPicture picture={picture} garment={heroGarment} />
+              {specTable}
             </div>
           ) : (
-            words
+            <>
+              {words}
+              {specTable}
+            </>
           )}
         </div>
       </section>
 
-      {/* The heading on the left and its list on the right from 900px (`.spread`, polish D1). */}
-      <section className="site-section" data-site-reveal>
-        <div className="site-container prose spread">
-          <h2 className="display display--section">{page.makesHeading}</h2>
-          <div className="spread__body">
-            {/* Each line is one link, heading and words together, so a tap on either opens it and
-                the target is the line's full height (`makesHref` says where it leads, and why). */}
-            {page.makes.map((entry) => {
-              // A plain <a> (it can lead to a 3D garment page, another Worker), so it gets the
-              // Russian twin here, as IntentLink gives every other link: the language audit of
-              // 2026-11-15 found /ru/custom-sports-accessories-manufacturer linking the English ball page.
-              const found = makesHref(entry, garments, garmentPagesFor(locale))
-              const href = found && locale === 'ru' ? localHref(found, ruPath('/')) : found
-              return href ? (
-                <a key={entry.group} className="makes-link" href={href}>
-                  <h3 className="product-card__name prose__heading">{entry.group}</h3>
-                  {entry.garments ? <p>{entry.garments}</p> : null}
-                </a>
-              ) : (
-                <div key={entry.group} className="makes-static">
-                  <h3 className="makes-static__heading prose__heading">{entry.group}</h3>
-                  {entry.garments ? <p>{entry.garments}</p> : null}
-                </div>
-              )
-            })}
-            {page.specTable ? <GuideTable table={page.specTable} /> : null}
-          </div>
-        </div>
-      </section>
-
       {garments.length > 0 ? (
-        <section className="site-section" id="garments" data-site-reveal>
+        <section
+          className="site-section site-section--tight family-garments"
+          id="garments"
+          data-site-reveal
+        >
           <div className="site-container">
             <div className="section-head">
               <h2 className="display display--section">
@@ -342,68 +401,93 @@ export function FamilyLanding({
                   )}
               </p>
             </div>
+            {/* The range in one line; its words are the first fold below. The sport buttons say it on the
+                Teamwear page. */}
+            {sportsFor(family).length > 0 && !line ? null : (
+              <p className="garment-range">{page.makes.map((entry) => entry.group).join(' · ')}</p>
+            )}
             {/* On the Teamwear page, a button for each sport above the cards (polish S7). */}
             {/* A product line is one sport already: the football kit page's five tops would split
                 into "Soccer 4" and "Training 1" (the bib), which its own "What we make" groups as
                 match shirts and training, so a line page draws no sport buttons. */}
-            <GarmentGrid family={family} garments={garments} locale={locale} divide={!line} />
+            <GarmentGrid
+              family={family}
+              garments={garments}
+              locale={locale}
+              divide={!line}
+              note={
+                ownDesign ? (
+                  <>
+                    <h3 className="garment-note__heading">{t(locale, 'Your own design in 3D')}</h3>
+                    <p>
+                      {t(
+                        locale,
+                        'We can build a 3D reference of your garment on request, before a sample is cut.',
+                      )}
+                    </p>
+                    <Link className="prose__link" href="/guides/3d-garment-reference">
+                      {t(locale, 'How a 3D reference works')}
+                    </Link>
+                  </>
+                ) : undefined
+              }
+            />
           </div>
         </section>
       ) : null}
 
+      <SampleBoard
+        samples={samples}
+        fits={fits}
+        total={garments.length}
+        guideTitle={(path) => guide(path).title}
+        locale={locale}
+      />
+
       {/*
        * How an order works: the order guide's own description, and the way to it (polish S4). On
        * the four main pages the factory photo is this block's whole background, shown whole
-       * (2026-11-05; `PhotoStage.tsx`); the links under it stay on paper, below, where they read.
+       * (2026-11-05; `PhotoStage.tsx`).
        */}
       {orderPhoto ? (
-        <>
-          <PhotoStage photo={orderPhoto}>
-            {orderHeading}
-            <p>{ru ? orderGuide.description : ORDER_GUIDE.description}</p>
-            <div className="site-actions">{orderButton}</div>
-          </PhotoStage>
-          <section className="site-section" data-site-reveal>
-            <div className="site-container prose">{orderList}</div>
-          </section>
-        </>
+        <PhotoStage photo={orderPhoto}>
+          {orderHeading}
+          <p>{ru ? orderGuide.description : ORDER_GUIDE.description}</p>
+          <div className="site-actions">{orderButton}</div>
+        </PhotoStage>
       ) : (
-        <section className="site-section" data-site-reveal>
-          <div className="site-container prose spread">
-            {orderHeading}
-            <div className="spread__body">
-              <p>{ru ? orderGuide.description : ORDER_GUIDE.description}</p>
-              <div className="site-actions">{orderButton}</div>
-              {orderList}
-              {page.films ? (
-                <nav className="see-also" aria-labelledby="family-films">
-                  <p className="subhead" id="family-films">
-                    {page.films.heading}
-                  </p>
-                  <div className="filter-bar">
-                    {page.films.items.map((item) => (
-                      <Link key={item.path} className="filter-chip" href={item.path}>
-                        {item.label}
-                      </Link>
-                    ))}
-                  </div>
-                </nav>
-              ) : null}
+        <section className="site-section site-section--tight" data-site-reveal>
+          <div className="site-container">
+            <div className="section-head">
+              {orderHeading}
+              <div className="section-head__words">
+                <p className="site-lede">{ru ? orderGuide.description : ORDER_GUIDE.description}</p>
+                <div className="site-actions">{orderButton}</div>
+              </div>
             </div>
+            {page.films ? (
+              <nav className="see-also" aria-labelledby="family-films">
+                <p className="subhead" id="family-films">
+                  {page.films.heading}
+                </p>
+                <div className="filter-bar">
+                  {page.films.items.map((item) => (
+                    <Link key={item.path} className="filter-chip" href={item.path}>
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </nav>
+            ) : null}
           </div>
         </section>
       )}
 
       {/* What buyers said about orders that went that way, before the questions (10 Dec 2026). */}
-      <ClientQuotes quotes={quotes} locale={locale} />
+      <ClientQuotes quotes={quotes} locale={locale} tight />
 
-      <section className="site-section" data-site-reveal>
+      <section className="site-section site-section--tight" data-site-reveal>
         <div className="site-container">
-          {/*
-           * The questions as a ruled table across the page, each beside its answer, as the FAQ hub
-           * sets its most-asked (2026-10-07): the heading-left, answers-right spread left half the
-           * screen empty, which the owner asked to be found and fixed on every page.
-           */}
           <div className="company-head">
             <h2 className="display display--section">{t(locale, 'Questions buyers ask')}</h2>
             <div className="company-head__words">
@@ -413,40 +497,15 @@ export function FamilyLanding({
               </Link>
             </div>
           </div>
-          <ol className="faq-most">
-            {page.questions.map((entry) => (
-              <li className="faq-most__row" key={entry.question}>
-                <h3 className="faq-most__question">{entry.question}</h3>
-                <div className="faq-most__answer">
-                  <p>{entry.answer}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          {(() => {
-            const faqTopics = faqTopicsForBuyerPage(page.path).map((topicPath) =>
-              ru ? faqTopicAtRu(topicPath) : faqTopicAt(topicPath),
-            )
-            if (faqTopics.length === 0) return null
-            return (
-              <nav className="see-also" aria-labelledby="faq-topics">
-                <p className="subhead" id="faq-topics">
-                  {t(locale, 'More questions by topic')}
-                </p>
-                <div className="filter-bar">
-                  {faqTopics.map((topic) => (
-                    <Link key={topic.path} className="filter-chip" href={topic.path}>
-                      {topic.title.replace(/^(FAQ|Вопросы): /, '')}
-                    </Link>
-                  ))}
-                </div>
-              </nav>
-            )
-          })()}
+          <div className="faq-folds">
+            {fold(page.makesHeading.replace(/\.$/, ''), <div className="makes">{makes}</div>)}
+            {questions.map((entry) => fold(entry.question, <p>{answerOf(entry.answer)}</p>))}
+            {fold(t(locale, 'Guides and answers for this range'), readingList)}
+          </div>
         </div>
       </section>
 
-      <section className="site-section" data-site-reveal>
+      <section className="site-section site-section--tight" data-site-reveal>
         <div className="site-container">
           <div className="section-head">
             <h2 className="display display--section">{page.closingHeading}</h2>
@@ -484,32 +543,6 @@ export function FamilyLanding({
               </div>
             </div>
           </div>
-          {/* A "see also" group of its own, titled and set apart from the buttons above (polish M4). */}
-          <nav className="see-also" aria-labelledby="other-ranges">
-            <p className="subhead" id="other-ranges">
-              {t(locale, 'Other ranges')}
-            </p>
-            <div className="filter-bar">
-              {others.map((entry) => (
-                <Link key={entry.slug} className="filter-chip" href={familyHref(entry)}>
-                  {familyName(entry.name)}
-                </Link>
-              ))}
-              {otherLines.map((entry) => (
-                <Link key={entry.path} className="filter-chip" href={entry.path}>
-                  {ru ? (PRODUCT_LINE_LABELS_RU[entry.path] ?? entry.label) : entry.label}
-                </Link>
-              ))}
-              <Link className="filter-chip" href="/products">
-                {t(locale, 'See products in 3D')}
-              </Link>
-            </div>
-          </nav>
-          <LinkList
-            id="more-to-read"
-            title={t(locale, 'More to read')}
-            links={trustLinksFor(locale, { includeAbout: true })}
-          />
         </div>
       </section>
     </>

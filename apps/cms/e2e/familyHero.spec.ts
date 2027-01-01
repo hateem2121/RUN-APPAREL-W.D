@@ -217,7 +217,9 @@ test.describe('where the picture sits', () => {
     expect(boxes.h1.width, 'the headline was squeezed into half a column').toBeGreaterThan(900)
   })
 
-  test('390px: the picture comes after the buttons, as wide as the column', async ({ page }) => {
+  test('390px: the picture comes after the buttons, in the middle of the column', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     const found = await withPicture(page)
     noPictureHere(found)
@@ -238,7 +240,12 @@ test.describe('where the picture sits', () => {
     expect(boxes.frame.top, 'the picture is not under the buttons').toBeGreaterThanOrEqual(
       boxes.actions.bottom,
     )
-    expect(boxes.frame.width, 'the picture is narrower than the column').toBeGreaterThan(300)
+    // 230px since D75: at the column's full width it was half a screen before the first figure.
+    expect(boxes.frame.width, 'the picture shrank').toBeGreaterThanOrEqual(220)
+    expect((boxes.frame.left + boxes.frame.right) / 2, 'the picture is off centre').toBeCloseTo(
+      195,
+      0,
+    )
     expect(boxes.sideways, 'the page scrolls sideways').toBeLessThanOrEqual(0)
   })
 })

@@ -1,0 +1,358 @@
+/*
+ * The glossary's own layout: only `GlossaryPage.tsx` imports it. Moved out of editorial.css on 31 Dec 2026,
+ * when the page got its pictures and a guide shared by a group moved to that group's head (D75).
+ */
+
+.glossary-hero {
+  display: grid;
+  gap: 24px;
+}
+
+.glossary-filter {
+  display: grid;
+  gap: 8px;
+  max-width: 420px;
+}
+
+/* Holds its room before its script runs, unseen (GlossaryFilter.tsx: the 0.063 jump of 28 Nov 2026). */
+.glossary-filter:not([data-ready]) {
+  visibility: hidden;
+}
+
+/* With scripting off it could never work: gone, room and all. */
+@media (scripting: none) {
+  .glossary-filter {
+    display: none;
+  }
+}
+
+.glossary-filter__empty {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  grid-column: 1 / -1;
+}
+
+.glossary-filter__count {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+@media (width >= 900px) {
+  .glossary-hero {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: end;
+    gap: 64px;
+  }
+}
+
+/*
+ * The A–Z row stays in normal flow on narrow or short screens so a wrapped multi-row bar never
+ * swallows the viewport (390x844 measured 205px on /glossary, 253px on /ru/glossary) or hides
+ * focused links under it (WCAG 2.2 SC 2.4.11 / 1.4.10). On wide, tall screens it sticks right
+ * below the fixed .notch-shell bar (`--notch-h`), matching .language-note in notch.css.
+ */
+.glossary-letters {
+  padding-block: 8px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+@media (width >= 900px) and (min-height: 501px) {
+  :root {
+    --glossary-clearance: calc(var(--notch-h) + 8.5rem);
+  }
+
+  :root:has(.glossary-letters) {
+    scroll-padding-top: var(--glossary-clearance);
+  }
+
+  :root:has(.glossary-letters):has(.language-note) {
+    scroll-padding-block-start: calc(var(--glossary-clearance) + 5rem);
+  }
+
+  .glossary-letters {
+    position: sticky;
+    inset-block-start: var(--notch-h);
+    z-index: var(--z-sticky-index);
+  }
+}
+
+.glossary-letters__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.glossary-letters__row a,
+.glossary-letters__row span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  text-decoration: none;
+}
+
+.glossary-letters__row a[href] {
+  color: var(--text);
+  border-radius: var(--radius-chip);
+  transition:
+    background-color var(--ui) var(--ease),
+    color var(--ui) var(--ease);
+}
+
+.glossary-letters__row span {
+  color: var(--muted);
+  opacity: 0.45;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* The text colour, not --dimension: olive on the wash measured 4.02:1 in light mode. */
+  .glossary-letters__row a[href]:hover {
+    background: var(--wash);
+    color: var(--text);
+  }
+}
+
+/* As close as the buyer pages' sections (`.site-section--tight`, family.css). */
+.site-section.glossary-group {
+  padding-block: clamp(44px, 24px + 5vw, 56px);
+}
+
+@supports (width: round(1px, 1px)) {
+  .site-section.glossary-group {
+    padding-block: round(clamp(44px, 24px + 5vw, 56px), 2px);
+  }
+}
+
+.glossary-group {
+  scroll-margin-top: var(--glossary-clearance, var(--notch-clearance));
+}
+
+/*
+ * `margin-bottom: -20px` gives back the last row's own 20px under its words (audit of 28 Nov 2026):
+ * stacked on the section's 72px and a link's 44px row, the gap between two letters' groups measured
+ * 184px at 1440px, eight times down the page. Nothing sits under the last row inside the section,
+ * so the pull overlaps nothing; the section's padding is still all there. From 1280px only: a phone
+ * keeps the room it had (the owner: phones read well today).
+ */
+.glossary-terms {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 24px;
+  margin: 24px 0 0;
+}
+
+@media (width >= 1280px) {
+  .glossary-terms {
+    margin-block-end: -20px;
+  }
+}
+
+.glossary-term {
+  position: relative;
+  padding-block: 20px;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: var(--glossary-clearance, var(--notch-clearance));
+}
+
+.glossary-term::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline-start: 0;
+  inline-size: 32px;
+  block-size: 2px;
+  background: var(--dimension);
+}
+
+/* A term reached by its anchor or the A–Z row says so for a moment. */
+.glossary-term:target::before {
+  inline-size: 100%;
+  transition: inline-size var(--slow) var(--ease-out-expo);
+}
+
+.glossary-term__name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-stretch: 105%;
+  font-size: var(--text-lead);
+  line-height: 1.15;
+  color: var(--heading);
+  /* Matches `.reflow-wrap` in packages/ui/src/base.css (2026-12-12): unwrapped long Russian
+     glossary terms overflowed /ru/glossary by 42px at 320px with 200% root font size. */
+  overflow-wrap: anywhere;
+}
+
+/* The picture beside the name, the words under both. `:not([hidden])`: a `display` of ours would beat the
+   browser's own rule, and a term the filter hides would stay on the page. */
+.glossary-term:has(.glossary-term__picture):not([hidden]) {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  /* A tall neighbour stretches the term: its rows stay together at the top. */
+  align-content: start;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.glossary-term__picture {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.glossary-term__picture img,
+.glossary-term__gap {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+}
+
+/* No correct picture yet: said plainly, as on the buyer pages (`PHOTO_GAPS`). */
+.glossary-term__gap {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line-control);
+  font-size: var(--text-xs);
+  line-height: 1.25;
+  text-align: center;
+  color: var(--muted);
+}
+
+.glossary-term__definition {
+  margin: 8px 0 0;
+  /* Matches `.reflow-wrap` in packages/ui/src/base.css (2026-12-12): long Russian compound
+     words in definitions ("водоотталкивающее") overflowed /ru/glossary by 22-24px at 320px
+     with 200% root font size across Chromium, Firefox, and WebKit. */
+  overflow-wrap: anywhere;
+}
+
+.glossary-term__picture ~ .glossary-term__definition {
+  grid-column: 1 / -1;
+}
+
+.glossary-term__definition p {
+  margin: 0;
+  /* 29em, not the site measure: a definition of short words and commas set 78 characters a line
+     in Firefox at 1180px once a lone term spanned its row (legibility.spec.ts, 2026-10-07). */
+  max-width: 29em;
+}
+
+.glossary-term__more {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.glossary-term__more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  color: var(--dimension);
+}
+
+/* The pages three or more terms of a group lead to, once, under the group's heading. */
+.glossary-group__shared {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+}
+
+.glossary-group__shared li {
+  max-width: none;
+}
+
+@media (width >= 700px) {
+  .glossary-terms {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 1200px) {
+  .glossary-terms {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 1440px) {
+  .glossary-terms {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glossary-term:target::before {
+    transition: none;
+  }
+}
+
+@media print {
+  .glossary-letters,
+  .glossary-filter {
+    display: none;
+  }
+}
+
+.glossary-filter__input {
+  width: 100%;
+  min-height: var(--target-min);
+  padding: 10px 14px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-button);
+}
+
+/*
+ * A glossary category's last term alone on its row spans the row, its name beside its definition:
+ * "Special inks" and "SECP" stood in a third of the page with two thirds empty beside them
+ * (measured 29% of the column at 1440, 2026-10-07).
+ */
+@media (700px <= width < 1200px) {
+  .glossary-term:not(:has(.glossary-term__picture)):last-child:nth-child(2n + 1):not([hidden]) {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 24px;
+  }
+}
+
+@media (1200px <= width < 1440px) {
+  .glossary-term:not(:has(.glossary-term__picture)):last-child:nth-child(3n + 1):not([hidden]) {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 24px;
+  }
+}
+
+@media (width >= 1440px) {
+  .glossary-term:not(:has(.glossary-term__picture)):last-child:nth-child(4n + 1):not([hidden]) {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 24px;
+  }
+}
+
+/*
+ * A letter with no terms yet (no href), dimmed like its plain-text twin above. Kept LAST in the file
+ * so no later, less specific link rule (`.glossary-term__more a`, `.journal-feed a`, `.journal-body
+ * a`) follows it: Biome's noDescendingSpecificity, an error in CI since #828. None of those can
+ * match a link inside `.glossary-letters__row`, so the move changes nothing that renders.
+ */
+.glossary-letters__row a:not([href]) {
+  color: var(--muted);
+  opacity: 0.45;
+}

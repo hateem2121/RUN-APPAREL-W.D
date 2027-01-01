@@ -1,0 +1,370 @@
+/*
+ * The buyer pages' own layout (D75, owner, 31 Dec 2026): 9 to 14 screens long on a computer and 13 to 21
+ * on a phone, with half of several rows empty. The same words now fill the row. Imported by
+ * `FamilyLanding.tsx` alone, so the home page never loads it (its stylesheet sits at a measured limit,
+ * the note at the top of `faq-most.css`).
+ */
+
+/* The garment fills the hero's foot, so it needs no more room under it than the sections have. */
+.site-hero:has(.hero-family) {
+  padding-block-end: 40px;
+}
+
+.site-section.site-section--tight {
+  padding-block: clamp(44px, 24px + 5vw, 56px);
+}
+
+@supports (width: round(1px, 1px)) {
+  .site-section.site-section--tight {
+    padding-block: round(clamp(44px, 24px + 5vw, 56px), 2px);
+  }
+}
+
+@media (width >= 900px) {
+  .site-hero:has(.hero-family) {
+    padding-block-end: 56px;
+  }
+}
+
+/* ---- the hero: words, then the picture, then the table; from 900px the table is under the words. */
+
+.hero-spec {
+  min-width: 0;
+}
+
+.hero-spec .guide-table {
+  max-width: none;
+  margin-block-start: 0;
+}
+
+.hero-spec .guide-table :is(th, td) {
+  padding-block: 8px;
+}
+
+/* "Specification / Details" says nothing a reader needs above two columns this plain: kept for a
+   screen reader, by the visually-hidden technique. */
+.hero-spec .guide-table thead {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (width < 900px) {
+  .site-hero:has(.hero-family) .family-hero__picture {
+    inline-size: 100%;
+    max-width: 230px;
+    margin-inline: auto;
+  }
+
+  /* The first button is the row's full width and the two quiet ones share the next. */
+  .site-hero:has(.hero-family) .site-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .site-hero:has(.hero-family) .site-actions > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .site-hero:has(.hero-family) .site-actions > * {
+    padding-inline: 8px;
+  }
+}
+
+@media (width >= 900px) {
+  .site-hero:has(.hero-family) .family-hero__body {
+    grid-template-rows: auto 1fr;
+    row-gap: 0;
+  }
+
+  .site-hero:has(.hero-family) .family-hero__picture {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+
+  .hero-spec {
+    grid-column: 1;
+    margin-block-start: 24px;
+  }
+
+  /* A two-line table (the accessories page) is shorter than a full-size picture: the picture gives way. */
+  .family-hero__body:not(:has(.hero-spec tbody > :nth-child(3))) .family-hero__picture {
+    inline-size: 100%;
+    max-width: 360px;
+    margin-inline-start: auto;
+  }
+}
+
+/* ---- "What we make", in the first fold. */
+
+.makes > * + * {
+  margin-block-start: 12px;
+}
+
+.makes :is(h4, p) {
+  margin: 0;
+}
+
+.makes p {
+  margin-block-start: 4px;
+  font-size: var(--text-sm);
+}
+
+/* ---- the range in one line, over the garments. */
+
+.garment-range {
+  margin-block: 12px 0;
+  max-width: none;
+  font-weight: 600;
+  color: var(--heading);
+}
+
+/* ---- the garments. The counts are the server's (`gridColumns`, GarmentGrid.tsx). */
+
+/* Without a line of air the sport buttons touched the heading above them. */
+.family-garments .sport-filter {
+  margin-block-start: 20px;
+}
+
+.garment-note {
+  display: grid;
+  align-content: center;
+  align-self: stretch;
+  justify-items: start;
+  gap: 8px;
+  max-width: none;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.garment-note p {
+  margin: 0;
+  max-width: 32ch;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.garment-note__heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-card-title);
+  letter-spacing: var(--tracking-card-title);
+  color: var(--heading);
+}
+
+.garment-note a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  font-size: var(--text-sm);
+}
+
+/* One sport's cards end where they end: the note belongs to the whole list. */
+.sport-filter:has(.sport-filter__input:checked:not([value="all"])) ~ .product-grid > .garment-note {
+  display: none;
+}
+
+@media (width < 560px) {
+  /* The line stood under every garment, 30 times on one page; the garment's own page has it, one tap on
+     (owner, 31 Dec 2026). Computers keep it. */
+  .family-garments .product-card__ask {
+    display: none;
+  }
+}
+
+/*
+ * Three across on an upright tablet (30 garments were 15 rows of two). Only where the list closes with the
+ * note or on an even count: an odd last card lies across TWO columns there (products.css, "A TABLET'S ODD
+ * LAST CARD LIES DOWN"), and so does one sport's, so those keep two. Four stay two and two.
+ */
+@media (720px <= width < 900px) {
+  .product-grid.product-grid--family:not(.product-grid--four):has(
+    > .garment-note,
+    > .product-card:last-child:nth-child(even)
+  ) {
+    --grid-columns: 3;
+  }
+
+  .sport-filter:has(.sport-filter__input:checked:not([value="all"]))
+    ~ .product-grid.product-grid--family.product-grid--family.product-grid--family {
+    --grid-columns: 2;
+  }
+}
+
+@media (560px <= width < 720px) {
+  .garment-note {
+    grid-column: span var(--places-2, 1);
+  }
+}
+
+@media (720px <= width < 1440px) {
+  .garment-note {
+    grid-column: span var(--places-3, 1);
+  }
+}
+
+@media (1200px <= width < 1440px) {
+  /* Four garments are one row, not two and two with a third of the row empty. */
+  .product-grid.product-grid--four {
+    --grid-columns: 4;
+  }
+}
+
+@media (1440px <= width < 1920px) {
+  .product-grid.product-grid--five {
+    --grid-columns: 5;
+    --grid-gap: 20px;
+  }
+
+  .garment-note {
+    grid-column: span var(--places-wide, 1);
+  }
+
+  /* The last-row rule for five across (products.css has it from 1920px), while one sport is shown. */
+  .sport-filter:has(.sport-filter__input:checked:not([value="all"]))
+    ~ .product-grid.product-grid--five
+    > .product-card[data-cut] {
+    grid-column-start: auto;
+  }
+
+  .sport-filter:has(.sport-filter__input:checked:not([value="all"]))
+    ~ .product-grid.product-grid--five
+    > .product-card.product-card[data-cut~="5"] {
+    grid-column-start: 1;
+  }
+}
+
+@media (width >= 1920px) {
+  .product-grid.product-grid--four {
+    --grid-columns: 4;
+  }
+
+  .garment-note {
+    grid-column: span var(--places-5, 1);
+  }
+}
+
+/*
+ * No card of the whole list starts a row early here: a note, not a pair of cards, keeps the last one
+ * company, and five across changes which card would move. One class more than the rules in products.css
+ * (`.product-card:nth-last-child(2):nth-child(4n)`); it stands down while one sport is shown.
+ */
+@media (width >= 900px) {
+  .product-grid.product-grid--family:is(
+      .product-grid--five,
+      .product-grid--four,
+      :has(> .garment-note)
+    )
+    > .product-card:not([data-cut]):nth-child(n):nth-child(n) {
+    grid-column-start: auto;
+  }
+}
+
+/* ---- how an order works: a screen high told one sentence, so the photo gives way (D75). */
+
+@media (width >= 900px) {
+  .photo-stage.photo-stage {
+    min-height: clamp(440px, 66svh, 600px);
+  }
+}
+
+/* ---- the clients' words, side by side to swipe on a phone; the second one shows at the edge. */
+
+@media (width < 900px) {
+  .site-section--tight .client-quotes {
+    grid-auto-flow: column;
+    grid-auto-columns: 80%;
+    gap: 20px;
+    margin-inline: calc(-1 * var(--site-gutter));
+    padding-inline: var(--site-gutter);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--site-gutter);
+    scrollbar-width: none;
+  }
+
+  .site-section--tight .client-quotes:has(> :only-child) {
+    grid-auto-columns: 100%;
+  }
+
+  .site-section--tight .client-quotes__item {
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+}
+
+/* ---- the questions, folded. */
+
+.faq-folds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block-start: 24px;
+  align-items: start;
+  column-gap: 64px;
+}
+
+.faq-fold {
+  border-block-start: 1px solid var(--line);
+}
+
+.faq-fold summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 52px;
+  padding-block: 6px;
+  cursor: pointer;
+  list-style: none;
+  touch-action: manipulation;
+}
+
+.faq-fold summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-fold .faq-most__question {
+  min-inline-size: 0;
+  font-size: var(--text-card-title);
+  overflow-wrap: anywhere;
+}
+
+/* A character, not a drawn line: high-contrast mode drops backgrounds (D74, as the FAQ's own). */
+.faq-fold summary::after {
+  content: "+" / "";
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-card-title);
+}
+
+.faq-fold[open] summary::after {
+  content: "−" / "";
+}
+
+.faq-fold .faq-most__answer {
+  padding-block-end: 16px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .faq-fold summary:hover .faq-most__question {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (width >= 900px) {
+  .faq-folds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* On paper nothing opens, so every answer is printed. */
+@media print {
+  .faq-fold::details-content {
+    content-visibility: visible;
+    block-size: auto;
+  }
+}

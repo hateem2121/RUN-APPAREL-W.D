@@ -481,7 +481,8 @@ describe('what the change touches and what it leaves', () => {
       'clamp(1.625rem, 4vw, 2.875rem)',
     )
     expect(valueAt(STYLESHEETS.site, '.site-hero .display--hero', 'font-size', window)).toBe(
-      'clamp(min(2.125rem, 9.6vw), 5.4vw, 4.5rem)',
+      // 1 Jan 2027 (D76): it also follows the reader's text size; at 16px it is the old size.
+      'clamp(min(2.125rem, 9.6vw), 5.4vw + 1.5 * (1rem - 16px), min(4.5rem, 9.6vw))',
     )
     expect(valueAt(STYLESHEETS.page, '.stage__canvas', 'max-height', window)).toBe('980px')
     expect(valueAt(STYLESHEETS.page, '.stage-block', 'padding-inline', window)).toBe(

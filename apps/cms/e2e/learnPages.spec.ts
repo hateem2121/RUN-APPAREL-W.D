@@ -47,6 +47,46 @@ test.describe('the FAQ', () => {
     expect(types).not.toContain('FAQPage')
     await expect(page.locator('.faq-most__row')).toHaveCount(5)
   })
+
+  // D75 (31 Dec 2026): the answer stood under its question, beside a second list of the same questions.
+  for (const path of ['/faq/orders-and-samples', '/ru/faq/orders-and-samples'] as const) {
+    test(`${path}: an answer stands beside its question on a computer, under it on a phone`, async ({
+      page,
+    }) => {
+      const places = () =>
+        page.locator('.faq-entry').evaluateAll((all) =>
+          all.map((entry) => {
+            const question = entry.querySelector('.faq-entry__question')?.getBoundingClientRect()
+            const answer = entry.querySelector('.faq-entry__answer')?.getBoundingClientRect()
+            if (!question || !answer) return 'missing'
+            if (answer.left >= question.right && Math.abs(answer.top - question.top) < 8)
+              return 'beside'
+            return answer.top >= question.bottom ? 'under' : 'overlapping'
+          }),
+        )
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.goto(path)
+      expect(new Set(await places())).toEqual(new Set(['beside']))
+      await page.setViewportSize({ width: 390, height: 844 })
+      expect(new Set(await places())).toEqual(new Set(['under']))
+      // The index is folded, and still leads to every question.
+      const index = page.locator('.faq-layout__index')
+      await expect(index.locator('a').first()).toBeHidden()
+      await index.locator('summary').click()
+      await index.locator('a').last().click()
+      await expect(page.locator('.faq-entry').last()).toBeInViewport()
+    })
+  }
+
+  test('a printed topic page shows every detail', async ({ page }) => {
+    await page.goto('/faq/quality-and-certifications')
+    await page.emulateMedia({ media: 'print' })
+    const heights = await page
+      .locator('.faq-entry__more p')
+      .evaluateAll((all) => all.map((detail) => detail.getBoundingClientRect().height))
+    expect(heights.length).toBeGreaterThan(0)
+    expect(Math.min(...heights)).toBeGreaterThan(10)
+  })
 })
 
 test.describe('the glossary', () => {
@@ -62,6 +102,30 @@ test.describe('the glossary', () => {
     )
     await box.fill('')
     await expect(page.locator('#gsm')).toBeVisible()
+  })
+
+  // D75 (31 Dec 2026). A pictured term is a grid, and a `display` of ours beats the browser's own
+  // `[hidden]`: without its guard the filter would leave every pictured term on the page.
+  test('four terms stand in a row at 1440px, pictures square, and the filter hides a pictured one', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/glossary')
+    await scriptsHaveRun(page)
+    const tops = await page
+      .locator('[data-glossary-group]')
+      .first()
+      .locator('[data-glossary-term]')
+      .evaluateAll((all) => all.map((term) => Math.round(term.getBoundingClientRect().top)))
+    expect(tops.filter((top) => top === tops[0])).toHaveLength(4)
+    const picture = page.locator('#interlock img')
+    await picture.scrollIntoViewIfNeeded()
+    await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(320)
+    const box = await picture.boundingBox()
+    expect(box?.width).toBeCloseTo(box?.height ?? 0, 0)
+    await page.getByLabel('Filter terms').fill('minimum order')
+    await expect(page.locator('#moq')).toBeVisible()
+    await expect(page.locator('#interlock')).toBeHidden()
   })
 
   // Audit of 28 Nov 2026: at 390px the page jumped 0.063 (4 of 4 runs) the moment the filter box
@@ -120,15 +184,16 @@ test.describe('the glossary', () => {
     await expect(letterC).toHaveAttribute('href', '#cotton')
     await expect(letterA).toHaveAttribute('href', /^#.+/)
 
-    // Filter for GSM: C must retarget from hidden #cotton to visible #compression-fit,
-    // and every active letter link must point to a visible matching term.
-    await box.fill('GSM')
-    await expect(letterC).toHaveAttribute('href', '#compression-fit')
+    // Filter for "sewing": C must retarget from hidden #cotton to visible #cut-and-sew,
+    // and every active letter link must point to a visible matching term. ("GSM" until 31 Dec 2026: it
+    // found terms by a guide's title linked under each, and that link is at the group's head now, D75.)
+    await box.fill('sewing')
+    await expect(letterC).toHaveAttribute('href', '#cut-and-sew')
     await expect(letterC).not.toHaveAttribute('aria-hidden', 'true')
     await expect(letterA).not.toHaveAttribute('href')
     await expect(letterA).toHaveAttribute('aria-hidden', 'true')
 
-    const gsmTargets = await page.evaluate(() =>
+    const sewingTargets = await page.evaluate(() =>
       Array.from(
         document.querySelectorAll<HTMLAnchorElement>('.glossary-letters__row a[href]'),
       ).map((link) => {
@@ -141,16 +206,16 @@ test.describe('the glossary', () => {
         }
       }),
     )
-    expect(gsmTargets.length).toBeGreaterThan(0)
-    expect(gsmTargets.length).toBeLessThan(initialCount)
-    for (const entry of gsmTargets) {
+    expect(sewingTargets.length).toBeGreaterThan(0)
+    expect(sewingTargets.length).toBeLessThan(initialCount)
+    for (const entry of sewingTargets) {
       expect(entry.visible, `letter ${entry.letter} pointed to hidden #${entry.id}`).toBe(true)
     }
 
     // Tabbing from the first active letter link must skip disabled letters (like A).
     await activeLetterLinks.first().focus()
     const tabbedLetters: string[] = []
-    for (let step = 0; step < gsmTargets.length; step += 1) {
+    for (let step = 0; step < sewingTargets.length; step += 1) {
       const current = await page.evaluate(() => {
         const el = document.activeElement
         return el instanceof HTMLElement ? (el.dataset.glossaryLetterLink ?? null) : null
@@ -161,10 +226,10 @@ test.describe('the glossary', () => {
     expect(tabbedLetters).not.toContain('A')
     expect(tabbedLetters).toContain('C')
 
-    // Clicking retargeted C jumps to #compression-fit.
+    // Clicking retargeted C jumps to #cut-and-sew.
     await letterC.click()
-    await expect(page).toHaveURL(/#compression-fit$/)
-    await expect(page.locator('#compression-fit')).toBeInViewport()
+    await expect(page).toHaveURL(/#cut-and-sew$/)
+    await expect(page.locator('#cut-and-sew')).toBeInViewport()
 
     // Zero-match query disables every letter link.
     await box.fill('zzzznonexistent')

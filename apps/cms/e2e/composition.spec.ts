@@ -950,10 +950,7 @@ test.describe('M4 / X2 — a "see also" group stands apart from the buttons abov
       }
     }, title)
 
-  for (const [path, title] of [
-    ['/custom-teamwear-manufacturer', 'Other ranges'],
-    ['/guides/garment-printing-methods', 'More to read'],
-  ] as const) {
+  for (const [path, title] of [['/guides/garment-printing-methods', 'More to read']] as const) {
     for (const width of [390, 1440]) {
       test(`${path} at ${width}px: 40px of air and its own title`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 })
@@ -970,10 +967,10 @@ test.describe('M4 / X2 — a "see also" group stands apart from the buttons abov
   test('NEGATIVE CONTROL: without the rule the group sits on the buttons again', async ({
     page,
   }) => {
-    await page.goto('/custom-teamwear-manufacturer')
+    await page.goto('/guides/garment-printing-methods')
     await page.addStyleTag({ content: '* + .see-also{margin-block-start:0!important}' })
     await settle(page)
-    expect((await gapAbove(page, 'Other ranges'))?.gap ?? 99).toBeLessThan(1)
+    expect((await gapAbove(page, 'More to read'))?.gap ?? 99).toBeLessThan(1)
   })
 })
 

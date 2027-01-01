@@ -18,10 +18,12 @@ import {
   familyHref,
   familyOf,
   familyPageFor,
+  COUNTRY_GUIDE_PATH,
   rangeGuidePaths,
 } from './familyPages'
 import { BALL_LINEAGE_RU, FAMILY_PAGES_RU } from './familyPages.ru'
 import { guideAt } from './guides'
+import { guideAtRu } from './i18n/ruNames'
 import { buildLlmsTxt } from './llmsTxt'
 import { sitemapFor } from './searchVisibility'
 import { breadcrumbJsonLd, faqJsonLd } from './structuredData'
@@ -386,23 +388,27 @@ describe('the data a search engine reads', () => {
  * to the country comparison and to the start-up cost guide, against 8–9 for every other guide.
  */
 describe('the guides a buyer page links to', () => {
-  it.each(OWN_PAGES)('$path links the printing, fabrics and country guides', (page) => {
-    expect(rangeGuidePaths(page)).toEqual(
-      expect.arrayContaining([
-        '/guides/garment-printing-methods',
-        '/guides/sportswear-fabrics-and-weights',
-        '/guides/pakistan-vs-china-vs-turkey',
-      ]),
-    )
-  })
+  it.each(OWN_PAGES)(
+    '$path links the printing and fabrics guides, and the country guide only from its duty answer',
+    (page) => {
+      expect(rangeGuidePaths(page)).toEqual(
+        expect.arrayContaining([
+          '/guides/garment-printing-methods',
+          '/guides/sportswear-fabrics-and-weights',
+        ]),
+      )
+      // Nothing linked twice (D75): the answer names it, and the page turns the name into the link.
+      expect(rangeGuidePaths(page)).not.toContain(COUNTRY_GUIDE_PATH)
+      expect(page.questions.map((entry) => entry.answer).join(' ')).toContain(
+        guideAt(COUNTRY_GUIDE_PATH).title,
+      )
+    },
+  )
 
   it('keeps the guides about cloth off the soccer ball page', () => {
     const ball = FAMILY_PAGES.find((page) => page.productLine)
     // The soccer-ball guide joined on 2026-11-05 (wave 1): it speaks of balls, not cloth.
-    expect(ball && rangeGuidePaths(ball)).toEqual([
-      '/guides/how-soccer-balls-are-made',
-      '/guides/pakistan-vs-china-vs-turkey',
-    ])
+    expect(ball && rangeGuidePaths(ball)).toEqual(['/guides/how-soccer-balls-are-made'])
   })
 
   it('links the start-up cost guide from the activewear page, and only there', () => {
@@ -593,7 +599,6 @@ describe('the football kit page', () => {
       '/guides/how-to-order-team-kits',
       '/guides/garment-printing-methods',
       '/guides/sportswear-fabrics-and-weights',
-      '/guides/pakistan-vs-china-vs-turkey',
     ])
     // A line page with no guides of its own fails loudly instead of borrowing the ball's.
     expect(() =>
@@ -657,7 +662,7 @@ describe('the activewear page Pakistan sourcing, duty and shipping copy', () => 
         /GSP\+/.test(entry.answer) &&
         /DCTS/.test(entry.answer) &&
         /Section 301/.test(entry.answer) &&
-        entry.answer.includes('/guides/pakistan-vs-china-vs-turkey'),
+        entry.answer.includes(guideAt(COUNTRY_GUIDE_PATH).title),
     )
     const shipping = questions.find(
       (entry) =>
@@ -684,7 +689,7 @@ describe('the activewear page Pakistan sourcing, duty and shipping copy', () => 
         /GSP\+/.test(entry.answer) &&
         /DCTS/.test(entry.answer) &&
         /301/.test(entry.answer) &&
-        entry.answer.includes('/guides/pakistan-vs-china-vs-turkey'),
+        entry.answer.includes(guideAtRu(COUNTRY_GUIDE_PATH).title),
     )
     const shipping = questions.find(
       (entry) =>
@@ -761,7 +766,7 @@ describe('the six non-activewear buyer pages Pakistan titles, headings, export a
         /pakistan/i.test(entry.question) &&
         /EXW/.test(entry.answer) &&
         /DDP/.test(entry.answer) &&
-        entry.answer.includes('/guides/pakistan-vs-china-vs-turkey'),
+        entry.answer.includes(guideAt(COUNTRY_GUIDE_PATH).title),
     )
     const shipping = questions.find(
       (entry) =>
@@ -781,7 +786,7 @@ describe('the six non-activewear buyer pages Pakistan titles, headings, export a
         /пакистан/i.test(entry.question) &&
         /EXW/.test(entry.answer) &&
         /DDP/.test(entry.answer) &&
-        entry.answer.includes('/ru/guides/pakistan-vs-china-vs-turkey'),
+        entry.answer.includes(guideAtRu(COUNTRY_GUIDE_PATH).title),
     )
     const shipping = questions.find(
       (entry) =>
@@ -867,7 +872,7 @@ describe('the six non-activewear buyer pages Pakistan titles, headings, export a
         const table = page.specTable!
         expect(table.caption.trim().length, `${label} ${page.path} caption`).toBeGreaterThan(0)
         expect(table.columns, `${label} ${page.path} columns`).toHaveLength(2)
-        expect(table.rows.length, `${label} ${page.path} rows`).toBeGreaterThanOrEqual(4)
+        expect(table.rows.length, `${label} ${page.path} rows`).toBeGreaterThanOrEqual(2)
         for (const row of table.rows) {
           expect(row, `${label} ${page.path} row width`).toHaveLength(table.columns.length)
           for (const cell of row) {

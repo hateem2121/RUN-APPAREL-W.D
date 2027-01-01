@@ -1,4 +1,5 @@
 import { expect, type Page, test } from './offlineMedia'
+import { SHIP_MAP_LABEL_SETS, shipMapDrawing } from '../src/lib/shipMap'
 import { mapPoint, WORLD_MAP } from '../src/lib/worldMap'
 import { scriptsHaveRun } from './pageReady'
 
@@ -279,17 +280,30 @@ test.describe('at twice the text size', () => {
     await page.goto('/')
     // The CMS's `worksCoordinates` draws the pin (FactsBento.tsx); this database holds none.
     const { x, y } = mapPoint([32.41, 74.46])
+    const drawing = shipMapDrawing([32.41, 74.46], 'en')
+    const names = SHIP_MAP_LABEL_SETS.map(
+      ({ name }) =>
+        `<g class="ship-map__labels ship-map__labels--${name}" font-size="${drawing.fontSize[name]}">${drawing.labels[
+          name
+        ]
+          .map((each) => `<text x="${each.textX}" y="${each.textY}">${each.text}</text>`)
+          .join('')}</g>`,
+    ).join('')
     await page.locator('.ship-map').evaluate(
-      (map, vars) => {
+      (map, [vars, routes]) => {
         map.querySelector('.ship-map__pin')?.remove()
+        map.querySelector('.ship-map__routes')?.remove()
         map.insertAdjacentHTML(
           'beforeend',
-          `<a class="ship-map__pin" href="/inside-the-factory" style="${vars}"><span class="ship-map__dot"></span><span class="ship-map__name">Sialkot<span class="ship-map__arrow"> →</span></span></a>`,
+          `${routes}<a class="ship-map__pin" href="/inside-the-factory" style="${vars}"><span class="ship-map__dot"></span><span class="ship-map__name">Sialkot<span class="ship-map__arrow"> →</span></span></a>`,
         )
       },
-      `--pin-x:${x * 100}%;--pin-y:${y * 100}%;--pin-room:${(1 - x) * 100}cqi;--pin-top:${y * ratio}cqi;--pin-below:${(1 - y) * ratio}cqi`,
+      [
+        `--pin-x:${x * 100}%;--pin-y:${y * 100}%;--pin-room:${(1 - x) * 100}cqi;--pin-top:${y * ratio}cqi;--pin-below:${(1 - y) * ratio}cqi`,
+        `<svg class="ship-map__routes" viewBox="0 0 ${WORLD_MAP.width} ${WORLD_MAP.height}">${names}</svg>`,
+      ] as const,
     )
-    for (const width of [320, 390, 768, 900, 1024, 1280]) {
+    for (const width of [320, 390, 768, 900, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 })
       const at = await page.evaluate(() => {
         const box = (one: Element | null) => one?.getBoundingClientRect() ?? new DOMRect()
@@ -298,20 +312,23 @@ test.describe('at twice the text size', () => {
         const land = box(document.querySelector('.ship-map__land'))
         const pin = box(document.querySelector('.ship-map__pin'))
         const line = box(document.querySelector('.works-slab__line'))
-        const under = name.top >= land.bottom
+        // The name's line is taller than its letters: a quarter of it is blank above and below them.
+        const blank = name.height / 4
+        const labels = [...document.querySelectorAll('.ship-map__labels text')].filter(
+          (text) => text.getBoundingClientRect().width > 0,
+        )
         return {
+          drawn: labels.length,
           past: name.right - half.right,
           before: half.left - name.left,
           intoTheLine: name.bottom - line.top,
-          names: [...document.querySelectorAll('.ship-map__labels text')].filter((text) => {
+          names: labels.filter((text) => {
             const b = text.getBoundingClientRect()
             return (
-              under &&
-              b.width > 0 &&
               b.right > name.left &&
               b.left < name.right &&
-              b.bottom > name.top &&
-              b.top < name.bottom
+              b.bottom > name.top + blank &&
+              b.top < name.bottom - blank
             )
           }).length,
           pinX: (pin.left + pin.width / 2 - land.left) / land.width,
@@ -321,6 +338,7 @@ test.describe('at twice the text size', () => {
       expect(at.past, `${width}: past its half`).toBeLessThanOrEqual(1)
       expect(at.before, `${width}: before its half`).toBeLessThanOrEqual(1)
       expect(at.intoTheLine, `${width}: into the words below`).toBeLessThanOrEqual(1)
+      expect(at.drawn, `${width}: no country is named`).toBeGreaterThan(0)
       expect(at.names, `${width}: over a country's name`).toBe(0)
       expect(at.pinX).toBeCloseTo(x, 2)
       expect(at.pinY).toBeCloseTo(y, 1)

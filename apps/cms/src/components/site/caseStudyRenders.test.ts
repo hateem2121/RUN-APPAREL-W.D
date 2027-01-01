@@ -150,6 +150,12 @@ describe('the case-study hub shows each study’s own render, labelled', () => {
     ])
   })
 
+  it('shows the cases first, then the three questions (owner, 31 Dec 2026)', () => {
+    const html = renderToStaticMarkup(createElement(CaseStudyIndex, { studies: [club], cards: [] }))
+    expect(html.indexOf('journal-grid')).toBeGreaterThan(-1)
+    expect(html.indexOf('case-questions')).toBeGreaterThan(html.indexOf('journal-grid'))
+  })
+
   it('keeps the study’s own picture when none of its garments has a render', () => {
     const html = renderToStaticMarkup(createElement(CaseStudyIndex, { studies: [club], cards: [] }))
     expect(html).toContain('case-studies-share.jpg')

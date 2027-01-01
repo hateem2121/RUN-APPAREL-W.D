@@ -1,3 +1,4 @@
+import { SITE_FOOTER_MADE } from '@run-apparel/shared'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { stripUntilStable } from '../../../../../../scripts/strip-until-stable.mjs'
@@ -85,30 +86,14 @@ describe('the guides index lists each guide once (VA-47)', () => {
     expect(problemsWith(html)).toEqual([])
   })
 
-  it('keeps all seven buyer pages linked at the foot, which the cards do not repeat', () => {
-    const wanted = FAMILY_PAGES.map((page) => page.path)
-    expect(wanted.length, 'no buyer pages to look for').toBeGreaterThan(0)
+  // D75 (owner, 31 Dec 2026): the buyer pages stood here and again in the footer directly below.
+  it('leaves the buyer pages to the footer, which lists every one', () => {
+    const inFooter = SITE_FOOTER_MADE.map((link) => link.href)
     const hrefs = anchorsIn(html).map((anchor) => anchor.href)
-    for (const path of wanted) expect(hrefs, `${path} is no longer linked`).toContain(path)
-  })
-
-  /*
-   * Polish X22 (audit of 3 October 2026): "followed by 4 family buttons with no heading". The foot
-   * is now a navigation named by its own heading, "What we make" (the home page's №02 and the
-   * footer's group for the same four pages), holding all seven buyer pages (expanded 2026-12-12 to
-   * include the two product-line pages) and no guide, and no chips.
-   */
-  it('names the foot "What we make", with all seven buyer pages, no guide and no chip', () => {
-    const nav = /<nav\b[^>]*aria-labelledby="([^"]+)"[^>]*>([\s\S]*?)<\/nav>/.exec(html)
-    expect(nav, 'the foot is no navigation').not.toBeNull()
-    const [, labelledBy, inside = ''] = nav ?? []
-    const heading = new RegExp(`<h2\\b[^>]*id="${labelledBy}"[^>]*>([^<]*)</h2>`).exec(inside)
-    expect(heading?.[1], 'the navigation is not named by a heading of its own').toBe('What we make')
-    const hrefs = [...inside.matchAll(/href="([^"]*)"/g)].map((match) => match[1])
-    const wanted = FAMILY_PAGES.map((page) => page.path)
-    expect(hrefs).toEqual(wanted)
-    for (const guide of GUIDES) expect(hrefs).not.toContain(guide.path)
-    expect(inside).not.toMatch(/filter-chip/)
+    for (const { path } of FAMILY_PAGES) {
+      expect(inFooter).toContain(path)
+      expect(hrefs, `${path} is listed twice`).not.toContain(path)
+    }
   })
 
   it('hides the cue from assistive technology, so a card is announced by its title alone', () => {
@@ -253,19 +238,17 @@ describe('guides index template shelf, card tags, and SiteClosing (EN and RU)', 
     }
   })
 
-  it('renders SiteClosing with Start a conversation and Request a sample before GuideLinks', () => {
+  it('renders SiteClosing with Start a conversation and Request a sample', () => {
     expect(enHtml).toContain(
       'class="btn btn--primary" href="/contact#inquiry">Start a conversation</a>',
     )
     expect(enHtml).toContain(
       'class="btn btn--ghost" href="/contact#inquiry-subject-samples">Request a sample</a>',
     )
-    expect(enHtml.indexOf('Start a conversation')).toBeLessThan(enHtml.indexOf('id="what-we-make"'))
 
     expect(ruHtml).toContain('class="btn btn--primary" href="/contact#inquiry">Обсудить проект</a>')
     expect(ruHtml).toContain(
       'class="btn btn--ghost" href="/contact#inquiry-subject-samples">Запросить образец</a>',
     )
-    expect(ruHtml.indexOf('Обсудить проект')).toBeLessThan(ruHtml.indexOf('id="what-we-make"'))
   })
 })
