@@ -2710,8 +2710,8 @@ staff, athletes and fit models; fit, movement, seams and stretch; the length var
   that slides sideways when each panel fits 320px, and ours are 224px.
 - **Sample cards** are the browser's own modal dialog, opened with no script; a browser without button commands opens
   a popover as before (`docs/DECISION-UI-LIBRARIES.md`). 🟡 A modal is not `:popover-open`: our own pointer rises
-  above both (`packages/shared/src/cursorRules.ts`). 🟡 It opens with the focus on the guide's link, so that link
-  fetches nothing ahead.
+  above both (`packages/shared/src/cursorRules.ts`). 🟡 The card's body takes the focus (`autofocus`): on its guide's
+  link, a phone held sideways opened the card at its foot, and the link fetched the whole guide ahead.
 - **Filters:** one line, always on the page, tells a screen reader the result; two of the old ones went away with the
   folded bar on a phone. **FAQ:** the question counts stood over the questions at 200% text. **Quote list:** each
   remove button names its colour.

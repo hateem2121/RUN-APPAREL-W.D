@@ -5,6 +5,7 @@ import { BYLINES } from './bylines'
 import { FAMILY_PAGES } from './familyPages'
 import { guideSamples } from './guideLayout'
 import { GUIDES } from './guides'
+import { materialPictures } from './materialPictures'
 import { PAGE_DATES } from './pageDates'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -685,9 +686,9 @@ describe('CMS page images in the sitemap', () => {
     })
     const materialsOf = (path: string, words: object = worn) =>
       (
-        sitemapFor('visible', origin, [garment(words)]).find(
-          (entry) => entry.url === `${origin}${path}`,
-        )?.images ?? []
+        sitemapFor('visible', origin, [garment(words)], {
+          materials: materialPictures(origin, [garment(words)]),
+        }).find((entry) => entry.url === `${origin}${path}`)?.images ?? []
       ).flatMap((image) => /\/materials\/(.+)\.webp$/.exec(image)?.[1] ?? [])
 
     for (const path of ['/custom-teamwear-manufacturer', '/ru/custom-teamwear-manufacturer'])
@@ -708,6 +709,15 @@ describe('CMS page images in the sitemap', () => {
       expect([...listed].sort(), guide.path).toEqual([...new Set(shown)].sort())
       for (const file of listed) all.add(file)
     }
+    // The real sitemap passes them in, and no page's layout carries them (18,212 KiB of an 18,000 budget).
+    const read = (file: string) => readFileSync(join(import.meta.dirname, file), 'utf8')
+    expect(read('../app/sitemap.ts')).toContain(
+      'materials: materialPictures(SITE_ORIGIN, garments)',
+    )
+    expect(read('searchVisibility.ts')).not.toMatch(
+      /from '\.\/(?:materials|guideLayout|fits|sampleBoard)'/,
+    )
+
     // The glossary shows the small file, and no large one.
     const glossary = materialsOf('/ru/glossary')
     expect(glossary.length).toBeGreaterThan(30)

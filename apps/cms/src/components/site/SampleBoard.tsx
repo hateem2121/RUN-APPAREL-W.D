@@ -130,27 +130,31 @@ export function SampleTile({
         aria-labelledby={`${id}-name`}
         {...{ closedby: 'any' }}
       >
-        {picture(640)}
-        <h3 className="sample-card__name" id={`${id}-name`}>
-          {sample.name}
-        </h3>
-        {count ? <p>{count}</p> : null}
-        {sample.words ? <p>{sample.words}</p> : null}
-        {guideTitle ? (
-          // The open card puts the focus here, and focus would fetch the whole guide for a mere look (D77).
-          <Link className="prose__link" href={sample.guide} prefetch={false}>
-            {guideTitle}
-          </Link>
-        ) : null}
-        <button
-          type="button"
-          className="btn btn--ghost"
-          popoverTarget={id}
-          popoverTargetAction="hide"
-          {...{ command: 'close', commandfor: id }}
-        >
-          {t(locale, 'Close')}
-        </button>
+        {/* The focus lands here, in lower case so React writes the attribute out: on the link under the picture,
+            a phone held sideways opened the card at its foot. Chromium takes it on a child only (D77). */}
+        <div className="sample-card__body" tabIndex={-1} {...{ autofocus: '' }}>
+          {picture(640)}
+          <h3 className="sample-card__name" id={`${id}-name`}>
+            {sample.name}
+          </h3>
+          {count ? <p>{count}</p> : null}
+          {sample.words ? <p>{sample.words}</p> : null}
+          {guideTitle ? (
+            // Tab puts the focus here first, and focus would fetch the whole guide for a mere look (D77).
+            <Link className="prose__link" href={sample.guide} prefetch={false}>
+              {guideTitle}
+            </Link>
+          ) : null}
+          <button
+            type="button"
+            className="btn btn--ghost"
+            popoverTarget={id}
+            popoverTargetAction="hide"
+            {...{ command: 'close', commandfor: id }}
+          >
+            {t(locale, 'Close')}
+          </button>
+        </div>
       </dialog>
     </li>
   )

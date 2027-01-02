@@ -175,7 +175,7 @@ const RU_WORDING_FIX = '2026-11-15T18:09:26+00:00'
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
 
 /** Headings that grow with the reader's text, and the words of 2 Jan 2027 (D77). */
-const LARGE_TEXT = '2027-01-02T11:23:46+05:00'
+const LARGE_TEXT = '2027-01-02T11:37:23+05:00'
 export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-a-private-label-order-works': byline(
     AUTHORS.merchandiser,

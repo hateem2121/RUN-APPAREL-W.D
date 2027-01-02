@@ -104,6 +104,17 @@ test.describe('an open sample and the keyboard', () => {
     await expect(page.locator('.sample').first()).toBeFocused()
   })
 
+  // The focus went to the first link, under the picture, and on a phone held sideways the card opened
+  // scrolled to its foot with the picture out of sight (2 Jan 2027). It goes to the card's body now.
+  test('on a phone held sideways it opens at its picture', async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 })
+    await open(page)
+    const card = page.locator('.sample-card').first()
+    await expect(card.locator('.sample-card__body')).toBeFocused()
+    expect(await card.evaluate((each) => each.scrollHeight > each.clientHeight)).toBe(true)
+    expect(await card.evaluate((each) => each.scrollTop)).toBe(0)
+  })
+
   test('a press outside the card closes it', async ({ page }) => {
     await open(page)
     await page.mouse.click(4, 4)
