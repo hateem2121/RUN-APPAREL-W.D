@@ -130,6 +130,16 @@ export function SampleTile({
         aria-labelledby={`${id}-name`}
         {...{ closedby: 'any' }}
       >
+        {/* The press outside, for Safari 26.2 to 27.2: it opens the modal and does not know `closedby`. */}
+        <button
+          type="button"
+          className="sample-card__outside"
+          tabIndex={-1}
+          aria-hidden="true"
+          popoverTarget={id}
+          popoverTargetAction="hide"
+          {...{ command: 'close', commandfor: id }}
+        />
         {/* The focus lands here, in lower case so React writes the attribute out: on the link under the picture,
             a phone held sideways opened the card at its foot. Chromium takes it on a child only (D77). */}
         <div className="sample-card__body" tabIndex={-1} {...{ autofocus: '' }}>

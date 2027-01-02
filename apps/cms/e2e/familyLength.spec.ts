@@ -121,6 +121,22 @@ test.describe('an open sample and the keyboard', () => {
     await expect(page.locator('.sample-card').first()).toBeHidden()
   })
 
+  // Safari 26.2 to 27.2 opens the modal and does not know `closedby`; every browser here does (2 Jan 2027).
+  test('a press outside closes it in a browser without `closedby` too, and a press inside does not', async ({
+    page,
+  }) => {
+    await page.goto('/custom-activewear-manufacturer')
+    await page.evaluate(() => {
+      for (const card of document.querySelectorAll('dialog')) card.removeAttribute('closedby')
+    })
+    const card = page.locator('.sample-card').first()
+    await page.locator('.sample').first().click()
+    await card.locator('.sample-card__name').click()
+    await expect(card).toBeVisible()
+    await page.mouse.click(4, 4)
+    await expect(card).toBeHidden()
+  })
+
   test('a browser without the new button commands still opens and closes it', async ({ page }) => {
     await page.goto('/custom-activewear-manufacturer')
     // What such a browser sees: attributes it does not know, so only `popovertarget` is left to act.

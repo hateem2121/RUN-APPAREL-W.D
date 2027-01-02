@@ -13,6 +13,7 @@
 @import "./shared-inquiry-form.css";
 @import "./shared-contact-blocks.css";
 @import "./shared-section-nav.css";
+@import "./shared-company-head.css";
 
 /* ------------------------------------------------ the careers page (CareersPage.tsx) */
 
@@ -892,24 +893,6 @@
   background: var(--bg);
   border: 1px solid var(--line-control);
   border-radius: var(--radius-button);
-}
-
-/* A section's heading beside its sentences, above whatever spans the page under them. */
-.company-head {
-  display: grid;
-  gap: 24px;
-}
-
-.company-head__words .site-lede + .site-lede {
-  margin-block-start: 16px;
-}
-
-@media (width >= 900px) {
-  .company-head {
-    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
-    align-items: end;
-    gap: 64px;
-  }
 }
 
 /* The closing's links, under its button in the right column. */

@@ -110,8 +110,16 @@
   color: var(--text);
 }
 
+/* Over the whole screen; the card's body, placed and after it, stands above. */
+.sample-card__outside {
+  position: fixed;
+  inset: 0;
+  opacity: 0;
+}
+
 /* It holds the focus while the card opens, so it starts at the card's very top; nobody can press it. */
 .sample-card__body {
+  position: relative;
   display: grid;
   justify-items: start;
   gap: 8px;

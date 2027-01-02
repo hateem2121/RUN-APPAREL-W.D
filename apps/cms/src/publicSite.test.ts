@@ -77,6 +77,7 @@ const css = () =>
   stripComments(read(FRONTEND, 'shared-inquiry-form.css')) +
   stripComments(read(FRONTEND, 'shared-contact-blocks.css')) +
   stripComments(read(FRONTEND, 'shared-section-nav.css')) +
+  stripComments(read(FRONTEND, 'shared-company-head.css')) +
   stripComments(read(FRONTEND, 'contact.css')) +
   stripComments(read(FRONTEND, 'editorial.css')) +
   stripComments(read(FRONTEND, 'faq.css')) +

@@ -139,53 +139,53 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (EN & RU) using GuideTable (#977) with wave-1 product-line launch and SiteClosing context (#973).
   // 30 Dec 2026: the rule for which garments stand on a page moved to `garmentsOn` (familyPages.ts). No word
   // changed, so all 12 fingerprints moved and no date did. 1 Jan 2027: the same again, for the redrawn fits.
-  '/custom-teamwear-manufacturer': page(LARGE_TEXT, '5004719cb528', LARGE_TEXT, '6d7a6a23c57e'),
-  '/custom-activewear-manufacturer': page(LARGE_TEXT, 'fc7488fc5dc5', LARGE_TEXT, '1ae6a85ac170'),
-  '/custom-outerwear-manufacturer': page(LARGE_TEXT, '9608ab3d17ca', LARGE_TEXT, '2e982c80dc4b'),
+  '/custom-teamwear-manufacturer': page(LARGE_TEXT, '6ca825ea4ae8', LARGE_TEXT, '6d7a6a23c57e'),
+  '/custom-activewear-manufacturer': page(LARGE_TEXT, '15504613ecd1', LARGE_TEXT, '1ae6a85ac170'),
+  '/custom-outerwear-manufacturer': page(LARGE_TEXT, '446d3a5bc6f3', LARGE_TEXT, '2e982c80dc4b'),
   '/private-label-casual-wear-manufacturer': page(
     LARGE_TEXT,
-    'c0878e018b8a',
+    '0d5d5fc1aea1',
     LARGE_TEXT,
     'a0d49438ed4e',
   ),
   '/custom-sports-accessories-manufacturer': page(
     LARGE_TEXT,
-    '1cf12d41c9bd',
+    '97a8fdc23260',
     SAMPLE_CARD,
     'b53715b516b2',
   ),
-  '/custom-soccer-ball-manufacturer': page(LARGE_TEXT, 'b1da8c5e45d3', SAMPLE_CARD, '80b67b4651ee'),
+  '/custom-soccer-ball-manufacturer': page(LARGE_TEXT, 'ca32deed7cec', SAMPLE_CARD, '80b67b4651ee'),
   '/custom-football-kit-manufacturer': page(
     LARGE_TEXT,
-    '6b20f5cf22c4',
+    'f1064d984b55',
     SAMPLE_CARD,
     'e7ff0bd8a1a0',
   ),
   '/custom-american-football-uniform-manufacturer': page(
     LARGE_TEXT,
-    '4adae6f93c3d',
+    'bd6d6aaec8bb',
     SAMPLE_CARD,
     '71ece8b70d91',
   ),
   '/custom-leggings-and-sports-bra-manufacturer': page(
     LARGE_TEXT,
-    '22d92ee90152',
+    '49524714ae07',
     SAMPLE_CARD,
     'd2b3285e29ef',
   ),
   '/custom-hoodie-and-tracksuit-manufacturer': page(
     LARGE_TEXT,
-    'b420db41e903',
+    '6afebc61c8c8',
     SAMPLE_CARD,
     '25e89d50eb86',
   ),
   '/custom-sublimation-sportswear-manufacturer': page(
     LARGE_TEXT,
-    '36cd9d9a3f04',
+    '707d732e462e',
     SAMPLE_CARD,
     '869761463f19',
   ),
-  '/low-moq-sportswear-manufacturer': page(LARGE_TEXT, '5a9530840d87', SAMPLE_CARD, '1925acf46d45'),
+  '/low-moq-sportswear-manufacturer': page(LARGE_TEXT, 'a6a1d1ccad2b', SAMPLE_CARD, '1925acf46d45'),
   // 2026-12-15: added 4-card Free templates shelf, `[ Free template ]` card tags, and SiteClosing
   // CTA on /guides and /ru/guides (GUIDES_TEMPLATE_SHELF). Before: TEMPLATE_PREVIEWS
   // (2026-12-15T11:29:43+05:00), HUB_JSONLD_AND_VIDEO_STILLS (2026-12-14T16:52:48+05:00),

@@ -5,6 +5,8 @@
  * the note at the top of `faq-most.css`).
  */
 
+@import "./shared-company-head.css";
+
 /* The garment fills the hero's foot, so it needs no more room under it than the sections have. */
 .site-hero:has(.hero-family) {
   padding-block-end: 40px;
@@ -366,23 +368,5 @@
   .faq-fold::details-content {
     content-visibility: visible;
     block-size: auto;
-  }
-}
-
-/* A section's heading beside its sentences, above whatever spans the page under them. */
-.company-head {
-  display: grid;
-  gap: 24px;
-}
-
-.company-head__words .site-lede + .site-lede {
-  margin-block-start: 16px;
-}
-
-@media (width >= 900px) {
-  .company-head {
-    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
-    align-items: end;
-    gap: 64px;
   }
 }
