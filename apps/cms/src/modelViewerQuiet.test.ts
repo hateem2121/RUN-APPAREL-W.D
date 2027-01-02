@@ -239,6 +239,19 @@ describe('the website build carries none of the messages (VA-10)', () => {
   )
 
   it.skipIf(!HAS_BUILD && !REQUIRE_BUILD)(
+    'keeps the library out of the server code: a Worker is loaded whole, and never draws 3D',
+    () => {
+      const holding = (dir: string) =>
+        scripts(join(BUILD, dir)).filter((file) => read(file).includes(LIBRARY_WARNING))
+      expect(holding('static').length, 'the browser scripts hold it').toBeGreaterThan(0)
+      expect(
+        holding('server').map((file) => file.slice(BUILD.length + 1)),
+        'LiveGarment.tsx `loadLibrary` must return before its import when there is no window',
+      ).toEqual([])
+    },
+  )
+
+  it.skipIf(!HAS_BUILD && !REQUIRE_BUILD)(
     'has none of the messages in any script a visitor or the server runs',
     () => {
       const found = built().flatMap((file) =>
