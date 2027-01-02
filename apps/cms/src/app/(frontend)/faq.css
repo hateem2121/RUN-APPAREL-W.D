@@ -278,13 +278,28 @@
   }
 }
 
-/* One line a topic, in the table's columns: its name, its first questions, its count. */
+/*
+ * One line a topic, in the table's columns: its name, its first questions, its count. The columns are the
+ * list's, so every row shares them; the count takes the room its words need, and a name's longest word stays
+ * whole at large text (D77).
+ */
 @media (width >= 1200px) {
-  .faq-topics__link {
-    /* The count takes the room its words need, and a topic's longest word stays whole (D77). */
-    grid-template-columns: minmax(min-content, 5fr) minmax(0, 6fr) minmax(max-content, 1fr);
-    align-items: baseline;
+  .faq-topics__list {
+    display: grid;
+    grid-template-columns: minmax(min-content, 5fr) minmax(0, 6fr) auto;
     column-gap: 64px;
+  }
+
+  .faq-topics__list > li,
+  .faq-topics__link {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    column-gap: 64px;
+  }
+
+  .faq-topics__link {
+    align-items: baseline;
   }
 
   .faq-topics__name.display--section {

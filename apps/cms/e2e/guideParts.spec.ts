@@ -365,9 +365,10 @@ test.describe('twice-size text on a guide', () => {
     const spill = await sideways(
       page,
       '/guides/shipping-and-import-duties',
-      // 320, not 390, since D75 set these headings smaller.
+      // 320, not 390, since D75 set these headings smaller. Since D77 a heading shrinks to fit its longest
+      // word, so the fault has to take that away too.
       320,
-      '.whole-word { white-space: nowrap !important }',
+      '.whole-word { white-space: nowrap !important } .fit-words { font-size: 1em !important }',
     )
     expect(spill).toBeGreaterThan(1)
   })
