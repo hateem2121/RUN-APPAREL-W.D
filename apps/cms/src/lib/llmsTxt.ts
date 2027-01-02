@@ -18,6 +18,7 @@ import { COMPANY_PATHS, PRESS_PAGE } from './companyPages'
 import { FAMILIES } from './families'
 import { FAMILY_PAGES, familyHref, familyOf } from './familyPages'
 import { FAQ_INDEX, FAQ_TOPICS } from './faqs'
+import { BALL_FILM_PATH, ballFilmWords } from './ballFilm'
 import { FILM_WATCH_PAGES, filmWatchWords } from './filmWatch'
 import { FOOTBALL_KIT_MINIMUM_SENTENCE } from './footballKit'
 import { GLOSSARY_INDEX } from './glossary'
@@ -150,6 +151,7 @@ export function buildRussianTwinLines(siteOrigin: string): string {
       path: page.path,
       label: `${filmWatchWords(page).title} (Russian)`,
     })),
+    { path: BALL_FILM_PATH, label: `${ballFilmWords('en').title} (Russian)` },
     { path: '/privacy', label: 'Privacy (Russian)' },
     { path: '/terms', label: 'Terms (Russian)' },
   ]
@@ -233,7 +235,11 @@ export function buildLlmsTxt(siteOrigin: string, content: LlmsDynamicContent = {
   const films = FILM_WATCH_PAGES.map((page) => {
     const words = filmWatchWords(page)
     return `- [${words.title}](${siteOrigin}${page.path}) — ${words.description}`
-  }).join('\n')
+  })
+    .concat(
+      `- [${ballFilmWords('en').title}](${siteOrigin}${BALL_FILM_PATH}) — ${ballFilmWords('en').description}`,
+    )
+    .join('\n')
   const journalLines = [
     `- [${JOURNAL_HUB.title}](${siteOrigin}${JOURNAL_PATH}) — ${JOURNAL_HUB.description}`,
     ...publishedPosts.map(

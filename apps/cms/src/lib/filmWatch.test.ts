@@ -11,6 +11,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { DESCRIPTION_MAX, DESCRIPTION_MIN } from '../../../../scripts/seo-page-rules.mjs'
 import { VIDEO_PAGE_SOURCES } from '../../publicViewerHeaders.mjs'
+import { BALL_FILM_PATH } from './ballFilm'
 import { FilmWatchPage } from '../components/site/FilmWatchPage'
 import {
   FILM_DURATION,
@@ -102,7 +103,8 @@ describe('the four watch pages and the films they show', () => {
   })
 
   it('each address is a route folder in both languages and on the header list', () => {
-    expect(FILM_WATCH_PATHS).toEqual(VIDEO_PAGE_SOURCES)
+    // The long ORBX film is a page of its own kind (`ballFilm.ts`, 2 Jan 2027).
+    expect([...FILM_WATCH_PATHS, BALL_FILM_PATH]).toEqual(VIDEO_PAGE_SOURCES)
     for (const path of FILM_WATCH_PATHS) {
       expect(existsSync(join(CMS_SRC, 'app', '(frontend)', path.slice(1), 'page.tsx')), path).toBe(
         true,
@@ -111,10 +113,10 @@ describe('the four watch pages and the films they show', () => {
         true,
       )
     }
-    // No hub in this change (owner): no /videos page, and the five are the only folders under it.
+    // No hub (owner): no /videos page, and these are the only folders under it.
     expect(existsSync(join(CMS_SRC, 'app', '(frontend)', 'videos', 'page.tsx'))).toBe(false)
     expect(readdirSync(join(CMS_SRC, 'app', '(frontend)', 'videos')).sort()).toEqual(
-      FILM_WATCH_PATHS.map((path) => path.slice('/videos/'.length)).sort(),
+      VIDEO_PAGE_SOURCES.map((path) => path.slice('/videos/'.length)).sort(),
     )
   })
 

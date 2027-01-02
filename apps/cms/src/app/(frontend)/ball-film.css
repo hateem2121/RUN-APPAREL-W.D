@@ -1,0 +1,173 @@
+/* The long ORBX film and its 12 steps (BallFilmPage.tsx, owner, 2 Jan 2027). */
+.ball-film {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px 64px;
+  margin-block: 24px 12px;
+}
+
+/*
+ * While the film plays it lies on the product cards' own paper (owner, 2 Jan 2027, "paper card"): the film has a
+ * paper and a grid of its own, which may not lie on the page's. Everything of ours is beside the player.
+ */
+.ball-film__card {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.ball-film__now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 12px 6px 0;
+}
+
+.ball-film__now > p {
+  margin: 0;
+  color: var(--heading);
+  font-size: var(--text-card-title);
+  font-weight: 700;
+}
+
+/* The 12 steps, each as long as it lasts, and never under the 24px a finger needs (WCAG 2.5.8) where 12 fit. */
+.ball-film__bar {
+  display: flex;
+  gap: 2px;
+  padding-inline: 6px;
+}
+
+.ball-film__bar > button {
+  flex: 1 1 0;
+  min-inline-size: min(24px, calc((100% - 22px) / 12));
+  block-size: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.ball-film__bar > button:disabled {
+  cursor: default;
+}
+
+.ball-film__bar > button::before {
+  content: "";
+  display: block;
+  block-size: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+}
+
+.ball-film__bar > button[data-done]::before {
+  background: var(--dimension);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ball-film__bar > button:enabled:hover::before {
+    background: var(--text);
+  }
+}
+
+@media (forced-colors: active) {
+  .ball-film__bar > button::before {
+    background: GrayText;
+  }
+
+  .ball-film__bar > button[data-done]::before {
+    background: Highlight;
+  }
+}
+
+/* YouTube refuses a player under 200px high, which 16:9 is on a phone. Square corners: nothing may cut it. */
+.ball-film__screen {
+  /* Said outright: from the 200px alone the ratio made it 355px wide, out of the card on a phone. */
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  min-block-size: 200px;
+}
+
+/*
+ * The picture has no ground of its own. On the dark page its purple print was all but gone, so there it gets a
+ * plain sheet of the light paper, with no grid; `light-dark()` leaves the light page as it is.
+ */
+.ball-film__screen > img {
+  border-radius: var(--radius-card);
+  background: light-dark(transparent, var(--paper));
+}
+
+.ball-film__screen > :is(img, iframe) {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  border: 0;
+}
+
+.ball-film__load {
+  margin-block-start: 12px;
+}
+
+.ball-film__note {
+  margin-block: 12px 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.ball-film__steps-heading {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+.ball-film__steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ball-film__steps > li {
+  max-width: none;
+  margin: 0;
+  border-block-start: 1px solid var(--line);
+}
+
+.ball-film__step {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  padding-block: 8px;
+  text-align: start;
+  font-size: var(--text-sm);
+}
+
+.ball-film__time {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ball-film__now > .ball-film__time {
+  font-size: var(--text-mono-lg);
+}
+
+.ball-film__text {
+  display: block;
+  color: var(--muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.ball-film__step:hover strong {
+    text-decoration: underline;
+  }
+}
+
+@media (width >= 900px) {
+  .ball-film {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}

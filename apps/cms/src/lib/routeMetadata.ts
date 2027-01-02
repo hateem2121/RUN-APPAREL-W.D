@@ -1,3 +1,4 @@
+import { BALL_FILM_PATH, ballFilmWords } from './ballFilm'
 import type { Metadata } from 'next'
 import { FAMILY_PAGES, type FamilyPage } from './familyPages'
 import { FAMILY_PAGES_RU } from './familyPages.ru'
@@ -88,4 +89,10 @@ export function faqTopicMetadata(path: string, locale: Locale = 'en'): Metadata 
     path,
     locale,
   })
+}
+
+/** The long ORBX film's page. Here and not in `ballFilm.ts`, which the share cards read (`seo.ts` reads them). */
+export function ballFilmMetadata(locale: Locale = 'en'): Metadata {
+  const { title, description } = ballFilmWords(locale)
+  return buildMetadata({ title, description, path: BALL_FILM_PATH, locale })
 }

@@ -2766,3 +2766,33 @@ For garments the cutting guide now says the fabric is printed before it is cut, 
 In Russian a wound bladder is «с нитяной обмоткой», never «намоткой» (his yes, 30 December 2026).
 
 **Guard:** "a ball’s panels are cut first, then printed" in `apps/cms/src/lib/guides.test.ts`.
+
+### D80 · The long ORBX film has a page of its own, with YouTube's player in our design
+
+**Decision (owner, 2 January 2027, question tool): "Our design around YouTube".** `/videos/orbx-how-it-is-made` and
+its Russian twin. **A draft until both films have their YouTube address, and the owner has seen the page and approved
+its words and the privacy lines.** It opens on the
+layers in a line with no ground of their own; while the film plays, the player lies on a paper card like the
+products', with the step, the time and a bar of the 12 steps under it ("paper card", chosen from three). The
+silent loop he also chose is on hold that day with the rest of the opened ball.
+
+- **Nothing goes to YouTube before the visitor loads the film or has accepted the cookie question.** A player that
+  came with an Accept goes again with a Decline. `https://www.youtube-nocookie.com` is in `frame-src` and nowhere else.
+- **We never start it, and the page lays nothing over it.** YouTube counts a view only from its own play button and
+  refuses anything in front of the player (its help page 171780 and its Required Minimum Functionality, updated 3
+  December 2026, read 2 January 2027). So a step jumps only once the visitor has started the film, and the phone's
+  contact bar and our own pointer step aside. 🟡 Three things of the whole site can still pass over it: the menu, while
+  the page scrolls, and the cookie question and the language note, until each is answered.
+- 🟡 **The site's `Referrer-Policy` is `same-origin`, and YouTube shows "error 153" to a page that sends no
+  address.** The frame carries its own `referrerPolicy`.
+- 🟡 **A picture or film that carries its own paper and grid never lies on the page's** (his rule that day). The
+  player's corners stay square: rounding them would cut a part of the player off.
+- 🟡 **The steps speak to the player by messages**, the way YouTube's own script does, because that script would need
+  `script-src`. YouTube does not document the messages: tried with the real player on 2 January 2027 (2 s to 51 s).
+  If they ever stop, the steps stay plain text, the card shows no time, and the film still plays.
+- **The privacy notice** gives YouTube sentences of its own, beside those about the five services an Accept starts:
+  a Decline takes the player away but cannot remove what YouTube stored under its own address. What YouTube says of its privacy-enhanced mode is from help page 171780, read the same day.
+- **To Google:** `VideoObject` with the player's address and the 12 steps as `Clip`s, each opening the page at that time.
+
+**Guard:** `apps/cms/e2e/ballFilm.spec.ts` (with a stand-in film until the real address is in) and
+`apps/cms/src/lib/ballFilm.test.ts`.

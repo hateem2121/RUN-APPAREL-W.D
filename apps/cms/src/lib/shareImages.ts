@@ -1,3 +1,4 @@
+import { BALL_FILM_PATH } from './ballFilm'
 import { ABOUT_PAGE, FACTORY_PAGE } from './aboutPages'
 import { CASE_STUDIES_HUB, CASE_STUDIES_PATH } from './caseStudies'
 import { CAREERS_PAGE, COMMUNITY_PAGE, PRESS_PAGE } from './companyPages'
@@ -183,7 +184,7 @@ const BALLS_PATH = '/custom-sports-accessories-manufacturer'
 
 /** A film page's own ball, in the colour its film shows. */
 function filmBall(path: string): ShareGarment | null {
-  const slug = /^\/videos\/(\w+)-360$/.exec(path)?.[1]
+  const slug = /^\/videos\/(\w+)-(?:360|how-it-is-made)$/.exec(path)?.[1]
   const film = slug ? productFilmFor(slug) : null
   if (!slug || !film) return null
   const type = BALLS_SHOWN.find(({ colour }) => colour.startsWith(`${slug}/`))?.type
@@ -519,6 +520,7 @@ const CARDS = illustrated(
       ([path, ball]) =>
         [path, wordsCard(fileFor(path), '[ 360° film ]', `${ball},`, 'turning 360°')] as const,
     ),
+    [BALL_FILM_PATH, wordsCard(fileFor(BALL_FILM_PATH), '[ Film ]', 'ORBX,', 'how it is made')],
   ]),
   'en',
 )
@@ -894,6 +896,7 @@ const WORDS_CARDS_RU: readonly (readonly [
   ['/videos/kura-360', '[ Видео 360° ]', 'KURA:', 'обзор 360°'],
   ['/videos/orbx-360', '[ Видео 360° ]', 'ORBX:', 'обзор 360°'],
   ['/videos/toro-360', '[ Видео 360° ]', 'TORO:', 'обзор 360°'],
+  [BALL_FILM_PATH, '[ Фильм ]', 'ORBX:', 'как его делают'],
 ]
 
 const CARDS_RU = illustrated(

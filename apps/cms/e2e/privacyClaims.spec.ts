@@ -161,7 +161,7 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
     expect(body).toContain(
       'We do not sell your data. If you accept the cookie question, Meta also receives your ' +
         'visit, to measure our Facebook and Instagram ads and to show you our ads; if you ' +
-        'decline, nothing is shared for advertising.',
+        'decline, we share nothing for advertising.',
     )
     // False once the Pixel runs (until 2026-12-09).
     expect(body).not.toContain('we do not share it for advertising')
@@ -254,7 +254,7 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
     expect(body).toContain(
       'Мы не продаём ваши данные. Если вы принимаете запрос о файлах cookie, Meta тоже получает ' +
         'данные о вашем посещении, чтобы измерять нашу рекламу в Facebook и Instagram и ' +
-        'показывать вам нашу рекламу; если вы отказываетесь, ничего не передаётся для рекламы.',
+        'показывать вам нашу рекламу; если вы отказываетесь, мы ничего не передаём для рекламы.',
     )
     expect(body).not.toContain('не передаём их для рекламы')
   })

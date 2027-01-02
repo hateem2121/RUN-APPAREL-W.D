@@ -92,6 +92,8 @@ export const SOURCE_FILE_PATHS = {
   // .ru.ts twins) previously resolved to [] so deploys exited without pinging IndexNow.
   // Soccer-ball 360° film watch pages (`filmWatch.ts` + `filmWatch.ru.ts`).
   'apps/cms/src/lib/filmWatch.ts': VIDEO_PAGE_SOURCES,
+  // The long ORBX film (2 Jan 2027).
+  'apps/cms/src/lib/ballFilm.ts': ['/videos/orbx-how-it-is-made'],
   // Diagram labels and captions rendered across guide pages (`guideDiagrams.ts` + `guideDiagrams.ru.ts`).
   'apps/cms/src/lib/guideDiagrams.ts': GUIDE_PAGE_SOURCES,
   // Static hub copy only — never JOURNAL_PAGE_SOURCES / CASE_STUDY_PAGE_SOURCES because those

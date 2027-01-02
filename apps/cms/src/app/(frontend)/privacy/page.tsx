@@ -220,6 +220,22 @@ export default async function PrivacyPage() {
                 </a>
                 .
               </p>
+              {/* YouTube, for the long ORBX film alone (`BallFilmPlayer.tsx`, 2 Jan 2027). What YouTube says of
+                its privacy-enhanced mode: support.google.com/youtube/answer/171780, read that day. */}
+              <p id="youtube">
+                <strong>When you load our film.</strong> Our page on how the ORBX ball is made can
+                show a film in YouTube’s player. YouTube belongs to Google. The player loads if you
+                press “Load the film”, or at once if you accepted the cookie question; before that,
+                nothing is sent to YouTube. It then receives your IP address, your browser type, the
+                address of our site, which film you watch and how you play it, and it can store
+                information in your browser. We use YouTube’s privacy-enhanced mode, in which,
+                YouTube says, a view is not used to personalize what you see on YouTube. Google
+                explains what it does with data in its{' '}
+                <a className="prose__link" href="https://policies.google.com/privacy">
+                  privacy policy
+                </a>
+                .
+              </p>
               <p id="cookies">
                 <strong>If you accept the cookie question.</strong> Five more services start, and
                 only then. Google Analytics, from Google, sets cookies named <code>_ga</code> so
@@ -255,7 +271,8 @@ export default async function PrivacyPage() {
                   youronlinechoices.eu
                 </a>
                 . If you decline, or never answer, none of these services is loaded and nothing is
-                stored.
+                stored. YouTube’s player is separate: on our page with the film of the ORBX ball it
+                loads if you accept, or if you load the film yourself, as described above.
               </p>
               {/* Global Privacy Control, owner 2026-12-09: these words approved word for word that day,
                 held to the code by `effectiveConsent` / `questionAvailable` (packages/shared/src/
@@ -273,7 +290,9 @@ export default async function PrivacyPage() {
               <p>
                 You can change your mind at any time. Declining after accepting removes what these
                 services stored in your browser for this site. What Meta keeps on its own side is
-                governed by its policy and your Facebook or Instagram settings.
+                governed by its policy and your Facebook or Instagram settings. What YouTube stored
+                in your browser belongs to YouTube’s own address, so we cannot remove it: you can,
+                in your browser’s settings.
               </p>
               <p>
                 <ConsentChange />
@@ -475,7 +494,8 @@ export default async function PrivacyPage() {
                 To run and secure the website, to see how the documents we share are used, and to
                 answer business inquiries — our legitimate interests — and to perform a contract
                 where one follows. Google Analytics, Apollo, PostHog, Ahrefs and Meta run only with
-                your consent, which you can withdraw above.
+                your consent, which you can withdraw above. YouTube’s player loads only with that
+                consent, or when you load the film yourself.
               </p>
 
               {heading('how-long-we-keep-it')}
@@ -500,11 +520,12 @@ export default async function PrivacyPage() {
                 the templates we send) process data outside Pakistan, including in the United States
                 and the European Union, under their standard contractual protections. So do Google,
                 PostHog and Ahrefs (in Singapore) if you accepted the cookie question, and Apollo if
-                you accepted it or booked a call through it. Through Stitch Loop, Google can also
+                you accepted it or booked a call through it. If you load our film from YouTube,
+                Google also processes data outside Pakistan. Through Stitch Loop, Google can also
                 read what Sentry collects and Cloudflare’s request log, whatever your cookie answer.
                 We do not sell your data. If you accept the cookie question, Meta also receives your
                 visit, to measure our Facebook and Instagram ads and to show you our ads; if you
-                decline, nothing is shared for advertising.
+                decline, we share nothing for advertising.
               </p>
 
               {heading('your-rights')}

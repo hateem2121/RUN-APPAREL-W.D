@@ -15,6 +15,7 @@ import { PRESS_PAGE } from './companyPages'
 import { FAMILIES } from './families'
 import { FAMILY_PAGES, familyHref, familyOf } from './familyPages'
 import { FAQ_INDEX, FAQ_TOPICS, faqVisibleAnswer } from './faqs'
+import { BALL_FILM_PATH, ballFilmWords } from './ballFilm'
 import { FILM_WATCH_PAGES, filmWatchWords } from './filmWatch'
 import { FOOTBALL_KIT_MINIMUM_SENTENCE } from './footballKit'
 import { GLOSSARY_CATEGORIES, termsIn } from './glossary'
@@ -281,7 +282,11 @@ export function buildLlmsFullTxt(
   const films = FILM_WATCH_PAGES.map((page) => {
     const words = filmWatchWords(page)
     return `- [${words.title}](${siteOrigin}${page.path}) — ${words.description}`
-  }).join('\n')
+  })
+    .concat(
+      `- [${ballFilmWords('en').title}](${siteOrigin}${BALL_FILM_PATH}) — ${ballFilmWords('en').description}`,
+    )
+    .join('\n')
 
   /*
    * The family's history (the about-factory build, 2026-10-09), from the four generations the
@@ -455,7 +460,7 @@ ${siteOrigin}/products/<product-code>/<colorway>
 
 ${productCatalog}
 
-### 360° Product Films
+### Product Films
 ${films}
 
 ---
