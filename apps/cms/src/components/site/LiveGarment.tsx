@@ -173,6 +173,9 @@ let libraryLoading: Promise<void> | null = null
 
 /** Seed the decoder globals, THEN import, once per page. */
 function loadLibrary(): Promise<void> {
+  // Never true in a browser. It lets the server build drop the import below: without it both Workers
+  // carried the whole 3D engine, 1,123 KiB no server code runs (2 Jan 2027, modelViewerQuiet.test.ts).
+  if (typeof window === 'undefined') return Promise.reject(new Error('The 3D needs a browser'))
   if (!libraryLoading) {
     const global = self as unknown as {
       ModelViewerElement?: { dracoDecoderLocation?: string; ktx2TranscoderLocation?: string }
