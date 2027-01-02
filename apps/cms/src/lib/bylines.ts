@@ -179,6 +179,9 @@ const LARGE_TEXT = '2027-01-02T11:46:35+05:00'
 /** Ball panels are cut first, then screen printed, and the Russian word for a wound bladder (owner, 2 Jan 2027). */
 const CUT_THEN_PRINT = '2027-01-02T17:35:01+05:00'
 
+/** The ball guide answers what people search: how a ball is made, and what is inside one (owner, 2 Jan 2027, D81). */
+const BALL_GUIDE_ANSWERS = '2027-01-02T19:35:09+05:00'
+
 export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-a-private-label-order-works': byline(
     AUTHORS.merchandiser,
@@ -258,10 +261,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-soccer-balls-are-made': byline(
     AUTHORS.production,
     WAVE_ONE,
-    CUT_THEN_PRINT,
-    '34897b75a5c2',
-    CUT_THEN_PRINT,
-    '9785663751ab',
+    BALL_GUIDE_ANSWERS,
+    '0b646e764063',
+    BALL_GUIDE_ANSWERS,
+    '4b81e1d8d71f',
   ),
   '/guides/how-we-write-our-guides': byline(
     AUTHORS.contentTeam,

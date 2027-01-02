@@ -52,8 +52,8 @@ const page = (on: string, words: string, ruOn: string, ruWords: string): PageDat
  */
 const GOOGLE_DETAILS = '2026-12-22T22:05:42+05:00'
 
-/** The sample card with the drawn fits, the garment type on every card and the shorter pages (D75). */
-const SAMPLE_CARD = '2027-01-01T14:19:44+05:00'
+/** The ball guide answers what people search: how a ball is made, and what is inside one (owner, 2 Jan 2027, D81). */
+const BALL_GUIDE_ANSWERS = '2027-01-02T19:35:09+05:00'
 
 /** The site check's words (2026-10-26): titles, em dashes, the factory and contact fixes. */
 const SITE_CHECK = '2026-10-26T16:22:42+05:00'
@@ -207,7 +207,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (2026-12-12T10:21:11+05:00).
   // 29 Dec 2026: tightened English descriptions on /guides/fabric-and-garment-testing and
   // /guides/clothing-labels (owner approved, Search Console review).
-  '/guides': page(SAMPLE_CARD, '4544e6e22f61', SAMPLE_CARD, '2edbe635052c'),
+  '/guides': page(BALL_GUIDE_ANSWERS, '85db575c6364', BALL_GUIDE_ANSWERS, '83af3f1d03b0'),
   '/policies': page(LARGE_TEXT, 'a1bae53124f0', RU_SEO_TITLES, 'c66339b22ac3'),
   '/community': page(GOOGLE_DETAILS, '3121d008d350', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
