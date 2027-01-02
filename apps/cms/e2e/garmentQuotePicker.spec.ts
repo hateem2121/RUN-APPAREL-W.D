@@ -151,6 +151,13 @@ test.describe('multi-garment quote picker', () => {
     await page.goto('/contact?garments=n001:wine,n001:black#inquiry')
     await scriptsHaveRun(page)
     await expect(page.locator('.garment-picker__row')).toHaveCount(2)
+    // A live colour name: with one-word names this test passed while the live button was 388px wide.
+    await page
+      .locator('.garment-picker__colour-text')
+      .first()
+      .evaluate((name) => {
+        name.textContent = 'Claret Red / Puck Black'
+      })
     await page.addStyleTag({ content: 'html { font-size: 200% }' })
     await expect
       .poll(() =>
