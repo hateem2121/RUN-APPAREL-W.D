@@ -1,3 +1,12 @@
+import {
+  BALL_FILM_COVER,
+  BALL_FILM_PATH,
+  BALL_FILM_SECONDS,
+  BALL_FILM_UPLOADED,
+  BALL_FILM_YOUTUBE,
+  ballFilmWords,
+  YOUTUBE_ORIGIN,
+} from './ballFilm'
 import { buildViewerPath, GARMENT_PATH_PREFIX } from '@run-apparel/shared'
 import type { MetadataRoute } from 'next'
 import { ABOUT_PAGE } from './aboutPages'
@@ -386,6 +395,14 @@ export function sitemapFor(
         videos: filmSitemapVideos(page, 'en'),
       })),
       {
+        url: `${origin}${BALL_FILM_PATH}`,
+        changeFrequency: 'yearly' as const,
+        priority: 0.5,
+        ...wordsChanged(BALL_FILM_PATH),
+        ...withImages([`${origin}${BALL_FILM_COVER}`]),
+        ...ballFilmSitemapVideos(origin, 'en'),
+      },
+      {
         url: `${origin}/contact`,
         changeFrequency: 'yearly',
         priority: 0.5,
@@ -451,6 +468,25 @@ function filmSitemapVideos(page: FilmWatch, locale: 'en' | 'ru') {
   ]
 }
 
+/** The long ORBX film, by its player's address: the file itself is YouTube's. None without one. */
+function ballFilmSitemapVideos(origin: string, locale: 'en' | 'ru') {
+  const id = BALL_FILM_YOUTUBE[locale]
+  if (!id) return {}
+  const { title, description } = ballFilmWords(locale)
+  return {
+    videos: [
+      {
+        title,
+        description,
+        thumbnail_loc: `${origin}${BALL_FILM_COVER}`,
+        player_loc: `${YOUTUBE_ORIGIN}/embed/${id}`,
+        duration: BALL_FILM_SECONDS,
+        publication_date: BALL_FILM_UPLOADED[locale],
+      },
+    ],
+  }
+}
+
 const FILM_WATCH_BY_PATH = new Map(FILM_WATCH_PAGES.map((page) => [page.path, page] as const))
 
 /**
@@ -484,6 +520,7 @@ function withRussianTwins(
         url: at(ruPath(path)),
         alternates,
         ...(film ? { videos: filmSitemapVideos(film, 'ru') } : {}),
+        ...(path === BALL_FILM_PATH ? ballFilmSitemapVideos(origin, 'ru') : {}),
       },
     ]
   })

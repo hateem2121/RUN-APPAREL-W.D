@@ -26,7 +26,8 @@ const FOOTER_SELECTOR = '.site-footer'
 const CONSENT_SELECTOR = '.consent'
 
 /** Full-bleed stages that own the bottom edge of the viewport while on screen. */
-const FULL_BLEED_STAGE_SELECTOR = '.order-stages, .about-hero'
+// `.ball-film__screen`: YouTube refuses anything lying over its player (2 Jan 2027).
+const FULL_BLEED_STAGE_SELECTOR = '.order-stages, .about-hero, .ball-film__screen'
 
 /** How long after a focus move the returning bar still counts as brought back by it. */
 const JUST_MOVED_MS = 500

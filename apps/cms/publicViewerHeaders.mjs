@@ -206,6 +206,8 @@ export const VIDEO_PAGE_SOURCES = [
   '/videos/kura-360',
   '/videos/orbx-360',
   '/videos/toro-360',
+  // How the ORBX ball is made, the long film (2 Jan 2027; `src/lib/ballFilm.ts`).
+  '/videos/orbx-how-it-is-made',
 ]
 
 /**
@@ -306,10 +308,14 @@ export const PUBLIC_PAGE_SOURCES = [
  * (cspNonce.mjs): a second policy would need a second trigger. `filmWatchCsp.test.ts` reads it out
  * of the build for the eight watch pages.
  */
+/*
+ * YouTube's player joined on 2 Jan 2027 as a FRAME ONLY, for the long ORBX film (`/videos/orbx-how-it-is-made`):
+ * no script of YouTube's runs in our pages. Loaded when a visitor asks for it or has accepted.
+ */
 export const PUBLIC_PAGE_CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://www.googletagmanager.com https://assets.apollo.io https://analytics.ahrefs.com https://connect.facebook.net https://challenges.cloudflare.com",
-  'frame-src https://challenges.cloudflare.com',
+  'frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com',
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://media.wear-run.com https://media.wear-run.help https://*.google-analytics.com https://*.googletagmanager.com https://www.facebook.com",
   "font-src 'self'",

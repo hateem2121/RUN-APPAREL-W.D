@@ -2766,3 +2766,29 @@ For garments the cutting guide now says the fabric is printed before it is cut, 
 In Russian a wound bladder is «с нитяной обмоткой», never «намоткой» (his yes, 30 December 2026).
 
 **Guard:** "a ball’s panels are cut first, then printed" in `apps/cms/src/lib/guides.test.ts`.
+
+### D80 · The long ORBX film has a page of its own, with YouTube's player in our design
+
+**Decision (owner, 2 January 2027, question tool): "Our design around YouTube".** `/videos/orbx-how-it-is-made` and
+its Russian twin. **A draft until both films have their YouTube address, and the owner has seen the page and approved
+its words and the privacy lines.** It opens on his cover picture: the silent loop he also chose is on hold that day
+with the rest of the opened ball.
+
+- **Nothing goes to YouTube before the visitor loads the film or has accepted the cookie question.** A player that
+  came with an Accept goes again with a Decline. `https://www.youtube-nocookie.com` is in `frame-src` and nowhere else.
+- **We never start it, and the page lays nothing over it.** YouTube counts a view only from its own play button and
+  refuses anything in front of the player (its help page 171780 and its Required Minimum Functionality, updated 3
+  December 2026, read 2 January 2027). So a step jumps only once the visitor has started the film, and the phone's
+  contact bar steps aside. 🟡 Two things of the whole site can still pass over it: the menu, while the page scrolls,
+  and the cookie question, until it is answered.
+- 🟡 **The site's `Referrer-Policy` is `same-origin`, and YouTube shows "error 153" to a page that sends no
+  address.** The frame carries its own `referrerPolicy`.
+- 🟡 **The steps speak to the player by messages**, the way YouTube's own script does, because that script would need
+  `script-src`. YouTube does not document the messages: tried with the real player on 2 January 2027 (2 s to 51 s).
+  If they ever stop, the steps stay plain text and the film still plays.
+- **The privacy notice** names YouTube three times: on its own, beside the five services an Accept starts, and under
+  "Where it goes". What YouTube says of its privacy-enhanced mode is from help page 171780, read the same day.
+- **To Google:** `VideoObject` with the player's address and the 12 steps as `Clip`s, each opening the page at that time.
+
+**Guard:** `apps/cms/e2e/ballFilm.spec.ts` (with a stand-in film until the real address is in) and
+`apps/cms/src/lib/ballFilm.test.ts`.

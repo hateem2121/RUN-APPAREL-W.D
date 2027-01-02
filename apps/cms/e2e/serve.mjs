@@ -50,6 +50,8 @@ const child = spawn(process.execPath, [NEXT_CLI, 'start'], {
     // throws and the content helpers fall back to defaults — which the suite tolerates
     // by design (see the empty-gallery case), but the richer path would go untested.
     PAYLOAD_LOCAL_D1: '1',
+    // A stand-in film, so the player's tests run before the owner's has an address (BallFilmPage.tsx).
+    E2E_YOUTUBE_ID: 'PLACEHOLDER',
     /*
      * ⚠️ PRODUCTION'S URL SHAPE, NOT PRODUCTION'S HOST — AND NOT THE LOCAL CONVENTION.
      *

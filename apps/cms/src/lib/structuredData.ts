@@ -1,3 +1,14 @@
+import {
+  BALL_FILM_COVER,
+  BALL_FILM_DURATION,
+  BALL_FILM_PATH,
+  BALL_FILM_STEPS,
+  BALL_FILM_STEPS_END,
+  BALL_FILM_UPLOADED,
+  BALL_FILM_YOUTUBE,
+  ballFilmWords,
+  YOUTUBE_ORIGIN,
+} from './ballFilm'
 import { formatPhoneForDisplay, normalizeWhatsAppNumber, POSTAL_ADDRESS } from '@run-apparel/shared'
 import { FACTS, LEGAL_NAME, RELATIONSHIP, STANDARD_MINIMUM, WHAT_WE_ARE } from './companyFacts'
 import { AREA_SERVED_RU, ORGANIZATION_DESCRIPTION_RU, RELATIONSHIP_RU } from './companyFacts.ru'
@@ -1151,6 +1162,38 @@ export function buyerQuestionsDatasetJsonLd(
         contentUrl: `${SITE_ORIGIN}${csvPath}`,
       },
     ],
+  }
+}
+
+/**
+ * The long ORBX film as a VideoObject with its 12 steps as Clips (Google's video guide: key moments), or
+ * null while the film has no YouTube address: a video nobody can fetch is not declared.
+ */
+export function ballFilmJsonLd(locale: Locale) {
+  const id = BALL_FILM_YOUTUBE[locale]
+  if (!id) return null
+  const words = ballFilmWords(locale)
+  const url = `${SITE_ORIGIN}${locale === 'ru' ? ruPath(BALL_FILM_PATH) : BALL_FILM_PATH}`
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'VideoObject',
+    '@id': `${url}#video`,
+    name: words.title,
+    description: words.description,
+    inLanguage: locale,
+    thumbnailUrl: [`${SITE_ORIGIN}${BALL_FILM_COVER}`],
+    uploadDate: BALL_FILM_UPLOADED[locale],
+    duration: BALL_FILM_DURATION,
+    embedUrl: `${YOUTUBE_ORIGIN}/embed/${id}`,
+    url,
+    publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+    hasPart: words.steps.map(({ name }, index) => ({
+      '@type': 'Clip',
+      name,
+      startOffset: Math.floor(BALL_FILM_STEPS[index] ?? 0),
+      endOffset: Math.floor(BALL_FILM_STEPS[index + 1] ?? BALL_FILM_STEPS_END),
+      url: `${url}?t=${Math.floor(BALL_FILM_STEPS[index] ?? 0)}`,
+    })),
   }
 }
 

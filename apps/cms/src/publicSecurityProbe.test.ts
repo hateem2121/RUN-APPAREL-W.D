@@ -250,6 +250,7 @@ describe('TARGETS', () => {
       '/videos/kura-360',
       '/videos/maxfly-360',
       '/videos/orbx-360',
+      '/videos/orbx-how-it-is-made',
       '/videos/toro-360',
     ])
   })
@@ -547,6 +548,7 @@ describe('the script guard, seen from outside (SE-04)', () => {
         '/videos/kura-360',
         '/videos/orbx-360',
         '/videos/toro-360',
+        '/videos/orbx-how-it-is-made',
       ].sort(),
     )
     expect(targets.filter((t) => t.kind === 'admin-csp')).toHaveLength(1)

@@ -1,0 +1,79 @@
+/* The long ORBX film and its 12 steps (BallFilmPage.tsx, owner, 2 Jan 2027). */
+.ball-film {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px 64px;
+  margin-block: 24px 12px;
+}
+
+/* YouTube asks for 480 x 270 or larger; a phone gives the whole width. Square corners: nothing may cover it. */
+.ball-film__screen {
+  aspect-ratio: 16 / 9;
+}
+
+.ball-film__screen > :is(img, iframe) {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+}
+
+.ball-film__load {
+  margin-block-start: 12px;
+}
+
+.ball-film__note {
+  margin-block: 12px 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.ball-film__steps-heading {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+.ball-film__steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ball-film__steps > li {
+  max-width: none;
+  margin: 0;
+  border-block-start: 1px solid var(--line);
+}
+
+.ball-film__step {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  padding-block: 8px;
+  text-align: start;
+  font-size: var(--text-sm);
+}
+
+.ball-film__time {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ball-film__text {
+  display: block;
+  color: var(--muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.ball-film__step:hover strong {
+    text-decoration: underline;
+  }
+}
+
+@media (width >= 900px) {
+  .ball-film {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}

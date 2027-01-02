@@ -173,6 +173,7 @@ describe('what the switch does', () => {
       'https://wear-run.com/videos/kura-360',
       'https://wear-run.com/videos/orbx-360',
       'https://wear-run.com/videos/toro-360',
+      'https://wear-run.com/videos/orbx-how-it-is-made',
       'https://wear-run.com/contact',
       'https://wear-run.com/privacy',
       'https://wear-run.com/terms',

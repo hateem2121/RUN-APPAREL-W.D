@@ -22,6 +22,7 @@ import { FAMILIES } from './families'
 import { FAMILY_LIST_RU, FAMILY_NAMES_RU, FAMILY_PHOTO_ALT_RU, FAMILY_TEXT_RU } from './families.ru'
 import { FAMILY_PAGES, FAMILY_SOON, rangeGuidePaths } from './familyPages'
 import { FAMILY_PAGES_RU, FAMILY_SOON_RU } from './familyPages.ru'
+import { BALL_FILM_PATH, ballFilmWords } from './ballFilm'
 import { FILM_WATCH_LINKS, FILM_WATCH_PAGES, filmWatchWords } from './filmWatch'
 import { GLOSSARY_CATEGORIES, GLOSSARY_INDEX, GLOSSARY_TERMS } from './glossary'
 import { GLOSSARY_CATEGORIES_RU, GLOSSARY_INDEX_RU, GLOSSARY_TERMS_RU } from './glossary.ru'
@@ -312,6 +313,11 @@ const WORDS: Readonly<Record<string, string>> = {
       }),
     ]),
   ),
+  // The long ORBX film (2 Jan 2027).
+  [BALL_FILM_PATH]: sha({
+    words: ballFilmWords('en'),
+    parts: components('BallFilmPage', 'BallFilmPlayer'),
+  }),
   '/privacy': sha({ page: pageCode('privacy') }),
   '/terms': sha({ page: pageCode('terms') }),
 }
@@ -458,6 +464,7 @@ const WORDS_RU: Readonly<Record<string, string>> = {
       }),
     ]),
   ),
+  [BALL_FILM_PATH]: sha({ words: ballFilmWords('ru') }),
   '/privacy': sha({ page: ruPageCode('privacy') }),
   '/terms': sha({ page: ruPageCode('terms') }),
 }
