@@ -664,6 +664,13 @@ describe('raw values in component stylesheets', () => {
       selector: '.fit-words',
       value: 'min(1em, max(var(--usual, 0px), calc(100cqi / (var(--fit-letters, 14) * 0.9))))',
     },
+    // A guide's long heading keeps its smaller size at the usual text, and grows from there (D77).
+    {
+      file: 'guides.css',
+      selector: '.guide-part .prose--guide .fit-long > .fit-words',
+      value:
+        'min(100cqi / (var(--fit-letters, 14) * 0.9), min(clamp(22px, 1.9vw, 56px), 100cqi / (var(--fit-before, 14) * 0.9)) + 3.05 * (1rem - 16px), 1em)',
+    },
     // A section heading grows with the reader's own text, by nothing at the usual one (D77, 2 Jan 2027).
     {
       file: 'site.css',

@@ -135,4 +135,45 @@ test.describe('an open sample and the keyboard', () => {
     await page.locator('.notch__menu-btn').click()
     await expect(page.locator('#site-menu, [popover]:popover-open').first()).toBeVisible()
   })
+
+  /*
+   * The site draws its own pointer and hides the browser's. It rose above the phone menu, a popover (F5), but
+   * not above a modal dialog, so over an open card there was no pointer at all (branch review, 2 Jan 2027).
+   */
+  test('the pointer is drawn above the open card', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false })
+    })
+    await page.goto('/custom-activewear-manufacturer')
+    await page.locator('.cursor-ring').waitFor({ state: 'attached' })
+    await page.locator('html:not([data-preload])').waitFor({ state: 'attached' })
+    const sample = page.locator('.sample').first()
+    await sample.scrollIntoViewIfNeeded()
+    await sample.click()
+    await expect(page.locator('.sample-card').first()).toBeVisible()
+    const lifted = () =>
+      page.evaluate(() =>
+        ['.cursor-dot', '.cursor-ring'].map(
+          (each) => document.querySelector(each)?.matches(':popover-open') ?? false,
+        ),
+      )
+    await expect.poll(lifted).toEqual([true, true])
+    await page.keyboard.press('Escape')
+    await expect.poll(lifted).toEqual([false, false])
+  })
+
+  // A modal puts the focus on its first control, the guide's link, and focus is what makes our links fetch
+  // their whole page ahead: every card opened would have drawn and sent a guide nobody asked for.
+  test('opening a card fetches no guide', async ({ page }) => {
+    const guides: string[] = []
+    await page.goto('/custom-activewear-manufacturer')
+    await page.waitForLoadState('networkidle')
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.startsWith('/guides/')) guides.push(request.url())
+    })
+    await page.locator('.sample').first().click()
+    await expect(page.locator('.sample-card').first()).toBeVisible()
+    await page.waitForTimeout(1000)
+    expect(guides).toEqual([])
+  })
 })

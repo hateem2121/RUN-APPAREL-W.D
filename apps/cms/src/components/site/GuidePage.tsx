@@ -787,7 +787,8 @@ export function GuidePage({
         // A very long word has always shrunk at the usual text too (`FIT_FROM_LETTERS`).
         className={fitSuffix(words) ? 'fit-long' : undefined}
         id={ids[index]}
-        letters={fitSuffix(words) ? fitLetters(words) : wordLetters(words)}
+        letters={wordLetters(words)}
+        before={fitSuffix(words) ? fitLetters(words) : undefined}
       >
         <WholeWords text={words} />
       </SectionHeading>

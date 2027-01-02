@@ -102,7 +102,7 @@ const BALLS = '2026-12-25T08:59:51+05:00'
 const SHORTER_HOME_TITLE = '2026-12-31T11:02:07+05:00'
 
 /** Headings that grow with the reader's text, and the words of 2 Jan 2027 (D77). */
-const LARGE_TEXT = '2027-01-02T11:09:28+05:00'
+const LARGE_TEXT = '2027-01-02T11:23:46+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 15 Dec 2026: added AREA_SERVED_RU in companyFacts.ru.ts for Russian Organization JSON-LD;
@@ -127,7 +127,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // `ProductsFilm` removed from the /products fingerprint without moving either date.
   // 23 Dec 2026: the cards' "Add to quote" and the "Request a quote" button (owner), then the words
   // on a full list.
-  '/products': page(LARGE_TEXT, '99cf278ec09a', RU_STITCH_TEN, 'f3feac2fc8f2'),
+  '/products': page(LARGE_TEXT, 'efaa8272efed', RU_STITCH_TEN, 'f3feac2fc8f2'),
   // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
   // 2026-12-14T22:16:41+05:00, #769) with updated EN/RU titles, headings, shared shipping and
   // import-duty FAQs, and accessories FAQs across buyer pages (`NON_ACTIVEWEAR_SEO_FAQS`,
@@ -139,53 +139,53 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (EN & RU) using GuideTable (#977) with wave-1 product-line launch and SiteClosing context (#973).
   // 30 Dec 2026: the rule for which garments stand on a page moved to `garmentsOn` (familyPages.ts). No word
   // changed, so all 12 fingerprints moved and no date did. 1 Jan 2027: the same again, for the redrawn fits.
-  '/custom-teamwear-manufacturer': page(LARGE_TEXT, 'd2b3a4dc6e8b', LARGE_TEXT, 'b8766d547c98'),
-  '/custom-activewear-manufacturer': page(LARGE_TEXT, 'dfeee1e90183', LARGE_TEXT, '9bad15d9d3ef'),
-  '/custom-outerwear-manufacturer': page(LARGE_TEXT, 'b5a4b9094d6b', LARGE_TEXT, '662d1bf8a4af'),
+  '/custom-teamwear-manufacturer': page(LARGE_TEXT, 'feb468040cdf', LARGE_TEXT, '6d7a6a23c57e'),
+  '/custom-activewear-manufacturer': page(LARGE_TEXT, 'b6da4687a663', LARGE_TEXT, '1ae6a85ac170'),
+  '/custom-outerwear-manufacturer': page(LARGE_TEXT, '9369a71602be', LARGE_TEXT, '2e982c80dc4b'),
   '/private-label-casual-wear-manufacturer': page(
     LARGE_TEXT,
-    'e151ed734c01',
+    '6630943cb1f0',
     LARGE_TEXT,
-    '4245eeff195d',
+    'a0d49438ed4e',
   ),
   '/custom-sports-accessories-manufacturer': page(
     LARGE_TEXT,
-    '1790d48d859b',
+    'd1bf6caaff49',
     SAMPLE_CARD,
     'b53715b516b2',
   ),
-  '/custom-soccer-ball-manufacturer': page(LARGE_TEXT, '731c5d64e02d', SAMPLE_CARD, '80b67b4651ee'),
+  '/custom-soccer-ball-manufacturer': page(LARGE_TEXT, '606b7365751d', SAMPLE_CARD, '80b67b4651ee'),
   '/custom-football-kit-manufacturer': page(
     LARGE_TEXT,
-    '722fc941153d',
+    'c09fe9ea5aae',
     SAMPLE_CARD,
     'e7ff0bd8a1a0',
   ),
   '/custom-american-football-uniform-manufacturer': page(
     LARGE_TEXT,
-    'bd5e34f6c477',
+    '84f76375fcce',
     SAMPLE_CARD,
     '71ece8b70d91',
   ),
   '/custom-leggings-and-sports-bra-manufacturer': page(
     LARGE_TEXT,
-    '87f4d50455e6',
+    'cd98bbd48963',
     SAMPLE_CARD,
     'd2b3285e29ef',
   ),
   '/custom-hoodie-and-tracksuit-manufacturer': page(
     LARGE_TEXT,
-    'a87ad2a34cd6',
+    '7b1b398d3607',
     SAMPLE_CARD,
     '25e89d50eb86',
   ),
   '/custom-sublimation-sportswear-manufacturer': page(
     LARGE_TEXT,
-    '949e6523577b',
+    '236558eef205',
     SAMPLE_CARD,
     '869761463f19',
   ),
-  '/low-moq-sportswear-manufacturer': page(LARGE_TEXT, '82a07993d362', SAMPLE_CARD, '1925acf46d45'),
+  '/low-moq-sportswear-manufacturer': page(LARGE_TEXT, '7c096134045d', SAMPLE_CARD, '1925acf46d45'),
   // 2026-12-15: added 4-card Free templates shelf, `[ Free template ]` card tags, and SiteClosing
   // CTA on /guides and /ru/guides (GUIDES_TEMPLATE_SHELF). Before: TEMPLATE_PREVIEWS
   // (2026-12-15T11:29:43+05:00), HUB_JSONLD_AND_VIDEO_STILLS (2026-12-14T16:52:48+05:00),

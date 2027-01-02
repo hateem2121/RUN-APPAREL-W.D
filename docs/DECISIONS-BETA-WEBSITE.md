@@ -2702,12 +2702,16 @@ staff, athletes and fit models; fit, movement, seams and stretch; the length var
 - **Section headings** (`apps/cms/src/components/site/SectionHeading.tsx`) grow with the reader's own text and stop
   where the longest word fills its column. At 200% text, 28 live pages measured that day: 162 split words at 320px
   and 38 at 1920px before. Nothing changes at the usual text. 🟡 A no-break space holds two words together, so the
-  pair is measured as one. 🟡 `.works-ask__heading` is left out: its box takes its width from its words.
+  pair is measured as one. 🟡 Two are left out:
+  `.works-ask__heading`, whose box takes its width from its words, and the family names on /products, which share
+  their row with a button.
 - **Not used:** Loop's heading formula, which cut 106 words in 100 guide headings at 2560px (D76: "never split");
   its two sample-card fixes, which needed a script; and its stacked quotes. W3C's own page on Reflow passes a strip
   that slides sideways when each panel fits 320px, and ours are 224px.
 - **Sample cards** are the browser's own modal dialog, opened with no script; a browser without button commands opens
-  a popover as before (`docs/DECISION-UI-LIBRARIES.md`).
+  a popover as before (`docs/DECISION-UI-LIBRARIES.md`). 🟡 A modal is not `:popover-open`: our own pointer rises
+  above both (`packages/shared/src/cursorRules.ts`). 🟡 It opens with the focus on the guide's link, so that link
+  fetches nothing ahead.
 - **Filters:** one line, always on the page, tells a screen reader the result; two of the old ones went away with the
   folded bar on a phone. **FAQ:** the question counts stood over the questions at 200% text. **Quote list:** each
   remove button names its colour.

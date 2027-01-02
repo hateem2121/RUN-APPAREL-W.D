@@ -828,27 +828,6 @@ html {
 }
 
 /*
- * ⚠️ BELOW 355px THE HERO HEADLINE SHRINKS WITH THE WINDOW — owner decision 2026-09-11.
- *
- * `.display--hero` is `clamp(2.125rem, 5.4vw, 4.5rem)` (packages/ui/src/base.css), so on the
- * narrowest phones it sits at its 34px floor while the column keeps narrowing. Measured
- * 2026-09-11 in Chromium, WebKit and Firefox: "production." is 302.8px wide at 34px, the /contact
- * column is 280px at 320px and 300px at 340px, and `.display`'s `overflow-wrap: anywhere` — the
- * reflow fix that stops the page scrolling sideways — broke it as "PRODUCTIO / N.". The owner was
- * shown both and chose a slightly smaller headline over a split word. A hyphen was measured as
- * well: no engine hyphenated that word, and two of them began splitting others.
- *
- * `min(2.125rem, 9.6vw)`: 9.6vw is the largest size-to-window ratio at which every word of the
- * home, products and contact headlines fits, across the three engines at 320–390px on macOS AND in
- * CI's Linux container, rounded down — 30.72px at 320px, 32.64px at 340px, and the unchanged 34px
- * from 355px up. ⚠️ 9.8vw, measured on macOS first, split the word in CI: Linux Chromium draws
- * "production." 280.38px wide at 31.36px against the 280px column, where macOS drew 278.6px
- * (measured in the CI image, 2026-09-11). Site-only, because the viewer's product title shares
- * `.display--hero` and was not part of the decision.
- * `e2e/composition.spec.ts` ("no heading splits a word") fails if any heading on the site splits
- * a word again.
- */
-/*
  * A heading whose longest word must fit its column (SectionHeading.tsx measures the word). The heading is the
  * container, so `100cqi` is its own width. It grows with the reader's text and never shrinks below `--usual`,
  * its size at the usual text, where every word fits already (D77). Unset, it shrinks for a very long word.
@@ -875,6 +854,27 @@ html {
   }
 }
 
+/*
+ * ⚠️ BELOW 355px THE HERO HEADLINE SHRINKS WITH THE WINDOW — owner decision 2026-09-11.
+ *
+ * `.display--hero` is `clamp(2.125rem, 5.4vw, 4.5rem)` (packages/ui/src/base.css), so on the
+ * narrowest phones it sits at its 34px floor while the column keeps narrowing. Measured
+ * 2026-09-11 in Chromium, WebKit and Firefox: "production." is 302.8px wide at 34px, the /contact
+ * column is 280px at 320px and 300px at 340px, and `.display`'s `overflow-wrap: anywhere` — the
+ * reflow fix that stops the page scrolling sideways — broke it as "PRODUCTIO / N.". The owner was
+ * shown both and chose a slightly smaller headline over a split word. A hyphen was measured as
+ * well: no engine hyphenated that word, and two of them began splitting others.
+ *
+ * `min(2.125rem, 9.6vw)`: 9.6vw is the largest size-to-window ratio at which every word of the
+ * home, products and contact headlines fits, across the three engines at 320–390px on macOS AND in
+ * CI's Linux container, rounded down — 30.72px at 320px, 32.64px at 340px, and the unchanged 34px
+ * from 355px up. ⚠️ 9.8vw, measured on macOS first, split the word in CI: Linux Chromium draws
+ * "production." 280.38px wide at 31.36px against the 280px column, where macOS drew 278.6px
+ * (measured in the CI image, 2026-09-11). Site-only, because the viewer's product title shares
+ * `.display--hero` and was not part of the decision.
+ * `e2e/composition.spec.ts` ("no heading splits a word") fails if any heading on the site splits
+ * a word again.
+ */
 /* The `1rem - 16px` is the reader's own text size: nothing at the usual one (D76). */
 .site-hero .display--hero {
   font-size: clamp(min(2.125rem, 9.6vw), 5.4vw + 1.5 * (1rem - 16px), min(4.5rem, 9.6vw));

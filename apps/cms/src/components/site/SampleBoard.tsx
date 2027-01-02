@@ -137,7 +137,8 @@ export function SampleTile({
         {count ? <p>{count}</p> : null}
         {sample.words ? <p>{sample.words}</p> : null}
         {guideTitle ? (
-          <Link className="prose__link" href={sample.guide}>
+          // The open card puts the focus here, and focus would fetch the whole guide for a mere look (D77).
+          <Link className="prose__link" href={sample.guide} prefetch={false}>
             {guideTitle}
           </Link>
         ) : null}

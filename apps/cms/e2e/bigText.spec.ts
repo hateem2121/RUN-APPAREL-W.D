@@ -215,6 +215,14 @@ test.describe('the FAQ topics at twice the text', () => {
     test(`${path}: the three columns keep apart, and no topic is split`, async ({ page }) => {
       await page.goto(path)
       await page.evaluate(() => document.fonts.ready)
+      // At the usual text every row's questions start on one line down the page.
+      await page.setViewportSize({ width: 1440, height: 900 })
+      const starts = await page
+        .locator('.faq-topics__questions')
+        .evaluateAll((all) => all.map((each) => each.getBoundingClientRect().left))
+      expect(Math.max(...starts) - Math.min(...starts), 'px between two rows').toBeLessThanOrEqual(
+        1,
+      )
       await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
       for (const width of [1200, 1280, 1440, 1920]) {
         await page.setViewportSize({ width, height: 900 })
@@ -302,4 +310,89 @@ test.describe('a section heading grows with the text', () => {
         await double.evaluate((style) => (style as HTMLStyleElement).remove())
       }
     })
+
+  /*
+   * A heading that measures its column takes the whole of it, and on /products that pushed the button beside
+   * each family's name onto a line of its own (branch review, 2 Jan 2027). Each page is held against itself
+   * with the measuring switched off: at the usual text, nothing may stand anywhere else.
+   */
+  for (const path of [
+    '/',
+    '/products',
+    '/about',
+    '/contact',
+    '/faq',
+    '/glossary',
+    '/policies',
+    '/custom-teamwear-manufacturer',
+    '/inside-the-factory',
+    '/careers',
+    '/guides/tech-pack-template',
+  ].flatMap((page) => [page, page === '/' ? '/ru' : `/ru${page}`]))
+    test(`${path}: nothing around a heading moves at the usual text`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.goto(path)
+      await page.evaluate(() => document.fonts.ready)
+      for (const width of [390, 768, 1440]) {
+        await page.setViewportSize({ width, height: 900 })
+        const moved = await page.evaluate(() => {
+          const around = [...document.querySelectorAll('main *')].filter(
+            (each) => !each.closest('.fit-heading, svg, canvas'),
+          )
+          const places = () =>
+            around.map((each) => {
+              const box = each.getBoundingClientRect()
+              return [box.x, box.y + scrollY, box.width, box.height]
+            })
+          const now = places()
+          const off = document.createElement('style')
+          off.textContent = `.fit-heading:not(.fit-long) { container-type: normal !important; inline-size: auto !important }
+            .fit-heading:not(.fit-long) > .fit-words { font-size: 1em !important }`
+          document.head.append(off)
+          const plain = places()
+          off.remove()
+          return around
+            .filter((_, at) =>
+              now[at]?.some((side, k) => Math.abs(side - (plain[at]?.[k] ?? 0)) > 1),
+            )
+            .map((each) => `${each.tagName.toLowerCase()}.${each.className}`)
+            .slice(0, 5)
+        })
+        expect.soft(moved, `${width}px`).toEqual([])
+      }
+    })
+
+  // A Russian guide's long words were counted as if each letter were a W, so most of its headings stood still.
+  test('a Russian guide’s long headings grow too, and are the size they were', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/ru/guides/sportswear-compliance-by-market')
+    await page.evaluate(() => document.fonts.ready)
+    const long = page.locator('main .display--section.fit-long')
+    const usual = await long.evaluateAll(sizes)
+    expect(usual.length).toBeGreaterThan(5)
+    // The size before D77: the guide's own, or less where the longest word needs it.
+    const before = await long.evaluateAll((all) =>
+      all.map((heading) =>
+        Math.min(
+          27.36,
+          heading.clientWidth /
+            (Number.parseFloat(
+              getComputedStyle(heading.querySelector('.fit-words') as Element).getPropertyValue(
+                '--fit-before',
+              ),
+            ) *
+              0.9),
+        ),
+      ),
+    )
+    for (const [index, size] of usual.entries())
+      expect.soft(size).toBeCloseTo(before[index] ?? 0, 0)
+    await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    const growth = (await long.evaluateAll(sizes))
+      .map((size, index) => size / (usual[index] ?? 1))
+      .sort((a, b) => a - b)
+    expect(growth[Math.floor(growth.length / 2)], 'the middle heading').toBeGreaterThanOrEqual(1.4)
+    for (const heading of await long.all())
+      expect.soft(await heading.evaluate(splitWords)).toEqual([])
+  })
 })

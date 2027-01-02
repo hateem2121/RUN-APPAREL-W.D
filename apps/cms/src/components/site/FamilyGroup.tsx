@@ -10,7 +10,6 @@ import { familyInquiryHref } from '../../lib/inquiryForm'
 import type { Locale } from '../../lib/locale'
 import type { ProductCard } from '../../lib/projectPublic'
 import { ProductCardItem } from './ProductCardItem'
-import { SectionHeading } from './SectionHeading'
 
 type FamilyGroupProps = {
   entry: Family
@@ -58,7 +57,8 @@ export function FamilyGroup({
     <section id={entry.slug} className="gallery-group" aria-labelledby={`${entry.slug}-heading`}>
       <div className="gallery-group__head">
         {/* The heading opens the family's own page, its only list (Q25). */}
-        <SectionHeading className="gallery-group__title" id={`${entry.slug}-heading`}>
+        {/* Not `SectionHeading`: that takes the whole row, and the button beside this name would drop under it. */}
+        <h2 id={`${entry.slug}-heading`} className="display display--section gallery-group__title">
           {page ? (
             <Link className="gallery-group__link" href={page.path}>
               {name}
@@ -68,7 +68,7 @@ export function FamilyGroup({
           ) : (
             name
           )}
-        </SectionHeading>
+        </h2>
         {soon ? (
           // No page and no garments yet: the owner's words for this family (Q21).
           <p className="gallery-group__soon">

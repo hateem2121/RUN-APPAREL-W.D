@@ -175,7 +175,7 @@ const RU_WORDING_FIX = '2026-11-15T18:09:26+00:00'
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
 
 /** Headings that grow with the reader's text, and the words of 2 Jan 2027 (D77). */
-const LARGE_TEXT = '2027-01-02T11:09:28+05:00'
+const LARGE_TEXT = '2027-01-02T11:23:46+05:00'
 export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-a-private-label-order-works': byline(
     AUTHORS.merchandiser,
@@ -258,7 +258,7 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     LARGE_TEXT,
     '0f5a01d0d0d2',
     LARGE_TEXT,
-    '3a81092b3952',
+    '0cc99c26905d',
   ),
   '/guides/how-we-write-our-guides': byline(
     AUTHORS.contentTeam,
@@ -414,7 +414,7 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     LARGE_TEXT,
     'd2e64632398a',
     LARGE_TEXT,
-    '245695404f7a',
+    '658333527738',
   ),
   '/guides/what-sportswear-buyers-ask': byline(
     AUTHORS.contentTeam,

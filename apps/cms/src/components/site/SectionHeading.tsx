@@ -162,6 +162,7 @@ export function SectionHeading({
   className,
   id,
   letters,
+  before,
   children,
 }: {
   as?: 'h2' | 'h3'
@@ -169,6 +170,8 @@ export function SectionHeading({
   id?: string
   /** Its widest word, where a child draws the words itself and holds none to read. */
   letters?: number
+  /** A guide's long heading: the count that has set its size at the usual text (`.fit-long`, guides.css). */
+  before?: number
   children?: ReactNode
 }) {
   return (
@@ -178,7 +181,12 @@ export function SectionHeading({
     >
       <span
         className="fit-words"
-        style={{ '--fit-letters': letters ?? wordLetters(wordsOf(children)) } as CSSProperties}
+        style={
+          {
+            '--fit-letters': letters ?? wordLetters(wordsOf(children)),
+            '--fit-before': before,
+          } as CSSProperties
+        }
       >
         {children}
       </span>
