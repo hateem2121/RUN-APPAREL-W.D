@@ -20,7 +20,7 @@ import { GLOSSARY_INDEX } from './lib/glossary'
 import { JOURNAL_PATH, JOURNAL_RSS_PATH } from './lib/journal'
 import { POLICY_PATHS } from './lib/policies'
 import { buildLlmsTxt } from './lib/llmsTxt'
-import { sitemapFor } from './lib/searchVisibility'
+import { sitemapFor } from './lib/sitemapEntries'
 
 /**
  * The site-wide wiring test (PLAN.md Task 1.6): a new page missing from ONE registration

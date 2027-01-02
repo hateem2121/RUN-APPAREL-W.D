@@ -101,6 +101,20 @@ describe('the 3D window (F4, Q19)', () => {
 })
 
 describe('the dot and ring stay above the open menu (F5)', () => {
+  it('counts a modal dialog as open too, which matches another selector', () => {
+    const asked: string[] = []
+    const { element, doc, open } = topLayer()
+    const all = doc.querySelectorAll
+    doc.querySelectorAll = (selectors) => {
+      asked.push(selectors)
+      return all(selectors)
+    }
+    keepAboveTopLayer([element()], doc)
+    open(element())
+    expect(asked[0]).toContain(':popover-open')
+    expect(asked[0]).toContain('dialog:modal')
+  })
+
   it('join the top layer after the menu, so they are drawn on top of it', () => {
     const { layer, element, doc, open } = topLayer()
     const [dot, ring, menu] = [element(), element(), element()]

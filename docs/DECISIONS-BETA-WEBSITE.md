@@ -2689,3 +2689,40 @@ page's words doubled and its title and the footer's question stayed the size the
 
 **Guard:** "the title and the footer's question grow" in `apps/cms/e2e/bigText.spec.ts`, and the works' name in
 `apps/cms/e2e/zoomAndContrast.spec.ts`.
+
+## 2027-01-02 — what Stitch Loop and Semrush found, tested and fixed
+
+### D77 · Headings grow on every page, sample cards hold the keyboard, and what a wear test is
+
+**Decisions (owner, 2 January 2027, question tool):** headings on "every page", not only the guides; "Add all 113"
+material and fit pictures to the sitemap; the clients' quotes stay as they are; the fabric testing guide explains
+wear testing, with what we do in the owner's own answers (every new style, a new fabric, and when a buyer asks; our
+staff, athletes and fit models; fit, movement, seams and stretch; the length varies).
+
+- **Section headings** (`apps/cms/src/components/site/SectionHeading.tsx`) grow with the reader's own text and stop
+  where the longest word fills its column. At 200% text, 28 live pages measured that day: 162 split words at 320px
+  and 38 at 1920px before. Nothing changes at the usual text. 🟡 A no-break space holds two words together, so the
+  pair is measured as one. 🟡 Two are left out:
+  `.works-ask__heading`, whose box takes its width from its words, and the family names on /products, which share
+  their row with a button.
+- **Not used:** Loop's heading formula, which cut 106 words in 100 guide headings at 2560px (D76: "never split");
+  its two sample-card fixes, which needed a script; and its stacked quotes. W3C's own page on Reflow passes a strip
+  that slides sideways when each panel fits 320px, and ours are 224px.
+- **Sample cards** are the browser's own modal dialog, opened with no script; a browser without button commands opens
+  a popover as before (`docs/DECISION-UI-LIBRARIES.md`). 🟡 A modal is not `:popover-open`: our own pointer rises
+  above both (`packages/shared/src/cursorRules.ts`). 🟡 The card's body takes the focus (`autofocus`): on its guide's
+  link, a phone held sideways opened the card at its foot, and the link fetched the whole guide ahead.
+- **Filters:** one line, always on the page, tells a screen reader the result; two of the old ones went away with the
+  folded bar on a phone. **FAQ:** the question counts stood over the questions at 200% text. **Quote list:** each
+  remove button names its colour.
+- **The sitemap** lists the files each page shows (`apps/cms/src/lib/materialPictures.ts`): the large picture on buyer
+  pages and guides, the small one on the glossary. 🟡 The site-only Worker stands at 17,999 of its 18,000 KiB. The
+  picture lists first brought both glossaries and the Russian notes along (18,212), so words join pictures in
+  `samples.ts` alone, and the sitemap's builder left `searchVisibility.ts`, which every page's layout loads, for
+  `sitemapEntries.ts`. The next change of any size has to make room first.
+- **Semrush:** "Make your page crawlable" was its free plan's limit of 100 pages; Google has both pages. "Private
+  label sportswear manufacturer pakistan" stays the home page's phrase. Never "starts at 50".
+
+**Guard:** `apps/cms/e2e/bigText.spec.ts`, `apps/cms/e2e/familyLength.spec.ts`, `apps/cms/e2e/catalogFilter.spec.ts`,
+`apps/cms/e2e/garmentQuotePicker.spec.ts`, `apps/cms/src/components/site/SectionHeading.test.ts` and
+`apps/cms/src/lib/searchVisibility.test.ts`. Each new test failed on the old code.

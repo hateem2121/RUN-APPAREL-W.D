@@ -29,7 +29,7 @@ import { GUIDES_RU } from './guides.ru'
 import { buildLlmsTxt } from './llmsTxt'
 import { PRODUCT_DESCRIPTIONS_RU } from './productDescriptions.ru'
 import type { ProductCard } from './projectPublic'
-import { sitemapFor } from './searchVisibility'
+import { sitemapFor } from './sitemapEntries'
 
 const route = { path: '/videos/kaizen-360' }
 vi.mock('next/navigation', () => ({ usePathname: () => route.path }))

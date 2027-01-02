@@ -6,6 +6,7 @@ import { CONTACT_INQUIRY_HREF, subjectHref } from '../../lib/inquiryForm'
 import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
 import type { PublicImage } from '../../lib/journalPublic'
+import { SectionHeading } from './SectionHeading'
 
 /**
  * Pieces the Journal and the case studies share (PLAN.md E4). Every sentence here is one the
@@ -78,7 +79,7 @@ export function SiteClosing({
   if (locale === 'ru') {
     return (
       <div className="section-head">
-        <h2 className="display display--section">{t(locale, 'Tell us what you’re making.')}</h2>
+        <SectionHeading>{t(locale, 'Tell us what you’re making.')}</SectionHeading>
         <div className="section-head__words">
           <p className="site-lede">
             {t(
@@ -101,7 +102,7 @@ export function SiteClosing({
   }
   return (
     <div className="section-head">
-      <h2 className="display display--section">Tell us what you&rsquo;re&nbsp;making.</h2>
+      <SectionHeading>Tell us what you&rsquo;re&nbsp;making.</SectionHeading>
       <div className="section-head__words">
         <p className="site-lede">
           Send the styles, quantities and specs you have. A sketch is enough to start. We reply

@@ -3,7 +3,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { SampleBoard } from '../components/site/SampleBoard'
-import { FITS, fitSamples } from './fits'
+import { FITS } from './fits'
+import { fitSamples } from './samples'
 
 /**
  * What would have to break for these to fail: a fit with no drawing or no words, a garment counted under

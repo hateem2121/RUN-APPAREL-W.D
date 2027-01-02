@@ -2,7 +2,9 @@ import type { MetadataRoute } from 'next'
 import { clientQuotes } from '../lib/caseStudyPublic'
 import { caseStudyRenders } from '../lib/caseStudyRenders'
 import { getCaseStudiesWithGarments, getJournalPosts, getProductCards } from '../lib/content'
-import { searchVisibility, sitemapFor } from '../lib/searchVisibility'
+import { materialPictures } from '../lib/materialPictures'
+import { searchVisibility } from '../lib/searchVisibility'
+import { sitemapFor } from '../lib/sitemapEntries'
 import { SITE_ORIGIN } from '../lib/seo'
 
 /**
@@ -44,5 +46,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       images: [...study.images, ...caseStudyRenders(study.garments, garments)],
     })),
     quotes: clientQuotes(caseStudies),
+    materials: materialPictures(SITE_ORIGIN, garments),
   })
 }

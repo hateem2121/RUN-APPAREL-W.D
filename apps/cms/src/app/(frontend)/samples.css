@@ -97,10 +97,11 @@
   position: fixed;
   inset: 0;
   inline-size: min(440px, calc(100vw - 32px));
+  max-inline-size: none;
   block-size: fit-content;
   max-block-size: calc(100svh - 32px);
   margin: auto;
-  padding: 20px;
+  padding: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--line);
@@ -109,11 +110,21 @@
   color: var(--text);
 }
 
-/* Only an open one is laid out, or `display` would show every closed popover. */
-.sample-card:popover-open {
+/* Over the whole screen; the card's body, placed and after it, stands above. */
+.sample-card__outside {
+  position: fixed;
+  inset: 0;
+  opacity: 0;
+}
+
+/* It holds the focus while the card opens, so it starts at the card's very top; nobody can press it. */
+.sample-card__body {
+  position: relative;
   display: grid;
   justify-items: start;
   gap: 8px;
+  padding: 20px;
+  outline: none;
 }
 
 .sample-card::backdrop {

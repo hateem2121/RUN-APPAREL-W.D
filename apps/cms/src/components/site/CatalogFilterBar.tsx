@@ -57,6 +57,8 @@ export function CatalogFilterBar({
    * M1). CSS shows the button and hides the closed bar under 560px only; computers keep the bar.
    */
   const [open, setOpen] = useState(false)
+  /** A filter has been used: until then the status line says nothing. */
+  const [used, setUsed] = useState(false)
   const barId = useId()
   const [query, setQuery] = useState('')
   const [selectedSports, setSelectedSports] = useState<string[]>([])
@@ -155,6 +157,7 @@ export function CatalogFilterBar({
       }
     }
 
+    if (hasActiveFilter) setUsed(true)
     setShown(hasActiveFilter ? result.shown : cards.length)
     setSportCounts(result.sportCounts)
     setAudienceCounts(result.audienceCounts)
@@ -185,6 +188,8 @@ export function CatalogFilterBar({
   const countText = ru
     ? RU_CATALOG_FILTER.count(shown, total)
     : `${shown} of ${total} ${total === 1 ? 'garment' : 'garments'}`
+
+  const emptyTitle = ru ? RU_CATALOG_FILTER.emptyTitle : 'No garments match these filters.'
 
   const activeSportEntry = activeSport
     ? TEAMWEAR_SPORTS.find((sport) => sport.key === activeSport)
@@ -305,9 +310,7 @@ export function CatalogFilterBar({
           </div>
 
           <div className="catalog-filter__status">
-            <p className="catalog-filter__count" aria-live="polite">
-              {countText}
-            </p>
+            <p className="catalog-filter__count">{countText}</p>
             {hasActiveFilter ? (
               <button
                 type="button"
@@ -400,9 +403,7 @@ export function CatalogFilterBar({
             ))}
           </div>
           <div className="catalog-filter__summary-status">
-            <p className="catalog-filter__summary-count" aria-live="polite">
-              {countText}
-            </p>
+            <p className="catalog-filter__summary-count">{countText}</p>
             <button
               type="button"
               className="catalog-filter__clear catalog-filter__summary-clear"
@@ -418,10 +419,8 @@ export function CatalogFilterBar({
       ) : null}
 
       {ready && hasActiveFilter && shown === 0 ? (
-        <div className="catalog-filter__empty" role="status">
-          <p className="catalog-filter__empty-title">
-            {ru ? RU_CATALOG_FILTER.emptyTitle : 'No garments match these filters.'}
-          </p>
+        <div className="catalog-filter__empty">
+          <p className="catalog-filter__empty-title">{emptyTitle}</p>
           <p className="catalog-filter__empty-hint">
             {ru
               ? RU_CATALOG_FILTER.emptyHint
@@ -436,6 +435,12 @@ export function CatalogFilterBar({
           </button>
         </div>
       ) : null}
+
+      {/* The one line a screen reader hears, always here: the counts above are hidden or removed with
+          the folded bar and the strip, and a live line that arrives with its words goes unread (D77). */}
+      <p className="visually-hidden" role="status">
+        {used ? (shown === 0 ? `${countText}. ${emptyTitle}` : countText) : ''}
+      </p>
     </div>
   )
 }

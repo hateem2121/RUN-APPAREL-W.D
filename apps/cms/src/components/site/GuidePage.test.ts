@@ -33,7 +33,6 @@ import {
   Block,
   blockKey,
   FIT_FROM_LETTERS,
-  fitLetters,
   garmentPreview,
   GuidePage,
   guideClosingContext,
@@ -42,11 +41,10 @@ import {
   isShortToken,
   isWideTable,
   LinkedWords,
-  longestWord,
   sectionIds,
   WholeWords,
-  wordEm,
 } from './GuidePage'
+import { fitLetters, longestWord, wordEm } from './SectionHeading'
 
 // Drawn directly here: `renderToStaticMarkup` cannot wait for a block that is a file of its own, as
 // Next's server does (GuideInteractive.tsx). The browser tests read the built page.

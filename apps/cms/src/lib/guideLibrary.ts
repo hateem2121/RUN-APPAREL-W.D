@@ -7245,6 +7245,25 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         ],
       },
       {
+        // What we do, in the owner's own answers (2 Jan 2027). Google showed this page for "wear testing" 118
+        // times in 90 days, and it never said what that is.
+        heading: 'What is wear testing?',
+        blocks: [
+          {
+            kind: 'text',
+            text: 'In a wear test, people wear the garment the way your customers will, and then you look at what changed. A lab method measures one property. A wear test shows how the whole garment holds up in use. ASTM D3181 is a guide to planning one.',
+          },
+          {
+            kind: 'text',
+            text: 'We wear-test every new style and any fabric that is new to us, and we add a test when a buyer asks for one. Our own staff, athletes and fit models wear the garment. How long depends on the garment. We then check the fit and movement, the seams and the stretch.',
+          },
+          {
+            kind: 'text',
+            text: 'You can do the same with your sample: wear it, wash it and tell us what you find. Nothing goes into bulk until you sign the sample off.',
+          },
+        ],
+      },
+      {
         heading: 'How will a garment look after washing?',
         blocks: [
           {
@@ -7393,6 +7412,12 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
       },
     ],
     sources: [
+      {
+        name: 'ASTM D3181, Standard Guide for Conducting Wear Tests on Textiles',
+        url: 'https://store.astm.org/d3181-15r19.html',
+        date: '2027-01-02',
+        kind: 'read',
+      },
       {
         name: 'ISO 5077:2007, Textiles. Determination of dimensional change in washing and drying',
         url: 'https://www.iso.org/standard/41877.html',

@@ -22,7 +22,7 @@ import { COMMUNITY_PAGE_RU } from './companyPages.ru'
 import { FACTORY_PHOTOS } from './factoryPhotos'
 import { buildLlmsTxt } from './llmsTxt'
 import { POLICY_PATHS } from './policies'
-import { sitemapFor } from './searchVisibility'
+import { sitemapFor } from './sitemapEntries'
 
 /**
  * The company pages' version of `guides.test.ts`: a page missing from one of the lists a

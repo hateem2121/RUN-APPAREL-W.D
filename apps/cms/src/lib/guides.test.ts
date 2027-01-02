@@ -33,7 +33,7 @@ import { ACCEPTED_KINDS, LIMIT } from './inquiryForm'
 import { ORDER_PHASES } from './orderProcess'
 import { templateFormWords } from './templateDownload'
 import { buildLlmsTxt } from './llmsTxt'
-import { sitemapFor } from './searchVisibility'
+import { sitemapFor } from './sitemapEntries'
 import { guideBreadcrumbJsonLd } from './structuredData'
 
 /**

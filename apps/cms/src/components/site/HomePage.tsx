@@ -27,6 +27,7 @@ import { garmentPagesFor } from '../../lib/seo'
 import { websiteJsonLd } from '../../lib/structuredData'
 import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
+import { SectionHeading } from './SectionHeading'
 
 /**
  * One real garment, standing still, on the page that sells 3D (audit FA-A-04).
@@ -153,13 +154,13 @@ export async function HomePageView({ locale = 'en' }: { locale?: Locale } = {}) 
               ) : (
                 <p className="section-number">№02 · What we make</p>
               )}
-              <h2 className="display display--section">
+              <SectionHeading>
                 {ru ? (
                   <>Пять направлений, один стандарт.</>
                 ) : (
                   <>Five families, one&nbsp;standard.</>
                 )}
-              </h2>
+              </SectionHeading>
             </div>
             <p className="site-lede">
               {t(
@@ -242,7 +243,7 @@ export async function HomePageView({ locale = 'en' }: { locale?: Locale } = {}) 
               <p className="section-number">№03 · See it before it exists</p>
             )}
             {/* "3D" keeps its capitals inside the lower-casing accent (owner, D43). */}
-            <h2 className="display display--section">
+            <SectionHeading>
               {ru ? (
                 <>
                   Каждое изделие — <span className="serif-accent">в&nbsp;3D.</span>
@@ -252,7 +253,7 @@ export async function HomePageView({ locale = 'en' }: { locale?: Locale } = {}) 
                   Every reference, <span className="serif-accent">in&nbsp;3D.</span>
                 </>
               )}
-            </h2>
+            </SectionHeading>
             {/*
               ⚠️ "ON REQUEST", AND THAT IS THE OWNER'S CORRECTION OF 2026-09-29. This said "Each
               garment we develop gets a 3D reference"; the owner confirmed that day a 3D
@@ -334,7 +335,7 @@ export async function HomePageView({ locale = 'en' }: { locale?: Locale } = {}) 
               ) : (
                 <p className="section-number">№05 · The works</p>
               )}
-              <h2 className="display display--section">
+              <SectionHeading>
                 {ru ? (
                   <>
                     Цифры, за которые <span className="serif-accent">мы отвечаем.</span>
@@ -344,7 +345,7 @@ export async function HomePageView({ locale = 'en' }: { locale?: Locale } = {}) 
                     Numbers you can <span className="serif-accent">hold us&nbsp;to.</span>
                   </>
                 )}
-              </h2>
+              </SectionHeading>
             </div>
             <p className="site-lede">
               {t(

@@ -11,18 +11,20 @@ import {
   termsIn,
 } from '../../lib/glossary'
 import { GLOSSARY_CATEGORIES_RU, GLOSSARY_INDEX_RU, GLOSSARY_TERMS_RU } from '../../lib/glossary.ru'
-import { fitSamples } from '../../lib/fits'
+import { fitSamples } from '../../lib/samples'
 import { GUIDES } from '../../lib/guides'
 import { buyerPageRu, faqTopicAtRu, guideAtRu } from '../../lib/i18n/ruNames'
 import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
-import { ALL_MATERIALS, type Sample } from '../../lib/materials'
+import { ALL_MATERIALS } from '../../lib/materials'
+import type { Sample } from '../../lib/samples'
 import { breadcrumbTrailJsonLd, definedTermSetJsonLd } from '../../lib/structuredData'
 import { SiteClosing } from './ArticleParts'
 import { Breadcrumb } from './Breadcrumb'
 import { GlossaryFilter } from './GlossaryFilter'
 import { JsonLd } from './JsonLd'
 import { HeadlineFonts } from './HeadlineFonts'
+import { SectionHeading } from './SectionHeading'
 
 /**
  * The glossary (PLAN.md D6; words in `lib/glossary.ts`, approved 2026-10-07). Every term is in
@@ -237,7 +239,7 @@ export function GlossaryPage({
         return (
           <section className="site-section glossary-group" data-glossary-group key={category}>
             <div className="site-container">
-              <h2 className="display display--section">{categoryName(category)}</h2>
+              <SectionHeading>{categoryName(category)}</SectionHeading>
               <MoreLinks
                 paths={shared}
                 locale={locale}

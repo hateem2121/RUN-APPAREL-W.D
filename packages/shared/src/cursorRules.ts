@@ -130,8 +130,11 @@ export function keepAboveTopLayer(
   // A browser without the Popover API has no top layer to rise above.
   if (elements.some((element) => typeof element.showPopover !== 'function')) return () => {}
   const ours = new Set<unknown>(elements)
+  // A modal dialog stands there too, and is no popover (the website's sample cards, 2 Jan 2027).
   const othersOpen = () =>
-    Array.from(doc.querySelectorAll(':popover-open')).some((element) => !ours.has(element))
+    Array.from(doc.querySelectorAll(':popover-open, dialog:modal')).some(
+      (element) => !ours.has(element),
+    )
   // Decorative: if the browser refuses, the pointer keeps its old place rather than throw.
   const join = () => {
     try {

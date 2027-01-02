@@ -13,6 +13,7 @@
 @import "./shared-inquiry-form.css";
 @import "./shared-contact-blocks.css";
 @import "./shared-section-nav.css";
+@import "./shared-company-head.css";
 
 /* ------------------------------------------------ the careers page (CareersPage.tsx) */
 
@@ -892,4 +893,15 @@
   background: var(--bg);
   border: 1px solid var(--line-control);
   border-radius: var(--radius-button);
+}
+
+/* The closing's links, under its button in the right column. */
+.company-closing__more {
+  margin-block-start: clamp(24px, 3vw, 40px);
+}
+
+@supports (width: round(1px, 2px)) {
+  .company-closing__more {
+    margin-block-start: round(clamp(24px, 3vw, 40px), 2px);
+  }
 }

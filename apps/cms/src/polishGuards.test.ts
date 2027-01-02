@@ -36,6 +36,7 @@ const SITE =
   css('apps', 'cms', 'src', 'app', '(frontend)', 'shared-inquiry-form.css') +
   css('apps', 'cms', 'src', 'app', '(frontend)', 'shared-contact-blocks.css') +
   css('apps', 'cms', 'src', 'app', '(frontend)', 'shared-section-nav.css') +
+  css('apps', 'cms', 'src', 'app', '(frontend)', 'shared-company-head.css') +
   css('apps', 'cms', 'src', 'app', '(frontend)', 'contact.css') +
   css('apps', 'cms', 'src', 'app', '(frontend)', 'editorial.css') +
   css('apps', 'cms', 'src', 'app', '(frontend)', 'guides.css') +

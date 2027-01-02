@@ -73,6 +73,7 @@ import {
   TARGET_DELIVERY_LABELS_RU,
 } from '../../lib/inquiryForm.ru'
 import type { Locale } from '../../lib/locale'
+import { SectionHeading } from './SectionHeading'
 
 /**
  * Registered address, rendered from `lib/structuredData.ts`.
@@ -334,7 +335,7 @@ export async function ContactPageView({
             <p className="subhead">{t(locale, 'What helps us reply faster')}</p>
             {/* "A&nbsp;sketch": Firefox balanced this as "…you have. a / sketch is enough", the "a"
                 alone at a line's end (polish F17, 2026-10-03). */}
-            <h2 className="display display--section">
+            <SectionHeading>
               {ru ? (
                 <>
                   Пришлите то, что есть. <span className="serif-accent">достаточно эскиза.</span>
@@ -345,7 +346,7 @@ export async function ContactPageView({
                   <span className="serif-accent">a&nbsp;sketch is&nbsp;enough.</span>
                 </>
               )}
-            </h2>
+            </SectionHeading>
             <p className="site-lede">
               {t(
                 locale,
@@ -976,7 +977,7 @@ export async function ContactPageView({
       <section className="site-section" data-site-reveal>
         <div className="site-container">
           <p className="subhead">{t(locale, 'Where we are')}</p>
-          <h2 className="display display--section">
+          <SectionHeading>
             {ru ? (
               <>
                 Из Сиалкота — <span className="serif-accent">туда, где вы.</span>
@@ -986,7 +987,7 @@ export async function ContactPageView({
                 From Sialkot, <span className="serif-accent">to wherever you&nbsp;are.</span>
               </>
             )}
-          </h2>
+          </SectionHeading>
           <ContactGlobe
             coordinates={settings.footer.worksCoordinates}
             address={ADDRESS}

@@ -33,8 +33,24 @@
 
 /* A guide has up to 19 sections: a heading is a signpost there, not a poster. */
 .guide-part .prose--guide .display--section {
-  font-size: clamp(1.375rem, 1.9vw, 3.5rem);
+  --usual: clamp(22px, 1.9vw, 56px);
+  font-size: clamp(1.375rem, 1.9vw + 3.05 * (1rem - 16px), max(1.375rem, min(3.5rem, 3.8vw)));
   line-height: 1.08;
+}
+
+/*
+ * One with a very long word is smaller at the usual text too, by a count that took each Russian letter for a W
+ * (`--fit-before`). It keeps that size there, and grows from it until the word, truly measured, fills its column.
+ */
+.guide-part .prose--guide .fit-long > .fit-words {
+  font-size: min(
+    100cqi /
+    (var(--fit-letters, 14) * 0.9),
+    min(clamp(22px, 1.9vw, 56px), 100cqi / (var(--fit-before, 14) * 0.9)) +
+    3.05 *
+    (1rem - 16px),
+    1em
+  );
 }
 
 /* With the smaller heading the words take the larger share here too; a photo keeps its half. */

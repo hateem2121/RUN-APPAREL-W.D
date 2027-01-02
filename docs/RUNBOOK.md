@@ -3133,7 +3133,7 @@ CMS refuses to save a shown name or a quote without it.
 **What shows from the start, and what switches on by itself.** The owner chose to show both
 hubs straight away (2026-10-07): with nothing published, `/journal` and `/case-studies` answer
 200 with their hub words, are indexable, and are listed in the sitemap and `/llms.txt`
-(`sitemapFor` in `apps/cms/src/lib/searchVisibility.ts`, `buildLlmsTxt` in
+(`sitemapFor` in `apps/cms/src/lib/sitemapEntries.ts`, `buildLlmsTxt` in
 `apps/cms/src/lib/llmsTxt.ts`, a static file). Each published entry adds its own page to the
 sitemap, and the Journal's feed link appears with the first post. A publish changes the page's date in the
 sitemap, and within the hour `.github/workflows/indexnow-cms.yml` tells IndexNow (below, "Bing
@@ -3166,7 +3166,7 @@ add a robot, add its name to `AI_CRAWLER_UAS` in `apps/cms/htmlLimitedBots.mjs`;
 `apps/cms/src/viewerCrawlerAgents.test.ts` fails until `CRAWLER` matches it too. Take a name only
 from the vendor's own page: the owner chose to wait for DeepSeek and xAI to publish theirs.
 
-**The sitemap lists each garment once.** `sitemapFor` in `apps/cms/src/lib/searchVisibility.ts`
+**The sitemap lists each garment once.** `sitemapFor` in `apps/cms/src/lib/sitemapEntries.ts`
 lists a garment at its default colour (`defaultColourSlug`, else the first colour row) with a
 picture of every colour, not one entry per colour: Google had left 208 colour pages "Discovered –
 currently not indexed". Every colour page still answers, names itself as canonical and is linked

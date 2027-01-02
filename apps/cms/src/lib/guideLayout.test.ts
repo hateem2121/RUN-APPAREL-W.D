@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FIT_GUIDE, FITS } from './fits'
-import { FIT_SECTION, GUIDE_SAMPLES, guideSamples, sectionRows, sectionShape } from './guideLayout'
+import { FIT_SECTION, GUIDE_SAMPLES, sectionRows, sectionShape } from './guideLayout'
+import { guideSamples } from './samples'
 import { type Guide, GUIDES, guideAt } from './guides'
 import { guideAtRu } from './i18n/ruNames'
 import { sectionIds } from '../components/site/GuidePage'

@@ -26,8 +26,9 @@ import { localHref } from '../../lib/i18n/localHref'
 import { faqTopicAtRu, guideAtRu } from '../../lib/i18n/ruNames'
 import { t } from '../../lib/i18n/ui'
 import { type Locale, ruPath } from '../../lib/locale'
-import { fitSamples } from '../../lib/fits'
-import { samplesOf } from '../../lib/materials'
+import { fitSamples } from '../../lib/samples'
+import { mostSamples, showsFits } from '../../lib/sampleBoard'
+import { samplesOf } from '../../lib/samples'
 import { garmentPagesFor } from '../../lib/seo'
 import {
   breadcrumbJsonLd,
@@ -46,12 +47,7 @@ import { JsonLd } from './JsonLd'
 import { PhotoStage } from './PhotoStage'
 import { SampleBoard } from './SampleBoard'
 import { HeadlineFonts } from './HeadlineFonts'
-
-/** Drawn from all five ranges, and about small orders or printing: the fits would only make them longer. */
-const NOT_ABOUT_FIT: ReadonlySet<string> = new Set([
-  '/low-moq-sportswear-manufacturer',
-  '/custom-sublimation-sportswear-manufacturer',
-])
+import { SectionHeading } from './SectionHeading'
 
 /** The guide that tells how an order works, once, for every buyer page (polish S4). */
 const ORDER_GUIDE = guideAt('/guides/how-a-private-label-order-works')
@@ -202,7 +198,7 @@ export function FamilyLanding({
   }
 
   // The order block's parts, drawn on paper or over a whole photo (2026-11-05).
-  const orderHeading = <h2 className="display display--section">{page.stepsHeading}</h2>
+  const orderHeading = <SectionHeading>{page.stepsHeading}</SectionHeading>
   const orderSlug = orderPhotoSlug(page)
   const orderPhoto = orderSlug
     ? ru
@@ -219,8 +215,8 @@ export function FamilyLanding({
     </Link>
   )
   // Every material of a range; a page drawn from all five ranges shows the 18 most used.
-  const samples = samplesOf(garments, locale, line?.crossFamily ? 18 : undefined)
-  const fits = NOT_ABOUT_FIT.has(page.path) ? [] : fitSamples(garments, locale)
+  const samples = samplesOf(garments, locale, mostSamples(page))
+  const fits = showsFits(page) ? fitSamples(garments, locale) : []
   // What to read next, in the last fold: the guides no sample opens (the buyers' own questions among them),
   // nor the order block's own button, then the FAQ topics this range asks about. The footer has the guides' and the FAQ's front doors only.
   const reading = [
@@ -382,7 +378,7 @@ export function FamilyLanding({
         >
           <div className="site-container">
             <div className="section-head">
-              <h2 className="display display--section">
+              <SectionHeading>
                 {ru ? (
                   <>
                     Проверьте изделие <span className="serif-accent">до&nbsp;раскроя образца.</span>
@@ -392,7 +388,7 @@ export function FamilyLanding({
                     See it before a sample <span className="serif-accent">is&nbsp;cut.</span>
                   </>
                 )}
-              </h2>
+              </SectionHeading>
               <p className="site-lede">
                 {page.garmentsLede ??
                   t(
@@ -489,7 +485,7 @@ export function FamilyLanding({
       <section className="site-section site-section--tight" data-site-reveal>
         <div className="site-container">
           <div className="company-head">
-            <h2 className="display display--section">{t(locale, 'Questions buyers ask')}</h2>
+            <SectionHeading>{t(locale, 'Questions buyers ask')}</SectionHeading>
             <div className="company-head__words">
               {/* PLAN.md Task 3.4: the site's FAQ, one link on (shown to the owner 2026-10-07). */}
               <Link className="faq-most__more" href="/faq">
@@ -508,7 +504,7 @@ export function FamilyLanding({
       <section className="site-section site-section--tight" data-site-reveal>
         <div className="site-container">
           <div className="section-head">
-            <h2 className="display display--section">{page.closingHeading}</h2>
+            <SectionHeading>{page.closingHeading}</SectionHeading>
             <div className="section-head__words">
               <p className="site-lede">
                 {t(

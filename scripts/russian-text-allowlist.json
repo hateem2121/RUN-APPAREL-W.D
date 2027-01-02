@@ -3248,5 +3248,15 @@
     "tool": "grammar",
     "word": "Пуллер",
     "reason": "A textile or printing term that the checker's dictionary lacks; the trims guide uses it too; read as a picture's name 2027-01-01."
+  },
+  {
+    "tool": "speller",
+    "word": "мячей",
+    "reason": "Genitive plural of «мяч» (ball), correct in its sentence; the checker offers «матчей» (matches). Read 2027-01-02."
+  },
+  {
+    "tool": "grammar",
+    "word": "фит-модели",
+    "reason": "A trade word for the people who wear a sample to check its fit; the checker's dictionary lacks it. Read in its sentence 2027-01-02."
   }
 ]

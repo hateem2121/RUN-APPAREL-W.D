@@ -6,6 +6,7 @@ import { breadcrumbTrailJsonLd, webPageJsonLd } from '../../lib/structuredData'
 import { Breadcrumb } from './Breadcrumb'
 import { JsonLd } from './JsonLd'
 import { HeadlineFonts } from './HeadlineFonts'
+import { SectionHeading } from './SectionHeading'
 
 /**
  * The policies hub (PLAN.md D1). Only APPROVED policies are listed — the list comes from
@@ -58,9 +59,7 @@ export function PolicyIndex({ locale = 'en' }: { locale?: Locale } = {}) {
         <div className="site-container prose prose--guide see-also__groups policy-groups">
           {GROUPS.map((group) => (
             <div key={group}>
-              <h2 className="display display--section">
-                {(ru ? GROUP_NAMES_RU : GROUP_NAMES)[group]}
-              </h2>
+              <SectionHeading>{(ru ? GROUP_NAMES_RU : GROUP_NAMES)[group]}</SectionHeading>
               <ul className="see-also__list">
                 {policies
                   .filter((policy) => policy.group === group)
@@ -73,7 +72,7 @@ export function PolicyIndex({ locale = 'en' }: { locale?: Locale } = {}) {
             </div>
           ))}
           <div>
-            <h2 className="display display--section">{ru ? 'Этот сайт' : 'This website'}</h2>
+            <SectionHeading>{ru ? 'Этот сайт' : 'This website'}</SectionHeading>
             <ul className="see-also__list">
               {index.websiteLinks.map((link) => (
                 <li key={link.href}>
@@ -88,9 +87,7 @@ export function PolicyIndex({ locale = 'en' }: { locale?: Locale } = {}) {
       {/* The question button under the facts it is about, where it stood alone in a section. */}
       <section className="site-section" data-site-reveal>
         <div className="site-container prose prose--guide spread">
-          <h2 className="display display--section">
-            {ru ? 'Проверено другими' : 'Checked by others'}
-          </h2>
+          <SectionHeading>{ru ? 'Проверено другими' : 'Checked by others'}</SectionHeading>
           <div className="spread__body">
             {/* `data-facts`: certificate and registry names, which the reading-ease check skips as it
                 skips the home page's facts panel (owner, 2026-10-07; apps/cms/e2e/legibility.spec.ts). */}

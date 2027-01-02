@@ -81,7 +81,8 @@ export function GlossaryFilter({ total }: { total: number }) {
       </p>
       {ready && shown === 0 ? (
         <div className="glossary-filter__empty">
-          <p role="status">{ru ? RU_GLOSSARY_FILTER.empty : 'No terms match this search.'}</p>
+          {/* Not a live line: the count above is always here and already says 0 (D77). */}
+          <p>{ru ? RU_GLOSSARY_FILTER.empty : 'No terms match this search.'}</p>
           <button
             type="button"
             className="btn btn--ghost"

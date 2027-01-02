@@ -1,5 +1,6 @@
 import type { Locale } from '../../lib/locale'
 import { OrderSteps } from './OrderSteps'
+import { SectionHeading } from './SectionHeading'
 
 /**
  * №04 "How an order works" (owner, 2026-09-29). Four phases, two steps each, every step marked
@@ -32,7 +33,7 @@ export function OrderTimeline({ locale = 'en' }: { locale?: Locale } = {}) {
             ) : (
               <p className="section-number">№04 · How an order works</p>
             )}
-            <h2 className="display display--section">
+            <SectionHeading>
               {ru ? (
                 <>
                   От эскиза <span className="serif-accent">до вашей двери.</span>
@@ -42,7 +43,7 @@ export function OrderTimeline({ locale = 'en' }: { locale?: Locale } = {}) {
                   From a sketch <span className="serif-accent">to your&nbsp;door.</span>
                 </>
               )}
-            </h2>
+            </SectionHeading>
           </div>
           <p className="site-lede">
             {ru

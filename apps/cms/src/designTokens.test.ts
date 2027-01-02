@@ -516,6 +516,7 @@ describe('the high-contrast values live only in tokens.css', () => {
     'apps/cms/src/app/(frontend)/shared-inquiry-form.css',
     'apps/cms/src/app/(frontend)/shared-contact-blocks.css',
     'apps/cms/src/app/(frontend)/shared-section-nav.css',
+    'apps/cms/src/app/(frontend)/shared-company-head.css',
     'apps/cms/src/app/(frontend)/contact.css',
     'apps/cms/src/app/(frontend)/editorial.css',
     'apps/cms/src/app/(frontend)/guides.css',

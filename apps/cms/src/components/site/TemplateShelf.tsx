@@ -3,6 +3,7 @@ import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
 import { TEMPLATE_CATALOG, TEMPLATE_IDS } from '../../lib/templateCatalog'
 import { TEMPLATE_FORM_ID } from '../../lib/templateDownload'
+import { SectionHeading } from './SectionHeading'
 
 /**
  * Dedicated "Free templates" shelf rendered directly below the hero on `/guides` and `/ru/guides`.
@@ -19,9 +20,7 @@ export function TemplateShelf({ locale = 'en' }: { locale?: Locale }) {
     >
       <div className="site-container">
         <div className="template-shelf__head">
-          <h2 className="display display--section" id="free-templates">
-            {t(locale, 'Free templates')}
-          </h2>
+          <SectionHeading id="free-templates">{t(locale, 'Free templates')}</SectionHeading>
           <p className="template-shelf__intro">
             {t(
               locale,

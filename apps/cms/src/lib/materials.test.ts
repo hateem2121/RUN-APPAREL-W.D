@@ -6,7 +6,8 @@ import { SampleBoard } from '../components/site/SampleBoard'
 import { GLOSSARY_TERMS } from './glossary'
 import { GLOSSARY_TERMS_RU } from './glossary.ru'
 import { guideAt } from './guides'
-import { ALL_MATERIALS, PHOTO_GAPS, samplesOf } from './materials'
+import { ALL_MATERIALS, PHOTO_GAPS } from './materials'
+import { samplesOf } from './samples'
 
 /**
  * What would have to break for these to fail: a sample with no picture file, no name or a guide that is

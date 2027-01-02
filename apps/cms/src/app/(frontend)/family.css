@@ -5,6 +5,8 @@
  * the note at the top of `faq-most.css`).
  */
 
+@import "./shared-company-head.css";
+
 /* The garment fills the hero's foot, so it needs no more room under it than the sections have. */
 .site-hero:has(.hero-family) {
   padding-block-end: 40px;

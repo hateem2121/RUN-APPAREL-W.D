@@ -24,6 +24,7 @@ import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
 import { aboutPageJsonLd, aboutPersonJsonLd, breadcrumbTrailJsonLd } from '../../lib/structuredData'
 import { trustLinksFor } from '../../lib/trustLinks'
+import { SectionHeading } from './SectionHeading'
 
 /**
  * The /about page, version A (owner, 2026-12-24, picked from a demo of three beside the page of that
@@ -255,7 +256,7 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
       <section className="site-section about-section--joined" data-site-reveal>
         <div className="site-container">
           <div className="section-head">
-            <h2 className="display display--section">{page.floor.heading}</h2>
+            <SectionHeading>{page.floor.heading}</SectionHeading>
             <p className="site-lede">{page.floor.body}</p>
           </div>
           <div className="about-floor">
@@ -274,7 +275,7 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
       <section className="site-section" data-site-reveal>
         <div className="site-container">
           <div className="section-head">
-            <h2 className="display display--section">{page.people.heading}</h2>
+            <SectionHeading>{page.people.heading}</SectionHeading>
             <p className="site-lede">{page.people.lead}</p>
           </div>
           <ol className="about-family">
@@ -332,7 +333,7 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
       <section className="site-section" data-site-reveal>
         <div className="site-container">
           <div className="section-head">
-            <h2 className="display display--section">{page.whatWeMake.heading}</h2>
+            <SectionHeading>{page.whatWeMake.heading}</SectionHeading>
             <p className="site-lede">{page.whatWeMake.lead}</p>
           </div>
           <ul className="about-makes">
@@ -382,7 +383,7 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
        */}
       <section className="about-check">
         <div className="about-check__words">
-          <h2 className="display display--section">{page.certificates.heading}</h2>
+          <SectionHeading>{page.certificates.heading}</SectionHeading>
           <div data-facts>
             <ul className="about-cert">
               {(ru ? CERTIFICATION_LINES_RU : CERTIFICATION_LINES).map((line) => {
@@ -424,7 +425,7 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
       <section className="site-section about-close" data-site-reveal>
         <div className="site-container">
           <div className="section-head">
-            <h2 className="display display--section">{page.order.heading}</h2>
+            <SectionHeading>{page.order.heading}</SectionHeading>
             <p className="site-lede">{page.order.lead}</p>
           </div>
           <ol className="about-order">

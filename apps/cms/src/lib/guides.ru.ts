@@ -3023,6 +3023,10 @@ export const GUIDES_RU: readonly Guide[] = [
             kind: 'text',
             text: 'Мы делаем мячи с тремя видами покрышки — PU (полиуретан), PVC (ПВХ) и TPU (термопластичный полиуретан) — и тремя видами камеры: латексной, бутиловой и с нитяной намоткой, которую обматывают нитью до установки покрышки.',
           },
+          {
+            kind: 'text',
+            text: 'В 2018 году FIFA писала, что почти у всех футбольных мячей того времени покрышка была из синтетической кожи, у которой толщина колеблется гораздо меньше, чем у натуральной.',
+          },
         ],
       },
       {
@@ -3155,6 +3159,12 @@ export const GUIDES_RU: readonly Guide[] = [
       ],
     },
     sources: [
+      {
+        name: 'FIFA: The making of a football',
+        url: 'https://inside.fifa.com/innovation/news/the-making-of-a-football',
+        date: '2018-08-06',
+        kind: 'read',
+      },
       {
         name: 'IFAB, Laws of the Game, Law 2: The Ball',
         url: 'https://www.theifab.com/laws/chapter/22/section/32/',

@@ -30,6 +30,7 @@ import { cardImage } from '../../lib/cardImage'
 import type { ProductCard } from '../../lib/projectPublic'
 import { HeroGarment } from './HeroGarment'
 import { ProductPoster } from './ProductPoster'
+import { SectionHeading } from './SectionHeading'
 import '../../app/(frontend)/case-studies.css'
 
 /**
@@ -157,7 +158,7 @@ export function CaseStudyIndex({
                 ))}
               </ol>
               <div className="section-head case-first__ask">
-                <h2 className="display display--section">{hub.firstStory}</h2>
+                <SectionHeading>{hub.firstStory}</SectionHeading>
                 <div className="section-head__words">
                   <div className="site-actions">
                     <Link className="btn btn--primary" href={subjectHref('Request a quote')}>

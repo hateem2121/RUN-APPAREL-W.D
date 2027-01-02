@@ -634,7 +634,10 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       caption: 'Teamwear manufacturing specifications at a glance',
       columns: ['Specification', 'Details'],
       rows: [
-        ['Standard minimum', `${STANDARD_MINIMUM} pieces per style (typically split across sizes)`],
+        [
+          'Standard minimum order',
+          `${STANDARD_MINIMUM} pieces per style (typically split across sizes)`,
+        ],
         ['First-order test run', `${MINIMUM} pieces per style`],
         ['Sample turnaround', `Usually ${SAMPLE_DAYS} working days`],
         [
@@ -703,7 +706,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       caption: 'Activewear manufacturing specifications at a glance',
       columns: ['Specification', 'Details'],
       rows: [
-        ['Standard minimum', `${STANDARD_MINIMUM} pieces per style`],
+        ['Standard minimum order', `${STANDARD_MINIMUM} pieces per style`],
         ['First-order test run', `${MINIMUM} pieces per style`],
         [
           'Sample turnaround',
@@ -753,7 +756,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       caption: 'Outerwear manufacturing specifications at a glance',
       columns: ['Specification', 'Details'],
       rows: [
-        ['Standard minimum', `${STANDARD_MINIMUM} pieces per style`],
+        ['Standard minimum order', `${STANDARD_MINIMUM} pieces per style`],
         ['First-order test run', `${MINIMUM} pieces per style`],
         [
           'Sample turnaround',
@@ -815,7 +818,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       caption: 'Casual wear and streetwear specifications at a glance',
       columns: ['Specification', 'Details'],
       rows: [
-        ['Standard minimum', `${STANDARD_MINIMUM} pieces per style`],
+        ['Standard minimum order', `${STANDARD_MINIMUM} pieces per style`],
         ['First-order test run', `${MINIMUM} pieces per style`],
         [
           'Sample turnaround',

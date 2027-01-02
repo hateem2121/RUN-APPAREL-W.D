@@ -14,7 +14,8 @@ import { ruPhoto } from '../../lib/factoryPhotos.ru'
 import { GARMENT_TYPE_RU } from '../../lib/garmentTypes.ru'
 import { FAMILY_PAGES } from '../../lib/familyPages'
 import { withGlossaryLinks } from '../../lib/glossaryLinks'
-import { guideSamples, sectionRows, sectionShape } from '../../lib/guideLayout'
+import { sectionRows, sectionShape } from '../../lib/guideLayout'
+import { guideSamples } from '../../lib/samples'
 import {
   GUIDES_INDEX,
   type Guide,
@@ -35,7 +36,7 @@ import { buyerPageRu, faqTopicTitleRu, guideAtRu, legalLineRu } from '../../lib/
 import { t } from '../../lib/i18n/ui'
 import { formatPostDate } from '../../lib/journal'
 import type { Locale } from '../../lib/locale'
-import type { Sample } from '../../lib/materials'
+import type { Sample } from '../../lib/samples'
 import { FLOOR_HEADINGS, FloorCall } from './FloorCall'
 import type { ProductCard } from '../../lib/projectPublic'
 import { toolHeading, toolJumpLabel } from '../../lib/guideTools'
@@ -65,6 +66,7 @@ import { GuideTable, isShortToken, isWideTable } from './GuideTable'
 import { OrderSteps } from './OrderSteps'
 import { PhotoStage } from './PhotoStage'
 import { SampleTile } from './SampleBoard'
+import { fitLetters, longestWord, SectionHeading, wordLetters } from './SectionHeading'
 import { HeadlineFonts } from './HeadlineFonts'
 
 /** A block's React key: its own first words, so a list of blocks keys without an index. */
@@ -252,92 +254,6 @@ export function WholeWords({ text }: { text: string }) {
  * carry it, so every other heading on the site is unchanged. TY-12 (e2e/composition.spec.ts) judges it.
  */
 export const FIT_FROM_LETTERS = 11
-
-/** The heading's longest word, as the line breaks see it (a hyphenated word is kept whole). */
-export function longestWord(text: string): number {
-  return Math.max(0, ...text.split(/\s+/).map((word) => word.length))
-}
-
-/**
- * ⚠️ A LETTER IS NOT A UNIT OF WIDTH (C1, 2026-11-06). "MEASUREMENTS" is 12 letters and 11.03em in the
- * section heading's face (0.919em a letter, past the 0.9 above): its two M's are 1.13em each where an
- * I is 0.37em, and TY-12 caught it splitting in three of the tech pack guide's headings. So the count
- * the CSS divides by is the word's real width: each character's advance, measured in Chromium on
- * 2026-11-06 (uppercase Archivo as the headings draw it, tracking included, in em), plus the same 4%,
- * in "0.9em letters". Never fewer than the word's letters, so no heading shrinks less than before.
- */
-const ADVANCE_EM: Readonly<Record<string, number>> = {
-  A: 0.914,
-  B: 0.895,
-  C: 0.91,
-  D: 0.903,
-  E: 0.833,
-  F: 0.776,
-  G: 0.98,
-  H: 0.969,
-  I: 0.372,
-  J: 0.73,
-  K: 0.943,
-  L: 0.748,
-  M: 1.13,
-  N: 0.967,
-  O: 0.977,
-  P: 0.835,
-  Q: 0.977,
-  R: 0.908,
-  S: 0.846,
-  T: 0.836,
-  U: 0.951,
-  V: 0.895,
-  W: 1.185,
-  X: 0.92,
-  Y: 0.914,
-  Z: 0.84,
-  '0': 0.773,
-  '1': 0.702,
-  '2': 0.771,
-  '3': 0.775,
-  '4': 0.775,
-  '5': 0.775,
-  '6': 0.777,
-  '7': 0.713,
-  '8': 0.788,
-  '9': 0.777,
-  '-': 0.396,
-  '’': 0.302,
-  "'": 0.292,
-  ',': 0.353,
-  '.': 0.353,
-  ':': 0.347,
-  ';': 0.354,
-  // biome-ignore lint/suspicious/noApproximativeNumericConstant: the question mark's measured advance, not one over root two
-  '?': 0.707,
-  '!': 0.361,
-  '(': 0.372,
-  ')': 0.372,
-  '&': 1.008,
-  '%': 1.123,
-  '/': 0.298,
-}
-
-/** A word's width in em, as the headings draw it; a character not measured counts as the widest, W. */
-export function wordEm(word: string): number {
-  let width = 0
-  for (const char of word.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase()) {
-    width += ADVANCE_EM[char] ?? 1.185
-  }
-  return width
-}
-
-/** The `--fit-letters` a heading's words need: their widest, in 0.9em letters with a 4% margin. */
-export function fitLetters(text: string): number {
-  return Math.max(
-    0,
-    ...text
-      .split(/\s+/)
-      .map((word) => Math.max(word.length, Math.ceil(((wordEm(word) * 1.04) / 0.9) * 100) / 100)),
-  )
-}
 
 /**
  * " fit-heading" for a heading with a word long enough to need it (`FitWords`), else nothing. A suffix
@@ -582,7 +498,7 @@ function GuideGarmentsSection({
   return (
     <section className="site-section guide-part" data-site-reveal>
       <div className="site-container prose prose--guide spread">
-        <h2 className="display display--section">{garments.heading}</h2>
+        <SectionHeading>{garments.heading}</SectionHeading>
         <div className="spread__body">
           <ul className="see-also__list">
             {links.map((link) => (
@@ -637,9 +553,7 @@ function GuideSources({ sources, locale }: { sources: readonly GuideSource[]; lo
   return (
     <section className="site-section guide-part" data-site-reveal>
       <div className="site-container prose prose--guide spread spread--sources">
-        <h2 className="display display--section" id={SOURCES_ID}>
-          {t(locale, 'Sources')}
-        </h2>
+        <SectionHeading id={SOURCES_ID}>{t(locale, 'Sources')}</SectionHeading>
         <div className="spread__body">
           <ol className="see-also__list guide-sources">
             {sources.map((source) => (
@@ -870,11 +784,15 @@ export function GuidePage({
   const headingOf = (index: number) => {
     const words = sections[index]?.heading ?? ''
     return (
-      <h2 className={`display display--section${fitSuffix(words)}`} id={ids[index]}>
-        <FitWords text={words}>
-          <WholeWords text={words} />
-        </FitWords>
-      </h2>
+      <SectionHeading
+        // A very long word has always shrunk at the usual text too (`FIT_FROM_LETTERS`).
+        className={fitSuffix(words) ? 'fit-long' : undefined}
+        id={ids[index]}
+        letters={wordLetters(words)}
+        before={fitSuffix(words) ? fitLetters(words) : undefined}
+      >
+        <WholeWords text={words} />
+      </SectionHeading>
     )
   }
   const bodyOf = (index: number) => {
