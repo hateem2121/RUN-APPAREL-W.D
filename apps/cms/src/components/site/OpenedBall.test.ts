@@ -11,6 +11,7 @@ import {
   OPENED_VIEW_NAMES,
   OPENED_VIEWS,
   orbitFor,
+  shadowAt,
 } from '../../lib/openedBallViews'
 import { GuidePage, sectionIds } from './GuidePage'
 import { reachesForbidden, SRC } from './staticImports.testkit'
@@ -104,5 +105,10 @@ describe('its views', () => {
       }
     // NEGATIVE CONTROL: the closed ball's camera, which model-viewer would keep, cuts the line off.
     expect(seen(orbitFor(OPENED_VIEWS.closed, 1.2), 1.2).wide).toBeLessThan(OPENED_VIEWS.line.width)
+  })
+
+  it('the shadow is whole while the ball is closed or open on one side, and gone in the line', () => {
+    const shadows = [0, OPENED_VIEWS.side.at, 5.2, OPENED_VIEWS.line.at].map(shadowAt)
+    expect(shadows.map((each) => each.toFixed(2))).toEqual(['0.60', '0.60', '0.30', '0.00'])
   })
 })
