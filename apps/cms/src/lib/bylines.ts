@@ -176,6 +176,9 @@ const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
 
 /** Headings that grow with the reader's text, and the words of 2 Jan 2027 (D77). */
 const LARGE_TEXT = '2027-01-02T11:46:35+05:00'
+/** Ball panels are cut first, then screen printed, and the Russian word for a wound bladder (owner, 2 Jan 2027). */
+const CUT_THEN_PRINT = '2027-01-02T17:35:01+05:00'
+
 export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-a-private-label-order-works': byline(
     AUTHORS.merchandiser,
@@ -204,10 +207,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/garment-printing-methods': byline(
     AUTHORS.production,
     GUIDES_2,
-    MORE_MATERIALS,
-    '1994f655a69a',
-    MORE_MATERIALS,
-    '66fa4cf6edf7',
+    CUT_THEN_PRINT,
+    '49fce43f3cf7',
+    CUT_THEN_PRINT,
+    '66824e27bc23',
   ),
   '/guides/sportswear-fabrics-and-weights': byline(
     AUTHORS.production,
@@ -255,10 +258,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-soccer-balls-are-made': byline(
     AUTHORS.production,
     WAVE_ONE,
-    LARGE_TEXT,
-    '0f5a01d0d0d2',
-    LARGE_TEXT,
-    '0cc99c26905d',
+    CUT_THEN_PRINT,
+    '34897b75a5c2',
+    CUT_THEN_PRINT,
+    '9785663751ab',
   ),
   '/guides/how-we-write-our-guides': byline(
     AUTHORS.contentTeam,
@@ -298,8 +301,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     LIBRARY,
     GUIDE_ANSWERS,
     '96cf3ac60f40',
-    RU_GUIDE_ANSWERS,
-    'c57f492b3488',
+    CUT_THEN_PRINT,
+    'f3803582f8a1',
   ),
   '/guides/yarn-count-and-denier': byline(
     AUTHORS.production,
@@ -344,10 +347,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/garment-cutting': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_ANSWERS,
-    '2e9e2fc9e856',
-    RU_GUIDE_ANSWERS,
-    '5f58f962d87b',
+    CUT_THEN_PRINT,
+    '0075c045a4c3',
+    CUT_THEN_PRINT,
+    'a6c1335b43f2',
   ),
   '/guides/sportswear-compliance-by-market': byline(
     AUTHORS.merchandiser,
@@ -360,10 +363,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/apparel-manufacturing-machinery': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_ANSWERS,
-    '17fbf76dce5d',
-    RU_GUIDE_ANSWERS,
-    '36a616adfae0',
+    CUT_THEN_PRINT,
+    '8ec406afa3cd',
+    CUT_THEN_PRINT,
+    '6d1fa22c9a9e',
   ),
   '/guides/apparel-design-software': byline(
     AUTHORS.contentTeam,

@@ -316,7 +316,7 @@ export const MATERIALS: readonly Material[] = [
   {
     id: 'wound-bladder',
     photo: true,
-    names: { en: 'Wound bladder', ru: 'Камера с нитяной намоткой' },
+    names: { en: 'Wound bladder', ru: 'Камера с нитяной обмоткой' },
     found: /\bwound\b.{0,12}bladder/i,
     guide: BALLS,
   },
