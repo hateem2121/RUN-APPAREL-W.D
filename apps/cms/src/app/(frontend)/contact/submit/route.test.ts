@@ -625,6 +625,20 @@ describe('Turnstile on the contact form', () => {
     expect(rowsOf('events')).toHaveLength(0)
   })
 
+  // Held for the robot check alone, it may be a buyer: until 2 Jan 2027 they were thanked and nothing was saved.
+  it('held for the robot check alone and not stored: the buyer is told, not thanked', async () => {
+    vi.stubEnv('TURNSTILE_SECRET', 'secret')
+    cloudflareSays(true)
+    payload.create.mockRejectedValue(new Error('D1 is down'))
+    expect(where(await post(GOOD))).toBe(
+      'https://wear-run.com/contact?error=storage#inquiry-problem',
+    )
+    // A robot its own words give away still learns nothing.
+    expect(where(await post({ ...GOOD, company: 'google' }))).toBe(
+      'https://wear-run.com/contact?sent=1#inquiry-done',
+    )
+  })
+
   it('no token at all (a robot posting directly, or scripting off): kept as spam, never refused, sends metadata-only alert', async () => {
     vi.stubEnv('TURNSTILE_SECRET', 'secret')
     cloudflareSays(true)
@@ -1141,6 +1155,20 @@ describe('multi-garment quote submission', () => {
     expect(stored.message).toContain('- Raglan Training Top (R-SNP) — Scrum Olive (qty: 250)')
     expect(stored.message).toContain('- Performance Short (RXPS) — Wine (qty: 120)')
     expect(stored.message).not.toContain('draft-only')
+  })
+
+  // The two together were cut at 5,000 characters, so a long spec lost its garments (audit, 2 Jan 2027).
+  it('keeps every garment and quantity under a message of the full length', async () => {
+    getProductCards.mockResolvedValue(CATALOG)
+    const form = new FormData()
+    for (const [k, v] of Object.entries(GOOD)) form.set(k, v)
+    form.set('message', 'x'.repeat(5000))
+    form.append('garments', 'r-snp:scrum-olive')
+    form.set('garmentQty:r-snp:scrum-olive', '250')
+    await postForm(form)
+    const { message } = rowsOf('inquiries')[0]?.[0].data ?? {}
+    expect(message).toContain('x'.repeat(5000))
+    expect(message).toMatch(/Scrum Olive \(qty: 250\)$/)
   })
 
   // The catalogue reader answers a failed read with no garments; the buyer's choice was then dropped.

@@ -262,6 +262,10 @@ describe('the Worker is wired to run it', () => {
     const source = readFileSync(join(APP, 'worker.mjs'), 'utf8')
     expect(source).toContain("from './heldInquiryList.mjs'")
     expect(source).toMatch(/async scheduled\([\s\S]*?runHeldInquiryList\(env/)
+    // Counted from the planned time: counted from the real start, a late run skipped the seconds between.
+    expect(source).toMatch(
+      /planned = new Date\(controller\.scheduledTime\)[\s\S]*?runHeldInquiryList\([^;]*, planned\)/,
+    )
     expect(source).toContain("reporter('held-inquiries')")
   })
 })
