@@ -108,7 +108,7 @@ const LARGE_TEXT = '2027-01-02T11:46:35+05:00'
 const ONE_GARMENT = '2027-01-02T15:06:33+05:00'
 
 /** The long ORBX film's page, and the lines about YouTube in the privacy notice (draft of 2 Jan 2027). */
-const LONG_FILM = '2027-01-02T18:31:05+05:00'
+const LONG_FILM = '2027-01-02T18:39:25+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 15 Dec 2026: added AREA_SERVED_RU in companyFacts.ru.ts for Russian Organization JSON-LD;
@@ -314,8 +314,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // RU_PRIVACY_STITCH, 2026-12-12T13:29:49+05:00). 22 Dec 2026: the Google Analytics sentence names the
   // garment page's two events, 3D and Ask (owner, word for word that day). 24 Dec 2026: an inquiry can
   // carry the page before the contact page (owner, word for word that day).
-  '/videos/orbx-how-it-is-made': page(LONG_FILM, '311e1f247c76', LONG_FILM, 'adb2624de633'),
-  '/privacy': page(LONG_FILM, '7bbf220e93e6', LONG_FILM, 'a16e12cf5be0'),
+  '/videos/orbx-how-it-is-made': page(LONG_FILM, '55afcf2bd842', LONG_FILM, '4a95a8d12f2d'),
+  '/privacy': page(LONG_FILM, '850feafcb899', LONG_FILM, 'ed9f0ebb5dfd'),
   '/terms': page(SITE_CHECK, '852a77676dab', RU_AUDIT_POLISH, 'b9fbb8667711'),
 }
 

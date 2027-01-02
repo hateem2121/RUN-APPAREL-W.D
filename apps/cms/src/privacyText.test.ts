@@ -32,12 +32,12 @@ const fingerprint = async (page: () => Promise<ReactElement>) => {
 describe('the privacy notice says exactly what it said before', () => {
   it('in English', async () => {
     expect(await fingerprint(PrivacyPage)).toBe(
-      '7a06e3f471813eece31df6c390edc4be4b0a9051480a82622b46174b4bc19906',
+      '6469d17f60a765c1f2fa01b1adb04c7ea7e765a5bb6721067382e8cf6390f14d',
     )
   })
   it('in Russian', async () => {
     expect(await fingerprint(RuPrivacyPage)).toBe(
-      '77011b03dff1f5292435afa64a39beceeaa9dbf2e8abdeb187ad3d05da411a1a',
+      '996eba658cf19fe164a7f4dbee8f5e6e86d6e7d269c95fa21a43b24441a16158',
     )
   })
 })

@@ -89,7 +89,9 @@ describe('the long ORBX film', () => {
   })
 
   it('has its cover, and a date for every film that has an address', () => {
-    expect(existsSync(`public${BALL_FILM_COVER}`)).toBe(true)
-    for (const locale of LOCALES) expect(Boolean(youtube[locale])).toBe(Boolean(uploaded[locale]))
+    for (const locale of LOCALES) {
+      expect(existsSync(`public${BALL_FILM_COVER[locale]}`)).toBe(true)
+      expect(Boolean(youtube[locale])).toBe(Boolean(uploaded[locale]))
+    }
   })
 })

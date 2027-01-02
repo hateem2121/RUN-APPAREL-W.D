@@ -72,9 +72,12 @@ export function BallFilmPlayer({
     document.addEventListener(CONSENT_ANSWERED_EVENT, follow)
     // An answer given in another tab.
     window.addEventListener('storage', follow)
+    // Back to this page after an answer on another one: the browser may bring it back as it was left.
+    window.addEventListener('pageshow', follow)
     return () => {
       document.removeEventListener(CONSENT_ANSWERED_EVENT, follow)
       window.removeEventListener('storage', follow)
+      window.removeEventListener('pageshow', follow)
     }
   }, [load])
 
@@ -115,12 +118,14 @@ export function BallFilmPlayer({
               allow="encrypted-media; picture-in-picture; fullscreen"
               allowFullScreen
               referrerPolicy="strict-origin-when-cross-origin"
+              // Our own pointer hears nothing inside the frame and would rest over the film: it leaves here.
+              onPointerEnter={() => document.dispatchEvent(new Event('mouseleave'))}
               // The player answers only a page that has said it listens.
               onLoad={() => tell({ event: 'listening' })}
             />
           ) : (
             // biome-ignore lint/performance/noImgElement: a pre-built file; next/image cannot resize on Workers (PhotoStage.tsx)
-            <img src={BALL_FILM_COVER} width={1280} height={720} alt={words.cover} />
+            <img src={BALL_FILM_COVER[locale]} width={1280} height={720} alt={words.cover} />
           )}
         </div>
         {!loaded && youtubeId ? (

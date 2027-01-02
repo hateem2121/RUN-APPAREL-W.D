@@ -1181,7 +1181,7 @@ export function ballFilmJsonLd(locale: Locale) {
     name: words.title,
     description: words.description,
     inLanguage: locale,
-    thumbnailUrl: [`${SITE_ORIGIN}${BALL_FILM_COVER}`],
+    thumbnailUrl: [`${SITE_ORIGIN}${BALL_FILM_COVER[locale]}`],
     uploadDate: BALL_FILM_UPLOADED[locale],
     duration: BALL_FILM_DURATION,
     embedUrl: `${YOUTUBE_ORIGIN}/embed/${id}`,

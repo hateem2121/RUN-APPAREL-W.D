@@ -19,8 +19,11 @@ export const BALL_FILM_PATH = '/videos/orbx-how-it-is-made'
 /** 136.1 s in both languages (the upload pack of 2 Jan 2027). */
 export const BALL_FILM_SECONDS = 136
 export const BALL_FILM_DURATION = 'PT2M16S'
-/** The owner's cover picture for YouTube, as it is. */
-export const BALL_FILM_COVER = '/ball-film/orbx-cover.jpg'
+/** The owner's cover picture for YouTube, and the designer's same view with Russian words, 1280 x 720 each. */
+export const BALL_FILM_COVER: Readonly<Record<Locale, string>> = {
+  en: '/ball-film/orbx-cover-en.jpg',
+  ru: '/ball-film/orbx-cover-ru.jpg',
+}
 
 /** When each step starts, in seconds: from the film's own timeline, each seen in a frame that day. */
 export const BALL_FILM_STEPS = [
@@ -78,7 +81,7 @@ const EN: BallFilmWords = {
   cover:
     'The layers of the ORBX soccer ball in a line: screen print, cover, two foams, wound thread and bladder',
   load: 'Load the film',
-  note: 'The film plays in YouTube’s player. Nothing is sent to YouTube before you load it.',
+  note: 'The film plays in YouTube’s player. Nothing is sent to YouTube before you load it or accept our cookie question.',
   jump: 'Press play in the player. Then choose a step to jump to it.',
   stepsHeading: 'The 12 steps',
   caption: 'A studio render, made by our designer from the ball’s 3D model.',
@@ -122,7 +125,7 @@ const RU: BallFilmWords = {
   cover:
     'Слои футбольного мяча ORBX в ряд: шелкография, покрышка, два слоя пены, нитяная обмотка и камера',
   load: 'Загрузить фильм',
-  note: 'Фильм идёт в плеере YouTube. Пока вы его не загрузите, на YouTube ничего не отправляется.',
+  note: 'Фильм идёт в плеере YouTube. Пока вы его не загрузите или не примете запрос о файлах cookie, на YouTube ничего не отправляется.',
   jump: 'Нажмите кнопку воспроизведения в плеере. Затем выберите шаг, чтобы перейти к нему.',
   stepsHeading: '12 шагов',
   caption: 'Студийный рендер, сделанный нашим дизайнером по 3D-модели мяча.',

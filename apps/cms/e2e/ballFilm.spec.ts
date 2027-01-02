@@ -164,4 +164,62 @@ test.describe('the player', () => {
       )
       .toBe(true)
   })
+
+  test('is as large as YouTube asks, on the first screen, in the page’s language', async ({
+    page,
+  }) => {
+    await open(page, 'accepted', `/ru${BALL_FILM_PATH}`)
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [1280, 720],
+      [1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      await page.evaluate(() => window.scrollTo(0, 0))
+      const box = await player(page).boundingBox()
+      if (!box) throw new Error('no player')
+      const all = JSON.stringify({ width, height, box })
+      expect(Math.min(box.width, box.height), all).toBeGreaterThanOrEqual(200)
+      const shown = Math.min(box.y + box.height, height) - box.y
+      expect(shown / box.height, all).toBeGreaterThan(0.66)
+    }
+  })
+
+  test('our own pointer does not rest over the film', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'one engine: the same shared pointer everywhere')
+    await open(page, 'accepted')
+    const box = await player(page).boundingBox()
+    if (!box) throw new Error('no player')
+    const own = () =>
+      page.evaluate(() => document.documentElement.classList.contains('has-custom-cursor'))
+    await page.mouse.move(box.x - 30, box.y + 60)
+    await page.mouse.move(box.x - 20, box.y + 60)
+    await expect.poll(own).toBe(true)
+    await page.mouse.move(box.x + 80, box.y + 80, { steps: 4 })
+    await expect.poll(own).toBe(false)
+  })
+
+  test('a Decline in another tab, or on another page before coming back, takes it away', async ({
+    page,
+    context,
+  }) => {
+    await open(page, 'accepted')
+    await expect(player(page)).toBeVisible()
+    const other = await context.newPage()
+    await other.goto('/gpc-none')
+    await other.evaluate(() => localStorage.setItem('run-consent', 'declined'))
+    await expect(player(page)).toHaveCount(0)
+    // Kept by the browser and shown again: no answer event reaches the page, only `pageshow`.
+    await page.evaluate(() => localStorage.setItem('run-consent', 'accepted'))
+    await page.evaluate(() =>
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })),
+    )
+    await expect(player(page)).toBeVisible()
+    await page.evaluate(() => localStorage.setItem('run-consent', 'declined'))
+    await page.evaluate(() =>
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })),
+    )
+    await expect(player(page)).toHaveCount(0)
+  })
 })

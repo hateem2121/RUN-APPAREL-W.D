@@ -2779,15 +2779,15 @@ with the rest of the opened ball.
 - **We never start it, and the page lays nothing over it.** YouTube counts a view only from its own play button and
   refuses anything in front of the player (its help page 171780 and its Required Minimum Functionality, updated 3
   December 2026, read 2 January 2027). So a step jumps only once the visitor has started the film, and the phone's
-  contact bar steps aside. 🟡 Two things of the whole site can still pass over it: the menu, while the page scrolls,
-  and the cookie question, until it is answered.
+  contact bar and our own pointer step aside. 🟡 Three things of the whole site can still pass over it: the menu, while
+  the page scrolls, and the cookie question and the language note, until each is answered.
 - 🟡 **The site's `Referrer-Policy` is `same-origin`, and YouTube shows "error 153" to a page that sends no
   address.** The frame carries its own `referrerPolicy`.
 - 🟡 **The steps speak to the player by messages**, the way YouTube's own script does, because that script would need
   `script-src`. YouTube does not document the messages: tried with the real player on 2 January 2027 (2 s to 51 s).
   If they ever stop, the steps stay plain text and the film still plays.
-- **The privacy notice** names YouTube three times: on its own, beside the five services an Accept starts, and under
-  "Where it goes". What YouTube says of its privacy-enhanced mode is from help page 171780, read the same day.
+- **The privacy notice** gives YouTube sentences of its own, beside those about the five services an Accept starts:
+  a Decline takes the player away but cannot remove what YouTube stored under its own address. What YouTube says of its privacy-enhanced mode is from help page 171780, read the same day.
 - **To Google:** `VideoObject` with the player's address and the 12 steps as `Clip`s, each opening the page at that time.
 
 **Guard:** `apps/cms/e2e/ballFilm.spec.ts` (with a stand-in film until the real address is in) and

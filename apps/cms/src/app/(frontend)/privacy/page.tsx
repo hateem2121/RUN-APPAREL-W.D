@@ -270,9 +270,9 @@ export default async function PrivacyPage() {
                 <a className="prose__link" href="https://www.youronlinechoices.eu/">
                   youronlinechoices.eu
                 </a>
-                . On our page with the film of the ORBX ball, accepting also loads YouTube’s player,
-                as described above. If you decline, or never answer, none of these services is
-                loaded and nothing is stored, unless you load that film yourself.
+                . If you decline, or never answer, none of these services is loaded and nothing is
+                stored. YouTube’s player is separate: on our page with the film of the ORBX ball it
+                loads if you accept, or if you load the film yourself, as described above.
               </p>
               {/* Global Privacy Control, owner 2026-12-09: these words approved word for word that day,
                 held to the code by `effectiveConsent` / `questionAvailable` (packages/shared/src/
@@ -290,7 +290,9 @@ export default async function PrivacyPage() {
               <p>
                 You can change your mind at any time. Declining after accepting removes what these
                 services stored in your browser for this site. What Meta keeps on its own side is
-                governed by its policy and your Facebook or Instagram settings.
+                governed by its policy and your Facebook or Instagram settings. What YouTube stored
+                in your browser belongs to YouTube’s own address, so we cannot remove it: you can,
+                in your browser’s settings.
               </p>
               <p>
                 <ConsentChange />
@@ -492,7 +494,8 @@ export default async function PrivacyPage() {
                 To run and secure the website, to see how the documents we share are used, and to
                 answer business inquiries — our legitimate interests — and to perform a contract
                 where one follows. Google Analytics, Apollo, PostHog, Ahrefs and Meta run only with
-                your consent, which you can withdraw above.
+                your consent, which you can withdraw above. YouTube’s player loads only with that
+                consent, or when you load the film yourself.
               </p>
 
               {heading('how-long-we-keep-it')}

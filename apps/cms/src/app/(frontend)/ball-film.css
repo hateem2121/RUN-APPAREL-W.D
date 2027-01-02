@@ -6,15 +6,17 @@
   margin-block: 24px 12px;
 }
 
-/* YouTube asks for 480 x 270 or larger; a phone gives the whole width. Square corners: nothing may cover it. */
+/* YouTube refuses a player under 200px high, which 16:9 is on a phone under 396px. Square corners: nothing may cut it. */
 .ball-film__screen {
   aspect-ratio: 16 / 9;
+  min-block-size: 200px;
 }
 
 .ball-film__screen > :is(img, iframe) {
   display: block;
   inline-size: 100%;
   block-size: 100%;
+  object-fit: contain;
   border: 0;
 }
 

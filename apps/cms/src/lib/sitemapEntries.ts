@@ -399,7 +399,7 @@ export function sitemapFor(
         changeFrequency: 'yearly' as const,
         priority: 0.5,
         ...wordsChanged(BALL_FILM_PATH),
-        ...withImages([`${origin}${BALL_FILM_COVER}`]),
+        ...withImages([`${origin}${BALL_FILM_COVER.en}`]),
         ...ballFilmSitemapVideos(origin, 'en'),
       },
       {
@@ -478,7 +478,7 @@ function ballFilmSitemapVideos(origin: string, locale: 'en' | 'ru') {
       {
         title,
         description,
-        thumbnail_loc: `${origin}${BALL_FILM_COVER}`,
+        thumbnail_loc: `${origin}${BALL_FILM_COVER[locale]}`,
         player_loc: `${YOUTUBE_ORIGIN}/embed/${id}`,
         duration: BALL_FILM_SECONDS,
         publication_date: BALL_FILM_UPLOADED[locale],
@@ -520,7 +520,9 @@ function withRussianTwins(
         url: at(ruPath(path)),
         alternates,
         ...(film ? { videos: filmSitemapVideos(film, 'ru') } : {}),
-        ...(path === BALL_FILM_PATH ? ballFilmSitemapVideos(origin, 'ru') : {}),
+        ...(path === BALL_FILM_PATH
+          ? { images: [`${origin}${BALL_FILM_COVER.ru}`], ...ballFilmSitemapVideos(origin, 'ru') }
+          : {}),
       },
     ]
   })
