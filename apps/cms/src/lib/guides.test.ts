@@ -1769,3 +1769,26 @@ describe('links inside a guide’s words (buyer library, 2026-11-06)', () => {
     }
   })
 })
+
+/*
+ * Every ball's panels are cut first and screen printed after (owner, 2 Jan 2027). Until then three
+ * guides said the opposite, in both languages. FIFA's own description, print and then cut, may stay:
+ * it names FIFA. `GUIDES_RU` and the llms files are built from these same entries.
+ */
+describe('a ball’s panels are cut first, then printed', () => {
+  const OLD_ORDER =
+    /still flat|printed sheets?|already printed|printed cover|panels? (?:is|are) printed before|before the panels are cut|cut[^.]*the reverse of our order|ещё плоск|напечатанн\S+ (?:лист|материал)|уже напечатанн|панели печатают до|до вырубки панелей|обратном нашему/i
+  const wrong = (text: string) =>
+    text.split(/(?<=[.!?])\s+/).filter((line) => !line.includes('FIFA') && OLD_ORDER.test(line))
+
+  it('no guide says the old order, in English or Russian', () => {
+    const both = GUIDES.flatMap((guide) => [guide, guideAtRu(guide.path)])
+    expect(both.flatMap((guide) => wrong(JSON.stringify(guide)))).toEqual([])
+  })
+
+  it('NEGATIVE CONTROL: finds the sentences that were live', () => {
+    expect(wrong('Panels are cut from the printed sheets with a die.')).toHaveLength(1)
+    expect(wrong('Панели вырубают из напечатанных листов штампом.')).toHaveLength(1)
+    expect(wrong('При сплошном дизайне ткань или панели печатают до раскроя.')).toHaveLength(1)
+  })
+})

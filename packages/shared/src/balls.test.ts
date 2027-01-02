@@ -134,7 +134,7 @@ describe('the materials list in Russian', () => {
   it.each([
     [
       '0.6 mm Vimini-textured PU cover / 3 mm EPDM foam laminate / Extra 4 mm EPDM foam pad behind each panel / Thread-wound butyl bladder / 16 panels / Trinity Technology construction',
-      'Покрышка из PU 0,6 мм с фактурой Vimini / Ламинирование на пену EPDM 3 мм / Дополнительная подложка из пены EPDM 4 мм под каждой панелью / Бутиловая камера с нитяной намоткой / 16 панелей / Конструкция по технологии Trinity Technology',
+      'Покрышка из PU 0,6 мм с фактурой Vimini / Ламинирование на пену EPDM 3 мм / Дополнительная подложка из пены EPDM 4 мм под каждой панелью / Бутиловая камера с нитяной обмоткой / 16 панелей / Конструкция по технологии Trinity Technology',
     ],
     [
       '1.3 mm textured PU cover / Extra 3 mm foam pad behind each panel / 32 panels',
