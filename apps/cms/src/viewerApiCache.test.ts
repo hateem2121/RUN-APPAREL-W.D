@@ -304,6 +304,8 @@ const SHAPE_SOURCES = [
   'src/lib/projectPublic.ts',
   // A corrected Russian text must reach the page, so the kept copies follow this file too.
   'src/lib/productCustomisation.ru.ts',
+  // Joined 2 Jan 2027: a new Russian ball text went live while the kept copies served the old one.
+  'src/lib/productDescriptions.ru.ts',
   'src/lib/families.ts',
   'src/lib/siteMedia.ts',
   '../../packages/shared/src/types.ts',

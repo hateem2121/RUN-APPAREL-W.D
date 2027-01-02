@@ -3413,13 +3413,13 @@ export const GUIDES: readonly Guide[] = [
     // words people search, Search Console 11 Sep-10 Dec 2026); the card keeps `title`.
     metaTitle: 'How Soccer Balls Are Made: Materials & Steps',
     description:
-      'How soccer balls are made step by step, cover and bladder materials, FIFA quality marks, and an interactive ball size lookup tool by age group.',
+      'We make soccer balls in Sialkot. See how, step by step, what is inside a ball, layer by layer, and the right ball size for each age group.',
     heading: 'How a soccer ball is made,',
     headingAccent: 'panel by panel.',
-    // The first sentence answers "how is a soccer ball made" outright, with the parts named in
-    // "What soccer balls are made of" below (owner, 2026-11-15); no fact here that section lacks.
-    lede: 'A soccer ball is a cover, backing layers and an air-filled bladder, joined in one of four ways: stitched by hand, stitched by machine, thermobonded, or a hybrid of these. We make all four in Sialkot. This guide explains each build, the materials inside a ball, the size for each age, and what FIFA’s quality marks test.',
-    answer: `The cover is PU, PVC or TPU. The backing layers under it give the ball its shape and feel, and the bladder holds the air. The panels are cut first, and then the artwork is printed on them. Our orders start at ${MINIMUM} balls, and your logo, colors, covers, bladders and sizes can change.`,
+    // The first sentence answers "how is a soccer ball made", and the short answer below it "what is
+    // it made of" (D81): Search Console, 4 Oct 2026 to 2 Jan 2027, 181 and 303 impressions.
+    lede: 'To make a soccer ball, we glue a synthetic cover to its backing layers, cut the sheet into panels, print the panels, and join them around an air-filled bladder. The panels are stitched by hand, stitched by machine, thermobonded, or a hybrid of these. We make all four in Sialkot. This guide shows the steps, the materials inside a ball, the size for each age, and what FIFA’s quality marks test.',
+    answer: `Soccer balls are made of a cover, backing layers and a bladder filled with air. The cover is PU, PVC or TPU, the backing layers give the ball its shape and feel, and the bladder is latex, butyl or wound with thread. Our orders start at ${MINIMUM} balls, and your logo, colors, covers, bladders and sizes can change.`,
     sections: [
       {
         heading: 'Four ways to build a ball',
@@ -3480,6 +3480,12 @@ export const GUIDES: readonly Guide[] = [
             kind: 'text',
             text: 'A thermobonded ball has no stitching step.',
           },
+          {
+            kind: 'text',
+            // From the owner's twelve making steps of the ORBX (2 Jan 2027).
+            text: 'Our ORBX ball adds four steps. A foam pad is glued behind each panel, the bladder is wound with thread, a hot mold gives the closed ball its round shape, and a thin line of clear glue seals every seam.',
+            links: [{ phrase: 'ORBX ball', href: '/products/orbx' }],
+          },
         ],
       },
       {
@@ -3496,6 +3502,22 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'In 2018 FIFA wrote that almost every football then made had a cover of synthetic leather, which varies far less in thickness than real leather.',
+          },
+          {
+            kind: 'table',
+            // The owner's own layers (2 Jan 2027). He gives no figure for thread, bladder, valve or
+            // ink, and no total: never add one.
+            caption: 'What is inside our ORBX ball, from the outside in',
+            columns: ['Layer', 'In the ORBX'],
+            rows: [
+              ['Print', 'Ink, screen printed on the cut panels'],
+              ['Cover', 'Textured PU, 1.3 mm'],
+              ['Foam', 'EPDM foam, 2.5 mm, laminated to the cover and cut with it'],
+              ['Foam pad', 'EPDM foam, 3 mm, one under every panel'],
+              ['Wound thread', 'Thin thread, wound in all directions until it covers the bladder'],
+              ['Bladder', 'Butyl, filled with air'],
+              ['Valve', 'The pump needle goes in here'],
+            ],
           },
         ],
       },

@@ -2766,3 +2766,16 @@ For garments the cutting guide now says the fabric is printed before it is cut, 
 In Russian a wound bladder is «с нитяной обмоткой», never «намоткой» (his yes, 30 December 2026).
 
 **Guard:** "a ball’s panels are cut first, then printed" in `apps/cms/src/lib/guides.test.ts`.
+
+### D81 · The ball guide answers what people search: how it is made, and what is inside
+
+**Owner, 2 January 2027**, every word approved in both languages. The opening now says how a ball is made and the
+short answer what it is made of; the steps name the four the ORBX adds; a table lists the seven layers of the ORBX.
+Only three thicknesses exist: 1.3, 2.5 and 3 mm. Never a total, and no figure for thread, bladder, valve or ink.
+
+- **Why:** of the searches Google names for this page (4 October to 2 January), "made of" and "inside" had 303
+  impressions at about place 24, "how made" 181 at about place 11.
+- **Left alone, on purpose:** the title (changed on 10 December; Google needs weeks to settle one), the buyer page,
+  the ball pages and their 360° film pages (titles, links and markup were right), FAQ and markup made for AI answers
+  (Google says none is needed).
+- **Measure again** on 30 January and 2 April 2027.
