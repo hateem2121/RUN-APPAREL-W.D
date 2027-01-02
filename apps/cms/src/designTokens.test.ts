@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { contrastRatio } from '../../../scripts/contrast-rules.mjs'
+import { stylesheets } from '../../../scripts/stylesheets.mjs'
 import {
   FILES,
   OUT_DIR,
@@ -509,31 +510,8 @@ function sharedTokensRaisedOutsideTokensCss(file: string, source: string): strin
 }
 
 describe('the high-contrast values live only in tokens.css', () => {
-  const HOSTS = [
-    'apps/cms/src/app/(frontend)/site.css',
-    'apps/cms/src/app/(frontend)/about-factory.css',
-    'apps/cms/src/app/(frontend)/shared-article-parts.css',
-    'apps/cms/src/app/(frontend)/shared-inquiry-form.css',
-    'apps/cms/src/app/(frontend)/shared-contact-blocks.css',
-    'apps/cms/src/app/(frontend)/shared-section-nav.css',
-    'apps/cms/src/app/(frontend)/shared-company-head.css',
-    'apps/cms/src/app/(frontend)/contact.css',
-    'apps/cms/src/app/(frontend)/editorial.css',
-    'apps/cms/src/app/(frontend)/guides.css',
-    'apps/cms/src/app/(frontend)/family.css',
-    'apps/cms/src/app/(frontend)/samples.css',
-    'apps/cms/src/app/(frontend)/privacy.css',
-    'apps/cms/src/app/(frontend)/faq.css',
-    'apps/cms/src/app/(frontend)/glossary.css',
-    'apps/cms/src/app/(frontend)/guide-table.css',
-    'apps/cms/src/app/(frontend)/photo-stage.css',
-    'apps/cms/src/app/(frontend)/company.css',
-    'apps/cms/src/app/(frontend)/products.css',
-    'apps/viewer/src/styles/page.css',
-    'packages/ui/src/base.css',
-    'packages/ui/src/notch.css',
-    'packages/ui/src/footer.css',
-  ]
+  // Every sheet, never a hand list: the list here left out 17, so a fault in them passed (2 Jan 2027).
+  const HOSTS = stylesheets().filter((file) => file !== 'packages/ui/src/tokens.css')
 
   it('no other stylesheet raises a shared token for prefers-contrast: more', () => {
     const found = HOSTS.flatMap((f) =>

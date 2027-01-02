@@ -645,9 +645,12 @@ address.contact-block__value {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  block-size: var(--field-block);
-  min-inline-size: 7.5em;
-  padding: 0 12px;
+  /* A colour name wraps and the button grows: held on one line, "Claret Red / Puck Black" made it 388px
+     wide in a 280px picker at 200% text, and the page scrolled 105px sideways (live, 2 Jan 2027). */
+  min-block-size: var(--field-block);
+  min-inline-size: min(7.5em, 100%);
+  max-inline-size: 100%;
+  padding: 4px 12px;
   font-family: inherit;
   font-size: var(--text-sm);
   color: var(--text);
@@ -677,17 +680,11 @@ address.contact-block__value {
   scale: 0.97;
 }
 
-.garment-picker__colour-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .garment-picker__colour-static {
   display: inline-flex;
   align-items: center;
-  block-size: var(--field-block);
-  padding: 0 12px;
+  min-block-size: var(--field-block);
+  padding: 4px 12px;
   font-size: var(--text-sm);
   color: var(--muted);
   background: var(--surface);
