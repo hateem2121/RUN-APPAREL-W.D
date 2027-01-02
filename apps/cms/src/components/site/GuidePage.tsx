@@ -14,7 +14,8 @@ import { ruPhoto } from '../../lib/factoryPhotos.ru'
 import { GARMENT_TYPE_RU } from '../../lib/garmentTypes.ru'
 import { FAMILY_PAGES } from '../../lib/familyPages'
 import { withGlossaryLinks } from '../../lib/glossaryLinks'
-import { guideSamples, sectionRows, sectionShape } from '../../lib/guideLayout'
+import { sectionRows, sectionShape } from '../../lib/guideLayout'
+import { guideSamples } from '../../lib/samples'
 import {
   GUIDES_INDEX,
   type Guide,
@@ -35,7 +36,7 @@ import { buyerPageRu, faqTopicTitleRu, guideAtRu, legalLineRu } from '../../lib/
 import { t } from '../../lib/i18n/ui'
 import { formatPostDate } from '../../lib/journal'
 import type { Locale } from '../../lib/locale'
-import type { Sample } from '../../lib/materials'
+import type { Sample } from '../../lib/samples'
 import { FLOOR_HEADINGS, FloorCall } from './FloorCall'
 import type { ProductCard } from '../../lib/projectPublic'
 import { toolHeading, toolJumpLabel } from '../../lib/guideTools'

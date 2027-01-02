@@ -1,7 +1,4 @@
-import { FIT_GUIDE, fitSamples } from './fits'
-import { type Guide, type GuideSection, guideAt } from './guides'
-import type { Locale } from './locale'
-import { ALL_MATERIALS, type Sample, samplesOf } from './materials'
+import type { Guide, GuideSection } from './guides'
 
 /**
  * How a guide's sections share the width (D75, owner, 31 Dec 2026: "many empty spaces that just make the
@@ -145,25 +142,6 @@ export const GUIDE_SAMPLES: Readonly<Record<string, readonly string[]>> = {
 }
 
 export const FIT_SECTION = 'what-is-ease-and-why-is-it-negative-in-compression-wear'
-
-/**
- * A section's samples. ⚠️ Only a material the section's own ENGLISH words name is drawn (`samplesOf`), on
- * the Russian page too, so a rewritten section drops its picture rather than showing a wrong one.
- */
-export function guideSamples(
-  path: string,
-  id: string,
-  index: number,
-  locale: Locale = 'en',
-): Sample[] {
-  // Ease is the space between the body and the cloth, and that is what the drawn fits show.
-  if (path === FIT_GUIDE && id === FIT_SECTION) return fitSamples([], locale)
-  const ids = GUIDE_SAMPLES[`${path}#${id}`]
-  if (!ids) return []
-  const words = JSON.stringify(guideAt(path).sections[index]?.blocks)
-  const named = samplesOf([{ shortDescription: words }], locale, undefined, ALL_MATERIALS)
-  return ids.flatMap((wanted) => named.find((sample) => sample.id === wanted) ?? [])
-}
 
 /**
  * The guide's sections as rows, by index: a run of short ones is one row, every other section its own.

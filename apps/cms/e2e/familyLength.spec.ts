@@ -175,16 +175,22 @@ test.describe('an open sample and the keyboard', () => {
 
   // A modal puts the focus on its first control, the guide's link, and focus is what makes our links fetch
   // their whole page ahead: every card opened would have drawn and sent a guide nobody asked for.
-  test('opening a card fetches no guide', async ({ page }) => {
-    const guides: string[] = []
+  test('opening a card does not fetch its guide', async ({ page }) => {
     await page.goto('/custom-activewear-manufacturer')
     await page.waitForLoadState('networkidle')
+    const card = page.locator('.sample-card').first()
+    // Only the card's own: the mouse on its way may cross another guide's link, which may fetch (CI, 2 Jan 2027).
+    const guide = (await card.locator('a[href^="/guides/"]').getAttribute('href')) ?? ''
+    expect(guide).toMatch(/^\/guides\//)
+    const fetched: string[] = []
     page.on('request', (request) => {
-      if (new URL(request.url()).pathname.startsWith('/guides/')) guides.push(request.url())
+      if (new URL(request.url()).pathname === guide) fetched.push(request.url())
     })
     await page.locator('.sample').first().click()
-    await expect(page.locator('.sample-card').first()).toBeVisible()
+    await expect(card).toBeVisible()
+    await page.keyboard.press(test.info().project.name === 'webkit' ? 'Alt+Tab' : 'Tab')
+    await expect(card.locator('a[href^="/guides/"]')).toBeFocused()
     await page.waitForTimeout(1000)
-    expect(guides).toEqual([])
+    expect(fetched).toEqual([])
   })
 })

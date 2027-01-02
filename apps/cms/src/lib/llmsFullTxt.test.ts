@@ -17,7 +17,7 @@ import { FOOTBALL_KIT_MINIMUM_SENTENCE } from './footballKit'
 import { GLOSSARY_TERMS } from './glossary'
 import { POLICIES, POLICIES_INDEX } from './policies'
 import type { ProductCard } from './projectPublic'
-import { sitemapFor } from './searchVisibility'
+import { sitemapFor } from './sitemapEntries'
 
 const SITE = 'https://example.test'
 

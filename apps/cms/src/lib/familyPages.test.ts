@@ -25,7 +25,7 @@ import { BALL_LINEAGE_RU, FAMILY_PAGES_RU } from './familyPages.ru'
 import { guideAt } from './guides'
 import { guideAtRu } from './i18n/ruNames'
 import { buildLlmsTxt } from './llmsTxt'
-import { sitemapFor } from './searchVisibility'
+import { sitemapFor } from './sitemapEntries'
 import { breadcrumbJsonLd, faqJsonLd } from './structuredData'
 
 /**

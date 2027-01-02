@@ -1,7 +1,7 @@
 import '../../app/(frontend)/samples.css'
 import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
-import type { Sample } from '../../lib/materials'
+import type { Sample } from '../../lib/samples'
 import { IntentLink as Link } from './IntentLink'
 import { SectionHeading } from './SectionHeading'
 

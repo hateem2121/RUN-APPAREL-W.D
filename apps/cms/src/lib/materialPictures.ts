@@ -1,10 +1,10 @@
 import { FAMILY_PAGES, garmentsOn } from './familyPages'
-import { FIT_GUIDE, FITS } from './fits'
+import { FIT_GUIDE, FITS, fitsNamedBy } from './fits'
 import { GLOSSARY_INDEX, GLOSSARY_TERMS } from './glossary'
 import { GUIDE_SAMPLES } from './guideLayout'
-import { ALL_MATERIALS } from './materials'
-import { sampleBoardOf } from './sampleBoard'
-import type { SitemapGarment } from './searchVisibility'
+import { ALL_MATERIALS, materialsNamedBy } from './materials'
+import { mostSamples, showsFits } from './sampleBoard'
+import type { SitemapGarment } from './sitemapEntries'
 
 /** The materials and fits with a picture; the rest of the library has none to list. */
 const PICTURED: ReadonlySet<string> = new Set([
@@ -16,9 +16,8 @@ const PICTURED: ReadonlySet<string> = new Set([
  * The material and fit pictures each page shows, for its sitemap entry (owner, 2 Jan 2027): the large file of
  * a sample card, the small one beside a glossary term.
  *
- * ⚠️ ITS OWN FILE, READ BY `app/sitemap.ts` ALONE. In `searchVisibility.ts`, which every page's layout
- * imports, it copied the picture library and both glossaries into all of them: the site-only Worker went
- * from 17,938 to 18,212 KiB, over its budget of 18,000 (pull request 1150).
+ * ⚠️ NO WORDS HERE: no `samples.ts`, no glossary. Each brought its Russian text into the sitemap, six bytes a
+ * letter, and the site-only Worker went from 17,938 to 18,212 KiB, over its budget of 18,000 (2 Jan 2027).
  */
 export function materialPictures(
   origin: string,
@@ -34,11 +33,10 @@ export function materialPictures(
       )
     const page = FAMILY_PAGES.find((each) => each.path === path)
     if (page) {
-      const { samples, fits } = sampleBoardOf(page, garmentsOn(page, garments))
-      return files(
-        [...samples, ...fits].map((sample) => sample.id),
-        640,
-      )
+      const shown = garmentsOn(page, garments)
+      const named = materialsNamedBy(shown).slice(0, mostSamples(page))
+      const fits = showsFits(page) ? fitsNamedBy(shown).filter(({ count }) => count > 0) : []
+      return files([...named.map(({ entry }) => entry.id), ...fits.map(({ fit }) => fit.id)], 640)
     }
     return files(
       [

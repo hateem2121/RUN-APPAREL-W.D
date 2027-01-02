@@ -3,7 +3,8 @@ import { clientQuotes } from '../lib/caseStudyPublic'
 import { caseStudyRenders } from '../lib/caseStudyRenders'
 import { getCaseStudiesWithGarments, getJournalPosts, getProductCards } from '../lib/content'
 import { materialPictures } from '../lib/materialPictures'
-import { searchVisibility, sitemapFor } from '../lib/searchVisibility'
+import { searchVisibility } from '../lib/searchVisibility'
+import { sitemapFor } from '../lib/sitemapEntries'
 import { SITE_ORIGIN } from '../lib/seo'
 
 /**

@@ -10,7 +10,7 @@ import { GUIDES_INDEX } from './guides'
 import type { JournalPostView } from './journalPublic'
 import { buildLlmsTxt } from './llmsTxt'
 import { ruPath } from './locale'
-import { sitemapFor } from './searchVisibility'
+import { sitemapFor } from './sitemapEntries'
 
 /**
  * The drift gate for `/llms.txt` (audit FA-N-16).

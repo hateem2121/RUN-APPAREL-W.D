@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { ABOUT_PAGE } from './aboutPages'
 import { BYLINES } from './bylines'
 import { FAMILY_PAGES } from './familyPages'
-import { guideSamples } from './guideLayout'
+import { guideSamples } from './samples'
 import { GUIDES } from './guides'
 import { materialPictures } from './materialPictures'
 import { PAGE_DATES } from './pageDates'
@@ -16,7 +16,8 @@ const { getCloudflareContext } = vi.hoisted(() => ({ getCloudflareContext: vi.fn
 vi.mock('@opennextjs/cloudflare', () => ({ getCloudflareContext }))
 
 import { sectionIds } from '../components/site/GuidePage'
-import { parseSearchVisibility, robotsFor, searchVisibility, sitemapFor } from './searchVisibility'
+import { parseSearchVisibility, robotsFor, searchVisibility } from './searchVisibility'
+import { sitemapFor } from './sitemapEntries'
 
 /**
  * The switch that keeps a beta out of search engines. Owner decision 2026-09-06: a
@@ -714,9 +715,18 @@ describe('CMS page images in the sitemap', () => {
     expect(read('../app/sitemap.ts')).toContain(
       'materials: materialPictures(SITE_ORIGIN, garments)',
     )
-    expect(read('searchVisibility.ts')).not.toMatch(
-      /from '\.\/(?:materials|guideLayout|fits|sampleBoard)'/,
+    // Every page's layout imports this one, so it may hold no page's words at all.
+    expect(read('searchVisibility.ts').match(/from '[^']+'/g)).toEqual([
+      "from '@opennextjs/cloudflare'",
+      "from 'next'",
+    ])
+    expect(read('sitemapEntries.ts')).not.toMatch(
+      /from '\.\/(?:materials|guideLayout|fits|samples|materialPictures)'/,
     )
+    for (const file of ['materialPictures.ts', 'materials.ts', 'guideLayout.ts', 'sampleBoard.ts'])
+      expect(read(file), `${file} carries the Russian glossary into the sitemap`).not.toMatch(
+        /from '\.\/(?:glossary\.ru|samples)'/,
+      )
 
     // The glossary shows the small file, and no large one.
     const glossary = materialsOf('/ru/glossary')

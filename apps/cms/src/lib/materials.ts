@@ -1,5 +1,3 @@
-import { GLOSSARY_TERMS } from './glossary'
-import { GLOSSARY_TERMS_RU } from './glossary.ru'
 import type { Locale } from './locale'
 import type { ProductCard } from './content'
 
@@ -19,7 +17,7 @@ import type { ProductCard } from './content'
  * A material with no `photo` has no correct picture yet: its tile says so, and nothing goes live until
  * the factory has photographed it (owner: "Wait for all photos"). `PHOTO_GAPS` is the shot list.
  */
-type Material = {
+export type Material = {
   readonly id: string
   /** Matched against the garment's own English words in the CMS, on the Russian pages too. */
   readonly found: RegExp
@@ -44,7 +42,7 @@ const TECHNOLOGY = '/guides/apparel-manufacturing-technology'
 const BALLS = '/guides/how-soccer-balls-are-made'
 
 /** In the order two materials with the same count are shown. */
-const MATERIALS: readonly Material[] = [
+export const MATERIALS: readonly Material[] = [
   // What a buyer asks about first: the cloth.
   {
     id: 'interlock',
@@ -646,22 +644,13 @@ export const PHOTO_GAPS: readonly string[] = ALL_MATERIALS.filter((entry) => !en
   (entry) => entry.id,
 )
 
-export type Sample = Pick<Material, 'id' | 'guide' | 'photo'> & {
-  readonly name: string
-  /** The glossary's own definition, where it has one. */
-  readonly words?: string
-  readonly count: number
-}
-
-/** The materials a page's garments name, the most used first. */
-export function samplesOf(
+/** The materials these garments' own words name, the most used first, with how many garments name each. */
+export function materialsNamedBy(
   garments: ReadonlyArray<
     Partial<Pick<ProductCard, 'shortDescription' | 'fabricComposition' | 'performanceFeatures'>>
   >,
-  locale: Locale = 'en',
-  most?: number,
   library: readonly Material[] = MATERIALS,
-): Sample[] {
+): { entry: Material; count: number }[] {
   const texts = garments.map((garment) =>
     [
       garment.shortDescription,
@@ -669,20 +658,8 @@ export function samplesOf(
       ...(garment.performanceFeatures ?? []),
     ].join(' | '),
   )
-  const terms = locale === 'ru' ? GLOSSARY_TERMS_RU : GLOSSARY_TERMS
   return library
-    .map((entry) => {
-      const term = terms.find((each) => each.id === entry.id)
-      return {
-        id: entry.id,
-        guide: entry.guide,
-        photo: entry.photo,
-        name: entry.names?.[locale] ?? term?.name ?? entry.id,
-        words: term?.definition,
-        count: texts.filter((words) => entry.found.test(words)).length,
-      }
-    })
-    .filter((sample) => sample.count > 0)
+    .map((entry) => ({ entry, count: texts.filter((words) => entry.found.test(words)).length }))
+    .filter(({ count }) => count > 0)
     .sort((a, b) => b.count - a.count)
-    .slice(0, most)
 }

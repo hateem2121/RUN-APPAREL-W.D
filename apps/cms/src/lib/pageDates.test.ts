@@ -43,7 +43,7 @@ import { POLICIES, POLICIES_INDEX } from './policies'
 import { POLICIES_INDEX_RU, POLICIES_RU } from './policies.ru'
 import * as press from './press'
 import * as pressRu from './press.ru'
-import { sitemapFor } from './searchVisibility'
+import { sitemapFor } from './sitemapEntries'
 
 /**
  * The page dates stay true (`pageDates.ts`): every page the sitemap lists has a date, and no

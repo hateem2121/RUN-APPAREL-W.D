@@ -2715,8 +2715,11 @@ staff, athletes and fit models; fit, movement, seams and stretch; the length var
 - **Filters:** one line, always on the page, tells a screen reader the result; two of the old ones went away with the
   folded bar on a phone. **FAQ:** the question counts stood over the questions at 200% text. **Quote list:** each
   remove button names its colour.
-- **The sitemap** lists the files each page shows (`apps/cms/src/lib/sampleBoard.ts` is read by the page and by its
-  entry): the large picture on buyer pages and guides, the small one on the glossary.
+- **The sitemap** lists the files each page shows (`apps/cms/src/lib/materialPictures.ts`): the large picture on buyer
+  pages and guides, the small one on the glossary. 🟡 The site-only Worker stands at 17,999 of its 18,000 KiB. The
+  picture lists first brought both glossaries and the Russian notes along (18,212), so words join pictures in
+  `samples.ts` alone, and the sitemap's builder left `searchVisibility.ts`, which every page's layout loads, for
+  `sitemapEntries.ts`. The next change of any size has to make room first.
 - **Semrush:** "Make your page crawlable" was its free plan's limit of 100 pages; Google has both pages. "Private
   label sportswear manufacturer pakistan" stays the home page's phrase. Never "starts at 50".
 

@@ -1,7 +1,5 @@
-import { specNote, specNoteRu } from '@run-apparel/shared'
 import type { ProductCard } from './content'
 import type { Locale } from './locale'
-import type { Sample } from './materials'
 
 /**
  * How a garment sits on the body, drawn and not photographed (owner, 1 Jan 2027): one body in one pose, and
@@ -91,21 +89,10 @@ const shapeOf = (words: string) =>
 
 export const FIT_GUIDE = '/guides/sportswear-pattern-making'
 
-/** Every shape, with the garments that have it. */
-export function fitSamples(
-  garments: ReadonlyArray<Pick<ProductCard, 'garmentFit'>>,
-  locale: Locale = 'en',
-): Sample[] {
+/** How many of these garments have each shape, by its id. */
+export function fitsNamedBy(
+  garments: ReadonlyArray<Partial<Pick<ProductCard, 'garmentFit'>>>,
+): { fit: Fit; count: number }[] {
   const shapes = garments.map((garment) => shapeOf(garment.garmentFit ?? ''))
-  return FITS.map((fit) => ({
-    id: fit.id,
-    guide: FIT_GUIDE,
-    photo: true,
-    name: fit.names[locale],
-    words:
-      typeof fit.note === 'string'
-        ? ((locale === 'ru' ? specNoteRu : specNote)('fit', fit.note) ?? undefined)
-        : fit.note[locale],
-    count: shapes.filter((shape) => shape === fit).length,
-  }))
+  return FITS.map((fit) => ({ fit, count: shapes.filter((shape) => shape === fit).length }))
 }

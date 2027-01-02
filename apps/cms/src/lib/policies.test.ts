@@ -15,7 +15,7 @@ import {
   POLICY_PATHS,
   policyAt,
 } from './policies'
-import { sitemapFor } from './searchVisibility'
+import { sitemapFor } from './sitemapEntries'
 
 /**
  * The policies' version of `guides.test.ts`: a policy missing from one of the lists a

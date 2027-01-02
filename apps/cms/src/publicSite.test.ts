@@ -155,7 +155,7 @@ describe('the public site is indexable and the admin is not exposed by it', () =
     // The clients' quotes joined the call on 10 Dec 2026 (they date the pages that show them), the
     // case studies' renders on 24 Dec.
     expect(code(join(CMS_ROOT, 'src', 'app'), 'sitemap.ts')).toMatch(
-      /sitemapFor\(await searchVisibility\(\), SITE_ORIGIN, garments, \{\s*posts,\s*caseStudies: caseStudies\.map\([\s\S]*?\),\s*quotes: clientQuotes\(caseStudies\),?\s*\}\)/,
+      /sitemapFor\(await searchVisibility\(\), SITE_ORIGIN, garments, \{\s*posts,\s*caseStudies: caseStudies\.map\([\s\S]*?\),\s*quotes: clientQuotes\(caseStudies\),\s*materials: materialPictures\(SITE_ORIGIN, garments\),?\s*\}\)/,
     )
   })
 

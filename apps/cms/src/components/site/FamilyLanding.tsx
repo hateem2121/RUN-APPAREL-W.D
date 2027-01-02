@@ -26,7 +26,9 @@ import { localHref } from '../../lib/i18n/localHref'
 import { faqTopicAtRu, guideAtRu } from '../../lib/i18n/ruNames'
 import { t } from '../../lib/i18n/ui'
 import { type Locale, ruPath } from '../../lib/locale'
-import { sampleBoardOf } from '../../lib/sampleBoard'
+import { fitSamples } from '../../lib/samples'
+import { mostSamples, showsFits } from '../../lib/sampleBoard'
+import { samplesOf } from '../../lib/samples'
 import { garmentPagesFor } from '../../lib/seo'
 import {
   breadcrumbJsonLd,
@@ -213,7 +215,8 @@ export function FamilyLanding({
     </Link>
   )
   // Every material of a range; a page drawn from all five ranges shows the 18 most used.
-  const { samples, fits } = sampleBoardOf(page, garments, locale)
+  const samples = samplesOf(garments, locale, mostSamples(page))
+  const fits = showsFits(page) ? fitSamples(garments, locale) : []
   // What to read next, in the last fold: the guides no sample opens (the buyers' own questions among them),
   // nor the order block's own button, then the FAQ topics this range asks about. The footer has the guides' and the FAQ's front doors only.
   const reading = [
