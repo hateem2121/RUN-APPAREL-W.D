@@ -90,6 +90,8 @@ export type ViewerWords = {
   readonly filmPause: string
   /** The link from the film to its own watch page on the website (owner, 11 Dec 2026). */
   readonly filmWatchLink: string
+  /** ORBX only: the link to its layers in the soccer ball guide. */
+  readonly insideLink: string
   readonly rotate: string
   readonly hintTouch: string
   readonly hintPointer: string
@@ -227,6 +229,7 @@ const EN: ViewerWords = {
   filmPlay: 'Play',
   filmPause: 'Pause',
   filmWatchLink: 'Watch it on its own page',
+  insideLink: 'What is inside',
   rotate: 'Rotate',
   hintTouch: 'DRAG SIDEWAYS · PINCH TO ZOOM',
   hintPointer: 'DRAG TO TURN · CTRL + SCROLL TO ZOOM',

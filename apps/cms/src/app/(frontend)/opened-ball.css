@@ -1,0 +1,176 @@
+/*
+ * The ORBX ball taken apart (OpenedBall.tsx, owner, 2 Jan 2027): the ball and its three views on the left,
+ * its seven layers on the right from 900px; one under the other on a phone.
+ */
+.opened-ball {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px 64px;
+  margin-block-start: 32px;
+}
+
+.opened-ball .prose__heading {
+  margin-block-start: 0;
+}
+
+.opened-ball__views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 16px;
+}
+
+/* A button that needs a script, where there is none: the first view and the text stay. */
+@media (scripting: none) {
+  .opened-ball__views {
+    display: none;
+  }
+}
+
+.opened-ball__views .filter-chip[aria-pressed="true"] {
+  color: var(--btn-primary-text);
+  border-color: var(--btn-primary-bg);
+  background: var(--btn-primary-bg);
+}
+
+/*
+ * The frame keeps its size before a byte arrives, so nothing moves when the 3D lands. The strip under the
+ * ball is for the 3D's own buttons: the layers in a line are as wide as the frame, and a bar over them
+ * would cover the last ones.
+ */
+.opened-ball__frame {
+  --strip: 64px;
+  position: relative;
+  aspect-ratio: 1;
+  padding-block-end: var(--strip);
+}
+
+.opened-ball__still {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  transition: opacity var(--settle) var(--ease);
+}
+
+.opened-ball__frame:has(.live-garment[data-phase="shown"]) .opened-ball__still {
+  opacity: 0;
+}
+
+/* The home page's layer is 4:5 and would hang out under this frame, its buttons over the first layer's text. */
+.opened-ball__frame .live-garment {
+  aspect-ratio: auto;
+}
+
+.opened-ball__frame .live-garment__model {
+  block-size: calc(100% - var(--strip));
+}
+
+/* The one corner no view fills. */
+.opened-ball__frame .live-garment__hint {
+  inset: 0 auto auto 0;
+  translate: none;
+}
+
+.opened-ball__layers {
+  display: grid;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: layer;
+}
+
+.opened-ball__layers > li {
+  counter-increment: layer;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  max-width: none;
+  margin: 0;
+  padding-block: 12px;
+  border-block-start: 1px solid var(--line);
+}
+
+.opened-ball__layers > li::before {
+  content: counter(layer, decimal-leading-zero);
+  grid-row: span 2;
+  padding-block-start: 4px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+}
+
+.opened-ball__name {
+  margin: 0;
+  color: var(--heading);
+  font-size: var(--text-body);
+}
+
+.opened-ball__size {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.opened-ball__layers p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+@media (width >= 900px) {
+  .opened-ball {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .opened-ball__frame {
+    aspect-ratio: 6 / 5;
+  }
+}
+
+@media (forced-colors: active) {
+  .opened-ball__views .filter-chip[aria-pressed="true"] {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+  }
+}
+
+/* The short film on the soccer ball page (OpenedBallFilm.tsx). Never cut: the label is in its corner. */
+.opened-film__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px 64px;
+}
+
+@media (width >= 900px) {
+  .opened-film__row {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+  }
+}
+
+.opened-film {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.opened-film__frame {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: clip;
+  border-radius: var(--radius-card);
+}
+
+.opened-film__frame > :is(img, video) {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+@media (scripting: none) {
+  .opened-film__toggle {
+    display: none;
+  }
+}

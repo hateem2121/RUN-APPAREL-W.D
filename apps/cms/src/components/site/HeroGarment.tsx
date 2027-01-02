@@ -3,6 +3,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { RU_PROOF_WORDS } from '../../lib/i18n/islandWords'
 import { useLocale } from '../../lib/i18n/uiClient'
+import type { OpenedModel } from '../../lib/openedBallViews'
 import type { LiveModel } from '../../lib/projectPublic'
 
 /** The home page's live garment, fetched only once the visitor has moved (see below). */
@@ -39,7 +40,16 @@ const WAKE_EVENTS = [
  * coarse-pointer visitor taps "Turn it in 3D" — not one byte of the 3D is fetched: neither
  * `LiveGarment`'s own script (it is loaded with `lazy`) nor model-viewer, nor the model.
  */
-export function HeroGarment({ model, label }: { model: LiveModel; label: string }) {
+export function HeroGarment({
+  model,
+  label,
+  opened,
+}: {
+  model: LiveModel
+  label: string
+  /** A model that opens into its layers instead of turning (`OpenedBallStage.tsx`). */
+  opened?: OpenedModel
+}) {
   const ru = useLocale() === 'ru'
   const [awake, setAwake] = useState(false)
   const frame = useRef<HTMLDivElement>(null)
@@ -80,7 +90,12 @@ export function HeroGarment({ model, label }: { model: LiveModel; label: string 
             ) : null
           }
         >
-          <LiveGarment model={model} label={label} autoStartOnMount={coarseMobile} />
+          <LiveGarment
+            model={model}
+            label={label}
+            opened={opened}
+            autoStartOnMount={coarseMobile}
+          />
         </Suspense>
       ) : coarseMobile ? (
         <button

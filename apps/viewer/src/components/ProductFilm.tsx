@@ -1,4 +1,5 @@
 import {
+  ORBX_INSIDE_PATH,
   PRODUCT_FILM_SIZE,
   PRODUCT_FILM_TYPES,
   productFilmFor,
@@ -146,6 +147,11 @@ export function ProductFilm({ data }: { data: ViewerApiSuccess }) {
         >
           {words().filmWatchLink}
         </a>
+        {data.product.slug === 'orbx' && (
+          <a className="btn btn--ghost" href={`${SITE_ORIGIN}${sitePath(ORBX_INSIDE_PATH)}`}>
+            {words().insideLink}
+          </a>
+        )}
       </figcaption>
     </figure>
   )

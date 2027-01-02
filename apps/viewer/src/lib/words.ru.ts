@@ -71,6 +71,7 @@ export const WORDS_RU: ViewerWords = {
   filmPlay: 'Воспроизвести',
   filmPause: 'Пауза',
   filmWatchLink: 'Смотреть на отдельной странице',
+  insideLink: 'Что внутри',
   rotate: 'Повернуть',
   hintTouch: 'ПОТЯНИТЕ ВБОК · ДВУМЯ ПАЛЬЦАМИ\u00a0— МАСШТАБ',
   hintPointer: 'ПОТЯНИТЕ, ЧТОБЫ ПОВЕРНУТЬ · CTRL + КОЛЁСИКО\u00a0— МАСШТАБ',

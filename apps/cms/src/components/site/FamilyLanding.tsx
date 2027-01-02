@@ -27,6 +27,7 @@ import { faqTopicAtRu, guideAtRu } from '../../lib/i18n/ruNames'
 import { t } from '../../lib/i18n/ui'
 import { type Locale, ruPath } from '../../lib/locale'
 import { fitSamples } from '../../lib/samples'
+import { OPENED_BALL_FILM_PAGE } from '../../lib/openedBall'
 import { mostSamples, showsFits } from '../../lib/sampleBoard'
 import { samplesOf } from '../../lib/samples'
 import { garmentPagesFor } from '../../lib/seo'
@@ -44,6 +45,7 @@ import { FamilyHeroPicture } from './FamilyHeroPicture'
 import { GarmentGrid, lastRowHasRoom } from './GarmentGrid'
 import { GuideTable } from './GuideTable'
 import { JsonLd } from './JsonLd'
+import { OpenedBallFilm } from './OpenedBallFilm'
 import { PhotoStage } from './PhotoStage'
 import { SampleBoard } from './SampleBoard'
 import { HeadlineFonts } from './HeadlineFonts'
@@ -439,6 +441,8 @@ export function FamilyLanding({
         guideTitle={(path) => guide(path).title}
         locale={locale}
       />
+
+      {page.path === OPENED_BALL_FILM_PAGE ? <OpenedBallFilm locale={locale} /> : null}
 
       {/*
        * How an order works: the order guide's own description, and the way to it (polish S4). On

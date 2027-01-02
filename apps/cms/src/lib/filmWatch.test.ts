@@ -132,6 +132,7 @@ describe('the four watch pages and the films they show', () => {
       turnLink: 'Turn the KAIZEN yourself in 3D',
       ballsLink: 'Custom soccer balls',
       guideLink: 'How soccer balls are made',
+      insideLink: 'What is inside',
       sampleLink: 'Request a sample',
       moreFilmsHeading: 'Other 360° ball films',
     })
@@ -148,6 +149,7 @@ describe('the four watch pages and the films they show', () => {
       turnLink: 'Поверните KAIZEN сами в 3D',
       ballsLink: 'Футбольные мячи на заказ',
       guideLink: 'Как делают футбольные мячи',
+      insideLink: 'Что внутри',
       sampleLink: 'Запросить образец',
       moreFilmsHeading: 'Другие видео мячей 360°',
     })

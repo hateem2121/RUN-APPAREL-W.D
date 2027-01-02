@@ -19,6 +19,7 @@ export function filmWatchWordsRu(page: FilmWatch): FilmWatchWords {
     turnLink: `Поверните ${ball} сами в 3D`,
     ballsLink: 'Футбольные мячи на заказ',
     guideLink: 'Как делают футбольные мячи',
+    insideLink: 'Что внутри',
     sampleLink: 'Запросить образец',
     moreFilmsHeading: 'Другие видео мячей 360°',
   }

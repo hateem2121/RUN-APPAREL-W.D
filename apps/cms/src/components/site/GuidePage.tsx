@@ -36,6 +36,7 @@ import { buyerPageRu, faqTopicTitleRu, guideAtRu, legalLineRu } from '../../lib/
 import { t } from '../../lib/i18n/ui'
 import { formatPostDate } from '../../lib/journal'
 import type { Locale } from '../../lib/locale'
+import { OPENED_BALL_SECTION } from '../../lib/openedBall'
 import type { Sample } from '../../lib/samples'
 import { FLOOR_HEADINGS, FloorCall } from './FloorCall'
 import type { ProductCard } from '../../lib/projectPublic'
@@ -64,6 +65,7 @@ import { GuideToolBlock, TemplateDownload } from './GuideInteractive'
 import { GuideDiagramBlock } from './GuideDiagrams'
 import { GuideTable, isShortToken, isWideTable } from './GuideTable'
 import { OrderSteps } from './OrderSteps'
+import { OpenedBall } from './OpenedBall'
 import { PhotoStage } from './PhotoStage'
 import { SampleTile } from './SampleBoard'
 import { fitLetters, longestWord, SectionHeading, wordLetters } from './SectionHeading'
@@ -998,6 +1000,11 @@ export function GuidePage({
                   {body}
                 </div>
               </div>
+              {`${guide.path}#${ids[index]}` === OPENED_BALL_SECTION ? (
+                <div className="site-container prose prose--guide">
+                  <OpenedBall locale={locale} />
+                </div>
+              ) : null}
             </section>
             {garments}
           </Fragment>

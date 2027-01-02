@@ -31,6 +31,7 @@ import {
   type ZoomBounds,
 } from '../../lib/liveGarment'
 import { uploadPercent } from '../../lib/inquiryForm'
+import { aimAt, type OpenedModel, openTo } from '../../lib/openedBallViews'
 import type { LiveModel } from '../../lib/projectPublic'
 import { compileFirst, pauseRendering } from '../../lib/render/firstFrame'
 import { LIVE_RENDER } from '../../lib/render/liveRender'
@@ -127,6 +128,9 @@ type ModelViewerElement = HTMLElement & {
   cameraTarget?: string
   fieldOfView?: string
   jumpCameraToGoal?: () => void
+  currentTime?: number
+  play?: () => void
+  pause?: () => void
 }
 
 /** Where a pick came from: the chosen dot's centre on the screen, and its colour. */
@@ -202,6 +206,7 @@ export function LiveGarment({
   variant = null,
   from,
   autoStartOnMount = false,
+  opened,
 }: {
   model: LiveModel
   label: string
@@ -214,6 +219,11 @@ export function LiveGarment({
   from?: () => PickedFrom | null
   /** Start immediately on mount when the visitor already tapped an explicit 3D trigger. */
   autoStartOnMount?: boolean
+  /**
+   * A model that opens into its layers (`openedBallViews.ts`): it never turns by itself, and moves only
+   * when its `view` changes. The camera follows the view and the frame's shape.
+   */
+  opened?: OpenedModel
 }) {
   // Russian section (2026-11-15): the page's language from its address, no words as props.
   const ru = useLocale() === 'ru'
@@ -246,6 +256,9 @@ export function LiveGarment({
   pickedFrom.current = from
   const turning = useRef(true)
   turning.current = !touched
+  const openedNow = useRef(opened)
+  openedNow.current = opened
+  const view = opened?.view
 
   // A colour chosen once the model is up switches it in place: model-viewer 4.4.0 applies a
   // `variantName` set at any time, and fires `variant-applied`, which re-applies the depth bias.
@@ -303,6 +316,24 @@ export function LiveGarment({
       run?.cancel()
     }
   }, [phase, variant, model.variantId])
+
+  // A chosen view: the layers and the camera go there, and the camera again when the frame changes shape.
+  useEffect(() => {
+    const mv = viewer.current
+    if (phase !== 'shown' || !mv || !view) return
+    const stop = openTo(mv, view, reduced.current)
+    let width = mv.clientWidth
+    const resize = new ResizeObserver(() => {
+      if (mv.clientWidth === width) return
+      width = mv.clientWidth
+      aimAt(mv, view)
+    })
+    resize.observe(mv)
+    return () => {
+      stop()
+      resize.disconnect()
+    }
+  }, [phase, view])
 
   useEffect(() => {
     if (prevZoom.current === zoom) return
@@ -546,13 +577,17 @@ export function LiveGarment({
     const mv = viewer.current
     if (!mv) return
     setTouched(true)
-    mv.cameraOrbit = model.camera.orbit
-    mv.cameraTarget = model.camera.target
-    mv.fieldOfView = model.camera.fieldOfView
+    if (view) {
+      aimAt(mv, view)
+    } else {
+      mv.cameraOrbit = model.camera.orbit
+      mv.cameraTarget = model.camera.target
+      mv.fieldOfView = model.camera.fieldOfView
+    }
     const nextBounds = fieldOfViewBounds(maxFovRef.current, { maxDeg: maxFovRef.current })
     setZoomBounds((prev) => mergeZoomBounds(prev, nextBounds))
     if (reduced.current) mv.jumpCameraToGoal?.()
-  }, [model.camera.fieldOfView, model.camera.orbit, model.camera.target])
+  }, [model.camera.fieldOfView, model.camera.orbit, model.camera.target, view])
 
   const attach = useCallback(
     (element: HTMLElement | null) => {
@@ -578,8 +613,14 @@ export function LiveGarment({
           installAdaptiveNearPlane(
             internalCamera(mv),
             () => mv.getCameraOrbit?.().radius ?? 0,
-            boundingRadius(dimensions),
+            openedNow.current?.reach ?? boundingRadius(dimensions),
           )
+        }
+        if (openedNow.current) {
+          // Loaded, then held still at the chosen view: the movement runs only when a view is chosen.
+          mv.play?.()
+          mv.pause?.()
+          openTo(mv, openedNow.current.view, true)
         }
         syncZoomBounds(mv)
         bias()
@@ -728,7 +769,14 @@ export function LiveGarment({
               'interaction-prompt': 'none',
               // A pinch needs every finger once zoom is on; until then the page keeps its swipe.
               'touch-action': zoom ? 'none' : touchAction,
-              ...(reducedMotion || touched
+              ...(opened
+                ? {
+                    'animation-name': opened.animation,
+                    // Past the closed ball's own frame, which is model-viewer's limit.
+                    'max-camera-orbit': 'auto auto 6m',
+                  }
+                : {}),
+              ...(reducedMotion || touched || opened
                 ? {}
                 : { 'auto-rotate': '', 'auto-rotate-delay': '0', 'rotation-per-second': '12deg' }),
               'interpolation-decay': reducedMotion ? 1 : LIVE_RENDER.cameraDecayMs,

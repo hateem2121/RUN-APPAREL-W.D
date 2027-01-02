@@ -87,5 +87,8 @@ export function useAutoplayFilm<T extends HTMLElement>() {
     })
   }, [want, mounted, tick])
 
-  return { containerRef, videoRef, mounted }
+  /** The visitor's own button, for a film that is content: it may also start one the rules left still. */
+  const toggle = () => setWant((now) => (now === 'play' ? 'pause' : 'play'))
+
+  return { containerRef, videoRef, mounted, wanted: want === 'play', toggle }
 }

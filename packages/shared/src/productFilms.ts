@@ -62,6 +62,9 @@ const FILES_OF = '2026-12-24'
  */
 export const productFilmWatchPath = (productSlug: string): string => `/videos/${productSlug}-360`
 
+/** ORBX taken apart into its layers, in the soccer ball guide (owner, 2 Jan 2027); English path. */
+export const ORBX_INSIDE_PATH = '/guides/how-soccer-balls-are-made#what-is-inside'
+
 export type ProductFilm = { colourSlug: string; av1: string; h264: string; still: string }
 
 export function productFilmFor(productSlug: string): ProductFilm | undefined {
