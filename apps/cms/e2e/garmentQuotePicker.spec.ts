@@ -313,7 +313,7 @@ test.describe('multi-garment quote picker', () => {
     // Remove the first row: the next row's button has the focus, not the top of the page.
     await picker.locator('.garment-picker__remove').first().click()
     await expect(picker.locator('.garment-picker__remove').first()).toBeFocused()
-    await expect(picker.locator('[role="status"]')).toContainText('N001 removed.')
+    await expect(picker.locator('[role="status"]')).toContainText(/N001 \S.* removed\./)
   })
 
   /*
@@ -399,6 +399,22 @@ test.describe('multi-garment quote picker', () => {
       await search.press(key)
       await expect(search).not.toBeFocused()
       await expect(options).toHaveCount(0)
+    })
+
+  // Two colours of one garment both read "Remove N001": nobody listening could tell them apart (2 Jan 2027).
+  for (const [path, verb, gone] of [
+    ['/contact', 'Remove', 'N001 Wine removed.'],
+    ['/ru/contact', 'Удалить', 'Удалено: N001 Wine.'],
+  ] as const)
+    test(`${path}: each remove button says which colour it removes`, async ({ page }) => {
+      await page.goto(`${path}?garments=n001:wine,n001:black#inquiry`)
+      await scriptsHaveRun(page)
+      const picker = page.locator('.garment-picker')
+      const remove = picker.locator('.garment-picker__remove')
+      await expect(remove.nth(0)).toHaveAccessibleName(`${verb} N001 Wine`)
+      await expect(remove.nth(1)).toHaveAccessibleName(`${verb} N001 Black`)
+      await remove.nth(0).click()
+      await expect(picker.locator('[role="status"]')).toContainText(gone)
     })
 
   test('every WhatsApp link in the page carries the list, and the footer keeps its own', async ({

@@ -6,6 +6,7 @@ import { ruPhoto } from '../../lib/factoryPhotos.ru'
 import { ORDER_PHASES } from '../../lib/orderProcess'
 import { ORDER_PHASE_NAMES_RU, ORDER_PHASES_RU } from '../../lib/orderProcess.ru'
 import { OrderStagesList } from './OrderStagesList'
+import { SectionHeading } from './SectionHeading'
 
 /**
  * The order steps as four full-screen stage cards, two steps to a card (owner, option A3,
@@ -156,9 +157,9 @@ export function OrderSteps({ locale = 'en' }: { locale?: Locale } = {}) {
                           </span>
                         </div>
                         <div className="order-step__words">
-                          <h3 className="order-step__title display display--section">
+                          <SectionHeading as="h3" className="order-step__title">
                             {step.title}
-                          </h3>
+                          </SectionHeading>
                           <p className="order-step__body">{step.body}</p>
                           <p className="order-step__detail">{step.detail}</p>
                         </div>

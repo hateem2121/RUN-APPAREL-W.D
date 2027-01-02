@@ -656,7 +656,7 @@ export type Sample = Pick<Material, 'id' | 'guide' | 'photo'> & {
 /** The materials a page's garments name, the most used first. */
 export function samplesOf(
   garments: ReadonlyArray<
-    Pick<ProductCard, 'shortDescription' | 'fabricComposition' | 'performanceFeatures'>
+    Partial<Pick<ProductCard, 'shortDescription' | 'fabricComposition' | 'performanceFeatures'>>
   >,
   locale: Locale = 'en',
   most?: number,

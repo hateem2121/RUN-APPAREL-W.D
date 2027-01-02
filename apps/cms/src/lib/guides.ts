@@ -3492,6 +3492,10 @@ export const GUIDES: readonly Guide[] = [
             kind: 'text',
             text: 'We make balls with three kinds of cover, PU (polyurethane), PVC and TPU (thermoplastic polyurethane), and three kinds of bladder: latex, butyl, and wound bladders, which are wrapped in thread before the cover goes on.',
           },
+          {
+            kind: 'text',
+            text: 'In 2018 FIFA wrote that almost every football then made had a cover of synthetic leather, which varies far less in thickness than real leather.',
+          },
         ],
       },
       {
@@ -3655,6 +3659,12 @@ export const GUIDES: readonly Guide[] = [
       ],
     },
     sources: [
+      {
+        name: 'FIFA: The making of a football',
+        url: 'https://inside.fifa.com/innovation/news/the-making-of-a-football',
+        date: '2018-08-06',
+        kind: 'read',
+      },
       {
         name: 'IFAB, Laws of the Game, Law 2: The Ball',
         url: 'https://www.theifab.com/laws/chapter/22/section/32/',

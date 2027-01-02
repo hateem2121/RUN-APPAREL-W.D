@@ -660,15 +660,26 @@ describe('raw values in component stylesheets', () => {
   const DISPLAY_RANGES = [
     // A guide heading with a very long word shrinks to fit it (buyer library, 2026-11-06; GuidePage.tsx).
     {
-      file: 'editorial.css',
-      selector: '.fit-heading > .fit-words',
-      value: 'min(1em, calc(100cqi / (var(--fit-letters, 14) * 0.9)))',
+      file: 'site.css',
+      selector: '.fit-words',
+      value: 'min(1em, max(var(--usual, 0px), calc(100cqi / (var(--fit-letters, 14) * 0.9))))',
+    },
+    // A section heading grows with the reader's own text, by nothing at the usual one (D77, 2 Jan 2027).
+    {
+      file: 'site.css',
+      selector: '.display--section.fit-heading',
+      value: 'clamp(1.625rem, 4vw + 3 * (1rem - 16px), min(2.875rem, 8vw))',
+    },
+    {
+      file: 'site.css',
+      selector: '.display--section.fit-heading',
+      value: 'max(2.875rem, min(2.3958vw, 5.75rem) + 3 * (1rem - 16px))',
     },
     // A guide's section headings are signposts over up to 19 parts (D75, 31 Dec 2026).
     {
       file: 'guides.css',
       selector: '.guide-part .prose--guide .display--section',
-      value: 'clamp(1.375rem, 1.9vw, 3.5rem)',
+      value: 'clamp(1.375rem, 1.9vw + 3.05 * (1rem - 16px), max(1.375rem, min(3.5rem, 3.8vw)))',
     },
     {
       file: 'products.css',

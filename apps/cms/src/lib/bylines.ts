@@ -173,6 +173,9 @@ const RU_LAUNCH = '2026-11-15T20:54:09+05:00'
 const RU_WORDING_FIX = '2026-11-15T18:09:26+00:00'
 /** Russian B2B search titles across guides and environmental policy (#727, commit 73be17b2). */
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
+
+/** Headings that grow with the reader's text, and the words of 2 Jan 2027 (D77). */
+const LARGE_TEXT = '2027-01-02T11:09:28+05:00'
 export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-a-private-label-order-works': byline(
     AUTHORS.merchandiser,
@@ -252,10 +255,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-soccer-balls-are-made': byline(
     AUTHORS.production,
     WAVE_ONE,
-    GUIDE_ANSWERS,
-    'aa6bc150818c',
-    RU_GUIDE_ANSWERS,
-    '86b33d45a5d4',
+    LARGE_TEXT,
+    '0f5a01d0d0d2',
+    LARGE_TEXT,
+    '3a81092b3952',
   ),
   '/guides/how-we-write-our-guides': byline(
     AUTHORS.contentTeam,
@@ -408,10 +411,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/fabric-and-garment-testing': byline(
     AUTHORS.production,
     HELD_GUIDES_LIVE,
-    GUIDE_SEO_LINKS,
-    '5ff477d76200',
-    RU_GUIDE_ANSWERS,
-    '3fa524144b66',
+    LARGE_TEXT,
+    'd2e64632398a',
+    LARGE_TEXT,
+    '245695404f7a',
   ),
   '/guides/what-sportswear-buyers-ask': byline(
     AUTHORS.contentTeam,

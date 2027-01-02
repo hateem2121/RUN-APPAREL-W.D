@@ -23,6 +23,7 @@ import { Breadcrumb } from './Breadcrumb'
 import { GlossaryFilter } from './GlossaryFilter'
 import { JsonLd } from './JsonLd'
 import { HeadlineFonts } from './HeadlineFonts'
+import { SectionHeading } from './SectionHeading'
 
 /**
  * The glossary (PLAN.md D6; words in `lib/glossary.ts`, approved 2026-10-07). Every term is in
@@ -237,7 +238,7 @@ export function GlossaryPage({
         return (
           <section className="site-section glossary-group" data-glossary-group key={category}>
             <div className="site-container">
-              <h2 className="display display--section">{categoryName(category)}</h2>
+              <SectionHeading>{categoryName(category)}</SectionHeading>
               <MoreLinks
                 paths={shared}
                 locale={locale}

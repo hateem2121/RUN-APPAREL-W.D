@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ABOUT_PAGE } from './aboutPages'
 import { BYLINES } from './bylines'
 import { FAMILY_PAGES } from './familyPages'
+import { guideSamples } from './guideLayout'
 import { GUIDES } from './guides'
 import { PAGE_DATES } from './pageDates'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -13,6 +14,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const { getCloudflareContext } = vi.hoisted(() => ({ getCloudflareContext: vi.fn() }))
 vi.mock('@opennextjs/cloudflare', () => ({ getCloudflareContext }))
 
+import { sectionIds } from '../components/site/GuidePage'
 import { parseSearchVisibility, robotsFor, searchVisibility, sitemapFor } from './searchVisibility'
 
 /**
@@ -623,7 +625,9 @@ describe('CMS page images in the sitemap', () => {
       'utf8',
     )
     const slugsOf = (url: string) =>
-      (at(url)?.images ?? []).map((image) => /\/factory\/(.+)-\d+\.webp$/.exec(image)?.[1])
+      (at(url)?.images ?? []).flatMap(
+        (image) => /\/factory\/(.+)-\d+\.webp$/.exec(image)?.[1] ?? [],
+      )
     for (const url of [`${origin}/about`, `${origin}/ru/about`]) {
       const listed = slugsOf(url)
       for (const [, slug] of aboutSource.matchAll(/picture=\{pictureOf\('([a-z-]+)'/g))
@@ -664,5 +668,57 @@ describe('CMS page images in the sitemap', () => {
     expect(at(`${origin}/ru/videos/kaizen-360`)?.images).toEqual([
       'https://media.wear-run.com/kaizen-2026-12-24-360-still.webp',
     ])
+  })
+
+  /*
+   * The material and fit pictures (owner, 2 Jan 2027: "Add all 113"). None was listed, on any of the pages
+   * that show them. A page lists the files it shows, and no others.
+   */
+  it('lists the material and fit pictures each page shows, in both languages', () => {
+    const worn = { shortDescription: 'A hoodie with mesh panels.', garmentFit: 'Compression' }
+    const garment = (words: object) => ({
+      slug: 'rxps',
+      category: 'Teamwear & Uniforms',
+      garmentType: 'Hoodie',
+      colours: [{ slug: 'wine' }],
+      ...words,
+    })
+    const materialsOf = (path: string, words: object = worn) =>
+      (
+        sitemapFor('visible', origin, [garment(words)]).find(
+          (entry) => entry.url === `${origin}${path}`,
+        )?.images ?? []
+      ).flatMap((image) => /\/materials\/(.+)\.webp$/.exec(image)?.[1] ?? [])
+
+    for (const path of ['/custom-teamwear-manufacturer', '/ru/custom-teamwear-manufacturer'])
+      expect(materialsOf(path), path).toEqual(['mesh-640', 'compression-fit-640'])
+    // This page leaves the fits out, so its entry does too.
+    expect(materialsOf('/low-moq-sportswear-manufacturer')).toEqual(['mesh-640'])
+    // NEGATIVE CONTROL: a garment that names none of them adds nothing.
+    expect(materialsOf('/custom-teamwear-manufacturer', {})).toEqual([])
+
+    const all = new Set<string>()
+    for (const guide of GUIDES) {
+      const shown = sectionIds(guide).flatMap((id, index) =>
+        guideSamples(guide.path, id, index).flatMap((each) =>
+          each.photo ? [`${each.id}-640`] : [],
+        ),
+      )
+      const listed = materialsOf(guide.path)
+      expect([...listed].sort(), guide.path).toEqual([...new Set(shown)].sort())
+      for (const file of listed) all.add(file)
+    }
+    // The glossary shows the small file, and no large one.
+    const glossary = materialsOf('/ru/glossary')
+    expect(glossary.length).toBeGreaterThan(30)
+    for (const file of glossary) {
+      expect(file).toMatch(/-320$/)
+      all.add(file)
+    }
+    for (const file of all)
+      expect(
+        existsSync(join(import.meta.dirname, `../../public/materials/${file}.webp`)),
+        file,
+      ).toBe(true)
   })
 })

@@ -80,7 +80,9 @@ that (0 of 2 links reachable with scripting off, measured 2026-09-05). The HTML 
 measured opening, closing on Escape and on a tap outside, and navigating with scripting off in
 Chromium, WebKit and Firefox (2026-09-23). It also needs no dependency.
 
-The buyer pages' samples open the same way (D75, 31 Dec 2026), for the same reason.
+The buyer pages' samples open from the server's HTML too (D75, 31 Dec 2026), for the same reason. Since
+2 January 2027 (D77) each is a native `<dialog>` its button opens as a modal (`command="show-modal"`), so
+Tab stays inside it with no script either; a browser without button commands opens it as a popover.
 
 The rule stands for anything whose correctness still lives in script: a dialog that traps
 focus, a select, a combobox.

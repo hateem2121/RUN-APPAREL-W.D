@@ -23,6 +23,7 @@ import { SiteClosing } from './ArticleParts'
 import { Breadcrumb } from './Breadcrumb'
 import { JsonLd } from './JsonLd'
 import { HeadlineFonts } from './HeadlineFonts'
+import { SectionHeading } from './SectionHeading'
 
 /**
  * The FAQ hub and its topic pages (PLAN.md D5; words approved by the owner 2026-10-07, in
@@ -306,9 +307,7 @@ export function FaqHubPage({
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
-          <h2 className="display display--section" id="most-asked">
-            {t(locale, 'The five we hear most')}
-          </h2>
+          <SectionHeading id="most-asked">{t(locale, 'The five we hear most')}</SectionHeading>
           <ol className="faq-most">
             {mostAsked.map(({ topic, entry }) => (
               <li className="faq-most__row" key={entry.id}>
@@ -333,9 +332,7 @@ export function FaqHubPage({
       <section className="site-section" data-site-reveal>
         <div className="site-container">
           <nav className="faq-topics" aria-labelledby="faq-topics">
-            <h2 className="display display--section" id="faq-topics">
-              {t(locale, 'Every topic')}
-            </h2>
+            <SectionHeading id="faq-topics">{t(locale, 'Every topic')}</SectionHeading>
             <ul className="faq-topics__list">
               {topics.map((topic) => (
                 <li key={topic.path}>

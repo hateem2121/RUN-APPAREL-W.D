@@ -163,10 +163,11 @@ export default defineConfig({
     // the bar that leaves on a phone is an iPhone's.
     // `aboutScroll` the same day (D66): the owner saw the About page break on his phone, an iPhone.
     // `zoomAndContrast` joined 30 Dec 2026: the zoomed cards scroll inside themselves in Safari too.
+    // `familyLength` joined 2 Jan 2027: an open sample card keeps the keyboard, which Safari does in its own way.
     {
       name: 'webkit',
       testMatch:
-        /(quoteList|footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages|templateDownload|mobileContactBar|fieldErrorLiveRegion|turnstile|catalogFilter|photoStageNarrow|contactLabels|menuMotion|barEdge|aboutScroll|zoomAndContrast)\.spec\.ts/,
+        /(quoteList|footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages|templateDownload|mobileContactBar|fieldErrorLiveRegion|turnstile|catalogFilter|photoStageNarrow|contactLabels|menuMotion|barEdge|aboutScroll|zoomAndContrast|familyLength)\.spec\.ts/,
       use: { ...devices['Desktop Safari'] },
     },
   ],

@@ -42,6 +42,21 @@ const sideways = (page: import('@playwright/test').Page) =>
     return document.documentElement.scrollWidth - document.documentElement.clientWidth
   })
 
+/** The words of a heading that stand on two lines. Runs in the page, so it uses nothing from this file. */
+const splitWords = (heading: Element) => {
+  const split: string[] = []
+  const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node; node = walker.nextNode())
+    for (const word of (node.textContent ?? '').matchAll(/[^\s\u00ad-]+/g)) {
+      const range = document.createRange()
+      range.setStart(node, word.index)
+      range.setEnd(node, word.index + word[0].length)
+      const tops = [...range.getClientRects()].map((box) => Math.round(box.top))
+      if (Math.max(...tops) - Math.min(...tops) > 8) split.push(word[0])
+    }
+  return split
+}
+
 async function sidewaysAtDoubleText(
   page: import('@playwright/test').Page,
   path: string,
@@ -153,23 +168,16 @@ test.describe('the title and the footer’s question grow with the text', () => 
     test(path, async ({ page }) => {
       await page.goto(path)
       const read = () =>
-        page.evaluate(async () => {
-          await document.fonts.ready
-          return ['.site-hero .display--hero', '.footer-q'].map((selector) => {
-            const heading = document.querySelector(selector) as HTMLElement
-            const split: string[] = []
-            const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT)
-            for (let node = walker.nextNode(); node; node = walker.nextNode())
-              for (const word of (node.textContent ?? '').matchAll(/[^\s\u00ad-]+/g)) {
-                const range = document.createRange()
-                range.setStart(node, word.index)
-                range.setEnd(node, word.index + word[0].length)
-                const tops = [...range.getClientRects()].map((box) => Math.round(box.top))
-                if (Math.max(...tops) - Math.min(...tops) > 8) split.push(word[0])
-              }
-            return { size: Number.parseFloat(getComputedStyle(heading).fontSize), split }
-          })
-        })
+        Promise.all(
+          ['.site-hero .display--hero', '.footer-q'].map(async (selector) => ({
+            size: await page
+              .locator(selector)
+              .first()
+              .evaluate((heading) => Number.parseFloat(getComputedStyle(heading).fontSize)),
+            split: await page.locator(selector).first().evaluate(splitWords),
+          })),
+        )
+      await page.evaluate(() => document.fonts.ready)
       for (const width of [320, 390, 600, 768, 1280, 1920]) {
         await page.setViewportSize({ width, height: 900 })
         const [title, question] = await read()
@@ -196,4 +204,102 @@ test.describe('the title and the footer’s question grow with the text', () => 
     await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
     expect(await size()).toBe(before)
   })
+})
+
+/**
+ * At 1200px and wider a topic is one line: name, first questions, count. With the text at 200% the count
+ * stood up to 62px over the questions, and "CERTIFICATIONS" lost its last letter to a second line (D77).
+ */
+test.describe('the FAQ topics at twice the text', () => {
+  for (const path of ['/faq', '/ru/faq'])
+    test(`${path}: the three columns keep apart, and no topic is split`, async ({ page }) => {
+      await page.goto(path)
+      await page.evaluate(() => document.fonts.ready)
+      await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+      for (const width of [1200, 1280, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 900 })
+        const gaps = await page.locator('.faq-topics__link').evaluateAll((links) =>
+          links.flatMap((link) => {
+            const words = (selector: string) => {
+              const range = document.createRange()
+              range.selectNodeContents(link.querySelector(selector) as Element)
+              const boxes = [...range.getClientRects()]
+              return {
+                left: Math.min(...boxes.map((box) => box.left)),
+                right: Math.max(...boxes.map((box) => box.right)),
+              }
+            }
+            const questions = words('.faq-topics__questions')
+            return [
+              words('.faq-topics__count').left - questions.right,
+              questions.left - words('.faq-topics__name').right,
+            ]
+          }),
+        )
+        expect(gaps.length).toBeGreaterThan(0)
+        expect(Math.min(...gaps), `${width}: px between two columns`).toBeGreaterThanOrEqual(32)
+        for (const name of await page.locator('.faq-topics__name').all())
+          expect(await name.evaluate(splitWords), `${width}`).toEqual([])
+      }
+    })
+})
+
+/**
+ * A section's heading grew to 133% at 1440px and not at all at 2560px while the text beside it doubled, and
+ * on a phone it split 162 words over 28 pages (Loop and the check of 2 Jan 2027). It grows now, stops where
+ * its longest word fills its column, and is the same size as ever at the usual text (D76, D77).
+ */
+test.describe('a section heading grows with the text', () => {
+  const HEADINGS = 'main .display--section.fit-heading'
+  const sizes = (all: Element[]) =>
+    all.map((heading) =>
+      Number.parseFloat(getComputedStyle(heading.querySelector('.fit-words') ?? heading).fontSize),
+    )
+  for (const path of [
+    '/',
+    '/about',
+    '/contact',
+    '/glossary',
+    '/custom-teamwear-manufacturer',
+    '/inside-the-factory',
+    '/careers',
+    '/guides/stitch-and-seam-types',
+  ].flatMap((page) => [page, page === '/' ? '/ru' : `/ru${page}`]))
+    test(path, async ({ page }) => {
+      await page.goto(path)
+      await page.evaluate(() => document.fonts.ready)
+      const guide = path.includes('/guides/')
+      const headings = page.locator(HEADINGS)
+      expect(await headings.count(), 'headings that can grow').toBeGreaterThan(0)
+      for (const width of [320, 390, 768, 1280, 1440, 1920, 2560]) {
+        await page.setViewportSize({ width, height: 900 })
+        const usual = await headings.evaluateAll(sizes)
+        // The plain rules' own sizes (base.css; site.css has none for a guide, guides.css does).
+        const plain =
+          width >= 1920
+            ? Math.max(46, Math.min(0.023958 * width, 92))
+            : Math.min(46, Math.max(26, 0.04 * width))
+        // A guide's headings are smaller, and its long words shrink at the usual text too.
+        if (!guide)
+          for (const [index, size] of usual.entries())
+            expect.soft(size, `${width}: heading ${index} at the usual text`).toBeCloseTo(plain, 0)
+        const double = await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+        const large = await headings.evaluateAll(sizes)
+        for (const [index, heading] of (await headings.all()).entries()) {
+          expect.soft(await heading.evaluate(splitWords), `${width}: heading ${index}`).toEqual([])
+          expect
+            .soft(large[index], `${width}: heading ${index}`)
+            .toBeGreaterThanOrEqual((usual[index] ?? 0) - 0.5)
+        }
+        if (width === 1440) {
+          const growth = large
+            .map((size, index) => size / (usual[index] ?? 1))
+            .sort((a, b) => a - b)
+          expect
+            .soft(growth[Math.floor(growth.length / 2)], 'the middle heading')
+            .toBeGreaterThanOrEqual(1.5)
+        }
+        await double.evaluate((style) => (style as HTMLStyleElement).remove())
+      }
+    })
 })

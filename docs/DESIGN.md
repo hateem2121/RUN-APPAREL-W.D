@@ -307,6 +307,7 @@ not do — swapping the import silently flattens every headline back to normal w
 .footer-q         clamp(27px, 4.3vw, 52px) at the usual text size · --tracking-display-sm · the site footer's question
 .about-floor__fact .display min(clamp(26px, 4vw, 46px), 20cqi) · one of today's numbers on /about (2026-12-24)
 .guide-part .prose--guide .display--section clamp(22px, 1.9vw, 56px) · a guide's section headings, over up to 19 parts (2026-12-31, D75)
+.display--section.fit-heading the same sizes at the usual text; up to twice them with the reader's own text, and no word split (2027-01-02, D77; SectionHeading.tsx)
 ```
 
 **These three grow with the reader's own text size** (owner, 1 January 2027: "Yes, grow, never split"; D76): the

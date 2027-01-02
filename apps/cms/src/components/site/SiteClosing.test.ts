@@ -187,7 +187,9 @@ describe('every page that ends on the closing block draws its heading', () => {
         expectedPrimaryCount,
       )
       expect(countOf(html, 'href="https://wa.me/923361777313?text=')).toBe(expectedCount)
-      expect(html).toContain('<div class="section-head"><h2 class="display display--section">')
+      expect(html).toContain(
+        '<div class="section-head"><h2 class="display display--section fit-heading">',
+      )
     })
   }
 

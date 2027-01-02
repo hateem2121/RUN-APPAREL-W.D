@@ -87,7 +87,7 @@ test.describe('catalog filter bar on /products and /ru/products', () => {
 
     const search = page.getByRole('searchbox', { name: 'Search garments' })
     const liveCount = page.locator('.catalog-filter__count')
-    await expect(liveCount).toHaveAttribute('aria-live', 'polite')
+    await expect(page.locator('.catalog-filter > [role="status"]')).toHaveCount(1)
 
     // 1. Keyword search narrows cards and collapses non-matching family groups.
     await search.fill('cycling')
@@ -381,6 +381,33 @@ test.describe('catalog filter bar on /products and /ru/products', () => {
     await expect(toggle).toHaveText('Search & filter')
     await expect(page.locator('[data-test-card="r-css"]')).toBeVisible()
   })
+
+  // Folding the bar hid the only line a screen reader heard, and the last pill took the other with it, so
+  // clearing the filters on a phone said nothing (Loop, 2 Jan 2027).
+  for (const [path, all] of [
+    ['/products', /^(\d+) of \1 garments?$/],
+    ['/ru/products', /^(\d+) из \1 издели/],
+  ] as const)
+    test(`${path}: clearing the filters with the bar folded is announced on a phone`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.goto(path)
+      await scriptsHaveRun(page)
+      const status = page.locator('.catalog-filter > [role="status"]')
+      await expect(status).toHaveText('')
+      const toggle = page.locator('.catalog-filter__toggle')
+      await toggle.click()
+      await page.locator('.catalog-filter__input').fill('zzzz')
+      await expect(status).toHaveText(/^0 .+\. .+\.$/)
+      await toggle.click()
+      await page.locator('.catalog-filter__summary-clear').click()
+      await expect(status).toHaveText(all)
+      // One voice: no second live line says the same again.
+      await expect(
+        page.locator('.catalog-filter [aria-live], .catalog-filter [role="status"]'),
+      ).toHaveCount(1)
+    })
 
   test('mobile collapsed zero-result filter expands full width without squeezing empty state', async ({
     page,

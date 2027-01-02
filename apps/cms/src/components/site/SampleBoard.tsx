@@ -3,14 +3,16 @@ import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
 import type { Sample } from '../../lib/materials'
 import { IntentLink as Link } from './IntentLink'
+import { SectionHeading } from './SectionHeading'
 
 /**
  * The sample card on a buyer page: what its garments are made of, seen and not described (D75).
  *
- * ⚠️ NO SCRIPT. A sample opens in the browser's own popover, declared in the server's HTML, as the phone
- * menu is (docs/DECISION-UI-LIBRARIES.md, "The first exception"): it opens before the page's scripts run,
- * closes on Escape and on a tap outside, and gives focus back. The large picture is `loading="lazy"`
- * inside a closed popover, so it is asked for only when its sample opens.
+ * ⚠️ NO SCRIPT. A sample is the browser's own modal dialog, opened by its button's `command` in the
+ * server's HTML (docs/DECISION-UI-LIBRARIES.md, "The first exception"): it opens before the page's scripts
+ * run, keeps Tab inside, closes on Escape and on a tap outside, and gives focus back. A browser without
+ * button commands opens it by `popovertarget`, as a popover that does not keep Tab inside (D77). The large
+ * picture is `loading="lazy"` inside a closed card, so it is asked for only when its sample opens.
  */
 export function SampleBoard({
   samples,
@@ -49,7 +51,7 @@ export function SampleBoard({
     <section className="site-section site-section--tight" data-site-reveal>
       <div className="site-container">
         <div className="section-head">
-          <h2 className="display display--section">
+          <SectionHeading>
             {ru ? (
               <>
                 Из чего <span className="serif-accent">это&nbsp;сделано.</span>
@@ -59,7 +61,7 @@ export function SampleBoard({
                 What they are <span className="serif-accent">made&nbsp;of.</span>
               </>
             )}
-          </h2>
+          </SectionHeading>
           <p className="site-lede">
             {t(
               locale,
@@ -111,17 +113,22 @@ export function SampleTile({
     )
   return (
     <li>
-      <button type="button" className="sample" popoverTarget={id}>
+      <button
+        type="button"
+        className="sample"
+        popoverTarget={id}
+        {...{ command: 'show-modal', commandfor: id }}
+      >
         {picture(320)}
         <span className="sample__name">{sample.name}</span>
         {count ? <span className="sample__count">{count}</span> : null}
       </button>
-      <div
+      <dialog
         className="sample-card"
         id={id}
         popover="auto"
-        role="dialog"
         aria-labelledby={`${id}-name`}
+        {...{ closedby: 'any' }}
       >
         {picture(640)}
         <h3 className="sample-card__name" id={`${id}-name`}>
@@ -139,10 +146,11 @@ export function SampleTile({
           className="btn btn--ghost"
           popoverTarget={id}
           popoverTargetAction="hide"
+          {...{ command: 'close', commandfor: id }}
         >
           {t(locale, 'Close')}
         </button>
-      </div>
+      </dialog>
     </li>
   )
 }

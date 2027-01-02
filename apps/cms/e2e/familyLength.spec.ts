@@ -71,3 +71,68 @@ test.describe('a sample, with scripting off, on the smallest phone', () => {
     await expect(card).toBeHidden()
   })
 })
+
+/**
+ * The open card left the keyboard on the page behind it: the focus stayed on the tile, and after Close, Tab
+ * went to tiles the card covered (Loop, 2 Jan 2027). The browser opens it as a modal now, still with no script.
+ */
+test.describe('an open sample and the keyboard', () => {
+  const open = async (page: Page) => {
+    await page.goto('/custom-activewear-manufacturer')
+    await page.locator('.sample').first().focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.sample-card').first()).toBeVisible()
+  }
+
+  test('Tab stays in the card, and Escape gives the focus back to its tile', async ({
+    page,
+    browserName,
+  }) => {
+    await open(page)
+    const behind = () =>
+      page.evaluate(() => {
+        const at = document.activeElement
+        return !!at && at !== document.body && !at.closest('.sample-card')
+      })
+    expect(await behind(), 'on opening').toBe(false)
+    for (let press = 1; press <= 6; press++) {
+      await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+      expect(await behind(), `after ${press} presses of Tab`).toBe(false)
+    }
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.sample-card').first()).toBeHidden()
+    await expect(page.locator('.sample').first()).toBeFocused()
+  })
+
+  test('a press outside the card closes it', async ({ page }) => {
+    await open(page)
+    await page.mouse.click(4, 4)
+    await expect(page.locator('.sample-card').first()).toBeHidden()
+  })
+
+  test('a browser without the new button commands still opens and closes it', async ({ page }) => {
+    await page.goto('/custom-activewear-manufacturer')
+    // What such a browser sees: attributes it does not know, so only `popovertarget` is left to act.
+    await page.evaluate(() => {
+      for (const button of document.querySelectorAll('[commandfor]')) {
+        button.removeAttribute('command')
+        button.removeAttribute('commandfor')
+      }
+    })
+    const card = page.locator('.sample-card').first()
+    await page.locator('.sample').first().click()
+    await expect(card).toBeVisible()
+    await card.getByRole('button', { name: 'Close' }).click()
+    await expect(card).toBeHidden()
+  })
+
+  test('its guide link opens the guide, and the page there answers', async ({ page }) => {
+    await open(page)
+    const link = page.locator('.sample-card').first().locator('a[href^="/guides/"]')
+    const href = await link.getAttribute('href')
+    await link.click()
+    await expect(page).toHaveURL(new RegExp(`${href}$`))
+    await page.locator('.notch__menu-btn').click()
+    await expect(page.locator('#site-menu, [popover]:popover-open').first()).toBeVisible()
+  })
+})

@@ -97,6 +97,7 @@
   position: fixed;
   inset: 0;
   inline-size: min(440px, calc(100vw - 32px));
+  max-inline-size: none;
   block-size: fit-content;
   max-block-size: calc(100svh - 32px);
   margin: auto;
@@ -110,7 +111,7 @@
 }
 
 /* Only an open one is laid out, or `display` would show every closed popover. */
-.sample-card:popover-open {
+.sample-card:is(:popover-open, [open]) {
   display: grid;
   justify-items: start;
   gap: 8px;

@@ -30,10 +30,15 @@ import {
   type FilmWatch,
   filmWatchWords,
 } from './filmWatch'
-import { GLOSSARY_INDEX } from './glossary'
+import { FIT_GUIDE, FITS } from './fits'
+import { GLOSSARY_INDEX, GLOSSARY_TERMS } from './glossary'
+import { GUIDE_SAMPLES } from './guideLayout'
 import { GUIDE_PATHS, GUIDES } from './guides'
 import { hasRussianTwin, type Locale, ruPath } from './locale'
+import { ALL_MATERIALS } from './materials'
 import { pageDateFor } from './pageDates'
+import type { ProductCard } from './content'
+import { sampleBoardOf } from './sampleBoard'
 import { POLICY_PATHS } from './policies'
 
 /**
@@ -123,7 +128,14 @@ export function robotsFor(visibility: SearchVisibility): Metadata['robots'] | un
  * a privacy notice nobody can reach is not much of a notice — but they are not what this
  * site is for, and a crawler that treats them as important is spending its budget wrongly.
  */
-export interface SitemapGarment {
+/** With the words its buyer pages' sample card is drawn from (`sampleBoard.ts`). */
+export interface SitemapGarment
+  extends Partial<
+    Pick<
+      ProductCard,
+      'shortDescription' | 'fabricComposition' | 'performanceFeatures' | 'garmentFit'
+    >
+  > {
   slug: string
   /** The first addressable colour, in row order; absent → the first listed colour. */
   defaultColourSlug?: string
@@ -154,6 +166,11 @@ function listablePictures(urls: ReadonlyArray<string | null | undefined>): strin
     ),
   ]
 }
+
+/** The materials with a picture; the rest of the library has none to list. */
+const PHOTOGRAPHED: ReadonlySet<string> = new Set(
+  ALL_MATERIALS.filter((entry) => entry.photo).map((entry) => entry.id),
+)
 
 function withImages(urls: ReadonlyArray<string | null | undefined>): { images?: string[] } {
   const pictures = listablePictures(urls)
@@ -269,12 +286,21 @@ export function sitemapFor(
   const allGarmentPictures = garments.flatMap((garment) =>
     garment.colours.map((colour) => colour.image?.url),
   )
+  /** The file a page shows: the large one in a sample card, the small one beside a glossary term. */
+  const materialUrls = (ids: readonly string[], width: 320 | 640) =>
+    ids
+      .filter((id) => FITS.some((fit) => fit.id === id) || PHOTOGRAPHED.has(id))
+      .map((id) => `${origin}/materials/${id}-${width}.webp`)
   const familyPictures = (page: FamilyPage) => {
     const orderPhoto = orderPhotoSlug(page)
+    const shown = garmentsOn(page, garments)
+    const { samples, fits } = sampleBoardOf(page, shown)
     return [
       ...(orderPhoto ? [widestWholePhotoUrl(origin, orderPhoto)] : []),
-      ...garmentsOn(page, garments).flatMap((garment) =>
-        garment.colours.map((colour) => colour.image?.url),
+      ...shown.flatMap((garment) => garment.colours.map((colour) => colour.image?.url)),
+      ...materialUrls(
+        [...samples, ...fits].map((sample) => sample.id),
+        640,
       ),
     ]
   }
@@ -301,10 +327,20 @@ export function sitemapFor(
       ({ id }) => `${origin}/factory/make-${id}-${Math.max(...MAKE_PICTURE_WIDTHS)}.webp`,
     ),
   ]
-  const guidePictures = (path: string) =>
-    GUIDES.find((guide) => guide.path === path)?.sections.map(
+  const guidePictures = (path: string) => [
+    ...(GUIDES.find((guide) => guide.path === path)?.sections.map(
       ({ photo }) => photo && photoUrl(origin, photo),
-    ) ?? []
+    ) ?? []),
+    ...materialUrls(
+      [
+        ...Object.entries(GUIDE_SAMPLES).flatMap(([at, ids]) =>
+          at.startsWith(`${path}#`) ? ids : [],
+        ),
+        ...(path === FIT_GUIDE ? FITS.map((fit) => fit.id) : []),
+      ],
+      640,
+    ),
+  ]
   const contactHeroUrl = `${origin}${contactHeroSrc('heroWide', Math.max(...CONTACT_HERO_PHOTO.widths.heroWide))}`
   const companyPictures = (path: string) => {
     if (path === '/inside-the-factory') return factoryPagePictures
@@ -390,6 +426,14 @@ export function sitemapFor(
         changeFrequency: 'monthly' as const,
         priority: 0.6,
         ...wordsChanged(path),
+        ...(path === GLOSSARY_INDEX.path
+          ? withImages(
+              materialUrls(
+                GLOSSARY_TERMS.map((term) => term.id),
+                320,
+              ),
+            )
+          : {}),
       })),
       ...articleEntries(origin, '/journal', content.posts),
       ...articleEntries(origin, '/case-studies', content.caseStudies),

@@ -13,6 +13,7 @@ import type { Locale } from '../../lib/locale'
 import { Breadcrumb } from './Breadcrumb'
 import { HeadlineFonts } from './HeadlineFonts'
 import { PhotoHero } from './PhotoHero'
+import { SectionHeading } from './SectionHeading'
 
 /**
  * The pieces the careers and community layouts share (`CareersPage.tsx`, `CommunityPage.tsx`,
@@ -46,11 +47,7 @@ export function factoryPhoto(slug: string): FactoryPhoto {
 
 /** A section heading carrying its anchor, as the policy pages carry theirs. */
 export function Heading({ id, children }: { id: string; children: ReactNode }) {
-  return (
-    <h2 className="display display--section" id={id}>
-      {children}
-    </h2>
-  )
+  return <SectionHeading id={id}>{children}</SectionHeading>
 }
 
 /**

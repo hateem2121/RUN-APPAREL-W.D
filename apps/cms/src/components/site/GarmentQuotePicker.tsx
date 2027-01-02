@@ -288,8 +288,10 @@ export function GarmentQuotePicker({
   const removeRow = (index: number) => {
     userTouched.current = true
     pendingFocus.current = index
-    const code = bySlug.get(selected[index]?.productSlug ?? '')?.productCode
-    if (code) setSaid(copy.removedStatus(code))
+    const row = selected[index]
+    const item = bySlug.get(row?.productSlug ?? '')
+    const colour = item?.colours.find((each) => each.slug === row?.colourSlug)
+    if (item && colour) setSaid(copy.removedStatus(`${item.productCode} ${colour.name}`))
     setSelected((prev) => prev.filter((_, i) => i !== index))
     setOpenColourRow(null)
   }
@@ -507,7 +509,7 @@ export function GarmentQuotePicker({
                   <button
                     type="button"
                     className="garment-picker__remove"
-                    aria-label={copy.removeLabel(item.productCode)}
+                    aria-label={copy.removeLabel(`${item.productCode} ${colour.name}`)}
                     onClick={() => removeRow(index)}
                   >
                     <span aria-hidden="true">×</span>

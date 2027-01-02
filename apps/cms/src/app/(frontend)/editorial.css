@@ -227,21 +227,6 @@
   white-space: nowrap;
 }
 
-/*
- * A guide heading with a very long word shrinks just enough for that word to fit its own column
- * (`FitWords` in GuidePage.tsx says why and how it was measured). The heading is the container, so
- * `100cqi` is its own width at every screen size, in the hero and in a section's half row.
- */
-.fit-heading {
-  container-type: inline-size;
-  /* A container takes no width from its words: on a photo's panel it was 0px wide, its letters 0px tall. */
-  inline-size: 100%;
-}
-
-.fit-heading > .fit-words {
-  font-size: min(1em, calc(100cqi / (var(--fit-letters, 14) * 0.9)));
-}
-
 /* The owner's legal line (`legalLine`): once under a guide's title, and under a section checked on
    another day. Small and quiet, as a note. */
 .prose .guide-legal,

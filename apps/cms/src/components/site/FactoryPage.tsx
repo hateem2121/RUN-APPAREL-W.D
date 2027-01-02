@@ -36,6 +36,7 @@ import { FloorCall } from './FloorCall'
 import { HeadlineFonts } from './HeadlineFonts'
 import { StageFilm } from './StageFilm'
 import { trustLinksFor } from '../../lib/trustLinks'
+import { SectionHeading } from './SectionHeading'
 
 /**
  * The /inside-the-factory page, still version (the about-factory build, 2026-10-09). Every word
@@ -167,7 +168,7 @@ export function FactoryPage({
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
-          <h2 className="display display--section">{page.walkthrough.heading}</h2>
+          <SectionHeading>{page.walkthrough.heading}</SectionHeading>
           {/*
            * The walkthrough. An `<ol>` in order at every width. On a wide screen with
            * the site's motion allowed, each stage holds the screen while its photos stay pinned
@@ -271,7 +272,7 @@ export function FactoryPage({
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
-          <h2 className="display display--section">{page.gallery.heading}</h2>
+          <SectionHeading>{page.gallery.heading}</SectionHeading>
           {/* The sets flow down two columns on wide screens (about-factory.css), so a set of
               one photo no longer leaves half the row empty (owner, 2026-10-26). */}
           <div className="factory-gallery__sets">
@@ -319,7 +320,7 @@ export function FactoryPage({
         <div className="site-container factory-run">
           <div className="factory-run__words">
             <p className="label">{page.howWeRunIt.label}</p>
-            <h2 className="display display--section">{page.howWeRunIt.heading}</h2>
+            <SectionHeading>{page.howWeRunIt.heading}</SectionHeading>
             <p className="display display--section factory-run__stat">{page.howWeRunIt.stat}</p>
             <p className="site-lede">{page.howWeRunIt.statWords}</p>
             <ul className="factory-run__lines">
@@ -356,7 +357,7 @@ export function FactoryPage({
       <section className="site-section" id="verification" data-site-reveal>
         <div className="site-container factory-verify" data-facts>
           <p className="label">{page.verification.label}</p>
-          <h2 className="display display--section">{page.verification.heading}</h2>
+          <SectionHeading>{page.verification.heading}</SectionHeading>
           <p className="site-lede">{page.verification.lead}</p>
           <ol className="factory-verify__checks">
             {page.verification.checks.map((check) => (

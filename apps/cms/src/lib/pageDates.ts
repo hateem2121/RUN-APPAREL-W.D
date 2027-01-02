@@ -101,6 +101,9 @@ const BALLS = '2026-12-25T08:59:51+05:00'
 /** "In Sialkot" left the home title, English and Russian (owner, 31 Dec 2026); the time `date` printed. */
 const SHORTER_HOME_TITLE = '2026-12-31T11:02:07+05:00'
 
+/** Headings that grow with the reader's text, and the words of 2 Jan 2027 (D77). */
+const LARGE_TEXT = '2027-01-02T11:09:28+05:00'
+
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 15 Dec 2026: added AREA_SERVED_RU in companyFacts.ru.ts for Russian Organization JSON-LD;
   // merged FactsBento booking CTA ExternalContactLink migration (`works-ask`, new tab,
@@ -115,7 +118,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 25 Dec 2026: №03's garment facts are in Russian on the Russian page; the English one keeps its words.
   // 31 Dec 2026: a shorter home title, in both languages.
   // The same day: the map's pin carries its place for large text too (markup only).
-  '/': page(SAMPLE_CARD, '02aed2515094', SHORTER_HOME_TITLE, '11c337d2da33'),
+  '/': page(LARGE_TEXT, '5bb4362e6f46', SHORTER_HOME_TITLE, '11c337d2da33'),
   // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
   // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
   // (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769, 2026-12-14T18:07:04+05:00), after in-page
@@ -124,7 +127,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // `ProductsFilm` removed from the /products fingerprint without moving either date.
   // 23 Dec 2026: the cards' "Add to quote" and the "Request a quote" button (owner), then the words
   // on a full list.
-  '/products': page(SAMPLE_CARD, 'a5474fe0d84c', RU_STITCH_TEN, 'f3feac2fc8f2'),
+  '/products': page(LARGE_TEXT, '99cf278ec09a', RU_STITCH_TEN, 'f3feac2fc8f2'),
   // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
   // 2026-12-14T22:16:41+05:00, #769) with updated EN/RU titles, headings, shared shipping and
   // import-duty FAQs, and accessories FAQs across buyer pages (`NON_ACTIVEWEAR_SEO_FAQS`,
@@ -136,63 +139,53 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (EN & RU) using GuideTable (#977) with wave-1 product-line launch and SiteClosing context (#973).
   // 30 Dec 2026: the rule for which garments stand on a page moved to `garmentsOn` (familyPages.ts). No word
   // changed, so all 12 fingerprints moved and no date did. 1 Jan 2027: the same again, for the redrawn fits.
-  '/custom-teamwear-manufacturer': page(SAMPLE_CARD, '555c6f478c2e', SAMPLE_CARD, 'a0f9fbb6de6e'),
-  '/custom-activewear-manufacturer': page(SAMPLE_CARD, '6a91b59d4740', SAMPLE_CARD, '6500427ba331'),
-  '/custom-outerwear-manufacturer': page(SAMPLE_CARD, '8431b2983507', SAMPLE_CARD, '81bc85c7abbb'),
+  '/custom-teamwear-manufacturer': page(LARGE_TEXT, 'd2b3a4dc6e8b', LARGE_TEXT, 'b8766d547c98'),
+  '/custom-activewear-manufacturer': page(LARGE_TEXT, 'dfeee1e90183', LARGE_TEXT, '9bad15d9d3ef'),
+  '/custom-outerwear-manufacturer': page(LARGE_TEXT, 'b5a4b9094d6b', LARGE_TEXT, '662d1bf8a4af'),
   '/private-label-casual-wear-manufacturer': page(
-    SAMPLE_CARD,
-    '8b507a1a7fc7',
-    SAMPLE_CARD,
-    'e646866e6e0b',
+    LARGE_TEXT,
+    'e151ed734c01',
+    LARGE_TEXT,
+    '4245eeff195d',
   ),
   '/custom-sports-accessories-manufacturer': page(
-    SAMPLE_CARD,
-    'fbe915fc87db',
+    LARGE_TEXT,
+    '1790d48d859b',
     SAMPLE_CARD,
     'b53715b516b2',
   ),
-  '/custom-soccer-ball-manufacturer': page(
-    SAMPLE_CARD,
-    '2ceb30db5009',
-    SAMPLE_CARD,
-    '80b67b4651ee',
-  ),
+  '/custom-soccer-ball-manufacturer': page(LARGE_TEXT, '731c5d64e02d', SAMPLE_CARD, '80b67b4651ee'),
   '/custom-football-kit-manufacturer': page(
-    SAMPLE_CARD,
-    '38e51c7f7530',
+    LARGE_TEXT,
+    '722fc941153d',
     SAMPLE_CARD,
     'e7ff0bd8a1a0',
   ),
   '/custom-american-football-uniform-manufacturer': page(
-    SAMPLE_CARD,
-    '5c7278a63083',
+    LARGE_TEXT,
+    'bd5e34f6c477',
     SAMPLE_CARD,
     '71ece8b70d91',
   ),
   '/custom-leggings-and-sports-bra-manufacturer': page(
-    SAMPLE_CARD,
-    '587916e2e91e',
+    LARGE_TEXT,
+    '87f4d50455e6',
     SAMPLE_CARD,
     'd2b3285e29ef',
   ),
   '/custom-hoodie-and-tracksuit-manufacturer': page(
-    SAMPLE_CARD,
-    'ca6b236fac20',
+    LARGE_TEXT,
+    'a87ad2a34cd6',
     SAMPLE_CARD,
     '25e89d50eb86',
   ),
   '/custom-sublimation-sportswear-manufacturer': page(
-    SAMPLE_CARD,
-    '587624bf34df',
+    LARGE_TEXT,
+    '949e6523577b',
     SAMPLE_CARD,
     '869761463f19',
   ),
-  '/low-moq-sportswear-manufacturer': page(
-    SAMPLE_CARD,
-    '8910be17a5a8',
-    SAMPLE_CARD,
-    '1925acf46d45',
-  ),
+  '/low-moq-sportswear-manufacturer': page(LARGE_TEXT, '82a07993d362', SAMPLE_CARD, '1925acf46d45'),
   // 2026-12-15: added 4-card Free templates shelf, `[ Free template ]` card tags, and SiteClosing
   // CTA on /guides and /ru/guides (GUIDES_TEMPLATE_SHELF). Before: TEMPLATE_PREVIEWS
   // (2026-12-15T11:29:43+05:00), HUB_JSONLD_AND_VIDEO_STILLS (2026-12-14T16:52:48+05:00),
@@ -202,46 +195,36 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 29 Dec 2026: tightened English descriptions on /guides/fabric-and-garment-testing and
   // /guides/clothing-labels (owner approved, Search Console review).
   '/guides': page(SAMPLE_CARD, '4544e6e22f61', SAMPLE_CARD, '2edbe635052c'),
-  '/policies': page(GOOGLE_DETAILS, '11a34e31f4f8', RU_SEO_TITLES, 'c66339b22ac3'),
+  '/policies': page(LARGE_TEXT, 'a1bae53124f0', RU_SEO_TITLES, 'c66339b22ac3'),
   '/community': page(GOOGLE_DETAILS, '3121d008d350', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
   '/press': page(REAL_INSPECTION_PHOTO, '80279b8ee330', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
-  '/faq': page(SAMPLE_CARD, 'd1767e194514', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
-  '/faq/orders-and-samples': page(
-    SAMPLE_CARD,
-    'a153a914b8d1',
-    WAVE_1_PRODUCT_LINES,
-    '7104c61d0a62',
-  ),
+  '/faq': page(LARGE_TEXT, '58304d79535b', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
+  '/faq/orders-and-samples': page(LARGE_TEXT, '12f43ce5f230', WAVE_1_PRODUCT_LINES, '7104c61d0a62'),
   '/faq/quality-and-certifications': page(
-    SAMPLE_CARD,
-    '9e9639ff4708',
+    LARGE_TEXT,
+    '7895c2f0d40e',
     '2026-12-19T16:19:33+05:00',
     '02ac01ddfd94',
   ),
   '/faq/shipping-and-importing': page(
-    SAMPLE_CARD,
-    '9a6856557719',
+    LARGE_TEXT,
+    '1a90a7d5f5a3',
     WAVE_1_PRODUCT_LINES,
     '1a7f2fffb14a',
   ),
   '/faq/fabrics-and-printing': page(
-    SAMPLE_CARD,
-    'eaaecaa30989',
+    LARGE_TEXT,
+    'c0d86555cad4',
     WAVE_1_PRODUCT_LINES,
     '8f39e1943179',
   ),
-  '/faq/working-with-us': page(SAMPLE_CARD, 'de1f187e2934', WAVE_1_PRODUCT_LINES, '067f6f57d105'),
+  '/faq/working-with-us': page(LARGE_TEXT, '0908db79c808', WAVE_1_PRODUCT_LINES, '067f6f57d105'),
   // 15 Dec 2026: added `data-glossary-letter` and `data-glossary-letter-link` attributes to
   // GlossaryPage.tsx so client filtering keeps letter links synchronized with visible matches.
   // 23 Dec 2026: the "OEM and ODM" entry, EN and RU (owner).
   // 1 Jan 2027: seven more terms have a picture; later that day placement print and moisture-wicking, drawn.
-  '/glossary': page(
-    '2027-01-01T15:52:00+05:00',
-    'abc5eb4a05db',
-    '2026-12-23T09:20:45+05:00',
-    '56419f43fefc',
-  ),
+  '/glossary': page(LARGE_TEXT, 'd90e0aa636e6', '2026-12-23T09:20:45+05:00', '56419f43fefc'),
   // 15 Dec 2026: merged non-activewear buyer page links/titles (`NON_ACTIVEWEAR_SEO_FAQS`,
   // 2026-12-15T08:40:27+05:00) with tech pack Excel title/description (`TEMPLATE_PREVIEWS`,
   // 2026-12-15T11:29:43+05:00, #797). Measured Asia/Karachi time from `date`.
@@ -254,7 +237,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 20 Dec 2026: added Russian summary teasers and localized render note on /ru/case-studies.
   // 23 Dec 2026: the cards' pictures say their words are English on the Russian hub (markup only).
   // 30 Dec 2026: a guide's card is in Russian on the Russian hub (markup only).
-  '/case-studies': page(SAMPLE_CARD, '755b9b446fc0', RU_STITCH_TEN, '028aa0bc32dd'),
+  '/case-studies': page(LARGE_TEXT, 'cfad45d0977e', RU_STITCH_TEN, '028aa0bc32dd'),
   // 14 Dec 2026: merged BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, 2026-12-14T16:52:48+05:00)
   // with Russian /contact garment banner colour framing and FilePicker "Файлы" label
   // (2026-12-14T21:15:00-08:00), `pageDescriptions.ts` aligned with STANDARD_MINIMUM (#741,
@@ -285,10 +268,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 25 Dec 2026: the form's two "it did not go through" messages no longer speak of files to a buyer who
   // sent none (owner, D67); the times `date` printed after each edit.
   '/contact': page(
-    '2026-12-25T00:50:17+05:00',
+    LARGE_TEXT,
     // 25 Dec 2026: the quote search knows types and families; no visible word changed.
     // 31 Dec 2026: the home title beside this page's description changed; nothing here: dates kept.
-    'de4f868a70dc',
+    '978f2e48af4f',
     '2026-12-25T00:50:53+05:00',
     '7b9822df36e0',
   ),

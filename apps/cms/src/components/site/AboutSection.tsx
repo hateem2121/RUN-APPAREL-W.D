@@ -4,6 +4,7 @@ import { ABOUT_RU, GROUND_ALT_RU } from '../../lib/aboutCopy.ru'
 import type { Locale } from '../../lib/locale'
 import { FACTORY_PHOTOS, factoryPhotoImage } from '../../lib/factoryPhotos'
 import { CountUp } from './CountUp'
+import { SectionHeading } from './SectionHeading'
 
 /**
  * №01 "Who we are" — credibility before capability (decision D23, 2026-09-29). Copy from
@@ -78,9 +79,9 @@ export function AboutSection({ locale = 'en' }: { locale?: Locale } = {}) {
           ) : (
             <p className="section-number">№01 · Who we are</p>
           )}
-          <h2 className="display display--section">
+          <SectionHeading>
             {about.heading} <span className="serif-accent">{about.accent}</span>
-          </h2>
+          </SectionHeading>
           <p className="site-lede">{about.lede}</p>
           <p className="site-lede">{about.body}</p>
           {/* The about page's way in (the about-factory build, 2026-10-09): a secondary link, the
