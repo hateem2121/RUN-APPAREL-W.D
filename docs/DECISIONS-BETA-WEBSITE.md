@@ -2757,6 +2757,16 @@ the material cards' garment links; let a card's clipped words scroll; describe t
 **Guard:** `apps/cms/e2e/oneGarment.spec.ts`, `apps/cms/e2e/productTickets.spec.ts`, `apps/cms/e2e/bigText.spec.ts`,
 `apps/cms/e2e/garmentQuotePicker.spec.ts` and `apps/cms/src/components/site/SampleBoard.test.ts`.
 
+### D79 · Ball panels are cut first, then printed
+
+**Owner, 2 January 2027.** For every ball we make: the cover is laminated, the panels are cut, and the cut
+panels are screen printed. Four guides said the opposite, in both languages (ball, printing, cutting, machinery);
+he approved each new sentence beside the old one. FIFA's own description, print and then cut, stays as FIFA's.
+For garments the cutting guide now says the fabric is printed before it is cut, no longer "or the panels".
+In Russian a wound bladder is «с нитяной обмоткой», never «намоткой» (his yes, 30 December 2026).
+
+**Guard:** "a ball’s panels are cut first, then printed" in `apps/cms/src/lib/guides.test.ts`.
+
 ### D80 · The ORBX ball opens in 3D, in the guide that explains how balls are made
 
 **Decisions (owner, 2 January 2027, question tool, after seeing the pages in pictures and every word):** "Yes, publish

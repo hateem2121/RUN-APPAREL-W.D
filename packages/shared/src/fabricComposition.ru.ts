@@ -90,7 +90,7 @@ const FIBRE_RU: Readonly<Record<string, string>> = {
 
 /** Soccer-ball material parts (matches `productDescriptions.ru.ts` wording). */
 const BALL_MATERIAL_RU: Readonly<Record<string, string>> = {
-  'thread-wound butyl bladder': 'Бутиловая камера с нитяной намоткой',
+  'thread-wound butyl bladder': 'Бутиловая камера с нитяной обмоткой',
   'trinity technology construction': 'Конструкция по технологии Trinity Technology',
 }
 

@@ -1178,7 +1178,7 @@ export const GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'A ball’s print goes on while its cover material is still flat. FIFA describes a ball’s cover layers being printed, then cut into panels, then stitched together. We screen print our ball panels on the cover material before the panels are cut. Send your ball artwork with your inquiry, as you would for a garment.',
+            text: 'We cut a ball’s panels first, then screen print your artwork on them. FIFA describes another order: the cover layers are printed, then cut into panels, then stitched together. Send your ball artwork with your inquiry, as you would for a garment.',
           },
           {
             kind: 'list',
@@ -3419,7 +3419,7 @@ export const GUIDES: readonly Guide[] = [
     // The first sentence answers "how is a soccer ball made" outright, with the parts named in
     // "What soccer balls are made of" below (owner, 2026-11-15); no fact here that section lacks.
     lede: 'A soccer ball is a cover, backing layers and an air-filled bladder, joined in one of four ways: stitched by hand, stitched by machine, thermobonded, or a hybrid of these. We make all four in Sialkot. This guide explains each build, the materials inside a ball, the size for each age, and what FIFA’s quality marks test.',
-    answer: `The cover is PU, PVC or TPU. The backing layers under it give the ball its shape and feel, and the bladder holds the air. The artwork is printed while the cover is still flat, and then the panels are cut. Our orders start at ${MINIMUM} balls, and your logo, colors, covers, bladders and sizes can change.`,
+    answer: `The cover is PU, PVC or TPU. The backing layers under it give the ball its shape and feel, and the bladder holds the air. The panels are cut first, and then the artwork is printed on them. Our orders start at ${MINIMUM} balls, and your logo, colors, covers, bladders and sizes can change.`,
     sections: [
       {
         heading: 'Four ways to build a ball',
@@ -3455,7 +3455,8 @@ export const GUIDES: readonly Guide[] = [
          * day; no step here comes from another maker or an outside source. Three lines were reworded
          * the same day, with the owner's yes, so that no run of five words is said twice on the page
          * (the repeat check in `guides.test.ts`): "stitched inside out", "before the ball is closed",
-         * and a closing line without "joined with heat and glue".
+         * and a closing line without "joined with heat and glue". Steps 2 and 3 changed places on
+         * 2 Jan 2027: he corrected the order, cut first and then print, for every ball (D79).
          */
         heading: 'How a stitched ball is made, step by step',
         blocks: [
@@ -3465,15 +3466,15 @@ export const GUIDES: readonly Guide[] = [
             howTo: true,
             items: [
               'The cover material is glued to its backing layers in flat sheets.',
-              'Logos and artwork are printed on the cover while the sheets are still flat.',
-              'Panels are cut from the printed sheets with a die.',
+              'Panels are cut from the laminated sheets with a die.',
+              'Logos and artwork are screen printed on the cut panels.',
               'The panels are stitched inside out, by hand or by machine.',
               'The bladder goes in before the ball is closed.',
               'The last seam is closed by hand.',
               'Each ball is inflated and checked for shape, weight and air loss.',
               'The balls are cleaned and packed for shipping.',
             ],
-            links: [{ phrase: 'printed on the cover', href: '/guides/garment-printing-methods' }],
+            links: [{ phrase: 'screen printed', href: '/guides/garment-printing-methods' }],
           },
           {
             kind: 'text',

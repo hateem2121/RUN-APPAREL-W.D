@@ -107,6 +107,9 @@ const LARGE_TEXT = '2027-01-02T11:46:35+05:00'
 /** One garment under the 3D, headings that grow, and garment links on sample cards (2 Jan 2027). */
 const ONE_GARMENT = '2027-01-02T15:06:33+05:00'
 
+/** The ORBX ball opens into its layers: the guide, the soccer ball page's film, the 360° page's link. */
+const OPENED_BALL = '2027-01-02T18:13:14+05:00'
+
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 15 Dec 2026: added AREA_SERVED_RU in companyFacts.ru.ts for Russian Organization JSON-LD;
   // merged FactsBento booking CTA ExternalContactLink migration (`works-ask`, new tab,
@@ -158,10 +161,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     'b7f0243a4066',
   ),
   '/custom-soccer-ball-manufacturer': page(
-    ONE_GARMENT,
-    '03da8ccded2c',
-    ONE_GARMENT,
-    '189397eb8df0',
+    OPENED_BALL,
+    'c6c46bc9a734',
+    OPENED_BALL,
+    '6c893c988513',
   ),
   '/custom-football-kit-manufacturer': page(
     ONE_GARMENT,
@@ -304,7 +307,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/videos/kaizen-360': page(ONE_GARMENT, '42189e19f32c', BALLS, '38e2af962534'),
   '/videos/maxfly-360': page(ONE_GARMENT, '0c64201ee7af', BALLS, 'aafd7c845451'),
   '/videos/kura-360': page(ONE_GARMENT, '206390736d4b', BALLS, 'b37322e5c9b1'),
-  '/videos/orbx-360': page(ONE_GARMENT, '202b1dfc715a', BALLS, '3e9bb12d2fd8'),
+  '/videos/orbx-360': page(OPENED_BALL, '667954cede01', OPENED_BALL, 'c71a3045d4a3'),
   '/videos/toro-360': page(ONE_GARMENT, '8d06b5f41cd2', BALLS, '257752aa5d31'),
   // 14 Dec 2026: added "or video-call booking link" ("или запись на видеозвонок") to the Google
   // Analytics and Meta Pixel contact_click sentences on /privacy and /ru/privacy (replaces

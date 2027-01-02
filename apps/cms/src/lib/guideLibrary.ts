@@ -4019,14 +4019,14 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'We die-cut the panels of every ball we make, stitched, thermobonded or hybrid, from cover material already printed and laminated to its backing layers. A study of ball makers in Sialkot describes the same two steps in the standard process there: cloth layers glued to an artificial-leather sheet, then panels cut with a metal die and a hydraulic press.',
+            text: 'We die-cut the panels of every ball we make, stitched, thermobonded or hybrid, from cover material already laminated to its backing layers. A study of ball makers in Sialkot describes the same two steps in the standard process there: cloth layers glued to an artificial-leather sheet, then panels cut with a metal die and a hydraulic press.',
           },
           {
             kind: 'list',
             items: [
               'Why pentagons waste more. Hexagons cover a flat sheet with no gaps, and pentagons cannot, so cutting them leaves more of the sheet behind. With the traditional die, the study says, even experienced cutters typically waste 20 to 24% of the laminated sheet.',
               'A die that wastes less. The researchers designed a die that fits more pentagons on a sheet, and estimated that it lowers the cover cost of each pentagon by 6.76%.',
-              'Printed first. In the study’s account of that process, logos are printed on the panels after they are cut, the reverse of our order. How we print a ball is in our printing guide.',
+              'Printed after cutting. We screen print the panels once they are cut, and the study describes the same order for logos. How we print a ball is in our printing guide.',
               'Shapes and builds. The panel counts we make, and the geometry of a 32-panel ball, are covered where we explain pattern making. How the panels are joined is in our ball guide.',
             ],
             links: [
@@ -4045,7 +4045,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'Both happen at our works, and the design decides which. For an all-over design, the fabric or the panels are printed before they are cut. A placement print goes on the cut pieces or on the finished garment. Either way, we still cut and sew the garment.',
+            text: 'Both happen at our works, and the design decides which. For an all-over design, the fabric is printed before it is cut. A placement print goes on the cut pieces or on the finished garment. Either way, we still cut and sew the garment.',
           },
           {
             kind: 'list',
@@ -5101,13 +5101,14 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'A ball line has machines of its own. FIFA describes a ball’s layered cover material being printed and then cut into panels. For thermal bonding, the panels go into a mold that a machine heats, pressing and gluing them together, and the method takes much less labor than stitching. Our line runs these steps:',
+            text: 'A ball line has machines of its own. FIFA describes a ball’s layered cover material being printed and then cut into panels. For thermal bonding, the panels go into a mold that a machine heats, pressing and gluing them together, and the method takes much less labor than stitching. Our line cuts first and prints after, in these steps:',
           },
           {
             kind: 'list',
             items: [
-              'Before cutting, the cover material and its backing layers are laminated together, and the cover is printed.',
-              'A press die-cuts the printed cover material into panels, for every build.',
+              'The cover material and its backing layers are laminated together.',
+              'A press die-cuts the laminated sheet into panels, for every build.',
+              'The cut panels are screen printed.',
               'The panels are stitched by hand in our stitching hall, stitched by machine, or thermobonded in molds.',
               'The bladder is fitted, and the ball is inflated.',
               'Each finished ball is weighed, measured for size or roundness, and checked for pressure and bounce.',
