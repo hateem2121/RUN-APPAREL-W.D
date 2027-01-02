@@ -460,7 +460,7 @@ ${siteOrigin}/products/<product-code>/<colorway>
 
 ${productCatalog}
 
-### 360° Product Films
+### Product Films
 ${films}
 
 ---
