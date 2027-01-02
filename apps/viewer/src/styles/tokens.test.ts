@@ -691,13 +691,25 @@ describe('raw values in component stylesheets', () => {
     {
       file: 'products.css',
       selector: '.display.display--hero.hero-family--wide-word',
-      value: 'clamp(min(2.125rem, 8.6vw), 5.4vw + 1.5 * (1rem - 16px), min(4.5rem, 8.6vw))',
+      value:
+        'max(var(--hero-usual), min(var(--hero-usual) + 4.5 * (1rem - 16px), 100cqi / 11.5, 4.5rem, 8.6vw))',
     },
     { file: 'base.css', selector: '.display--hero', value: 'clamp(2.125rem, 5.4vw, 4.5rem)' },
     {
       file: 'base.css',
       selector: '.display--section',
       value: 'clamp(1.625rem, 4vw, 2.875rem)',
+    },
+    // The opt-in headings that double with the reader's text (2 Jan 2027, base.css).
+    {
+      file: 'base.css',
+      selector: '.display--section.display--grows',
+      value: 'clamp(1.625rem, 4vw + 3 * (1rem - 16px), min(2.875rem, 8vw))',
+    },
+    {
+      file: 'base.css',
+      selector: '.display--section.display--grows',
+      value: 'max(2.875rem, min(2.3958vw, 5.75rem) + 3 * (1rem - 16px))',
     },
     {
       file: 'page.css',
@@ -707,7 +719,8 @@ describe('raw values in component stylesheets', () => {
     {
       file: 'site.css',
       selector: '.site-hero .display--hero',
-      value: 'clamp(min(2.125rem, 9.6vw), 5.4vw + 1.5 * (1rem - 16px), min(4.5rem, 9.6vw))',
+      value:
+        'max(var(--hero-usual), min(var(--hero-usual) + 4.5 * (1rem - 16px), 100cqi / 10.8, 4.5rem, 9.6vw))',
     },
     // The footer's rules moved from site.css to the shared footer.css on 2026-10-02 (VA-31); the
     // question's, with the rest of the website-only prompt, to footer-prompt.css (polish D1).
@@ -772,7 +785,7 @@ describe('raw values in component stylesheets', () => {
     {
       file: 'about-factory.css',
       selector: '.about-floor__fact .display',
-      value: 'min(clamp(1.625rem, 4vw, 2.875rem), 20cqi)',
+      value: 'min(clamp(1.625rem, 4vw + 3 * (1rem - 16px), min(2.875rem, 8vw)), 20cqi)',
     },
     // The Russian pages at twice the text (29 Nov 2026): a word wider than its column made the page
     // scroll sideways, so each of these shrinks with its own box and never breaks a word. The
@@ -1080,15 +1093,10 @@ describe('text on the --wash surface', () => {
   const tokensSource = readFileSync(cssPath('tokens.css'), 'utf8')
 
   it('every rule that paints --wash behind its text clears 4.5:1, in both themes', () => {
-    const failures = [
-      'tokens.css',
-      'base.css',
-      'notch.css',
-      'footer.css',
-      'footer-prompt.css',
-      'page.css',
-      'site.css',
-    ].flatMap((file) => washTextFailures(readFileSync(cssPath(file), 'utf8'), tokensSource, file))
+    // Every stylesheet, not a list of seven: a sheet split out later was never looked at (2 Jan 2027).
+    const failures = cssFiles().flatMap(({ name, source }) =>
+      washTextFailures(source, tokensSource, name),
+    )
     expect(failures).toEqual([])
   })
 

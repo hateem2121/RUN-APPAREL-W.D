@@ -4,7 +4,7 @@ import { ABOUT_RU, GROUND_ALT_RU } from '../../lib/aboutCopy.ru'
 import type { Locale } from '../../lib/locale'
 import { FACTORY_PHOTOS, factoryPhotoImage } from '../../lib/factoryPhotos'
 import { CountUp } from './CountUp'
-import { SectionHeading } from './SectionHeading'
+import { SectionHeading, wordLetters } from './SectionHeading'
 
 /**
  * №01 "Who we are" — credibility before capability (decision D23, 2026-09-29). Copy from
@@ -47,6 +47,9 @@ function Figure({ point, locale }: { point: AboutPoint; locale: Locale }) {
     </>
   )
 }
+
+/** The figure's widest word, with its prefix: `Figure` draws them, so the heading cannot read them. */
+const figureLetters = (point: AboutPoint) => wordLetters(`${point.prefix ?? ''} ${point.value}`)
 
 export function AboutSection({ locale = 'en' }: { locale?: Locale } = {}) {
   // Russian section (2026-11-15): the same block, its words from aboutCopy.ru.ts.
@@ -98,15 +101,15 @@ export function AboutSection({ locale = 'en' }: { locale?: Locale } = {}) {
             point.labelFirst ? (
               <div className="fact fact--label-first" key={point.label}>
                 <dt className="fact__label">{point.label}</dt>
-                <dd className="fact__value display display--section">
+                <SectionHeading as="dd" className="fact__value" letters={figureLetters(point)}>
                   <Figure point={point} locale={locale} />
-                </dd>
+                </SectionHeading>
               </div>
             ) : (
               <div className="fact" key={point.label}>
-                <dt className="fact__value display display--section">
+                <SectionHeading as="dt" className="fact__value" letters={figureLetters(point)}>
                   <Figure point={point} locale={locale} />
-                </dt>
+                </SectionHeading>
                 <dd className="fact__label">{point.label}</dd>
               </div>
             ),

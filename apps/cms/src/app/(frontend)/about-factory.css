@@ -192,7 +192,7 @@
    section size, or less when its column is too narrow: "193,000" is 4.7em wide, and at twice the
    reader's text it ran 104px off a 320px phone. */
 .about-floor__fact .display {
-  font-size: min(clamp(1.625rem, 4vw, 2.875rem), 20cqi);
+  font-size: min(clamp(1.625rem, 4vw + 3 * (1rem - 16px), min(2.875rem, 8vw)), 20cqi);
   line-height: 1;
   overflow-wrap: normal;
 }

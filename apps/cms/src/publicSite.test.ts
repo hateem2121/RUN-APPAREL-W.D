@@ -18,6 +18,7 @@ import {
 } from './components/site/ViewerCue'
 import { isAddressableColourway } from './lib/colourwayAccess'
 import { buildMetadata } from './lib/seo'
+import { SITE_STYLES, stylesheets } from '../../../scripts/stylesheets.mjs'
 
 /**
  * Gates for the public marketing site (the `(frontend)` route group).
@@ -67,24 +68,11 @@ const code = (...parts: string[]) => stripComments(read(...parts))
  */
 // With the about-factory and section sheets (D35/D36): the site's rules hold across every one.
 const css = () =>
-  stripComments(read(FRONTEND, 'site.css')) +
-  stripComments(read(FRONTEND, 'about-factory.css')) +
-  stripComments(read(FRONTEND, 'products.css')) +
-  stripComments(read(FRONTEND, 'family.css')) +
-  stripComments(read(FRONTEND, 'samples.css')) +
-  stripComments(read(FRONTEND, 'guides.css')) +
-  stripComments(read(FRONTEND, 'shared-article-parts.css')) +
-  stripComments(read(FRONTEND, 'shared-inquiry-form.css')) +
-  stripComments(read(FRONTEND, 'shared-contact-blocks.css')) +
-  stripComments(read(FRONTEND, 'shared-section-nav.css')) +
-  stripComments(read(FRONTEND, 'shared-company-head.css')) +
-  stripComments(read(FRONTEND, 'contact.css')) +
-  stripComments(read(FRONTEND, 'editorial.css')) +
-  stripComments(read(FRONTEND, 'faq.css')) +
-  stripComments(read(FRONTEND, 'glossary.css')) +
-  stripComments(read(FRONTEND, 'guide-table.css')) +
-  stripComments(read(FRONTEND, 'photo-stage.css')) +
-  stripComments(read(FRONTEND, 'company.css'))
+  // site.css first: a check that reads a selector's first rule means the shared one.
+  stylesheets(SITE_STYLES)
+    .sort((a, b) => Number(b.endsWith('/site.css')) - Number(a.endsWith('/site.css')))
+    .map((path) => stripComments(read(join(CMS_ROOT, '..', '..'), path)))
+    .join('')
 
 /** The bar's stylesheet — shared with the 3D viewer since 2026-09-24 — comments blanked. */
 const barCss = () =>

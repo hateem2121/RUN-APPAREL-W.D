@@ -54,7 +54,7 @@ function sharedLinks(terms: readonly GlossaryTerm[]): string[] {
   )
 }
 
-function TermPicture({ id, locale }: { id: string; locale: Locale }) {
+function TermPicture({ id, name, locale }: { id: string; name: string; locale: Locale }) {
   const material = PICTURES.get(id)
   if (!material) return null
   return (
@@ -65,7 +65,7 @@ function TermPicture({ id, locale }: { id: string; locale: Locale }) {
           src={`/materials/${id}-320.webp`}
           width={320}
           height={320}
-          alt=""
+          alt={locale === 'ru' ? `Изображение: ${name}` : `Picture of ${name}`}
           loading="lazy"
           decoding="async"
         />
@@ -255,7 +255,7 @@ export function GlossaryPage({
                     key={term.id}
                   >
                     <dt className="glossary-term__name">{term.name}</dt>
-                    <TermPicture id={term.id} locale={locale} />
+                    <TermPicture id={term.id} name={term.name} locale={locale} />
                     <dd className="glossary-term__definition">
                       <p>{term.definition}</p>
                       <MoreLinks

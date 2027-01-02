@@ -90,8 +90,8 @@ describe('№01 reads "Family in manufacturing since 1889", not "1889, making cl
   // NEGATIVE CONTROL: the old order, and a label that has lost its words, are both caught.
   it('sees the fault: the figure first, as it was', () => {
     const old = html.replace(
-      /<dt class="fact__label">Family in manufacturing since<\/dt><dd class="fact__value display display--section">1889<\/dd>/,
-      '<dt class="fact__value display display--section">1889</dt><dd class="fact__label">Family in manufacturing since</dd>',
+      /<dt class="fact__label">(Family in manufacturing since)<\/dt><dd class="([^"]*fact__value[^"]*)">([\s\S]*?)<\/dd>/,
+      '<dt class="$2">$3</dt><dd class="fact__label">$1</dd>',
     )
     expect(old, 'the planted markup did not land, so this control proves nothing').not.toBe(html)
     expect(problemsWith(old)).toEqual([

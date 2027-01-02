@@ -1652,11 +1652,12 @@
  * whenever the model is not. On the `<img>` itself: a resized still sits in a `<picture>` with
  * `display: contents` (`.product-card__picture`), which has no box for an opacity to act on.
  */
-.guide-live__frame .product-card__img {
+.guide-live__frame :is(.product-card__img, .product-card__placeholder) {
   transition: opacity var(--settle) var(--ease);
 }
 
-.guide-live__frame:has(.live-garment[data-phase="shown"]) .product-card__img {
+.guide-live__frame:has(.live-garment[data-phase="shown"])
+  :is(.product-card__img, .product-card__placeholder) {
   opacity: 0;
 }
 

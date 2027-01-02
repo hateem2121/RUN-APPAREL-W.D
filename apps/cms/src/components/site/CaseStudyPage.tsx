@@ -196,6 +196,8 @@ function CaseStudyCard({
         russianCaseStudySummary(study.slug, study.description),
       )
     : null
+  const TitleTag = lead ? SectionHeading : 'h2'
+
   return (
     <li className={`panel journal-card${lead ? ' journal-card--lead' : ''}`}>
       {/* The study's own garment, as its page shows it: a studio render, said to be one in the
@@ -235,18 +237,15 @@ function CaseStudyCard({
           ))}
           {locale === 'ru' ? <span>{IN_ENGLISH_RU}</span> : null}
         </p>
-        <h2
-          className={
-            lead
-              ? 'display display--section journal-card__title'
-              : 'product-card__name journal-card__title'
-          }
+        {/* The lead's title is set as a section heading, which fits its longest word to the card. */}
+        <TitleTag
+          className={lead ? 'journal-card__title' : 'product-card__name journal-card__title'}
         >
           {/* The case study is English: so its link, title and summary say on a Russian hub. */}
           <Link className="journal-card__link" href={study.path} {...englishLinkLangAttrs(locale)}>
             {study.title}
           </Link>
-        </h2>
+        </TitleTag>
         {summary ? (
           <p className="product-card__desc" lang={summary.lang}>
             {summary.text}

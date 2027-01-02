@@ -189,8 +189,8 @@ test.describe('an open sample and the keyboard', () => {
     await expect.poll(lifted).toEqual([false, false])
   })
 
-  // A modal puts the focus on its first control, the guide's link, and focus is what makes our links fetch
-  // their whole page ahead: every card opened would have drawn and sent a guide nobody asked for.
+  // Tab in a card soon reaches the guide's link, and focus is what makes our links fetch their whole page
+  // ahead: every card opened would have drawn and sent a guide nobody asked for.
   test('opening a card does not fetch its guide', async ({ page }) => {
     await page.goto('/custom-activewear-manufacturer')
     await page.waitForLoadState('networkidle')
@@ -204,7 +204,11 @@ test.describe('an open sample and the keyboard', () => {
     })
     await page.locator('.sample').first().click()
     await expect(card).toBeVisible()
-    await page.keyboard.press(test.info().project.name === 'webkit' ? 'Alt+Tab' : 'Tab')
+    // First the card's garment list (2 Jan 2027), then the guide's link.
+    const tab = test.info().project.name === 'webkit' ? 'Alt+Tab' : 'Tab'
+    await page.keyboard.press(tab)
+    await expect(card.locator('summary')).toBeFocused()
+    await page.keyboard.press(tab)
     await expect(card.locator('a[href^="/guides/"]')).toBeFocused()
     await page.waitForTimeout(1000)
     expect(fetched).toEqual([])

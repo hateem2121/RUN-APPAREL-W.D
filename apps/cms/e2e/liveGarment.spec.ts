@@ -10,6 +10,7 @@ import {
 } from '@run-apparel/shared'
 import { afterCurtain } from './curtain'
 import { expect, type Page, test } from './offlineMedia'
+import { controlRows } from './oneGarment'
 import { slowDye } from './slowDye'
 
 /**
@@ -163,6 +164,18 @@ test.describe('№03 — the live 3D garment', () => {
     expect(errors.filter((e) => /setMeshoptDecoder/.test(e))).toEqual([])
     // VA-28: the still under the transparent model fades out, so the garment shows once.
     await expect.poll(() => stillOpacity(page), { timeout: 3000 }).toBe('0')
+  })
+
+  // Placed from its middle, the bar was given half the frame and broke onto two rows (2 Jan 2027).
+  test('on the narrowest phone the five buttons stand on one row', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await serveModel(page, true)
+    await openWithGarment(page)
+    await page.locator('.proof__figure').scrollIntoViewIfNeeded()
+    await expect(page.locator('.live-garment')).toHaveAttribute('data-phase', 'shown', {
+      timeout: 30000,
+    })
+    await expect.poll(() => controlRows(page)).toBe(1)
   })
 
   /*

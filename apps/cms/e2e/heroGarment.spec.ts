@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url'
 import { FAMILY_PAGES } from '../src/lib/familyPages'
 import { answerCardPictures } from './cardPictures'
 import { expect, type Page, test } from './offlineMedia'
+import { asProductionServesIt, controlRows, stillsSeen } from './oneGarment'
+import { scriptsHaveRun } from './pageReady'
 
 /**
  * The buyer pages' garment, turning in 3D in the hero (the look-and-feel audit of 28 Nov 2026; the
@@ -62,20 +64,26 @@ async function openWithHeroGarment(page: Page): Promise<string> {
   // render is (`cardPictures.ts`). The suite's 2 x 2 stand-in is a failed load to WebKit, which then
   // draws the placeholder and leaves no still to test.
   await answerCardPictures(page)
+  // The seeded pictures are not served from this origin, so the hero drew the failed-picture panel
+  // and never a photo: the shape the buyer pages' double garment hid behind (2 Jan 2027).
+  await page.route('**/n001-*.webp', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1500"><rect width="100%" height="100%" fill="#888"/></svg>',
+    }),
+  )
   for (const { path } of FAMILY_PAGES) {
     await page.goto(path)
-    if ((await page.locator('.hero-garment').count()) > 0) return path
+    if ((await page.locator('.hero-garment').count()) === 0) continue
+    await scriptsHaveRun(page)
+    await asProductionServesIt(page, '.family-hero__frame')
+    await expect(page.locator('.family-hero__frame > picture > img')).toHaveCount(1)
+    return path
   }
   if (process.env.CI) throw new Error('no buyer page has a 3D hero garment, and CI seeds one')
   test.skip(true, 'no published garment with a model in this local database')
   return ''
 }
-
-const stillOpacity = (page: Page) =>
-  page.evaluate(() => {
-    const still = document.querySelector('.family-hero__frame > img, .family-hero__frame > picture')
-    return still ? getComputedStyle(still).opacity : 'no still'
-  })
 
 const heroBoxes = (page: Page) =>
   page.evaluate(() => {
@@ -149,7 +157,9 @@ test.describe('the buyer page’s garment lives in the hero', () => {
     await expect(page.locator('.hero-garment model-viewer')).toHaveAttribute('auto-rotate', '')
     expect(errors.filter((e) => /setMeshoptDecoder/.test(e))).toEqual([])
     // The still steps back under the shown model, so the garment shows once.
-    await expect.poll(() => stillOpacity(page), { timeout: 3000 }).toBe('0')
+    await expect.poll(() => stillsSeen(page, '.family-hero__frame'), { timeout: 3000 }).toBe(0)
+    // The 3D's five buttons stand on one row, here and on the narrowest phone.
+    await expect.poll(() => controlRows(page)).toBe(1)
     // The model lies exactly over the still's frame, and the hero did not move or grow.
     const model = await page.locator('.hero-garment model-viewer').boundingBox()
     const after = await heroBoxes(page)
@@ -157,6 +167,8 @@ test.describe('the buyer page’s garment lives in the hero', () => {
     if (!model) throw new Error('the model has no box')
     expect(Math.abs(model.width - before.frame.width), browserName).toBeLessThanOrEqual(1)
     expect(Math.abs(model.height - before.frame.height)).toBeLessThanOrEqual(1)
+    await page.setViewportSize({ width: 320, height: 568 })
+    await expect.poll(() => controlRows(page)).toBe(1)
   })
 
   test('on a phone, touch does not wake synchronously and boots once idle', async ({
@@ -223,7 +235,6 @@ test.describe('the buyer page’s garment lives in the hero', () => {
       'failed',
       { timeout: 30000 },
     )
-    expect(await stillOpacity(page)).toBe('1')
-    await expect(page.locator('.family-hero__frame img')).toBeVisible()
+    expect(await stillsSeen(page, '.family-hero__frame')).toBe(1)
   })
 })

@@ -144,6 +144,44 @@ test.describe('multi-garment quote picker', () => {
     await expect(results).toHaveCount(0)
   })
 
+  // At 320px with large text the controls ran 209px past the picker and scrolled the page (Loop,
+  // 2 Jan 2027; WCAG 2.2 SC 1.4.10 and 1.4.4).
+  test('on a narrow phone with large text the picker stays inside its box', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 })
+    await page.goto('/contact?garments=n001:wine,n001:black#inquiry')
+    await scriptsHaveRun(page)
+    await expect(page.locator('.garment-picker__row')).toHaveCount(2)
+    await page.addStyleTag({ content: 'html { font-size: 200% }' })
+    await expect
+      .poll(() =>
+        page.locator('.garment-picker').evaluate((picker) => {
+          const right = picker.getBoundingClientRect().right
+          const held = picker.querySelectorAll(
+            '.garment-picker__controls > *, .garment-picker__add-row > *',
+          )
+          return [...held].filter((each) => each.getBoundingClientRect().right > right + 0.5).length
+        }),
+      )
+      .toBe(0)
+  })
+
+  // Closed, the search box named a list that was not on the page; with no match, the list held a
+  // paragraph (Loop, 2 Jan 2027). WAI-ARIA 1.2: `aria-controls` points at what is there.
+  test('the search box points only at a list that is on the page', async ({ page }) => {
+    await page.goto('/contact?garments=n001:wine#inquiry')
+    await scriptsHaveRun(page)
+    const search = page.locator('.garment-picker').getByRole('combobox')
+    await expect(search).not.toHaveAttribute('aria-controls')
+    await search.focus()
+    await expect(search).toHaveAttribute('aria-controls', 'garment-picker-listbox')
+    await expect(page.locator('#garment-picker-listbox[role="listbox"]')).toBeVisible()
+    await search.fill('zzzz')
+    await expect(page.locator('.garment-picker__empty')).toBeVisible()
+    await expect(page.locator('.garment-picker__popup[role="listbox"]')).toHaveCount(0)
+    await expect(search).not.toHaveAttribute('aria-controls')
+    await expect(search).toHaveAttribute('aria-expanded', 'false')
+  })
+
   /*
    * Until 23 Dec 2026 the names were plain words: a buyer with garments in the quote had no way
    * back to any of them from the form.

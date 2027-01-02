@@ -238,7 +238,7 @@ export function ContactSection({
   return (
     <section className="contact" aria-labelledby="contact-heading" data-reveal>
       <p className="section-number">{words().contactNumber}</p>
-      <h2 id="contact-heading" className="display display--section">
+      <h2 id="contact-heading" className="display display--section display--grows">
         {words().developWith[0]}
         <span className="serif-accent">{words().developWith[1]}</span>.
       </h2>

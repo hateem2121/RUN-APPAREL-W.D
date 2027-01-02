@@ -14,17 +14,23 @@ import { ALL_MATERIALS, type Material, MATERIALS, materialsNamedBy } from './mat
  * 208 KB in the Worker, and the site-only Worker passed its budget.
  */
 
+/** What a sample card needs to link a garment that names the sample. */
+export type NamedGarment = Partial<Pick<ProductCard, 'slug' | 'productName' | 'defaultColourSlug'>>
+
 export type Sample = Pick<Material, 'id' | 'guide' | 'photo'> & {
   readonly name: string
   /** The glossary's own definition, where it has one. */
   readonly words?: string
   readonly count: number
+  /** The garments counted, for the card's links; a guide's sample counts none. */
+  readonly named?: readonly NamedGarment[]
 }
 
 /** The materials a page's garments name, the most used first. */
 export function samplesOf(
   garments: ReadonlyArray<
-    Partial<Pick<ProductCard, 'shortDescription' | 'fabricComposition' | 'performanceFeatures'>>
+    NamedGarment &
+      Partial<Pick<ProductCard, 'shortDescription' | 'fabricComposition' | 'performanceFeatures'>>
   >,
   locale: Locale = 'en',
   most?: number,
@@ -33,7 +39,7 @@ export function samplesOf(
   const terms = locale === 'ru' ? GLOSSARY_TERMS_RU : GLOSSARY_TERMS
   return materialsNamedBy(garments, library)
     .slice(0, most)
-    .map(({ entry, count }) => {
+    .map(({ entry, count, named }) => {
       const term = terms.find((each) => each.id === entry.id)
       return {
         id: entry.id,
@@ -42,16 +48,17 @@ export function samplesOf(
         name: entry.names?.[locale] ?? term?.name ?? entry.id,
         words: term?.definition,
         count,
+        named,
       }
     })
 }
 
 /** Every shape, with the garments that have it. */
 export function fitSamples(
-  garments: ReadonlyArray<Partial<Pick<ProductCard, 'garmentFit'>>>,
+  garments: ReadonlyArray<NamedGarment & Partial<Pick<ProductCard, 'garmentFit'>>>,
   locale: Locale = 'en',
 ): Sample[] {
-  return fitsNamedBy(garments).map(({ fit, count }) => ({
+  return fitsNamedBy(garments).map(({ fit, count, named }) => ({
     id: fit.id,
     guide: FIT_GUIDE,
     photo: true,
@@ -61,6 +68,7 @@ export function fitSamples(
         ? ((locale === 'ru' ? specNoteRu : specNote)('fit', fit.note) ?? undefined)
         : fit.note[locale],
     count,
+    named,
   }))
 }
 

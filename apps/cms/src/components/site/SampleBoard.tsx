@@ -2,6 +2,7 @@ import '../../app/(frontend)/samples.css'
 import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
 import type { Sample } from '../../lib/samples'
+import { garmentPagesFor } from '../../lib/seo'
 import { IntentLink as Link } from './IntentLink'
 import { SectionHeading } from './SectionHeading'
 
@@ -96,7 +97,9 @@ export function SampleTile({
   locale: Locale
 }) {
   const id = `sample-${sample.id}`
-  const picture = (width: number) =>
+  // The large picture says what it is; the tile's says nothing, its button being named beside it.
+  const described = locale === 'ru' ? `Изображение: ${sample.name}` : `Picture of ${sample.name}`
+  const picture = (width: number, alt = '') =>
     sample.photo ? (
       // biome-ignore lint/performance/noImgElement: pre-built files; next/image cannot resize on Workers (PhotoStage.tsx)
       <img
@@ -104,7 +107,7 @@ export function SampleTile({
         src={`/materials/${sample.id}-${width}.webp`}
         width={width}
         height={width}
-        alt=""
+        alt={alt}
         loading="lazy"
         decoding="async"
       />
@@ -143,14 +146,33 @@ export function SampleTile({
         {/* The focus lands here, in lower case so React writes the attribute out: on the link under the picture,
             a phone held sideways opened the card at its foot. Chromium takes it on a child only (D77). */}
         <div className="sample-card__body" tabIndex={-1} {...{ autofocus: '' }}>
-          {picture(640)}
+          {picture(640, described)}
           <h3 className="sample-card__name" id={`${id}-name`}>
             {sample.name}
           </h3>
-          {count ? <p>{count}</p> : null}
+          {/* The count opens onto its garments, closed until asked: the count is the words. */}
+          {count && sample.named ? (
+            <details className="sample-card__garments">
+              <summary>{count}</summary>
+              <ul>
+                {sample.named.map((garment) =>
+                  garment.slug && garment.defaultColourSlug ? (
+                    <li key={garment.slug}>
+                      <a
+                        href={`${garmentPagesFor(locale)}/${garment.slug}/${garment.defaultColourSlug}`}
+                        translate="no"
+                      >
+                        {garment.productName}
+                      </a>
+                    </li>
+                  ) : null,
+                )}
+              </ul>
+            </details>
+          ) : null}
           {sample.words ? <p>{sample.words}</p> : null}
           {guideTitle ? (
-            // Tab puts the focus here first, and focus would fetch the whole guide for a mere look (D77).
+            // Tab reaches this early, and focus would fetch the whole guide for a mere look (D77).
             <Link className="prose__link" href={sample.guide} prefetch={false}>
               {guideTitle}
             </Link>

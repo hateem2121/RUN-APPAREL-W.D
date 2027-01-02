@@ -146,5 +146,11 @@ describe('a control is named with the words it shows (WCAG 2.5.3)', () => {
       ]
       for (const [label, name] of pairs) expect(fold(name).startsWith(fold(label)), name).toBe(true)
     })
+
+    // Character for character, case aside: a no-break space against a plain one reads as a
+    // difference to a strict name check (Loop, 2 Jan 2027), and `fold` above cannot see it.
+    it(`${language}: "view in 3D" shows the very words of its name`, () => {
+      expect(`${w.viewIn3dLabel}3D`.toLowerCase()).toBe(w.viewIn3d.toLowerCase())
+    })
   }
 })

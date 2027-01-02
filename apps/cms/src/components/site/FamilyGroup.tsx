@@ -58,7 +58,10 @@ export function FamilyGroup({
       <div className="gallery-group__head">
         {/* The heading opens the family's own page, its only list (Q25). */}
         {/* Not `SectionHeading`: that takes the whole row, and the button beside this name would drop under it. */}
-        <h2 id={`${entry.slug}-heading`} className="display display--section gallery-group__title">
+        <h2
+          id={`${entry.slug}-heading`}
+          className="display display--section display--grows gallery-group__title"
+        >
           {page ? (
             <Link className="gallery-group__link" href={page.path}>
               {name}

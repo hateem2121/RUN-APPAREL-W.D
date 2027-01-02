@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { stylesheets } from '../../../../scripts/stylesheets.mjs'
 
 /**
  * VA-45 (visual audit, 2026-10-02): a headline that runs past three lines gets more air between its
@@ -77,29 +78,9 @@ describe('the rule (packages/ui/src/base.css)', () => {
   })
 
   it('is written in no other stylesheet', () => {
-    for (const file of [
-      'apps/viewer/src/styles/page.css',
-      'apps/viewer/src/styles/hd-image.css',
-      'apps/cms/src/app/(frontend)/site.css',
-      'apps/cms/src/app/(frontend)/about-factory.css',
-      'apps/cms/src/app/(frontend)/shared-article-parts.css',
-      'apps/cms/src/app/(frontend)/shared-inquiry-form.css',
-      'apps/cms/src/app/(frontend)/shared-contact-blocks.css',
-      'apps/cms/src/app/(frontend)/shared-section-nav.css',
-      'apps/cms/src/app/(frontend)/shared-company-head.css',
-      'apps/cms/src/app/(frontend)/contact.css',
-      'apps/cms/src/app/(frontend)/editorial.css',
-      'apps/cms/src/app/(frontend)/guides.css',
-      'apps/cms/src/app/(frontend)/faq.css',
-      'apps/cms/src/app/(frontend)/glossary.css',
-      'apps/cms/src/app/(frontend)/photo-stage.css',
-      'apps/cms/src/app/(frontend)/company.css',
-      'apps/cms/src/app/(frontend)/products.css',
-      'packages/ui/src/footer.css',
-      'packages/ui/src/footer-prompt.css',
-      'packages/ui/src/notch.css',
-      'packages/ui/src/tokens.css',
-    ]) {
+    const others = stylesheets().filter((file) => file !== 'packages/ui/src/base.css')
+    expect(others.length).toBeGreaterThan(30)
+    for (const file of others) {
       expect(stripComments(read(file)), `${file} restyles .display--long`).not.toContain(
         '.display--long',
       )
