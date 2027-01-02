@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { afterCurtain } from './curtain'
 import { expect, type Page, test } from './offlineMedia'
 import { controlRows, stillsSeen } from './oneGarment'
 import { scriptsHaveRun } from './pageReady'
@@ -49,6 +50,8 @@ async function open(page: Page, path = GUIDE, model: 'real' | 'missing' = 'real'
   })
   await page.goto(path)
   await scriptsHaveRun(page)
+  // The opening curtain keeps the first press for itself, as it should.
+  await afterCurtain(page)
   return fetched
 }
 
