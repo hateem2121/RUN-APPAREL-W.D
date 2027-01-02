@@ -82,12 +82,13 @@ const tableFit = (page: Page) =>
   })
 
 test.describe('X22 — every guide’s table fits a phone', () => {
-  test('the printing and fabrics guides draw one, and the soccer-ball guide two', () => {
+  test('the printing and fabrics guides draw one, and the soccer-ball guide three', () => {
     expect(TABLES).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ path: PRINTING }),
         expect.objectContaining({ path: '/guides/sportswear-fabrics-and-weights' }),
-        { path: BALLS, rows: [4, 3] },
+        // What is inside the ORBX (D81), the match and futsal limits, and the sizes by age.
+        { path: BALLS, rows: [7, 4, 3] },
       ]),
     )
   })
@@ -184,11 +185,11 @@ test.describe('X22 — every guide’s table fits a phone', () => {
     expect(await leftShare(page)).toBeLessThan(0.25)
   })
 
-  test('NEGATIVE CONTROL: a guide’s second table is measured too', async ({ page }) => {
+  test('NEGATIVE CONTROL: a guide’s later tables are measured too', async ({ page }) => {
     await open(page, BALLS, 320, '.guide-table { min-width: 600px; max-width: none; }')
     const { tables } = await tableFit(page)
-    expect(tables).toHaveLength(2)
-    expect(tables[1]?.pastTheColumn ?? 0).toBeGreaterThan(100)
+    expect(tables).toHaveLength(3)
+    for (const table of tables.slice(1)) expect(table.pastTheColumn).toBeGreaterThan(100)
   })
 })
 
