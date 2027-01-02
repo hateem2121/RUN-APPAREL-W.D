@@ -2082,10 +2082,10 @@ button.product-card__ask:disabled {
 /* Up to 1920px, where the shared headline takes over and has the room (site.css). */
 @media (width < 1920px) {
   .display.display--hero.hero-family--wide-word {
-    --usual: min(max(34px, 5.4vw), 72px, 8.6vw);
+    --hero-usual: min(max(34px, 5.4vw), 72px, 8.6vw);
     font-size: max(
-      var(--usual),
-      min(var(--usual) + 4.5 * (1rem - 16px), 100cqi / 11.5, 4.5rem, 8.6vw)
+      var(--hero-usual),
+      min(var(--hero-usual) + 4.5 * (1rem - 16px), 100cqi / 11.5, 4.5rem, 8.6vw)
     );
   }
 }

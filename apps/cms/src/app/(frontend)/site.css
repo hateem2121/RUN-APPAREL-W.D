@@ -879,16 +879,18 @@ html {
  * The `1rem - 16px` is the reader's own text size: nothing at the usual one (D76). Larger text grows
  * the title until an 11-letter word would fill its column (`100cqi`, the container below), never under
  * its usual size: 1.4x became about 1.7x at 1440px with no word split (2 Jan 2027).
+ * ⚠️ Never call it `--usual`: `.fit-words` inherits that name as its floor, so a guide title's long word
+ * could no longer shrink and split at 320-390px ("manufacturing", CI, 2 Jan 2027).
  */
 .site-hero .site-container {
   container-type: inline-size;
 }
 
 .site-hero .display--hero {
-  --usual: min(max(34px, 5.4vw), 72px, 9.6vw);
+  --hero-usual: min(max(34px, 5.4vw), 72px, 9.6vw);
   font-size: max(
-    var(--usual),
-    min(var(--usual) + 4.5 * (1rem - 16px), 100cqi / 10.8, 4.5rem, 9.6vw)
+    var(--hero-usual),
+    min(var(--hero-usual) + 4.5 * (1rem - 16px), 100cqi / 10.8, 4.5rem, 9.6vw)
   );
 }
 

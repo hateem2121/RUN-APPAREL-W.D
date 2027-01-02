@@ -692,7 +692,7 @@ describe('raw values in component stylesheets', () => {
       file: 'products.css',
       selector: '.display.display--hero.hero-family--wide-word',
       value:
-        'max(var(--usual), min(var(--usual) + 4.5 * (1rem - 16px), 100cqi / 11.5, 4.5rem, 8.6vw))',
+        'max(var(--hero-usual), min(var(--hero-usual) + 4.5 * (1rem - 16px), 100cqi / 11.5, 4.5rem, 8.6vw))',
     },
     { file: 'base.css', selector: '.display--hero', value: 'clamp(2.125rem, 5.4vw, 4.5rem)' },
     {
@@ -720,7 +720,7 @@ describe('raw values in component stylesheets', () => {
       file: 'site.css',
       selector: '.site-hero .display--hero',
       value:
-        'max(var(--usual), min(var(--usual) + 4.5 * (1rem - 16px), 100cqi / 10.8, 4.5rem, 9.6vw))',
+        'max(var(--hero-usual), min(var(--hero-usual) + 4.5 * (1rem - 16px), 100cqi / 10.8, 4.5rem, 9.6vw))',
     },
     // The footer's rules moved from site.css to the shared footer.css on 2026-10-02 (VA-31); the
     // question's, with the rest of the website-only prompt, to footer-prompt.css (polish D1).

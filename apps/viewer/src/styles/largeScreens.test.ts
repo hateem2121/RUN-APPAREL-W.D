@@ -316,7 +316,14 @@ const sizes = (window: Window) => {
       window.width,
       // From 1920px the rule is one size and reads no variable.
       window.width < 1920
-        ? { '--usual': valueAt(STYLESHEETS.site, '.site-hero .display--hero', '--usual', window) }
+        ? {
+            '--hero-usual': valueAt(
+              STYLESHEETS.site,
+              '.site-hero .display--hero',
+              '--hero-usual',
+              window,
+            ),
+          }
         : {},
     ),
     measure: content,
@@ -490,8 +497,8 @@ describe('what the change touches and what it leaves', () => {
     )
     expect(valueAt(STYLESHEETS.site, '.site-hero .display--hero', 'font-size', window)).toBe(
       // 1 Jan 2027 (D76): it also follows the reader's text size; at 16px it is the old size.
-      // 2 Jan 2027: it grows further, up to its column (`--usual` is its size at the usual text).
-      'max( var(--usual), min(var(--usual) + 4.5 * (1rem - 16px), 100cqi / 10.8, 4.5rem, 9.6vw) )',
+      // 2 Jan 2027: it grows further, up to its column (`--hero-usual` is its size at the usual text).
+      'max( var(--hero-usual), min(var(--hero-usual) + 4.5 * (1rem - 16px), 100cqi / 10.8, 4.5rem, 9.6vw) )',
     )
     expect(valueAt(STYLESHEETS.page, '.stage__canvas', 'max-height', window)).toBe('980px')
     expect(valueAt(STYLESHEETS.page, '.stage-block', 'padding-inline', window)).toBe(

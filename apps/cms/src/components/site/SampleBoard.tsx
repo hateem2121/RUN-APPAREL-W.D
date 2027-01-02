@@ -172,7 +172,7 @@ export function SampleTile({
           ) : null}
           {sample.words ? <p>{sample.words}</p> : null}
           {guideTitle ? (
-            // Tab puts the focus here first, and focus would fetch the whole guide for a mere look (D77).
+            // Tab reaches this early, and focus would fetch the whole guide for a mere look (D77).
             <Link className="prose__link" href={sample.guide} prefetch={false}>
               {guideTitle}
             </Link>
