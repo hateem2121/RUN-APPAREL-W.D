@@ -90,9 +90,12 @@ const shapeOf = (words: string) =>
 export const FIT_GUIDE = '/guides/sportswear-pattern-making'
 
 /** How many of these garments have each shape, by its id. */
-export function fitsNamedBy(
-  garments: ReadonlyArray<Partial<Pick<ProductCard, 'garmentFit'>>>,
-): { fit: Fit; count: number }[] {
+export function fitsNamedBy<Garment extends Partial<Pick<ProductCard, 'garmentFit'>>>(
+  garments: readonly Garment[],
+): { fit: Fit; count: number; named: Garment[] }[] {
   const shapes = garments.map((garment) => shapeOf(garment.garmentFit ?? ''))
-  return FITS.map((fit) => ({ fit, count: shapes.filter((shape) => shape === fit).length }))
+  return FITS.map((fit) => {
+    const named = garments.filter((_, at) => shapes[at] === fit)
+    return { fit, count: named.length, named }
+  })
 }

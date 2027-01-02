@@ -1,3 +1,4 @@
+import { afterCurtain } from './curtain'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Locator, type Page, test } from './offlineMedia'
 
@@ -457,6 +458,54 @@ test.describe('from 560px: the upright ticket that opens (D3b, X9)', () => {
       expect(fit.descLines, 'the description is not held to two lines').toBeLessThanOrEqual(2.05)
     })
   }
+
+  // At 200% text 56 to 60 of the 60 live cards cut their words off (2 Jan 2027, WCAG 1.4.4).
+  test('with the reader’s text doubled, an open card scrolls to its last line', async ({
+    page,
+  }) => {
+    await openProducts(page, 900)
+    await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    const first = cards(page).first()
+    await first.locator('.product-card__figure').hover({ position: { x: 30, y: 30 } })
+    await expect.poll(() => isOpen(first)).toBe(true)
+    await expect
+      .poll(() =>
+        first.evaluate((card) => {
+          const more = card.querySelector('.product-card__more') as HTMLElement
+          more.scrollTop = more.scrollHeight
+          const last = (more.lastElementChild as HTMLElement).getBoundingClientRect()
+          const name = card.querySelector('.card-gallery__colour')?.getBoundingClientRect()
+          const foot = name ? name.top : more.getBoundingClientRect().bottom
+          return last.bottom <= foot + 0.5 && last.top >= more.getBoundingClientRect().top - 0.5
+        }),
+      )
+      .toBe(true)
+  })
+
+  // The site's smooth scroll takes the wheel, and is off under automation: so the visitor's browser
+  // is played, or a card that cannot be wheeled passes (2 Jan 2027).
+  test('with the reader’s text doubled, the wheel scrolls the card, not the page', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'webdriver', { get: () => false })
+    })
+    await openProducts(page, 900, { motion: true })
+    await afterCurtain(page)
+    await expect.poll(() => page.locator('html').getAttribute('class')).toContain('lenis')
+    await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    const first = cards(page).first()
+    await first.scrollIntoViewIfNeeded()
+    await first.locator('.product-card__figure').hover({ position: { x: 30, y: 30 } })
+    await expect.poll(() => isOpen(first)).toBe(true)
+    const words = first.locator('.product-card__more')
+    await expect.poll(() => words.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto')
+    await words.hover()
+    const pageAt = await page.evaluate(() => window.scrollY)
+    await page.mouse.wheel(0, 60)
+    await expect.poll(() => words.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+    expect(await page.evaluate(() => window.scrollY)).toBe(pageAt)
+  })
 
   test('the keyboard opens one at once; Escape closes it, and moving on lets it open again', async ({
     page,

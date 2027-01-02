@@ -21,6 +21,7 @@ import { ArticleImage, SiteClosing } from './ArticleParts'
 import { Breadcrumb } from './Breadcrumb'
 import { JsonLd } from './JsonLd'
 import { HeadlineFonts } from './HeadlineFonts'
+import { SectionHeading } from './SectionHeading'
 
 /**
  * The Journal hub, `/journal` (PLAN.md D7): "[ Journal ]", "Notes" + "from the works.", the
@@ -190,6 +191,8 @@ function JournalCard({
         post.cluster.label)
       : post.cluster.label
     : null
+  const TitleTag = lead ? SectionHeading : 'h2'
+
   return (
     <li
       className={`panel journal-card${lead ? ' journal-card--lead' : ''}`}
@@ -214,12 +217,9 @@ function JournalCard({
           <time dateTime={post.publishedAt}>{formatPostDate(post.publishedAt, locale)}</time>
           {ru ? <span>{IN_ENGLISH_RU}</span> : null}
         </p>
-        <h2
-          className={
-            lead
-              ? 'display display--section journal-card__title'
-              : 'product-card__name journal-card__title'
-          }
+        {/* The lead's title is set as a section heading, which fits its longest word to the card. */}
+        <TitleTag
+          className={lead ? 'journal-card__title' : 'product-card__name journal-card__title'}
         >
           {/* The post is English: its title and summary say so on a Russian hub (WCAG 3.1.2). */}
           <Link
@@ -230,7 +230,7 @@ function JournalCard({
           >
             {post.title}
           </Link>
-        </h2>
+        </TitleTag>
         {summary ? (
           <p className="product-card__desc" lang={summary.lang}>
             {summary.text}

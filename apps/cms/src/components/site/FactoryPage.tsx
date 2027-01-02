@@ -321,7 +321,9 @@ export function FactoryPage({
           <div className="factory-run__words">
             <p className="label">{page.howWeRunIt.label}</p>
             <SectionHeading>{page.howWeRunIt.heading}</SectionHeading>
-            <p className="display display--section factory-run__stat">{page.howWeRunIt.stat}</p>
+            <p className="display display--section display--grows factory-run__stat">
+              {page.howWeRunIt.stat}
+            </p>
             <p className="site-lede">{page.howWeRunIt.statWords}</p>
             <ul className="factory-run__lines">
               {page.howWeRunIt.lines.map((line) => (

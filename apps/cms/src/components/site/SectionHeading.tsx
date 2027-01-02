@@ -165,7 +165,7 @@ export function SectionHeading({
   before,
   children,
 }: {
-  as?: 'h2' | 'h3'
+  as?: 'h2' | 'h3' | 'dt' | 'dd'
   className?: string
   id?: string
   /** Its widest word, where a child draws the words itself and holds none to read. */

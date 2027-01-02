@@ -645,12 +645,14 @@ export const PHOTO_GAPS: readonly string[] = ALL_MATERIALS.filter((entry) => !en
 )
 
 /** The materials these garments' own words name, the most used first, with how many garments name each. */
-export function materialsNamedBy(
-  garments: ReadonlyArray<
-    Partial<Pick<ProductCard, 'shortDescription' | 'fabricComposition' | 'performanceFeatures'>>
+export function materialsNamedBy<
+  Garment extends Partial<
+    Pick<ProductCard, 'shortDescription' | 'fabricComposition' | 'performanceFeatures'>
   >,
+>(
+  garments: readonly Garment[],
   library: readonly Material[] = MATERIALS,
-): { entry: Material; count: number }[] {
+): { entry: Material; count: number; named: Garment[] }[] {
   const texts = garments.map((garment) =>
     [
       garment.shortDescription,
@@ -659,7 +661,10 @@ export function materialsNamedBy(
     ].join(' | '),
   )
   return library
-    .map((entry) => ({ entry, count: texts.filter((words) => entry.found.test(words)).length }))
+    .map((entry) => {
+      const named = garments.filter((_, at) => entry.found.test(texts[at] ?? ''))
+      return { entry, count: named.length, named }
+    })
     .filter(({ count }) => count > 0)
     .sort((a, b) => b.count - a.count)
 }

@@ -298,6 +298,14 @@ li {
 }
 
 /*
+ * A heading whose column takes the words doubled: `1rem - 16px` is the reader's own text size, nothing
+ * at the usual one. Opt-in, because on every section heading it split words in narrow boxes (2 Jan 2027).
+ */
+.display--section.display--grows {
+  font-size: clamp(1.625rem, 4vw + 3 * (1rem - 16px), min(2.875rem, 8vw));
+}
+
+/*
  * ⚠️ MORE AIR FOR A HEADLINE THAT RUNS PAST THREE LINES, ON A PHONE ONLY (visual audit VA-45,
  * 2026-10-02, owner-approved). `.display` sets its lines at 0.92 of their size: 31px lines under
  * 34px type on a phone, 66 under 72 on a desktop. For a short uppercase headline that is the
@@ -367,6 +375,10 @@ li {
   .display--section {
     font-size: max(2.875rem, min(2.3958vw, 5.75rem));
     letter-spacing: var(--tracking-display-large);
+  }
+
+  .display--section.display--grows {
+    font-size: max(2.875rem, min(2.3958vw, 5.75rem) + 3 * (1rem - 16px));
   }
 }
 

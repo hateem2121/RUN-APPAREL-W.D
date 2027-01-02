@@ -251,6 +251,11 @@ export function GarmentQuotePicker({
     })
   }, [catalog, query, selectedKeys])
 
+  // A combobox may point only at a list that is on the page, and a list holds only options: closed,
+  // the popup is not drawn, and with no match it holds words alone (Loop, 2 Jan 2027).
+  const hasMatches = availableMatches.length > 0
+  const listShown = pickerOpen && !atLimit && hasMatches
+
   const addItem = (item: PickerCatalogItem, colour: PickerCatalogColour) => {
     if (atLimit) return
     const key = `${item.slug}:${colour.slug}`
@@ -547,8 +552,8 @@ export function GarmentQuotePicker({
               readOnly={atLimit}
               aria-disabled={atLimit || undefined}
               role="combobox"
-              aria-expanded={pickerOpen && !atLimit}
-              aria-controls="garment-picker-listbox"
+              aria-expanded={listShown}
+              aria-controls={listShown ? 'garment-picker-listbox' : undefined}
               aria-autocomplete="list"
               aria-activedescendant={
                 pickerOpen && availableMatches[active] ? `garment-option-${active}` : undefined
@@ -590,11 +595,11 @@ export function GarmentQuotePicker({
               <Popover.Popup
                 className="garment-picker__popup garment-picker__popup--search"
                 id="garment-picker-listbox"
-                role="listbox"
-                aria-label={copy.searchLabel}
+                role={hasMatches ? 'listbox' : 'presentation'}
+                aria-label={hasMatches ? copy.searchLabel : undefined}
                 initialFocus={false}
               >
-                {availableMatches.length > 0 ? (
+                {hasMatches ? (
                   availableMatches.map(({ item, nextColour }, index) => (
                     <button
                       key={`${item.slug}:${nextColour.slug}`}

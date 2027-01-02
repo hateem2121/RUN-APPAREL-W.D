@@ -305,15 +305,18 @@ not do — swapping the import silently flattens every headline back to normal w
 .display--hero    clamp(34px, 5.4vw, 72px) · --tracking-display-lg · colour --headline
 .display--section clamp(26px, 4vw, 46px)  · --tracking-display-sm
 .footer-q         clamp(27px, 4.3vw, 52px) at the usual text size · --tracking-display-sm · the site footer's question
-.about-floor__fact .display min(clamp(26px, 4vw, 46px), 20cqi) · one of today's numbers on /about (2026-12-24)
+.about-floor__fact .display min(clamp(26px, 4vw, 46px), 20cqi) · one of today's numbers on /about (2026-12-24); grows with the reader's own text up to its column (2027-01-02, D78)
 .guide-part .prose--guide .display--section clamp(22px, 1.9vw, 56px) · a guide's section headings, over up to 19 parts (2026-12-31, D75)
 .guide-part .prose--guide .fit-long > .fit-words smaller, so a guide heading's very long word fits its column; grows from there with the reader's own text (D77)
 .display--section.fit-heading the same sizes at the usual text; up to twice them with the reader's own text, and no word split (2027-01-02, D77; SectionHeading.tsx)
+.display--section.display--grows the same sizes at the usual text; twice them with the reader's own text · opt-in, for a heading whose column takes it (2027-01-02, D78)
 ```
 
-**These three grow with the reader's own text size** (owner, 1 January 2027: "Yes, grow, never split"; D76): the
-site's hero, its long-word variant and `.footer-q` add `1.5 * (1rem - 16px)`, which is nothing at the usual 16px,
-and stop where their longest word fills the screen.
+**These grow with the reader's own text size** (owner, 1 January 2027: "Yes, grow, never split"; D76, and D78 the
+next day): `.display--section.display--grows` adds `3 * (1rem - 16px)`, capped at `8vw`; the site's `.site-hero .display--hero`
+and its long-word variant add `4.5 * (1rem - 16px)` and stop where an 11-letter word would fill their column
+(`100cqi` of `.site-hero .site-container`), never under their usual size; `.footer-q` adds `1.5 * (1rem - 16px)`.
+All add nothing at the usual 16px.
 
 These ranges, and the narrower variants below, are the only `clamp()` font sizes the
 stylesheets may use: `apps/viewer/src/styles/tokens.test.ts` (TY-03) lists each one by

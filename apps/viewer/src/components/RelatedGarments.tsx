@@ -101,7 +101,7 @@ export function RelatedGarments({ data }: { data: ViewerApiSuccess }) {
   return (
     <section className="related" aria-labelledby="related-heading" data-reveal>
       <p className="section-number">{words().moreFromCategory}</p>
-      <h2 id="related-heading" className="display display--section">
+      <h2 id="related-heading" className="display display--section display--grows">
         {words().moreIn(categoryName(category))[0]}
         {/* Lowercase in code: the accent no longer forces it (17 Dec 2026), and a family is no name. */}
         <span className="serif-accent">

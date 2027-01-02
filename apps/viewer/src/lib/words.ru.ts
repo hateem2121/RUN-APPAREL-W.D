@@ -113,7 +113,8 @@ export const WORDS_RU: ViewerWords = {
   fullScreenName: (name, colour) =>
     `Во\u00a0весь экран, студийный рендер: ${name}, расцветка ${colour}`,
   viewIn3d: 'Смотреть в\u00a03D',
-  viewIn3dLabel: 'СМОТРЕТЬ В ',
+  // A no-break space, as in the name above: the label and the name are the same words (2.5.3).
+  viewIn3dLabel: 'СМОТРЕТЬ В\u00a0',
   fullLabel: ['ВО\u00a0ВЕСЬ ЭКРАН', ''],
   hdLabelMore: ' РЕНДЕР',
   close: 'Закрыть',

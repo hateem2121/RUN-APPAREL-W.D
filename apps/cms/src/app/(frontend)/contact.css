@@ -631,11 +631,13 @@ address.contact-block__value {
   text-underline-offset: 3px;
 }
 
+/* The controls and the add row wrap: held on one line, they ran 3px past a 320px phone's picker at the
+   usual text and 209px at 200% text or WCAG 1.4.12 spacing, scrolling the page sideways (2 Jan 2027). */
 .garment-picker__controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
 }
 
 .garment-picker__colour-trigger {
@@ -740,12 +742,14 @@ address.contact-block__value {
 
 .garment-picker__add-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
 
+/* `6em`: one line with the button at the usual text, in Russian too; large text puts the button below. */
 .garment-picker__search-wrap {
-  flex: 1 1 auto;
+  flex: 1 1 6em;
   min-width: 0;
 }
 

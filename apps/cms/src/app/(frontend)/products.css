@@ -256,6 +256,13 @@
   initial-value: 0px;
 }
 
+/* Registered so that, written as a sum, it still reads back in px (productTickets.spec.ts). */
+@property --ticket-rise-to {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 .product-card {
   --card-w: calc((100cqi - (var(--grid-columns) - 1) * var(--grid-gap)) / var(--grid-columns));
   --ticket-wait: 0s;
@@ -1054,7 +1061,8 @@ button.product-card__ask:disabled {
  */
 @media (min-width: 560px) {
   .product-card {
-    --ticket-rise-to: 116px;
+    /* 116px at the usual text; higher with the reader's own, so the words that scroll keep a window. */
+    --ticket-rise-to: calc(116px + 4 * (1rem - 16px));
     --ticket-y: calc(1px + (var(--card-w) - 2px) * 1.25 - var(--ticket-rise));
     mask:
       radial-gradient(circle 10px at 0 var(--ticket-y), transparent 98%, var(--ink)),
@@ -1143,6 +1151,37 @@ button.product-card__ask:disabled {
   .product-card:has(:focus-visible):not([data-dismissed]) {
     --ticket-open: 1;
     --ticket-wait: 0s;
+  }
+}
+
+/*
+ * An open ticket's words scroll where they do not fit: at 200% text 56 to 60 of the 60 cards cut them,
+ * and with WCAG 1.4.12 spacing 23 to 41 (2 Jan 2027). Only while open, so a keyboard gets the drawer as
+ * a stop only when it has something to scroll to. Safari gives a scrolling box no keyboard stop.
+ */
+/* The drawer's own ring, inside it: the card clips what lies past its edge (F1, below). */
+.product-card__more:focus-visible {
+  outline-offset: -2px;
+}
+
+/*
+ * It ends above the colour's name (19px; two lines of it with larger text), so nothing scrolls behind
+ * it. The scroll starts once the ticket is open (`allow-discrete`): set at once, a scrollbar flashed
+ * through the opening on systems that draw one.
+ */
+@media (min-width: 560px) and (hover: hover) and (pointer: fine) {
+  .product-card:hover:not([data-dismissed]) .product-card__more {
+    block-size: calc(var(--ticket-rise) - 1.1875rem - 3.5 * (1rem - 16px));
+    overflow: hidden auto;
+    transition: overflow var(--instant) var(--ease) calc(var(--instant) + var(--ui)) allow-discrete;
+  }
+}
+
+@media (min-width: 560px) {
+  .product-card:has(:focus-visible):not([data-dismissed]) .product-card__more {
+    block-size: calc(var(--ticket-rise) - 1.1875rem - 3.5 * (1rem - 16px));
+    overflow: hidden auto;
+    transition: overflow var(--instant) var(--ease) var(--ui) allow-discrete;
   }
 }
 
@@ -1423,14 +1462,19 @@ button.product-card__ask:disabled {
   pointer-events: none;
 }
 
-/* The placeholder too: a still that failed to load draws the `[ 3D reference ]` panel, which would
-   otherwise sit as a gridded box behind the turning garment (seen in a local check, 28 Nov 2026). */
-.family-hero__frame > :is(img, picture, .product-card__placeholder) {
+/*
+ * The placeholder too: a still that failed to load draws the `[ 3D reference ]` panel, which would
+ * otherwise sit as a gridded box behind the turning garment (seen in a local check, 28 Nov 2026).
+ * ⚠️ ON THE `<img>`, NEVER ITS `<picture>`: a resized still sits in a `display: contents` <picture>,
+ * which has no box, so fading it faded nothing and all 24 buyer pages showed the garment twice
+ * (found 2 Jan 2027).
+ */
+.family-hero__frame :is(.product-card__img, .product-card__placeholder) {
   transition: opacity var(--settle) var(--ease);
 }
 
 .family-hero__frame:has(.live-garment[data-phase="shown"])
-  > :is(img, picture, .product-card__placeholder) {
+  :is(.product-card__img, .product-card__placeholder) {
   opacity: 0;
 }
 
@@ -2038,7 +2082,11 @@ button.product-card__ask:disabled {
 /* Up to 1920px, where the shared headline takes over and has the room (site.css). */
 @media (width < 1920px) {
   .display.display--hero.hero-family--wide-word {
-    font-size: clamp(min(2.125rem, 8.6vw), 5.4vw + 1.5 * (1rem - 16px), min(4.5rem, 8.6vw));
+    --usual: min(max(34px, 5.4vw), 72px, 8.6vw);
+    font-size: max(
+      var(--usual),
+      min(var(--usual) + 4.5 * (1rem - 16px), 100cqi / 11.5, 4.5rem, 8.6vw)
+    );
   }
 }
 

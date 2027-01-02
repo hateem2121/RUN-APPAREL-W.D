@@ -126,7 +126,9 @@ describe('FactsBento — where we ship | certification, then the ask', () => {
   it('sets the five figures in order, the first as the feature, each as text a crawler reads', () => {
     const out = html(null)
     const figures = [
-      ...out.matchAll(/class="(fact[^"]*)"><dt[^>]*><span class="count-up">([^<]+)</g),
+      ...out.matchAll(
+        /class="(fact[^"]*)"><dt[^>]*><span class="fit-words"[^>]*><span class="count-up">([^<]+)</g,
+      ),
     ]
     expect(figures.map((match) => match[2])).toEqual(FACTS.map((fact) => fact.value))
     expect(figures.map((match) => match[1])).toEqual([

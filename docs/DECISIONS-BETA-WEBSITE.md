@@ -2726,3 +2726,33 @@ staff, athletes and fit models; fit, movement, seams and stretch; the length var
 **Guard:** `apps/cms/e2e/bigText.spec.ts`, `apps/cms/e2e/familyLength.spec.ts`, `apps/cms/e2e/catalogFilter.spec.ts`,
 `apps/cms/e2e/garmentQuotePicker.spec.ts`, `apps/cms/src/components/site/SectionHeading.test.ts` and
 `apps/cms/src/lib/searchVisibility.test.ts`. Each new test failed on the old code.
+
+### D78 · One garment under the 3D, and Loop's eight of 2 January
+
+**Found (owner's screenshot, 2 January 2027), measured on the live site:** all 24 buyer pages drew the still behind
+the live 3D. `products.css` faded the `display: contents` `<picture>`, which has no box, and `heroGarment.spec.ts`
+read that same wrapper, so it passed. The 3D's five buttons also broke onto two or three lines on 30 of 35 pages at
+desktop size (the home page too on a phone): placed from its middle, the bar could only be half the frame wide. Both
+are CSS; `apps/cms/e2e/oneGarment.spec.ts` checks the four kinds of page, on what is drawn and not on one element's
+style. 🟡 Only pictures on media.wear-run.com get the `<picture>` wrapper, so a browser test has to build that shape.
+
+**Decisions (owner, 2 January 2027, question tool):** fix both; release together with Loop's eight suggestions; build
+the material cards' garment links; let a card's clipped words scroll; describe the large material pictures "Picture of
+…" ("Изображение: …"); fit the headings that did not grow "one by one".
+
+- **Sample cards:** the count ("7 of 9 products") opens onto those garments' links, closed until asked, with no
+  script and no new words.
+- **Product cards:** an open card's words scroll, ending above the colour's name, and the card rises higher with
+  larger text. At 200% text 56 to 60 of 60 cards had cut them. The site's smooth scroll must leave the wheel to an
+  overflowing card (`apps/cms/src/components/site/SmoothScroll.tsx`). Safari gives a scrolling box no keyboard stop.
+- **Headings:** growth on every `.display--section` was tried on the live site and split words on the home page, the
+  journal and the FAQ, so it is opt-in (`.display--grows`: garment pages, factory figure, product groups; the
+  about figures grow within their column, and film page titles keep their size, which grown split them); the facts and the journal's and case studies' lead titles use `SectionHeading`. The works box
+  and FAQ topic names keep their size: their boxes collapse or split. The site's titles grow from 1.4x to about 1.7x
+  at 1440px, stopping where an 11-letter word would fill the column; phones and garment names do not change.
+- **Also:** the quote picker wraps inside a 320px phone; its search box names a list only when one is there; the
+  Russian "view in 3D" label is character for character its name; four style tests read every stylesheet from the
+  folders (`scripts/stylesheets.mjs`) instead of lists.
+
+**Guard:** `apps/cms/e2e/oneGarment.spec.ts`, `apps/cms/e2e/productTickets.spec.ts`, `apps/cms/e2e/bigText.spec.ts`,
+`apps/cms/e2e/garmentQuotePicker.spec.ts` and `apps/cms/src/components/site/SampleBoard.test.ts`.

@@ -53,7 +53,7 @@ export function CustomisationSection({ data }: { data: ViewerApiSuccess }) {
         read 2026-10-02: it changes the drawing, not the text). `sectionLabels.test.tsx` holds it.
       */}
       <p className="section-number">{words().customisationNumber}</p>
-      <h2 id="customise-heading" className="display display--section">
+      <h2 id="customise-heading" className="display display--section display--grows">
         {words().fromIdeaTo[0]}
         <span className="serif-accent">{words().fromIdeaTo[1]}</span>.
       </h2>

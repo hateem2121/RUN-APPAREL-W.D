@@ -26,6 +26,7 @@ import { mapPoint, WORLD_MAP } from '../../lib/worldMap'
 import { CountUp } from './CountUp'
 import { CertMarkPopover } from './CertMarkPopover'
 import { WorksClockLine } from './FooterClock'
+import { SectionHeading, wordLetters } from './SectionHeading'
 import { ShipMapPlay } from './ShipMapPlay'
 
 /** The map's height, in hundredths of its width. */
@@ -123,9 +124,9 @@ export function FactsBento({
       <dl className="facts-grid facts-grid--bento">
         {facts.map((fact, index) => (
           <div className={index === 0 ? 'fact fact--feature' : 'fact'} key={fact.label}>
-            <dt className="fact__value display display--section">
+            <SectionHeading as="dt" className="fact__value" letters={wordLetters(fact.value)}>
               <CountUp value={fact.value} locale={locale} />
-            </dt>
+            </SectionHeading>
             <dd className="fact__label">{fact.label}</dd>
           </div>
         ))}

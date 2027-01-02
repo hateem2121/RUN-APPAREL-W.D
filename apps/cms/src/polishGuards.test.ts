@@ -7,6 +7,7 @@ import {
   findLayoutPropertyTransitions,
   LAYOUT_TRANSITION_ALLOW_LIST,
 } from '../../../scripts/served-css-motion-probe.mjs'
+import { SITE_STYLES, stylesheets } from '../../../scripts/stylesheets.mjs'
 
 /**
  * Source guards for the polish fixes of the 2026-10-02 visual audit (VA-08, VA-16, VA-18, VA-19,
@@ -29,23 +30,9 @@ const BASE = css('packages', 'ui', 'src', 'base.css')
 const TOKENS = css('packages', 'ui', 'src', 'tokens.css')
 const NOTCH = css('packages', 'ui', 'src', 'notch.css')
 // The about-factory and section sheets (D35/D36) are held to the same rules as site.css.
-const SITE =
-  css('apps', 'cms', 'src', 'app', '(frontend)', 'site.css') +
-  css('apps', 'cms', 'src', 'app', '(frontend)', 'about-factory.css') +
-  css('apps', 'cms', 'src', 'app', '(frontend)', 'shared-article-parts.css') +
-  css('apps', 'cms', 'src', 'app', '(frontend)', 'shared-inquiry-form.css') +
-  css('apps', 'cms', 'src', 'app', '(frontend)', 'shared-contact-blocks.css') +
-  css('apps', 'cms', 'src', 'app', '(frontend)', 'shared-section-nav.css') +
-  css('apps', 'cms', 'src', 'app', '(frontend)', 'shared-company-head.css') +
-  css('apps', 'cms', 'src', 'app', '(frontend)', 'contact.css') +
-  css('apps', 'cms', 'src', 'app', '(frontend)', 'editorial.css') +
-  css('apps', 'cms', 'src', 'app', '(frontend)', 'guides.css') +
-  css('apps', 'cms', 'src', 'app', '(frontend)', 'faq.css') +
-  css('apps', 'cms', 'src', 'app', '(frontend)', 'glossary.css') +
-  css('apps', 'cms', 'src', 'app', '(frontend)', 'guide-table.css') +
-  css('apps', 'cms', 'src', 'app', '(frontend)', 'photo-stage.css') +
-  css('apps', 'cms', 'src', 'app', '(frontend)', 'company.css') +
-  css('apps', 'cms', 'src', 'app', '(frontend)', 'products.css')
+const SITE = stylesheets(SITE_STYLES)
+  .map((path) => css(path))
+  .join('')
 
 interface Rule {
   /** The headers of the at-rules this rule sits inside, outermost first. */

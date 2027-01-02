@@ -86,6 +86,11 @@ export function SmoothScroll() {
             autoRaf: true,
             duration: SITE_SCROLL_DURATION_S,
             easing: siteScrollEasing,
+            // A card's words that do not fit scroll inside the card, so the wheel is theirs there
+            // (2 Jan 2027); a card whose words fit leaves the wheel to the page.
+            prevent: (node) =>
+              node.classList.contains('product-card__more') &&
+              node.scrollHeight > node.clientHeight,
             virtualScroll: ({ event }) => event.isTrusted && !pageHeld(document),
           })
           window.addEventListener('pointerdown', endGlide, { capture: true })

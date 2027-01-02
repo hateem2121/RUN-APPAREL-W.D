@@ -120,7 +120,7 @@ type Context = { window: Window; percentOf: number; vars: Record<string, string>
 /** A length in px. Only what these rules use; anything else throws. */
 function evaluate(expression: string, context: Context): number {
   const tokens = expression.match(
-    /[a-z-]+\(|--[\w-]+|-?\d*\.?\d+(?:px|rem|vw|vh|svh|lvh|dvh|%)?|[()+\-*/,]/gi,
+    /[a-z-]+\(|--[\w-]+|-?\d*\.?\d+(?:px|rem|vw|vh|svh|lvh|dvh|cqi|%)?|[()+\-*/,]/gi,
   )
   if (!tokens || tokens.join('').length < expression.replace(/\s+/g, '').length) {
     throw new Error(`cannot read "${expression}"`)
@@ -130,7 +130,7 @@ function evaluate(expression: string, context: Context): number {
   const peek = () => tokens[at]
 
   function unit(token: string): number {
-    const parsed = token.match(/^(-?\d*\.?\d+)(px|rem|vw|vh|svh|lvh|dvh|%)?$/i)
+    const parsed = token.match(/^(-?\d*\.?\d+)(px|rem|vw|vh|svh|lvh|dvh|cqi|%)?$/i)
     if (!parsed) throw new Error(`cannot read "${token}" in "${expression}"`)
     const value = Number(parsed[1])
     const { width, height, rem = 16 } = context.window
@@ -141,6 +141,9 @@ function evaluate(expression: string, context: Context): number {
       case 'rem':
         return value * rem
       case 'vw':
+        return (value * width) / 100
+      // A column is never wider than its window; at the usual text the title's cap never binds.
+      case 'cqi':
         return (value * width) / 100
       case 'vh':
       case 'svh':
@@ -310,6 +313,11 @@ const sizes = (window: Window) => {
     siteHero: px(
       valueAt(STYLESHEETS.site, '.site-hero .display--hero', 'font-size', window),
       window,
+      window.width,
+      // From 1920px the rule is one size and reads no variable.
+      window.width < 1920
+        ? { '--usual': valueAt(STYLESHEETS.site, '.site-hero .display--hero', '--usual', window) }
+        : {},
     ),
     measure: content,
     canvasWidth: content - aside - gutter,
@@ -482,7 +490,8 @@ describe('what the change touches and what it leaves', () => {
     )
     expect(valueAt(STYLESHEETS.site, '.site-hero .display--hero', 'font-size', window)).toBe(
       // 1 Jan 2027 (D76): it also follows the reader's text size; at 16px it is the old size.
-      'clamp(min(2.125rem, 9.6vw), 5.4vw + 1.5 * (1rem - 16px), min(4.5rem, 9.6vw))',
+      // 2 Jan 2027: it grows further, up to its column (`--usual` is its size at the usual text).
+      'max( var(--usual), min(var(--usual) + 4.5 * (1rem - 16px), 100cqi / 10.8, 4.5rem, 9.6vw) )',
     )
     expect(valueAt(STYLESHEETS.page, '.stage__canvas', 'max-height', window)).toBe('980px')
     expect(valueAt(STYLESHEETS.page, '.stage-block', 'padding-inline', window)).toBe(

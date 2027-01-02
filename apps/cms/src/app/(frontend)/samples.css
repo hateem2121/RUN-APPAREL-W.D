@@ -131,6 +131,23 @@
   background: rgb(0 0 0 / 0.6);
 }
 
+.sample-card__garments {
+  justify-self: stretch;
+}
+
+/* A 44px line to press (navbar.spec.ts holds links to it); the marker says it opens. */
+.sample-card__garments summary {
+  min-block-size: var(--target-min);
+  align-content: center;
+  cursor: pointer;
+}
+
+.sample-card__garments ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .sample-card p {
   margin: 0;
 }

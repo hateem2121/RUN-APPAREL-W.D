@@ -875,9 +875,21 @@ html {
  * `e2e/composition.spec.ts` ("no heading splits a word") fails if any heading on the site splits
  * a word again.
  */
-/* The `1rem - 16px` is the reader's own text size: nothing at the usual one (D76). */
+/*
+ * The `1rem - 16px` is the reader's own text size: nothing at the usual one (D76). Larger text grows
+ * the title until an 11-letter word would fill its column (`100cqi`, the container below), never under
+ * its usual size: 1.4x became about 1.7x at 1440px with no word split (2 Jan 2027).
+ */
+.site-hero .site-container {
+  container-type: inline-size;
+}
+
 .site-hero .display--hero {
-  font-size: clamp(min(2.125rem, 9.6vw), 5.4vw + 1.5 * (1rem - 16px), min(4.5rem, 9.6vw));
+  --usual: min(max(34px, 5.4vw), 72px, 9.6vw);
+  font-size: max(
+    var(--usual),
+    min(var(--usual) + 4.5 * (1rem - 16px), 100cqi / 10.8, 4.5rem, 9.6vw)
+  );
 }
 
 /*
@@ -4800,13 +4812,13 @@ a.contact-block__value:active {
  * which moves the model aside). Reduced motion makes the fade instant (base.css). On the <img>: a
  * resized still sits in a `display: contents` <picture>, which has no box for an opacity to act on.
  */
-.proof__frame .product-card__img {
+.proof__frame :is(.product-card__img, .product-card__placeholder) {
   transition: opacity var(--settle) var(--ease);
 }
 
 .proof__figure:has(.live-garment[data-phase="shown"]):not(:has(.proof__link:focus-visible))
   .proof__frame
-  .product-card__img {
+  :is(.product-card__img, .product-card__placeholder) {
   opacity: 0;
 }
 
@@ -4966,12 +4978,18 @@ a.contact-block__value:active {
 
 /* @keyframes live-garment-hint-in lives in ./site-keyframes.css (imported at top). */
 
-/* Compact bottom-anchored pill for embedded 3D frames (LiveGarment). */
+/*
+ * Compact bottom-anchored pill for embedded 3D frames (LiveGarment).
+ * ⚠️ `max-content`: placed from the middle, the pill could only be as wide as the half of the frame
+ * left of it, and its five buttons broke onto two or three rows (every buyer page, guide and case
+ * study, 2 Jan 2027). The pill's own `max-width: 100%` still wraps it on a frame too narrow.
+ */
 .viewer-ctrl-pill--embedded {
   position: absolute;
   inset-block-end: 12px;
   inset-inline-start: 50%;
   translate: -50% 0;
+  width: max-content;
   z-index: var(--z-card-control);
   pointer-events: auto;
 }

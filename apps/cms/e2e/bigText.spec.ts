@@ -186,11 +186,34 @@ test.describe('the title and the footer’s question grow with the text', () => 
         expect(bigTitle?.split, `${width}: the title`).toEqual([])
         expect(bigQuestion?.split, `${width}: the question`).toEqual([])
         expect(bigTitle?.size, `${width}: the title`).toBeGreaterThanOrEqual(title?.size ?? 0)
-        if (width === 1280) expect(bigTitle?.size).toBeGreaterThan((title?.size ?? 0) * 1.2)
+        // 1.35x until 2 Jan 2027; the title now grows up to its column.
+        if (width === 1280) expect(bigTitle?.size).toBeGreaterThan((title?.size ?? 0) * 1.4)
         if (width >= 390 && width < 1920)
           expect(bigQuestion?.size, `${width}: the question`).toBeGreaterThan(
             (question?.size ?? 0) * 1.2,
           )
+        await double.evaluate((style) => (style as HTMLStyleElement).remove())
+      }
+    })
+
+  // Section headings outside `SectionHeading` grew 1.25x (Loop, 2 Jan 2027). At 1440px they double,
+  // and the ones fitted to a narrow box split no word there or on a phone.
+  for (const [path, selector] of [
+    ['/', '.fact__value'],
+    ['/inside-the-factory', '.factory-run__stat'],
+  ] as const)
+    test(`${path} ${selector} grows with the text, and splits no word`, async ({ page }) => {
+      await page.goto(path)
+      await page.evaluate(() => document.fonts.ready)
+      const heading = page.locator(selector).first()
+      const size = () => heading.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize))
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 })
+        const usual = await size()
+        const double = await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+        if (width === 1440) expect(await size()).toBeGreaterThan(usual * 1.9)
+        for (const each of await page.locator(selector).all())
+          expect(await each.evaluate(splitWords), `${width}px`).toEqual([])
         await double.evaluate((style) => (style as HTMLStyleElement).remove())
       }
     })
