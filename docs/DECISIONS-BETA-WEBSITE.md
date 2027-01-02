@@ -2756,3 +2756,33 @@ the material cards' garment links; let a card's clipped words scroll; describe t
 
 **Guard:** `apps/cms/e2e/oneGarment.spec.ts`, `apps/cms/e2e/productTickets.spec.ts`, `apps/cms/e2e/bigText.spec.ts`,
 `apps/cms/e2e/garmentQuotePicker.spec.ts` and `apps/cms/src/components/site/SampleBoard.test.ts`.
+
+### D80 · The ORBX ball opens in 3D, in the guide that explains how balls are made
+
+**Decisions (owner, 2 January 2027, question tool, after seeing the pages in pictures and every word):** "Yes, publish
+it"; the short film on the "Custom soccer balls page"; the iPhone view "Not yet, leave it out": he has not opened the
+`.usdz` yet. This lifts his "nothing goes online" of 26 December 2026 for the opened 3D, the short film and its pictures.
+
+- **In the guide** "How soccer balls are made", after "What soccer balls are made of": three views and the seven
+  layers as text, his words in both languages (`apps/cms/src/lib/openedBall.ts`). No figure for thread, bladder or
+  ink, and no claim about roundness or strength.
+- **The site's own live 3D, not a second viewer.** `LiveGarment` takes one more option, `opened`. Every view has its
+  own still, drawn from the same file with the same light and camera, so the buttons work before the 3D is asked for,
+  on a saving connection, without WebGL and when the file fails.
+- 🟡 **model-viewer frames only the closed ball.** In a line the layers are far wider, so the camera steps back for
+  the view and the frame's shape (`apps/cms/src/lib/openedBallViews.ts`). The line's view is moved a little from the
+  designer's, which left a fifth of the width empty on one side. The library's shadow reaches only as far as the
+  closed ball, so it fades out as the layers spread.
+- **The short film** plays on the soccer ball page, beside a button to the 3D, with a pause (it loops for 14.5 s). Its
+  files are the designer's, not compressed again; the company's label is never cut or covered.
+- **One link each**, "What is inside", from the ORBX 3D page and the ORBX 360° film page.
+- 🟡 The 3D file and the film are on the media host and **not** in the CMS's media list: the orphan script lists
+  what no product uses, and would offer to delete them.
+
+| | Before | After |
+|---|---|---|
+| Site-only Worker, of its 18,000 KiB | 16,921 | 16,971 |
+| Garment page's script, of its 585.9 KB | | 477.9 KB |
+
+**Guard:** `apps/cms/e2e/openedBall.spec.ts` (a small model with the same movement, compressed as production's) and
+`apps/cms/src/components/site/OpenedBall.test.ts`.

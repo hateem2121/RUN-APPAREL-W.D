@@ -37,6 +37,7 @@ import { buildRussianTwinLines, type LlmsDynamicContent, profileLines } from './
 import { ruPath } from './locale'
 import { ORDER_PHASES } from './orderProcess'
 import { POLICIES, POLICIES_INDEX } from './policies'
+import { OPENED_BALL_SECTION, openedBallWords } from './openedBall'
 import type { ProductCard } from './projectPublic'
 
 const FIRST_ORDER_MINIMUM =
@@ -119,6 +120,17 @@ function renderBlock(block: GuideBlock): string {
   }
 }
 
+/** The ORBX ball's layers, which stand beside its 3D in one guide and not in the guide's own words. */
+function openedBall(guide: Guide): string {
+  if (!OPENED_BALL_SECTION.startsWith(`${guide.path}#`)) return ''
+  const { heading, lead, layers } = openedBallWords('en')
+  const list = layers.map(
+    ({ name, size, text }, index) =>
+      `${index + 1}. **${[name, size].filter(Boolean).join(', ')}:** ${text}`,
+  )
+  return `\n\n### ${heading}\n\n${lead}\n\n${list.join('\n')}`
+}
+
 /**
  * Render an entire Buyer Guide into Markdown format.
  */
@@ -152,7 +164,7 @@ ${legalNote}> ${guide.lede}
 
 **In short:** ${guide.answer}
 
-${sections}${sources}`
+${sections}${openedBall(guide)}${sources}`
 }
 
 /**

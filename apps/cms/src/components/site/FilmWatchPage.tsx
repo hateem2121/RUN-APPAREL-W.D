@@ -1,5 +1,5 @@
 import '../../app/(frontend)/company.css'
-import { buildViewerPath, ORBX_INSIDE_PATH, RU_GARMENT_PATH_PREFIX } from '@run-apparel/shared'
+import { RU_GARMENT_PATH_PREFIX, buildViewerPath } from '@run-apparel/shared'
 import {
   FILM_DURATION,
   FILM_UPLOAD_DATE,
@@ -19,6 +19,7 @@ import { FilmWatchPlayer } from './FilmWatchPlayer'
 import { HeadlineFonts } from './HeadlineFonts'
 import { IntentLink as Link } from './IntentLink'
 import { JsonLd } from './JsonLd'
+import { OpenedBallLink } from './OpenedBallLink'
 import '../../app/(frontend)/film-watch.css'
 
 /**
@@ -109,11 +110,7 @@ export function FilmWatchPage({
                 <a className="btn btn--ghost" href={garmentHref}>
                   {words.turnLink}
                 </a>
-                {page.slug === 'orbx' ? (
-                  <Link className="btn btn--ghost" href={ORBX_INSIDE_PATH}>
-                    {words.insideLink}
-                  </Link>
-                ) : null}
+                <OpenedBallLink ball={page.slug} locale={locale} />
                 <Link className="btn btn--ghost" href={FILM_WATCH_LINKS.balls}>
                   {words.ballsLink}
                 </Link>

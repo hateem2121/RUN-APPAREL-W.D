@@ -27,6 +27,8 @@ export type OpenedBallWords = {
     Record<OpenedViewName, { readonly button: string; readonly alt: string }>
   >
   readonly layers: readonly Layer[]
+  /** The link on the ball's 360° film page. */
+  readonly inside: string
   /** The short film on the soccer ball page. */
   readonly film: {
     readonly alt: string
@@ -38,6 +40,7 @@ export type OpenedBallWords = {
 
 const EN: OpenedBallWords = {
   heading: 'ORBX, what is inside',
+  inside: 'What is inside',
   film: {
     alt: 'ORBX opens on one side, then its layers move into a line',
     link: 'See the seven layers in 3D',
@@ -95,6 +98,7 @@ const EN: OpenedBallWords = {
 
 const RU: OpenedBallWords = {
   heading: 'ORBX, что внутри',
+  inside: 'Что внутри',
   film: {
     alt: 'Мяч ORBX раскрывается с одной стороны, затем его слои выстраиваются в ряд',
     link: 'Посмотреть семь слоёв в 3D',

@@ -142,8 +142,6 @@ export type FilmWatchWords = {
   readonly turnLink: string
   readonly ballsLink: string
   readonly guideLink: string
-  /** ORBX only: its layers, in the soccer ball guide. */
-  readonly insideLink: string
   readonly sampleLink: string
   readonly moreFilmsHeading: string
 }
@@ -168,7 +166,6 @@ function filmWatchWordsEn(page: FilmWatch): FilmWatchWords {
     turnLink: `Turn the ${ball} yourself in 3D`,
     ballsLink: 'Custom soccer balls',
     guideLink: 'How soccer balls are made',
-    insideLink: 'What is inside',
     sampleLink: 'Request a sample',
     moreFilmsHeading: 'Other 360° ball films',
   }

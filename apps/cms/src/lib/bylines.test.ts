@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { OPENED_BALL_SECTION, openedBallWords } from './openedBall'
 import { describe, expect, it } from 'vitest'
 import { AUTHORS, BYLINES, authorName, bylineFor } from './bylines'
 import { ABOUT_PAGE, FACTORY_PAGE } from './aboutPages'
@@ -54,6 +55,8 @@ const guideWords = (guide: Guide) =>
     // A drawn diagram's words live with the drawing (owner, 10 Dec 2026), so they join the guide's
     // here; absent on a guide with none, so the others' fingerprints hold.
     diagrams: diagramsOf(guide),
+    // The ORBX ball's seven layers, on the one guide that has them (2 Jan 2027).
+    opened: OPENED_BALL_SECTION.startsWith(`${guide.path}#`) ? openedBallWords('en') : undefined,
   })
 
 /*
@@ -105,6 +108,7 @@ const guideWordsRu = (guide: Guide) =>
     garments: guide.garments,
     sources: guide.sources,
     diagrams: diagramsOfRu(guide),
+    opened: OPENED_BALL_SECTION.startsWith(`${guide.path}#`) ? openedBallWords('ru') : undefined,
   })
 
 /** Russian byline pages include `metaTitle` so Russian SEO title edits advance Russian dates. */

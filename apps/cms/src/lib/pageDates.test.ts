@@ -23,6 +23,7 @@ import { FAMILY_LIST_RU, FAMILY_NAMES_RU, FAMILY_PHOTO_ALT_RU, FAMILY_TEXT_RU } 
 import { FAMILY_PAGES, FAMILY_SOON, rangeGuidePaths } from './familyPages'
 import { FAMILY_PAGES_RU, FAMILY_SOON_RU } from './familyPages.ru'
 import { FILM_WATCH_LINKS, FILM_WATCH_PAGES, filmWatchWords } from './filmWatch'
+import { OPENED_BALL_FILM_PAGE, openedBallWords } from './openedBall'
 import { GLOSSARY_CATEGORIES, GLOSSARY_INDEX, GLOSSARY_TERMS } from './glossary'
 import { GLOSSARY_CATEGORIES_RU, GLOSSARY_INDEX_RU, GLOSSARY_TERMS_RU } from './glossary.ru'
 import { LIBRARY_GUIDES_RU } from './guideLibrary.ru'
@@ -127,11 +128,17 @@ const CYRILLIC_TEXT = />[^<>{}]*[\u0400-\u04FF][^<>{}]*</g
  * changed. Taken out like an import.
  */
 const FONT_PRELOAD = /<HeadlineFonts\b[^>]*\/>/g
+/**
+ * The opened ORBX ball's film and link stand in components that a dozen pages share, and draw on one page
+ * each (2 Jan 2027). Taken out here, and their words are counted on those two pages alone.
+ */
+const OPENED_BALL = /<OpenedBall\w+\b[^>]*\/>/g
 // The Russian strings go first, from the whole source as written, because the parser needs real
 // code; the other steps then run as before.
 const stripped = (source: string) =>
   withoutImports(withoutRussianStrings(source))
     .replace(FONT_PRELOAD, '')
+    .replace(OPENED_BALL, '')
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[\s;{}(),])\/\/[^\n]*/g, '$1')
     .replace(CYRILLIC_TEXT, '><')
@@ -181,6 +188,7 @@ const russianStrings = (source: string): string[] => {
 const strippedRuRoute = (source: string) =>
   withoutImports(source)
     .replace(FONT_PRELOAD, '')
+    .replace(OPENED_BALL, '')
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[\s;{}(),])\/\/[^\n]*/g, '$1')
     .replace(/\s+/g, '')
@@ -230,6 +238,7 @@ const WORDS: Readonly<Record<string, string>> = {
           family: familyName(words.familySlug),
           guides: rangeGuidePaths(page),
           parts: components('FamilyLanding', 'SampleBoard', 'ClientQuotes'),
+          opened: path === OPENED_BALL_FILM_PAGE ? openedBallWords('en') : undefined,
           quotesLabel: CASE_STUDIES_HUB.title,
         }),
       ]
@@ -309,6 +318,7 @@ const WORDS: Readonly<Record<string, string>> = {
         words: filmWatchWords(page),
         links: FILM_WATCH_LINKS,
         parts: components('FilmWatchPage', 'FilmWatchPlayer'),
+        opened: page.slug === 'orbx' ? openedBallWords('en').inside : undefined,
       }),
     ]),
   ),
@@ -370,6 +380,7 @@ const WORDS_RU: Readonly<Record<string, string>> = {
           family: FAMILY_NAMES_RU[words.familySlug],
           guides: rangeGuidePaths(page),
           parts: ruComponents('FamilyLanding', 'SampleBoard', 'ClientQuotes'),
+          opened: path === OPENED_BALL_FILM_PAGE ? openedBallWords('ru') : undefined,
           quotesLabel: CASE_STUDIES_HUB_RU.title,
         }),
       ]
@@ -455,6 +466,7 @@ const WORDS_RU: Readonly<Record<string, string>> = {
         words: filmWatchWords(page, 'ru'),
         links: FILM_WATCH_LINKS,
         parts: ruComponents('FilmWatchPage', 'FilmWatchPlayer'),
+        opened: page.slug === 'orbx' ? openedBallWords('ru').inside : undefined,
       }),
     ]),
   ),
