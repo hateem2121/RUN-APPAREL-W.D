@@ -27,7 +27,6 @@ import {
   formatStoredInquiryMessage,
   inquiryRecipient,
   isHoneypotTripped,
-  MAX_LENGTHS,
   validateInquiry,
 } from '../../../../lib/inquiry'
 import { extractInquiryAttribution } from '../../../../lib/inquiryAttribution'
@@ -159,8 +158,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           ? formatUnreadKitBlock(submittedGarments)
           : formatSubmittedKitBlock(resolved)
       if (kitBlock) {
-        const combined = `${result.value.message}\n\n${kitBlock}`
-        result.value.message = combined.slice(0, MAX_LENGTHS.message).trimEnd()
+        // Never cut: the message is held to 5,000 characters already, and the list to ten garments.
+        result.value.message = `${result.value.message}\n\n${kitBlock}`
       }
       if (resolved.length > 0 && !result.value.subject) {
         result.value.subject = askAboutGarmentsSubject(resolved)
@@ -251,9 +250,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const turnstileSpam = turnstileSpamReasons(human)
   const spam: string[] = [...contentSpam, ...turnstileSpam]
   if (spam.length > 0) {
+    let held: { id: string | number } | null = null
     try {
       const payload = await getPayload({ config })
-      const held = await payload.create({
+      held = await payload.create({
         collection: 'inquiries',
         data: {
           ...storedInquiry,
@@ -303,6 +303,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       }
     } catch (err) {
       console.error('[inquiry] could not store a spam catch:', err)
+      // Held for the robot check alone, it may be a buyer: never thank them for what was not saved.
+      if (!held && contentSpam.length === 0) return refused(request, '?error=storage')
     }
     return sent(request)
   }

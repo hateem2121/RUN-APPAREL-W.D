@@ -1,4 +1,4 @@
-import { checkModelTextures } from '@run-apparel/shared'
+import { checkModelTextures, hasRichTextMediaReference, matchesMediaId } from '@run-apparel/shared'
 import { APIError, type CollectionConfig } from 'payload'
 import {
   isAdmin,
@@ -32,32 +32,6 @@ const ALLOWED_MIME_TYPES = [
   // it is inert for validation and only fixes the picker.
   '.glb',
 ]
-
-function matchesMediaId(value: unknown, mediaId: number | string): boolean {
-  const id = value !== null && typeof value === 'object' ? (value as { id?: unknown }).id : value
-  return id != null && String(id) === String(mediaId)
-}
-
-function hasRichTextMediaReference(node: unknown, mediaId: number | string): boolean {
-  if (!node || typeof node !== 'object') return false
-  const record = node as Record<string, unknown>
-  if (
-    record.type === 'upload' &&
-    record.relationTo === 'media' &&
-    matchesMediaId(record.value, mediaId)
-  ) {
-    return true
-  }
-  if ('root' in record && hasRichTextMediaReference(record.root, mediaId)) {
-    return true
-  }
-  if (Array.isArray(record.children)) {
-    for (const child of record.children) {
-      if (hasRichTextMediaReference(child, mediaId)) return true
-    }
-  }
-  return false
-}
 
 export const Media: CollectionConfig = {
   slug: 'media',

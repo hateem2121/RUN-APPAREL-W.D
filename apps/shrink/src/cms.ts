@@ -9,6 +9,7 @@
  * irreversible DELETE against production media, which makes it the last thing
  * in this service that should be hard to test.
  */
+import { hasRichTextMediaReference, matchesMediaId } from '@run-apparel/shared'
 
 /** Just the bindings CMS calls need, so callers can be stubbed in tests. */
 export interface CmsEnv {
@@ -137,32 +138,6 @@ const MAX_RICH_TEXT_PAGES = 20
 export const MEDIA_GLOBAL_REFERENCES = {
   'site-settings': ['logo'],
 } as const
-
-function matchesMediaId(value: unknown, mediaId: number | string): boolean {
-  const id = value !== null && typeof value === 'object' ? (value as { id?: unknown }).id : value
-  return id != null && String(id) === String(mediaId)
-}
-
-function hasRichTextMediaReference(node: unknown, mediaId: number | string): boolean {
-  if (!node || typeof node !== 'object') return false
-  const record = node as Record<string, unknown>
-  if (
-    record.type === 'upload' &&
-    record.relationTo === 'media' &&
-    matchesMediaId(record.value, mediaId)
-  ) {
-    return true
-  }
-  if ('root' in record && hasRichTextMediaReference(record.root, mediaId)) {
-    return true
-  }
-  if (Array.isArray(record.children)) {
-    for (const child of record.children) {
-      if (hasRichTextMediaReference(child, mediaId)) return true
-    }
-  }
-  return false
-}
 
 /**
  * Does a global point at this Media id? `'unknown'` on any doubt (HTTP error, a body that is not

@@ -37,6 +37,7 @@ export { SITE_MEDIA_ORIGIN, CARD_WIDTHS, resizedCardImage } from './cardImage.ts
 export { nameSegments } from './cardName.ts'
 export { PAGE_TITLE_MAX, PAGE_TITLE_BRAND, garmentPageTitle } from './pageTitle.ts'
 export { isValidProductCode, buildVariantId } from './variants.ts'
+export { hasRichTextMediaReference, matchesMediaId } from './mediaReference.ts'
 export {
   MAX_QUOTE_GARMENTS,
   askAboutGarmentPath,

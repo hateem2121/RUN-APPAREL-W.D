@@ -148,7 +148,7 @@ export default {
    * Sentry through the same hand-rolled envelope as every other CMS error (src/lib/sentry.ts) and
    * logged by name only, and the Worker's other requests are unaffected.
    */
-  async scheduled(_controller, env, ctx) {
+  async scheduled(controller, env, ctx) {
     const reporter = (routePath) => (error) =>
       reportToSentry({
         dsn: env.SENTRY_DSN,
@@ -159,7 +159,9 @@ export default {
     ctx.waitUntil(runTemplateRetention(env, reporter('template-retention')))
     // The day's held contact-form messages, emailed to the team as a list with admin links and no
     // message text (WEB-14, owner 30 Nov 2026; heldInquiryList.mjs). Reads only.
-    ctx.waitUntil(runHeldInquiryList(env, reporter('held-inquiries')))
+    // Its 24 hours end at the planned time: counted from the real start, a late run skipped the seconds between.
+    const planned = new Date(controller.scheduledTime)
+    ctx.waitUntil(runHeldInquiryList(env, reporter('held-inquiries'), planned))
   },
 
   /**
