@@ -19,11 +19,17 @@ export const BALL_FILM_PATH = '/videos/orbx-how-it-is-made'
 /** 136.1 s in both languages (the upload pack of 2 Jan 2027). */
 export const BALL_FILM_SECONDS = 136
 export const BALL_FILM_DURATION = 'PT2M16S'
-/** The owner's cover picture for YouTube, and the designer's same view with Russian words, 1280 x 720 each. */
+/** For Google and link previews: his cover for YouTube, and the designer's same view in Russian, 1280 x 720. */
 export const BALL_FILM_COVER: Readonly<Record<Locale, string>> = {
   en: '/ball-film/orbx-cover-en.jpg',
   ru: '/ball-film/orbx-cover-ru.jpg',
 }
+
+/**
+ * What the page shows before the film (owner, 2 Jan 2027): the same view with no ground of its own and no words,
+ * because a picture that carries its own paper and grid may not lie on the page's paper and grid.
+ */
+export const BALL_FILM_PICTURE = '/ball-film/orbx-layers'
 
 /** When each step starts, in seconds: from the film's own timeline, each seen in a frame that day. */
 export const BALL_FILM_STEPS = [
@@ -31,6 +37,10 @@ export const BALL_FILM_STEPS = [
 ] as const
 /** The closing card: where the last step ends. */
 export const BALL_FILM_STEPS_END = 133.1
+
+/** The step the film is in at a second, from 0, or -1 before the first. */
+export const stepAt = (second: number): number =>
+  BALL_FILM_STEPS.filter((start) => start <= second).length - 1
 
 /** "0:24", as YouTube writes a chapter's time. */
 export const filmTime = (seconds: number): string =>

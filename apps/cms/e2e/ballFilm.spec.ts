@@ -19,6 +19,7 @@ addEventListener('message', (event) => {
   told.push(said)
   if (said.event === 'listening') parent.postMessage(JSON.stringify({ event: 'initialDelivery', info: { playerState: -1 } }), '*')
 })
+window.at = (currentTime) => parent.postMessage(JSON.stringify({ event: 'infoDelivery', info: { currentTime, playerState: 1 } }), '*')
 window.start = () => parent.postMessage(JSON.stringify({ event: 'onStateChange', info: 1 }), '*')
 </script>`
 
@@ -221,5 +222,42 @@ test.describe('the player', () => {
       window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })),
     )
     await expect(player(page)).toHaveCount(0)
+  })
+
+  test('under the player stand the step, the time and a bar whose parts jump, never over it', async ({
+    page,
+  }) => {
+    await open(page, 'declined')
+    await page.locator('.ball-film__load').click()
+    const now = page.locator('.ball-film__now')
+    const bar = page.locator('.ball-film__bar > button')
+    await expect(now).toHaveText('The 12 steps')
+    await expect(bar).toHaveCount(12)
+    await expect(bar.first()).toBeDisabled()
+    const frame = page.frames().find((each) => each.url().startsWith(YOUTUBE_ORIGIN))
+    if (!frame) throw new Error('no player')
+    await frame.evaluate(() => (window as unknown as { at: (s: number) => void }).at(46.4))
+    await expect(now).toHaveText('3. Screen print0:46 / 2:16')
+    await expect(page.locator('.ball-film__bar > [data-done]')).toHaveCount(3)
+    await bar.nth(9).click()
+    await expect
+      .poll(() => frame.evaluate(() => (window as unknown as { told: unknown[] }).told.at(-1)))
+      .toEqual({ event: 'command', func: 'seekTo', args: [108.6, true] })
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 844 })
+      const film = await player(page).boundingBox()
+      const words = await now.boundingBox()
+      const first = await bar.first().boundingBox()
+      const last = await bar.last().boundingBox()
+      const card = await page.locator('.ball-film__card').boundingBox()
+      if (!film || !words || !first || !last || !card) throw new Error('something is not drawn')
+      expect(film.x + film.width, `the player leaves its card at ${width}`).toBeLessThan(
+        card.x + card.width,
+      )
+      expect(words.y).toBeGreaterThanOrEqual(film.y + film.height - 0.5)
+      expect(first.y).toBeGreaterThanOrEqual(words.y + words.height - 0.5)
+      expect(last.x + last.width, `${width}`).toBeLessThanOrEqual(card.x + card.width)
+      if (width === 390) expect(first.width).toBeGreaterThanOrEqual(24)
+    }
   })
 })

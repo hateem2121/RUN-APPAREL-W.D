@@ -3,10 +3,13 @@
 import { CONSENT_ANSWERED_EVENT, effectiveConsent, safeStorage } from '@run-apparel/shared'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  BALL_FILM_COVER,
+  BALL_FILM_PICTURE,
+  BALL_FILM_SECONDS,
   BALL_FILM_STEPS,
+  BALL_FILM_STEPS_END,
   type BallFilmWords,
   filmTime,
+  stepAt,
   YOUTUBE_ORIGIN,
   youtubeEmbed,
 } from '../../lib/ballFilm'
@@ -43,6 +46,8 @@ export function BallFilmPlayer({
   const frame = useRef<HTMLIFrameElement>(null)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [started, setStarted] = useState(false)
+  /** The whole second the film is at, or null until the player has told us. */
+  const [second, setSecond] = useState<number | null>(null)
 
   const load = useCallback(
     (by: Loaded['by']) => {
@@ -82,7 +87,9 @@ export function BallFilmPlayer({
   }, [load])
 
   useEffect(() => {
-    if (!loaded) setStarted(false)
+    if (loaded) return
+    setStarted(false)
+    setSecond(null)
   }, [loaded])
 
   const tell = useCallback((message: object) => {
@@ -94,10 +101,12 @@ export function BallFilmPlayer({
       if (event.origin !== YOUTUBE_ORIGIN || event.source !== frame.current?.contentWindow) return
       try {
         const { info } = JSON.parse(String(event.data)) as {
-          info?: number | { playerState?: number }
+          info?: number | { playerState?: number; currentTime?: number } | null
         }
         const state = typeof info === 'number' ? info : info?.playerState
         if (state !== undefined && STARTED.includes(state)) setStarted(true)
+        const time = typeof info === 'number' ? undefined : info?.currentTime
+        if (time !== undefined) setSecond(Math.floor(time))
       } catch {
         // Not one of the player's messages.
       }
@@ -106,28 +115,66 @@ export function BallFilmPlayer({
     return () => window.removeEventListener('message', hear)
   }, [])
 
+  const jump = (at: number) => tell({ event: 'command', func: 'seekTo', args: [at, true] })
+  const now = stepAt(second ?? -1)
+
   return (
     <div className="ball-film">
       <div>
-        <div className="ball-film__screen">
-          {loaded ? (
-            <iframe
-              ref={frame}
-              src={loaded.src}
-              title={words.title}
-              allow="encrypted-media; picture-in-picture; fullscreen"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-              // Our own pointer hears nothing inside the frame and would rest over the film: it leaves here.
-              onPointerEnter={() => document.dispatchEvent(new Event('mouseleave'))}
-              // The player answers only a page that has said it listens.
-              onLoad={() => tell({ event: 'listening' })}
+        {loaded ? (
+          <div className="ball-film__card">
+            <div className="ball-film__screen">
+              <iframe
+                ref={frame}
+                src={loaded.src}
+                title={words.title}
+                allow="encrypted-media; picture-in-picture; fullscreen"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+                // Our own pointer hears nothing inside the frame and would rest over the film: it leaves here.
+                onPointerEnter={() => document.dispatchEvent(new Event('mouseleave'))}
+                // The player answers only a page that has said it listens.
+                onLoad={() => tell({ event: 'listening' })}
+              />
+            </div>
+            <div className="ball-film__now">
+              <p>{now < 0 ? words.stepsHeading : `${now + 1}. ${words.steps[now]?.name}`}</p>
+              {second === null ? null : (
+                <span className="ball-film__time">
+                  {`${filmTime(Math.min(second, BALL_FILM_SECONDS))} / ${filmTime(BALL_FILM_SECONDS)}`}
+                </span>
+              )}
+            </div>
+            {/* The list beside it holds the same 12 steps, with their names, for the keyboard and for a
+                screen reader; this bar is the same thing again for a pointer. */}
+            <div className="ball-film__bar" aria-hidden="true">
+              {BALL_FILM_STEPS.map((at, index) => (
+                <button
+                  key={at}
+                  type="button"
+                  tabIndex={-1}
+                  disabled={!started}
+                  title={`${index + 1}. ${words.steps[index]?.name}`}
+                  data-done={index <= now || undefined}
+                  style={{ flexGrow: (BALL_FILM_STEPS[index + 1] ?? BALL_FILM_STEPS_END) - at }}
+                  onClick={() => jump(at)}
+                />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="ball-film__screen">
+            {/* biome-ignore lint/performance/noImgElement: pre-built files; next/image cannot resize on Workers (PhotoStage.tsx) */}
+            <img
+              src={`${BALL_FILM_PICTURE}-800.webp`}
+              srcSet={`${BALL_FILM_PICTURE}-800.webp 800w, ${BALL_FILM_PICTURE}-1600.webp 1600w`}
+              sizes="(min-width: 900px) 55vw, 90vw"
+              width={1600}
+              height={900}
+              alt={words.cover}
             />
-          ) : (
-            // biome-ignore lint/performance/noImgElement: a pre-built file; next/image cannot resize on Workers (PhotoStage.tsx)
-            <img src={BALL_FILM_COVER[locale]} width={1280} height={720} alt={words.cover} />
-          )}
-        </div>
+          </div>
+        )}
         {!loaded && youtubeId ? (
           <button
             type="button"
@@ -156,11 +203,7 @@ export function BallFilmPlayer({
             return (
               <li key={name}>
                 {started ? (
-                  <button
-                    type="button"
-                    className="ball-film__step"
-                    onClick={() => tell({ event: 'command', func: 'seekTo', args: [at, true] })}
-                  >
+                  <button type="button" className="ball-film__step" onClick={() => jump(at)}>
                     {step}
                   </button>
                 ) : (

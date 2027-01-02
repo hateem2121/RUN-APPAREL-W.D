@@ -7,6 +7,7 @@ import { BallFilmPage } from '../components/site/BallFilmPage'
 import {
   BALL_FILM_COVER,
   BALL_FILM_PATH,
+  BALL_FILM_PICTURE,
   BALL_FILM_SECONDS,
   BALL_FILM_STEPS,
   BALL_FILM_STEPS_END,
@@ -14,6 +15,7 @@ import {
   BALL_FILM_YOUTUBE,
   ballFilmWords,
   filmTime,
+  stepAt,
   YOUTUBE_ORIGIN,
   youtubeEmbed,
 } from './ballFilm'
@@ -42,6 +44,7 @@ describe('the long ORBX film', () => {
     expect([...BALL_FILM_STEPS].sort((a, b) => a - b)).toEqual([...BALL_FILM_STEPS])
     expect(BALL_FILM_STEPS_END).toBeLessThan(BALL_FILM_SECONDS)
     expect(filmTime(BALL_FILM_STEPS[0])).toBe('0:24')
+    expect([0, 23, 24, 46, 120.1, 136].map(stepAt)).toEqual([-1, -1, 0, 2, 11, 11])
     expect(filmTime(BALL_FILM_STEPS[5])).toBe('1:08')
   })
 
@@ -89,6 +92,8 @@ describe('the long ORBX film', () => {
   })
 
   it('has its cover, and a date for every film that has an address', () => {
+    for (const width of [800, 1600])
+      expect(existsSync(`public${BALL_FILM_PICTURE}-${width}.webp`)).toBe(true)
     for (const locale of LOCALES) {
       expect(existsSync(`public${BALL_FILM_COVER[locale]}`)).toBe(true)
       expect(Boolean(youtube[locale])).toBe(Boolean(uploaded[locale]))
